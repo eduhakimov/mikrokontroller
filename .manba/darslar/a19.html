@@ -1,0 +1,1378 @@
+<!--meta
+{
+  "lead": "ESP32 ning ichida kichik «sayt» ishlashi mumkin: telefon brauzerida manzilni yozasiz — issiqxona harorati, nasos holati va boshqaruv tugmalari chiqadi. Hech qanday bulut, ilova yoki obuna kerak emas. Bugun <b>WebServer</b> kutubxonasi bilan marshrutlar (route), HTML sahifa, JSON API, so‘rov parametrlari va 404 sahifasini yaratasiz — virtual telefon brauzeri orqali hammasini sinab ko‘rasiz.",
+  "goals": [
+    "ESP32 da WebServer ob’ektini yaratib, marshrutlar (server.on) va javoblarni (server.send) sozlay olasiz",
+    "loop() da server.handleClient() ning rolini tushuntira olasiz",
+    "HTML sahifani String bilan yig‘ib, datchik qiymati va qurilma holatini dinamik ko‘rsata olasiz",
+    "so‘rov parametrlarini (server.arg, server.hasArg) o‘qib, aktuatorni boshqara olasiz",
+    "JSON API va 404 (onNotFound) javoblarini to‘g‘ri HTTP kodlari bilan qaytara olasiz",
+    "veb-boshqaruvni avtomatik rejim (chegara bo‘yicha) bilan birlashtira olasiz"
+  ],
+  "z": "Issiqxona brauzerda",
+  "pyto": "Virtual brauzer manzil satriga yo‘l yozing (masalan, <code>/on</code>) va «ochish» ni bosing. Agar «javob yo‘q» chiqsa — <code>loop()</code> ga qarang: <code>server.handleClient()</code> chaqirilyaptimi?"
+}
+-->
+<div class="hook"><b class="q">Nega uy routeringiz sozlamalari 192.168.1.1 da «sayt» bo‘lib ochiladi?</b><p>Chunki router ichida ham kichik veb-server ishlaydi. Xuddi shunday, ESP32 ham HTTP so‘rovlarni qabul qilib, HTML qaytara oladi. Fermer telefonidan <code>http://192.168.1.137/</code> ni ochadi — issiqxona paneli tayyor. Bu laboratoriyada siz shu panelni bosqichma-bosqich qurasiz.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lug‘at">
+  <h2>Tayanch iboralar</h2>
+  <div class="w-flip" data-title="8 ta atama"><script type="application/json">
+  [
+   {"t":"Veb-server","d":"HTTP so‘rovlarni qabul qilib, javob (HTML, JSON, matn) qaytaruvchi dastur. ESP32 da: WebServer server(80);"},
+   {"t":"Marshrut (route)","d":"Yo‘l va uni qayta ishlovchi funksiya juftligi: server.on(\"/on\", yoqish);"},
+   {"t":"Handler","d":"So‘rov kelganda chaqiriladigan funksiya. Uning ichida albatta server.send(...) bo‘lishi kerak."},
+   {"t":"server.handleClient()","d":"Kelgan so‘rovlarni tekshirib, mos handlerni chaqiradi. loop() da doim chaqiriladi."},
+   {"t":"HTTP holat kodi","d":"200 — muvaffaqiyat, 400 — noto‘g‘ri so‘rov, 404 — topilmadi, 500 — server xatosi."},
+   {"t":"Content-Type","d":"Javob turi: text/html (sahifa), application/json (API), text/plain (oddiy matn)."},
+   {"t":"So‘rov parametri","d":"Manzildagi ?kalit=qiymat qismi: /nasos?holat=1. ESP32 da server.arg(\"holat\")."},
+   {"t":"JSON API","d":"Boshqa dasturlar uchun mo‘ljallangan javob: {\"t\":26.4,\"h\":55.0}."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazariy eslatma" data-sub="Takrorlash">
+  <h2>Nazariy eslatma</h2>
+  <figure class="fig">
+    <svg viewBox="0 0 700 170" role="img" aria-label="HTTP so‘rov va javob">
+      <g font-family="Space Mono, monospace" font-size="12">
+        <rect x="10" y="40" width="170" height="90" rx="14" fill="#12301F" stroke="#A78BFA"/><text x="95" y="72" fill="#E8F6EC" text-anchor="middle">Telefon brauzeri</text><text x="95" y="96" fill="#A8C7B2" text-anchor="middle" font-size="10">192.168.1.25</text>
+        <rect x="520" y="40" width="170" height="90" rx="14" fill="#12301F" stroke="#4ADE80"/><text x="605" y="72" fill="#E8F6EC" text-anchor="middle">ESP32 :80</text><text x="605" y="96" fill="#A8C7B2" text-anchor="middle" font-size="10">WebServer</text>
+        <path d="M180 65 H520" stroke="#FBBF24" stroke-width="2"/><text x="350" y="56" fill="#FDE68A" text-anchor="middle">GET /nasos?holat=1 HTTP/1.1</text>
+        <path d="M520 110 H180" stroke="#4ADE80" stroke-width="2"/><text x="350" y="128" fill="#B8F7C8" text-anchor="middle">HTTP/1.1 200 OK · text/plain · «Nasos: YONIQ»</text>
+        <text x="350" y="156" fill="#6E8F78" text-anchor="middle" font-size="10">handleClient() → marshrut «/nasos» → handler → server.send(...)</text>
+      </g>
+    </svg>
+    <figcaption><b>19.1-rasm.</b> Brauzer so‘rov yuboradi, ESP32 mos marshrut funksiyasini chaqiradi va javob qaytaradi</figcaption>
+  </figure>
+  <pre class="code"><span class="code-cap">WebServer skeleti</span><span class="tk">#include</span> <span class="ts">&lt;WebServer.h&gt;</span>
+WebServer server(<span class="tn">80</span>);                       <span class="tc">// 80 — standart HTTP porti</span>
+
+<span class="tk">void</span> <span class="tb">handleRoot</span>() { server.<span class="tb">send</span>(<span class="tn">200</span>, <span class="ts">"text/html"</span>, <span class="ts">"&lt;h1&gt;Salom&lt;/h1&gt;"</span>); }
+
+<span class="tk">void</span> <span class="tb">setup</span>() {
+  <span class="tc">// ... Wi-Fi ga ulanish ...</span>
+  server.<span class="tb">on</span>(<span class="ts">"/"</span>, handleRoot);                <span class="tc">// nomli funksiya</span>
+  server.<span class="tb">on</span>(<span class="ts">"/on"</span>, []() {                     <span class="tc">// yoki lambda</span>
+    <span class="tb">digitalWrite</span>(<span class="tn">2</span>, HIGH);
+    server.<span class="tb">send</span>(<span class="tn">200</span>, <span class="ts">"text/plain"</span>, <span class="ts">"LED yoqildi"</span>);
+  });
+  server.<span class="tb">begin</span>();
+}
+<span class="tk">void</span> <span class="tb">loop</span>() { server.<span class="tb">handleClient</span>(); }</pre>
+  <div class="w-tf" data-title="Isinish"><script type="application/json">
+  [{"s":"server.begin() chaqirilgach, so‘rovlar handleClient() siz ham avtomatik qayta ishlanadi.","a":false,"e":"WebServer kutubxonasida so‘rovlar faqat handleClient() chaqirilganda qayta ishlanadi."},
+   {"s":"Handler ichida server.send() bo‘lmasa, brauzer javob kutib qoladi.","a":true,"e":"Har bir so‘rovga bitta javob yuborilishi shart."},
+   {"s":"JSON javob uchun Content-Type «application/json» bo‘lishi kerak.","a":true,"e":"Mijoz dastur javobni to‘g‘ri talqin qilishi uchun."},
+   {"s":"Telefon ESP32 sahifasini istalgan Wi-Fi tarmog‘idan ocha oladi.","a":false,"e":"192.168.x.x — mahalliy manzil; telefon ESP32 bilan bir tarmoqda bo‘lishi kerak (yoki SoftAP ga ulanishi)."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Veb-server yaratish" data-sub="19-laboratoriya">
+  <h2>ESP32 orqali veb-server yaratish</h2>
+  <div class="grid c2">
+    <div class="card"><h4 style="margin-top:0">:ik-maqsad: Ish maqsadi</h4><p>ESP32 da HTTP veb-server yaratib, brauzer orqali datchik ma’lumotlarini ko‘rsatish va aktuatorlarni boshqarish; marshrutlar, HTML/JSON javoblar, parametrlar va xatolarni qayta ishlash ko‘nikmasini hosil qilish.</p></div>
+    <div class="card"><h4 style="margin-top:0">:ik-asbob: Jihozlar va dasturlar</h4><ul class="clean">
+      <li>ESP32 DevKit, USB kabel, maket plata</li>
+      <li>DHT22 datchigi (GPIO4) + 10 kOm pull-up</li>
+      <li>Rele moduli yoki LED + 220 Om (GPIO26) — «nasos»</li>
+      <li>Arduino IDE + esp32 paketi (WebServer.h kiritilgan)</li>
+      <li>Smartfon (ESP32 bilan bir Wi-Fi tarmog‘ida) yoki wokwi.com</li>
+    </ul></div>
+  </div>
+  <div class="table-wrap"><div class="cap">19.1-jadval. Ulanish sxemasi</div>
+  <table><thead><tr><th>ESP32</th><th>Komponent</th><th>Izoh</th></tr></thead><tbody>
+    <tr><td>3V3, GND</td><td>DHT22 VCC, GND</td><td>DHT22 3,3 V da ishlaydi</td></tr>
+    <tr><td>GPIO4</td><td>DHT22 DATA (+10 kOm → 3V3)</td><td>ko‘p modullarda pull-up tayyor</td></tr>
+    <tr><td>GPIO26</td><td>rele IN (yoki LED + 220 Om)</td><td>rele moduli 3,3 V boshqaruvni qabul qilishini tekshiring</td></tr>
+    <tr><td>GPIO2</td><td>platadagi LED</td><td>1–2-topshiriqlar uchun</td></tr>
+  </tbody></table></div>
+  <h3>Bajarish tartibi</h3>
+  <ol class="steps">
+    <li><div class="st-title">Sxemani yig‘ing</div><p>Jadval bo‘yicha DHT22 va releni ulang. Wokwi’da: ESP32 + DHT22 + LED (yoki relay module) qo‘shing.</p></li>
+    <li><div class="st-title">Namunaviy sketch</div><p>Pastdagi sketchni yuklang. Serial Monitor’da <code>Brauzerda oching: http://192.168.1.x</code> chiqadi.</p></li>
+    <li><div class="st-title">Telefondan oching</div><p>Telefon ESP32 bilan bir Wi-Fi’ga ulangan bo‘lsin. Brauzerga IP manzilni yozing. Wokwi’da esa sahifani ochish uchun Wokwi’ning maxsus shlyuz imkoniyatidan foydalaniladi (Wokwi hujjatlarida «Private Gateway» bo‘limi).</p></li>
+    <li><div class="st-title">Marshrutlarni qo‘shing</div><p>2–6-topshiriqlarni ketma-ket bajaring; har birini virtual brauzerda sinang.</p></li>
+  </ol>
+
+  <h3>Namunaviy topshiriq: birinchi sahifa</h3>
+  <p>Sketch tayyor, faqat bitta muhim qator yetishmaydi — shuning uchun virtual brauzer «javob yo‘q» deydi. Ishga tushiring, manzil satriga <code>/</code> yozib «ochish» ni bosing, muammoni toping va tuzating.</p>
+  <div id="a19-ide1"></div>
+  <script type="text/plain" id="a19-c1">#include <WiFi.h>
+#include <WebServer.h>
+
+const char* ssid = "Issiqxona_WiFi";
+const char* password = "pomidor2026";
+
+WebServer server(80);
+
+void handleRoot() {
+  String html = "<!DOCTYPE html><html><head><meta charset='utf-8'>";
+  html += "<meta name='viewport' content='width=device-width'></head><body>";
+  html += "<h1>Issiqxona 1</h1><p>ESP32 veb-serveri ishlayapti!</p>";
+  html += "</body></html>";
+  server.send(200, "text/html", html);
+}
+
+void setup() {
+  Serial.begin(115200);
+  WiFi.begin(ssid, password);
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(300);
+  }
+  Serial.print("Brauzerda oching: http://");
+  Serial.println(WiFi.localIP());
+  server.on("/", handleRoot);
+  server.begin();
+}
+
+void loop() {
+  // TODO: kelgan so‘rovlarni qayta ishlash
+}
+</script>
+  <script type="text/plain" id="a19-y1">#include <WiFi.h>
+#include <WebServer.h>
+
+const char* ssid = "Issiqxona_WiFi";
+const char* password = "pomidor2026";
+
+WebServer server(80);
+
+void handleRoot() {
+  String html = "<!DOCTYPE html><html><head><meta charset='utf-8'>";
+  html += "<meta name='viewport' content='width=device-width'></head><body>";
+  html += "<h1>Issiqxona 1</h1><p>ESP32 veb-serveri ishlayapti!</p>";
+  html += "</body></html>";
+  server.send(200, "text/html", html);
+}
+
+void setup() {
+  Serial.begin(115200);
+  WiFi.begin(ssid, password);
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(300);
+  }
+  Serial.print("Brauzerda oching: http://");
+  Serial.println(WiFi.localIP());
+  server.on("/", handleRoot);
+  server.begin();
+}
+
+void loop() {
+  server.handleClient();
+}
+</script>
+  <div class="w-trials" data-title="Sinov ishlari: avval bashorat"><script type="application/json">
+  [{"t":"handleClient() yo‘q","task":"<p>Namunaviy sketchni o‘zgartirmasdan ishga tushirib, <code>/</code> ni oching.</p>","predict":{"q":"Brauzerda nima bo‘ladi?","o":["Sahifa ochiladi","Javob kelmaydi (kutib qoladi)","404","ESP32 qayta yuklanadi"],"a":1},"result":"Javob yo‘q","why":"Server so‘rovni qabul qilgan, lekin uni hech kim qayta ishlamayapti — handleClient() chaqirilmayapti.","more":"loop() ga server.handleClient(); qo‘shing."},
+   {"t":"Mavjud bo‘lmagan sahifa","task":"<p>Tuzatilgan sketchda <code>/abc</code> manzilini oching.</p>","predict":{"q":"Qaysi kod qaytadi?","o":["200","404","500","301"],"a":1},"result":"<code>404 Not found</code>","why":"Bu yo‘l uchun marshrut yo‘q. onNotFound() bilan o‘z sahifangizni berishingiz mumkin (4-topshiriq).","more":""},
+   {"t":"handler ichida uzoq delay","task":"<p>handleRoot() boshiga <code>delay(5000);</code> qo‘yildi va ikki telefon bir vaqtda sahifani ochdi.</p>","predict":{"q":"Nima bo‘ladi?","o":["Ikkalasi darhol oladi","Ikkinchisi birinchisi tugashini kutadi (≈10 s)","Ikkinchisi 404 oladi","ESP32 o‘chadi"],"a":1},"result":"So‘rovlar navbat bilan, sekin bajariladi","why":"WebServer so‘rovlarni ketma-ket qayta ishlaydi; handler qancha uzun bo‘lsa, qolganlar shuncha kutadi.","more":"Handler’lar tez bo‘lsin; datchikni loop() da millis() bilan o‘qib, handler faqat tayyor qiymatni yuborsin."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Mustaqil topshiriqlar" data-sub="Amaliyot">
+  <h2>Mustaqil topshiriqlar</h2>
+  <p class="lead-p">Har bir topshiriqda tekshiruv virtual brauzerdan belgilangan vaqtlarda so‘rov yuboradi va javob kodi, turi, matni hamda pin holatlarini solishtiradi.</p>
+
+  <h3>2-topshiriq. LED ni yoqish va o‘chirish</h3>
+  <p><code>/on</code> — GPIO2 LED yonadi va <code>LED yoqildi</code>; <code>/off</code> — o‘chadi va <code>LED o‘chirildi</code> (ikkalasi <code>text/plain</code>, kod 200).</p>
+  <div id="a19-ide2"></div>
+  <script type="text/plain" id="a19-c2">#include <WiFi.h>
+#include <WebServer.h>
+
+const char* ssid = "Issiqxona_WiFi";
+const char* password = "pomidor2026";
+const int LED = 2;
+WebServer server(80);
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(LED, OUTPUT);
+  WiFi.begin(ssid, password);
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(300);
+  }
+  // TODO: "/on" va "/off" marshrutlari
+  server.begin();
+}
+
+void loop() {
+  server.handleClient();
+}
+</script>
+  <script type="text/plain" id="a19-y2">#include <WiFi.h>
+#include <WebServer.h>
+
+const char* ssid = "Issiqxona_WiFi";
+const char* password = "pomidor2026";
+const int LED = 2;
+WebServer server(80);
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(LED, OUTPUT);
+  WiFi.begin(ssid, password);
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(300);
+  }
+  server.on("/on", []() {
+    digitalWrite(LED, HIGH);
+    server.send(200, "text/plain", "LED yoqildi");
+  });
+  server.on("/off", []() {
+    digitalWrite(LED, LOW);
+    server.send(200, "text/plain", "LED o‘chirildi");
+  });
+  server.begin();
+}
+
+void loop() {
+  server.handleClient();
+}
+</script>
+
+  <h3>3-topshiriq. JSON API</h3>
+  <p><code>/api</code> manzili DHT22 o‘lchovini <code>{"t":26.4,"h":55.0}</code> ko‘rinishida, <code>application/json</code> turi bilan qaytarsin (1 xona aniqlik). Bunday API dan boshqa dasturlar (telefon ilovasi, Python skript) foydalanadi.</p>
+  <div id="a19-ide3"></div>
+  <script type="text/plain" id="a19-c3">#include <WiFi.h>
+#include <WebServer.h>
+#include <DHT.h>
+
+const char* ssid = "Issiqxona_WiFi";
+const char* password = "pomidor2026";
+WebServer server(80);
+DHT dht(4, DHT22);
+
+void handleApi() {
+  float t = dht.readTemperature();
+  float h = dht.readHumidity();
+  // TODO: JSON satrini yig‘ib, application/json bilan yuboring
+}
+
+void setup() {
+  Serial.begin(115200);
+  dht.begin();
+  WiFi.begin(ssid, password);
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(300);
+  }
+  server.on("/api", handleApi);
+  server.begin();
+}
+
+void loop() {
+  server.handleClient();
+}
+</script>
+  <script type="text/plain" id="a19-y3">#include <WiFi.h>
+#include <WebServer.h>
+#include <DHT.h>
+
+const char* ssid = "Issiqxona_WiFi";
+const char* password = "pomidor2026";
+WebServer server(80);
+DHT dht(4, DHT22);
+
+void handleApi() {
+  float t = dht.readTemperature();
+  float h = dht.readHumidity();
+  String json = "{\"t\":" + String(t, 1) + ",\"h\":" + String(h, 1) + "}";
+  server.send(200, "application/json", json);
+}
+
+void setup() {
+  Serial.begin(115200);
+  dht.begin();
+  WiFi.begin(ssid, password);
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(300);
+  }
+  server.on("/api", handleApi);
+  server.begin();
+}
+
+void loop() {
+  server.handleClient();
+}
+</script>
+
+  <h3>4-topshiriq. O‘z 404 sahifangiz</h3>
+  <p>Mavjud bo‘lmagan manzil so‘ralsa, kod <b>404</b> va <code>Topilmadi: /manzil</code> matni qaytsin (<code>server.onNotFound()</code>, <code>server.uri()</code>). Bosh sahifa <code>/</code> esa 200 bilan ishlashda davom etsin.</p>
+  <div id="a19-ide4"></div>
+  <script type="text/plain" id="a19-c4">#include <WiFi.h>
+#include <WebServer.h>
+
+const char* ssid = "Issiqxona_WiFi";
+const char* password = "pomidor2026";
+WebServer server(80);
+
+void setup() {
+  Serial.begin(115200);
+  WiFi.begin(ssid, password);
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(300);
+  }
+  server.on("/", []() {
+    server.send(200, "text/html", "<h1>Bosh sahifa</h1>");
+  });
+  // TODO: onNotFound
+  server.begin();
+}
+
+void loop() {
+  server.handleClient();
+}
+</script>
+  <script type="text/plain" id="a19-y4">#include <WiFi.h>
+#include <WebServer.h>
+
+const char* ssid = "Issiqxona_WiFi";
+const char* password = "pomidor2026";
+WebServer server(80);
+
+void setup() {
+  Serial.begin(115200);
+  WiFi.begin(ssid, password);
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(300);
+  }
+  server.on("/", []() {
+    server.send(200, "text/html", "<h1>Bosh sahifa</h1>");
+  });
+  server.onNotFound([]() {
+    server.send(404, "text/plain", "Topilmadi: " + server.uri());
+  });
+  server.begin();
+}
+
+void loop() {
+  server.handleClient();
+}
+</script>
+
+  <h3>5-topshiriq. Parametr bilan nasos boshqaruvi</h3>
+  <p><code>/nasos?holat=1</code> — GPIO26 HIGH va <code>Nasos: YONIQ</code>; <code>holat=0</code> — LOW va <code>Nasos: O‘CHIQ</code>. Parametr yo‘q yoki 0/1 dan boshqa bo‘lsa — kod <b>400</b> va <code>Xato parametr</code>, nasos holati o‘zgarmasin.</p>
+  <div id="a19-ide5"></div>
+  <script type="text/plain" id="a19-c5">#include <WiFi.h>
+#include <WebServer.h>
+
+const char* ssid = "Issiqxona_WiFi";
+const char* password = "pomidor2026";
+const int NASOS = 26;
+WebServer server(80);
+
+void handleNasos() {
+  // TODO: server.hasArg("holat"), server.arg("holat")
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(NASOS, OUTPUT);
+  WiFi.begin(ssid, password);
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(300);
+  }
+  server.on("/nasos", handleNasos);
+  server.begin();
+}
+
+void loop() {
+  server.handleClient();
+}
+</script>
+  <script type="text/plain" id="a19-y5">#include <WiFi.h>
+#include <WebServer.h>
+
+const char* ssid = "Issiqxona_WiFi";
+const char* password = "pomidor2026";
+const int NASOS = 26;
+WebServer server(80);
+
+void handleNasos() {
+  String h = server.arg("holat");
+  if (h == "1") {
+    digitalWrite(NASOS, HIGH);
+    server.send(200, "text/plain", "Nasos: YONIQ");
+  } else if (h == "0") {
+    digitalWrite(NASOS, LOW);
+    server.send(200, "text/plain", "Nasos: O‘CHIQ");
+  } else {
+    server.send(400, "text/plain", "Xato parametr");
+  }
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(NASOS, OUTPUT);
+  WiFi.begin(ssid, password);
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(300);
+  }
+  server.on("/nasos", handleNasos);
+  server.begin();
+}
+
+void loop() {
+  server.handleClient();
+}
+</script>
+
+  <h3>6-topshiriq. Dinamik boshqaruv sahifasi</h3>
+  <p>Bosh sahifa (<code>/</code>) joriy haroratni (<code>Harorat: 26.4 °C</code>), nasos holatini (<code>Nasos: YONIQ</code> yoki <code>Nasos: O‘CHIQ</code>) va ikki havolani (<code>/on</code>, <code>/off</code>) ko‘rsatsin; har 5 soniyada o‘zi yangilansin (<code>&lt;meta http-equiv='refresh' content='5'&gt;</code>). <code>/on</code> va <code>/off</code> nasosni boshqarib, yana bosh sahifani qaytarsin.</p>
+  <div id="a19-ide6"></div>
+  <script type="text/plain" id="a19-c6">#include <WiFi.h>
+#include <WebServer.h>
+#include <DHT.h>
+
+const char* ssid = "Issiqxona_WiFi";
+const char* password = "pomidor2026";
+const int NASOS = 26;
+WebServer server(80);
+DHT dht(4, DHT22);
+bool nasos = false;
+
+void sahifa() {
+  String html = "<html><head><meta charset='utf-8'></head><body>";
+  html += "<h2>Issiqxona paneli</h2>";
+  // TODO: harorat, nasos holati, havolalar va avtomatik yangilanish
+  html += "</body></html>";
+  server.send(200, "text/html", html);
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(NASOS, OUTPUT);
+  dht.begin();
+  WiFi.begin(ssid, password);
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(300);
+  }
+  server.on("/", sahifa);
+  server.begin();
+}
+
+void loop() {
+  server.handleClient();
+}
+</script>
+  <script type="text/plain" id="a19-y6">#include <WiFi.h>
+#include <WebServer.h>
+#include <DHT.h>
+
+const char* ssid = "Issiqxona_WiFi";
+const char* password = "pomidor2026";
+const int NASOS = 26;
+WebServer server(80);
+DHT dht(4, DHT22);
+bool nasos = false;
+
+void sahifa() {
+  float t = dht.readTemperature();
+  String html = "<html><head><meta charset='utf-8'>";
+  html += "<meta http-equiv='refresh' content='5'></head><body>";
+  html += "<h2>Issiqxona paneli</h2>";
+  html += "<p>Harorat: " + String(t, 1) + " °C</p>";
+  html += "<p>Nasos: " + String(nasos ? "YONIQ" : "O‘CHIQ") + "</p>";
+  html += "<p><a href='/on'>Yoqish</a> | <a href='/off'>O‘chirish</a></p>";
+  html += "</body></html>";
+  server.send(200, "text/html", html);
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(NASOS, OUTPUT);
+  dht.begin();
+  WiFi.begin(ssid, password);
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(300);
+  }
+  server.on("/", sahifa);
+  server.on("/on", []() {
+    nasos = true;
+    digitalWrite(NASOS, HIGH);
+    sahifa();
+  });
+  server.on("/off", []() {
+    nasos = false;
+    digitalWrite(NASOS, LOW);
+    sahifa();
+  });
+  server.begin();
+}
+
+void loop() {
+  server.handleClient();
+}
+</script>
+
+  <h3>Hisobot shakli</h3>
+  <ul class="checklist">
+    <li data-pts="2">Maqsad, jihozlar, ulanish sxemasi va pin jadvali</li>
+    <li data-pts="3">1–6-topshiriqlar kodi va virtual brauzer/telefon ekran rasmlari</li>
+    <li data-pts="2">Marshrutlar jadvali: yo‘l → handler → kod → Content-Type → javob</li>
+    <li data-pts="1">400 va 404 xatolari sinovi natijalari</li>
+    <li data-pts="1">Telefondan haqiqiy plata (yoki Wokwi) sahifasi ochilgani isboti</li>
+    <li data-pts="1">Xulosa: veb-server va bulut platformasining afzallik/kamchiliklari</li>
+  </ul>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td><code>loop()</code> da <code>handleClient()</code> yo‘q</td><td>sahifa ochilmaydi (kutib qoladi)</td><td>har siklda chaqiring</td></tr>
+    <tr><td><code>loop()</code> da uzun <code>delay()</code></td><td>sahifa sekin ochiladi</td><td><code>millis()</code></td></tr>
+    <tr><td>Handler ichida <code>send()</code> yo‘q yoki ikki marta</td><td>javob yo‘q / xato</td><td>har so‘rovga aynan bitta javob</td></tr>
+    <tr><td>Telefon boshqa tarmoqda (mobil Internet)</td><td>192.168.x.x ochilmaydi</td><td>ESP32 bilan bir Wi-Fi ga ulaning</td></tr>
+    <tr><td>HTML ichida <code>"</code> qochirilmagan</td><td>kompilyatsiya xatosi</td><td>atributlarda <code>'</code> yoki <code>\"</code></td></tr>
+    <tr><td>Kirill/lotin harflari buziladi</td><td>«Ð¾» kabi belgilar</td><td><code>&lt;meta charset='utf-8'&gt;</code></td></tr>
+    <tr><td>Parolsiz boshqaruv sahifasi ochiq tarmoqda</td><td>istalgan odam nasosni yoqadi</td><td>parol/HTTP autentifikatsiya, yopiq tarmoq</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Boss level" data-sub="Loyiha">
+  <h2>Boss level</h2>
+  <div class="boss">
+    <h3>Boss level: «aqlli» issiqxona paneli</h3>
+    <p>Panel harorat chegarasini qabul qilsin: <code>/chegara?t=30</code> → javob <code>Chegara: 30.0</code> (text/plain). ESP32 har soniyada DHT22 ni o‘qisin (<code>millis()</code> bilan, <code>delay</code>siz) va harorat chegaradan yuqori bo‘lsa shamollatgichni (GPIO26) yoqsin, aks holda o‘chirsin. Bosh sahifa <code>/</code> joriy harorat, <code>Chegara: …</code> va <code>Shamollatgich: YONIQ/O‘CHIQ</code> ni ko‘rsatsin hamda chegarani kiritish uchun forma (<code>&lt;form action='/chegara'&gt;&lt;input name='t'&gt;</code>) bo‘lsin. Boshlang‘ich chegara — 35 °C. <span class="xp">+60 XP</span></p>
+    <div id="a19-ide7"></div>
+  </div>
+  <script type="text/plain" id="a19-c7">#include <WiFi.h>
+#include <WebServer.h>
+#include <DHT.h>
+
+const char* ssid = "Issiqxona_WiFi";
+const char* password = "pomidor2026";
+const int FAN = 26;
+WebServer server(80);
+DHT dht(4, DHT22);
+float chegara = 35.0;
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(FAN, OUTPUT);
+  dht.begin();
+  WiFi.begin(ssid, password);
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(300);
+  }
+  // marshrutlarni yozing
+  server.begin();
+}
+
+void loop() {
+  server.handleClient();
+  // har soniyada o‘lchash va avtomatik boshqaruv
+}
+</script>
+  <script type="text/plain" id="a19-y7">#include <WiFi.h>
+#include <WebServer.h>
+#include <DHT.h>
+
+const char* ssid = "Issiqxona_WiFi";
+const char* password = "pomidor2026";
+const int FAN = 26;
+WebServer server(80);
+DHT dht(4, DHT22);
+float chegara = 35.0;
+float harorat = 0;
+bool fan = false;
+unsigned long oxirgi = 0;
+
+void bosh() {
+  String html = "<html><head><meta charset='utf-8'></head><body><h2>Issiqxona</h2>";
+  html += "<p>Harorat: " + String(harorat, 1) + " °C</p>";
+  html += "<p>Chegara: " + String(chegara, 1) + "</p>";
+  html += "<p>Shamollatgich: " + String(fan ? "YONIQ" : "O‘CHIQ") + "</p>";
+  html += "<form action='/chegara'><input name='t' value='" + String(chegara, 1) + "'><button>Saqlash</button></form>";
+  html += "</body></html>";
+  server.send(200, "text/html", html);
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(FAN, OUTPUT);
+  dht.begin();
+  WiFi.begin(ssid, password);
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(300);
+  }
+  server.on("/", bosh);
+  server.on("/chegara", []() {
+    if (server.hasArg("t")) {
+      chegara = server.arg("t").toFloat();
+      server.send(200, "text/plain", "Chegara: " + String(chegara, 1));
+    } else {
+      server.send(400, "text/plain", "Xato parametr");
+    }
+  });
+  server.begin();
+}
+
+void loop() {
+  server.handleClient();
+  if (millis() - oxirgi >= 1000) {
+    oxirgi = millis();
+    harorat = dht.readTemperature();
+    fan = harorat > chegara;
+    digitalWrite(FAN, fan ? HIGH : LOW);
+  }
+}
+</script>
+  <style>.a19-ide{border:1px solid var(--line-2);border-radius:18px;background:var(--surface);padding:14px;margin:18px 0}
+.a19-top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;font-family:var(--f-display)}
+.a19-st{font:700 .78rem var(--f-mono);padding:3px 10px;border-radius:99px;background:var(--surface-2);color:var(--text-2)}
+.a19-st.run{color:#0B0D14;background:var(--accent-2)}.a19-st.ok{color:#0B0D14;background:var(--ok)}.a19-st.bad{color:#fff;background:var(--bad)}.a19-st.warn{color:#0B0D14;background:var(--warn)}
+.a19-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:12px}
+@media (max-width:860px){.a19-grid{grid-template-columns:1fr}}
+.a19-ed textarea{width:100%;min-height:300px;resize:vertical;box-sizing:border-box;background:var(--code-bg);color:#D7F5DF;border:1px solid var(--code-line);border-radius:12px;padding:12px;font:13px/1.55 var(--f-mono);tab-size:2;white-space:pre;overflow:auto}
+.a19-bar{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}
+.a19-spd{font-size:.82rem;color:var(--text-2);margin-left:auto}
+.a19-spd select{background:var(--surface-2);color:var(--text);border:1px solid var(--line-2);border-radius:8px;padding:3px 6px}
+.a19-side{display:flex;flex-direction:column;gap:10px;min-width:0}
+.a19-board{border-radius:14px;background:#06100A;border:1px solid rgba(74,222,128,.25);padding:8px;min-height:120px;color:#D7F5DF;overflow:hidden}
+[data-theme="light"] .a19-board{background:#0B1A11}
+.a19-mon{border-radius:12px;background:#050A07;border:1px solid var(--code-line);overflow:hidden}
+.a19-mh{display:flex;align-items:center;gap:8px;padding:6px 10px;font:700 .75rem var(--f-mono);color:#9FD9B0;background:rgba(74,222,128,.08)}
+.a19-baud{color:#6E8F78;font-weight:400}
+.a19-clr{margin-left:auto;background:none;border:1px solid rgba(255,255,255,.15);color:#9FD9B0;border-radius:6px;font:.7rem var(--f-mono);cursor:pointer;padding:1px 6px}
+.a19-out{margin:0;height:150px;overflow:auto;padding:8px 10px;font:12px/1.45 var(--f-mono);color:#B8F7C8;white-space:pre-wrap;word-break:break-word;background:transparent}
+.a19-in{display:flex;gap:6px;padding:6px;border-top:1px solid var(--code-line)}
+.a19-in input{flex:1;min-width:0;background:#0B1510;color:#D7F5DF;border:1px solid var(--code-line);border-radius:8px;padding:5px 8px;font:12px var(--f-mono)}
+.a19-res{margin-top:8px}
+.a19-err{padding:9px 12px;border-radius:10px;border:1px solid var(--bad);background:rgba(251,113,133,.08);font-size:.92rem}
+.a19-t{padding:6px 10px;border-radius:9px;margin:4px 0;font-size:.9rem;border-left:4px solid}
+.a19-t.ok{border-color:var(--ok);background:rgba(52,211,153,.08)}.a19-t.bad{border-color:var(--bad);background:rgba(251,113,133,.08)}
+.a19-sum{font:700 .92rem var(--f-mono);margin-top:6px;color:var(--accent)}
+.a19-pnl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font:12px var(--f-mono);color:#B8F7C8;margin-top:6px}
+.a19-pnl input[type=range]{accent-color:#4ADE80;width:120px}
+.a19-pnl button{background:#12301F;color:#D7F5DF;border:1px solid rgba(74,222,128,.35);border-radius:8px;padding:4px 10px;font:12px var(--f-mono);cursor:pointer}
+.a19-pnl button:active,.a19-pnl button.on{background:#4ADE80;color:#06100A}
+.a19-svg{width:100%;height:auto;display:block}
+@keyframes a19spin{to{transform:rotate(360deg)}}
+</style>
+  <script>
+window.a19Ard = (function(){
+var TYPES = 'unsigned\\s+long\\s+long|unsigned\\s+long|unsigned\\s+int|unsigned\\s+char|unsigned\\s+short|unsigned|long\\s+long|long\\s+int|long|int|short|float|double|bool|boolean|byte|char|uint8_t|uint16_t|uint32_t|uint64_t|int8_t|int16_t|int32_t|int64_t|String|size_t|word|void';
+var INTT = /^(unsigned|long|int|short|byte|uint|int\d|size_t|word)/;
+function Err(msg){ var e = new Error(msg); e.uz = true; return e; }
+function charCode(body){
+var map = {'n':10,'t':9,'r':13,'0':0,'\\':92,"'":39,'"':34};
+if (body.charAt(0) === '\\') return map[body.charAt(1)] != null ? map[body.charAt(1)] : body.charCodeAt(1);
+return body.charCodeAt(0);
+}
+function protect(src){
+var out = '', strs = [], i = 0, n = src.length;
+while (i < n){
+var c = src[i], d = src[i+1];
+if (c === '/' && d === '/'){ while (i < n && src[i] !== '\n') i++; continue; }
+if (c === '/' && d === '*'){ var j = src.indexOf('*/', i+2); if (j < 0) j = n; var chunk = src.slice(i, j+2); out += chunk.replace(/[^\n]/g, ''); i = j+2; continue; }
+if (c === 'R' && d === '"' && !/[\w]/.test(src[i-1] || '')){
+var k = src.indexOf('(', i); var delim = src.slice(i+2, k); var endTok = ')' + delim + '"'; var e2 = src.indexOf(endTok, k);
+if (k > 0 && e2 > 0){ var raw = src.slice(k+1, e2); strs.push(raw); out += '__S' + (strs.length-1) + '__' + raw.replace(/[^\n]/g, ''); i = e2 + endTok.length; continue; }
+}
+if (c === '"'){
+var s = '', j2 = i+1;
+while (j2 < n && src[j2] !== '"'){ if (src[j2] === '\\'){ s += src[j2] + src[j2+1]; j2 += 2; } else { if (src[j2] === '\n') throw Err('Qo‘shtirnoq yopilmagan: "' + s.slice(0, 20) + '…'); s += src[j2++]; } }
+if (j2 >= n) throw Err('Qo‘shtirnoq yopilmagan: "' + s.slice(0, 20) + '…');
+strs.push(JSON.parse('"' + s.replace(/\\'/g, "'") + '"')); out += '__S' + (strs.length-1) + '__'; i = j2+1; continue;
+}
+if (c === "'"){
+var j3 = src.indexOf("'", i + (src[i+1] === '\\' ? 3 : 2) - 1 + 1);
+var body = src.slice(i+1, j3);
+if (j3 < 0 || body.length > 2 || body.length === 0) throw Err("Belgi (char) yozuvi xato: bitta belgini '' ichida yozing, matn uchun \"\" ishlating.");
+out += String(charCode(body)); i = j3+1; continue;
+}
+out += c; i++;
+}
+return {code: out, strs: strs};
+}
+function restore(code, strs){ return code.replace(/__S(\d+)__/g, function(m, k){ return JSON.stringify(strs[+k]); }); }
+function exprEnd(code, i){
+var d = 0;
+for (; i < code.length; i++){
+var c = code[i];
+if (c === '(' || c === '[' || c === '{') d++;
+else if (c === ')' || c === ']' || c === '}'){ if (d === 0) return i; d--; }
+else if ((c === ';' || c === ',') && d === 0) return i;
+}
+return i;
+}
+function matchParen(code, i){ var d = 0; for (; i < code.length; i++){ if (code[i] === '(') d++; else if (code[i] === ')'){ d--; if (d === 0) return i; } } return -1; }
+function lint(code){
+var L = code.split('\n');
+var ob = (code.match(/\{/g) || []).length, cb = (code.match(/\}/g) || []).length;
+if (ob !== cb) throw Err('Figurali qavslar soni mos emas: «{» — ' + ob + ' ta, «}» — ' + cb + ' ta.');
+var op = (code.match(/\(/g) || []).length, cp = (code.match(/\)/g) || []).length;
+if (op !== cp) throw Err('Oddiy qavslar soni mos emas: «(» — ' + op + ' ta, «)» — ' + cp + ' ta.');
+for (var i = 0; i < L.length; i++){
+var t = L[i].trim(); if (!t || t[0] === '#') continue;
+if (/[;{}:,(]$/.test(t) || /(&&|\|\||[+\-*\/%=<>!?&|])$/.test(t)) continue;
+if (/^(if|else|for|while|switch|do)\b/.test(t) || /\belse$/.test(t) || /^\}\s*else\b/.test(t)) continue;
+var nx = ''; for (var j = i+1; j < L.length; j++){ if (L[j].trim()){ nx = L[j].trim(); break; } }
+if (/^(\{|&&|\|\||[+\-*\/?:.)]|__S\d)/.test(nx)) continue;
+if (/^(void|int|float|bool|String|long|byte|double|char|unsigned)\b.*\)$/.test(t) && nx[0] === '{') continue;
+throw Err((i+1) + '-qator: oxirida «;» tushib qolgan: ' + t.slice(0, 50));
+}
+}
+function translate(src, opt){
+opt = opt || {};
+if (opt.pre) src = opt.pre(src);
+var p = protect(src.replace(/\r/g, '')), code = p.code, strs = p.strs;
+lint(code);
+var info = {ints: {}, floats: {}, chars: {}, rtc: [], fns: []};
+code = code.replace(/^[ \t]*#[ \t]*define[ \t]+([A-Za-z_]\w*)[ \t]+(.+)$/gm, 'const $1 = $2;');
+code = code.replace(/^[ \t]*#.*$/gm, '');
+code = code.replace(/\b(volatile|IRAM_ATTR|PROGMEM|inline|register)\b\s*/g, '');
+code = code.replace(/->/g, '.').replace(/::/g, '.');
+code = code.replace(/\bF\(/g, '(');
+code = code.replace(/__S(\d+)__\s+(?=__S\d+__)/g, '__S$1__ + ');
+code = code.replace(/\b(\d+\.\d*|\.\d+)[fF]\b/g, '$1').replace(/\b(\d+)(ULL|ull|UL|ul|LL|ll|L|l|U|u)\b/g, '$1');
+code = code.replace(/\bsizeof\s*\(\s*(\w+)\s*\)\s*\/\s*sizeof\s*\(\s*\1\s*\[\s*0\s*\]\s*\)/g, '$1.length');
+code = code.replace(/\bboolean\b/g, 'bool').replace(/\bNULL\b|\bnullptr\b/g, 'null');
+code = code.replace(new RegExp('^[ \\t]*(?:' + TYPES + ')[ \\t]*[*&]?[ \\t]+[A-Za-z_]\\w*[ \\t]*\\([^(){};]*\\)[ \\t]*;', 'gm'), '');
+var fre = new RegExp('\\b(?:static\\s+)?(?:const\\s+)?(?:' + TYPES + ')\\b\\s*[*&]?\\s*([A-Za-z_]\\w*)\\s*\\(([^()]*)\\)\\s*\\{', 'g');
+code = code.replace(fre, function(m, name, params){
+info.fns.push(name);
+var ps = params.trim() === '' || params.trim() === 'void' ? [] : params.split(',').map(function(x){ x = x.replace(/=.*$/, '').replace(/\[\s*\d*\s*\]/g, '').replace(/[*&]/g, ' ').trim(); var w = x.split(/\s+/); return w[w.length-1]; });
+return 'async function ' + name + '(' + ps.join(', ') + ') {';
+});
+code = code.replace(/\[[^\[\]]*\]\s*\(([^()]*)\)\s*\{/g, function(m, params){
+var ps = params.trim() === '' ? [] : params.split(',').map(function(x){ x = x.replace(/[*&]/g, ' ').trim(); var w = x.split(/\s+/); return w[w.length-1]; });
+return 'async (' + ps.join(', ') + ') => {';
+});
+var cls = Object.keys(opt.classes || {});
+if (cls.length){
+var cre = new RegExp('\\b(' + cls.join('|') + ')\\s*\\*?\\s+([A-Za-z_]\\w*)\\s*(?:\\(([^;]*)\\))?\\s*;', 'g');
+code = code.replace(cre, function(m, c, name, args){ return 'let ' + name + ' = __new("' + c + '", [' + (args || '') + ']);'; });
+}
+code = code.replace(/\(\s*(unsigned\s+long|unsigned\s+int|long|int|byte|unsigned|uint8_t|uint16_t|uint32_t|int16_t|int32_t|float|double|char)\s*\)\s*/g, function(m, t){ return t === 'char' ? '@@C' : /float|double/.test(t) ? '@@F' : '@@I'; });
+code = code.replace(/@@([CFI])(\(|[A-Za-z_][\w.]*(?:\[[^\]]*\])?(?:\([^()]*\))?|\d+(?:\.\d+)?)/g, function(m, k, op){
+var fn = k === 'C' ? '__chr' : k === 'F' ? 'Number' : '__i';
+return op === '(' ? fn + '(' : fn + '(' + op + ')';
+});
+var dre = new RegExp('(^|[;{}(\\n])(\\s*)(static\\s+)?(RTC_DATA_ATTR\\s+)?(const\\s+)?(' + TYPES + ')\\b\\s*(\\*?)\\s*(?=[A-Za-z_])', 'g');
+var out = '', last = 0, m;
+var statics = [];
+while ((m = dre.exec(code))){
+var start = m.index + m[1].length + m[2].length;
+var type = m[6].replace(/\s+/g, ' ');
+if (type === 'void'){ continue; }
+var declStart = m.index + m[0].length;
+var end = declStart, depth = 0;
+for (; end < code.length; end++){ var ch = code[end]; if ('([{'.indexOf(ch) >= 0) depth++; else if (')]}'.indexOf(ch) >= 0){ if (depth === 0) break; depth--; } else if (ch === ';' && depth === 0) break; }
+var body = code.slice(declStart, end);
+var parts = [], d2 = 0, cur = '';
+for (var q = 0; q < body.length; q++){ var cc = body[q]; if ('([{'.indexOf(cc) >= 0) d2++; if (')]}'.indexOf(cc) >= 0) d2--; if (cc === ',' && d2 === 0){ parts.push(cur); cur = ''; } else cur += cc; }
+parts.push(cur);
+var isPtr = m[7] === '*';
+var res = parts.map(function(dcl){
+var mm = /^\s*([A-Za-z_]\w*)\s*((?:\[[^\]]*\])*)\s*(?:=([\s\S]*))?$/.exec(dcl);
+if (!mm) return dcl;
+var name = mm[1], arr = mm[2], init = mm[3];
+var isInt = INTT.test(type) && !isPtr && !arr, isStr = type === 'String' || (type === 'char' && (isPtr || arr));
+if (isInt) info.ints[name] = 1;
+if (/float|double/.test(type) && !arr) info.floats[name] = 1;
+if (type === 'char' && !isPtr && !arr) info.chars[name] = 1;
+if (init !== undefined){
+init = init.trim();
+if (init[0] === '{') init = init.replace(/\{/g, '[').replace(/\}/g, ']');
+else if (isInt) init = '__i(' + init + ')';
+} else {
+if (arr && !isStr){ var dims = arr.match(/\[([^\]]*)\]/g).map(function(x){ return x.slice(1, -1) || '0'; }); init = '__arr([' + dims.join(',') + '], ' + (type === 'bool' ? 'false' : '0') + ')'; }
+else init = isStr ? '""' : type === 'bool' ? 'false' : '0';
+}
+if (m[4]){ info.rtc.push(name); return name + ' = (__rtc.' + name + ' !== undefined ? __rtc.' + name + ' : ' + init + ')'; }
+return name + ' = ' + init;
+}).join(', ');
+var kw = m[5] ? 'const ' : 'let ';
+if (m[3] && /^[\s\S]*\{/.test(code.slice(0, start)) && depthAt(code, start) > 0){ statics.push('let ' + res + ';'); out += code.slice(last, start); last = end + 1; dre.lastIndex = end; continue; }
+out += code.slice(last, start) + kw + res; last = end; dre.lastIndex = end;
+}
+code = out + code.slice(last);
+function depthAt(c, idx){ var d = 0; for (var z = 0; z < idx; z++){ if (c[z] === '{') d++; else if (c[z] === '}') d--; } return d; }
+var ints = Object.keys(info.ints);
+if (ints.length){
+var are = new RegExp('(^|[^\\w.])(' + ints.join('|') + ')\\s*(\\/=|\\*=|=(?!=))', 'g'), o2 = '', l2 = 0, a;
+while ((a = are.exec(code))){
+var pre = code.slice(Math.max(0, a.index - 8), a.index + a[1].length);
+if (/(let|const)\s*$/.test(pre) && false) {}
+var vs = a.index + a[0].length, ve = exprEnd(code, vs), ex = code.slice(vs, ve);
+if (/^\s*__i\(/.test(ex) && a[3] === '=') continue;
+var rhs = a[3] === '=' ? ex : a[2] + ' ' + a[3][0] + ' (' + ex + ')';
+o2 += code.slice(l2, a.index) + a[1] + a[2] + ' = __i(' + rhs + ')'; l2 = ve; are.lastIndex = ve;
+}
+code = o2 + code.slice(l2);
+}
+code = code.replace(/\.length\(\)/g, '.length').replace(/\.c_str\(\)/g, '').replace(/\.toInt\(\)/g, '.__toInt()').replace(/\.toFloat\(\)/g, '.__toFloat()');
+code = code.replace(/(\b[A-Za-z_]\w*)\.(trim|toUpperCase|toLowerCase)\(\)\s*;/g, '$1 = $1.$2();');
+code = code.replace(/(\b[A-Za-z_][\w.]*)\.equals\(([^()]*)\)/g, '($1 == $2)');
+code = guardLoops(code);
+var asyncNames = ['delay', 'delayMicroseconds', 'yield', 'pulseIn'].concat(info.fns);
+code = code.replace(new RegExp('(^|[^\\w.])(' + asyncNames.join('|') + ')\\s*\\(', 'g'), function(m0, pre, nm, off, all){
+if (/function\s*$/.test(all.slice(Math.max(0, off - 12), off + pre.length))) return m0;
+return pre + 'await ' + nm + '(';
+});
+if (opt.asyncMethods && opt.asyncMethods.length){
+code = code.replace(new RegExp('(\\b[A-Za-z_]\\w*)\\.(' + opt.asyncMethods.join('|') + ')\\s*\\(', 'g'), 'await $1.$2(');
+}
+code = code.replace(/(\.print(?:ln)?\s*\(\s*)([A-Za-z_]\w*)\s*([,)])/g, function(m0, a1, nm, a3){
+if (info.floats[nm]) return a1 + '__F(' + nm + ')' + a3;
+if (info.chars[nm]) return a1 + '__chr(' + nm + ')' + a3;
+return m0;
+});
+if (statics.length) code = statics.join('\n') + '\n' + code;
+code = restore(code, strs);
+info.js = code;
+return info;
+}
+function guardLoops(code){
+var re = /\b(for|while)\s*\(/g, m, out = '', last = 0;
+while ((m = re.exec(code))){
+var po = code.indexOf('(', m.index), pc = matchParen(code, po);
+if (pc < 0) break;
+var k = pc + 1; while (/\s/.test(code[k])) k++;
+if (m[1] === 'while' && code[k] === ';'){
+var before = code.slice(0, m.index).replace(/\s+$/, '');
+if (before[before.length-1] === '}') continue; // do..while
+out += code.slice(last, k) + '{ await __g(); }'; last = k + 1; re.lastIndex = k + 1; continue;
+}
+if (code[k] === '{'){ out += code.slice(last, k+1) + ' await __g();'; last = k+1; }
+else { var e = exprEnd(code, k); out += code.slice(last, k) + '{ await __g(); ' + code.slice(k, e+1) + ' }'; last = e+1; }
+re.lastIndex = last;
+}
+code = out + code.slice(last);
+return code.replace(/\bdo\s*\{/g, 'do { await __g();');
+}
+function Runner(opt){
+this.opt = opt; this.running = false;
+}
+Runner.prototype.stop = function(){ this.stopReq = true; };
+Runner.prototype.run = function(src, ro){
+var self = this, opt = this.opt; ro = ro || {};
+if (this.running){ this.stop(); }
+var STOP = {stop: 1}, DONE = {done: 1}, SLEEP = {sleep: 1};
+var rt = self.rt = {vt: 0, fast: !!ro.fast, until: ro.until || Infinity, speed: ro.speed || 1, log: [], serial: '', inq: [], events: (ro.events || []).slice().sort(function(a, b){ return a.t - b.t; }),
+t0: performance.now(), calls: 0, pending: [], rtc: {}, wake: null, boots: 0, sleepMs: 0, activeMs: 0};
+self.stopReq = false; self.running = true;
+var info;
+try { info = translate(src, {classes: opt.classes, asyncMethods: opt.asyncMethods, pre: opt.pre}); }
+catch (e){ self.running = false; return Promise.resolve({ok: false, err: e.uz ? e.message : ('Tarjima xatosi: ' + e.message), rt: rt}); }
+function sleepReal(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+async function pace(){
+if (self.stopReq) throw STOP;
+while (rt.events.length && rt.events[0].t <= rt.vt){ var ev = rt.events.shift(); try { ev.fn(api, rt); } catch (e){} }
+while (rt.pending.length){ var f = rt.pending.shift(); await f(); }
+if (rt.vt > rt.until) throw DONE;
+rt.calls++;
+if (rt.fast){ if (rt.calls % 400 === 0) await sleepReal(0); return; }
+var target = rt.t0 + rt.vt / rt.speed, now = performance.now();
+if (target - now > 2) await sleepReal(Math.min(target - now, 1000));
+else if (rt.calls % 150 === 0) await sleepReal(0);
+if (self.stopReq) throw STOP;
+}
+rt.pace = pace;
+function fmt(v, d){
+if (v && v.__f !== undefined){ v = v.__f; return (typeof d === 'number' ? Number(v).toFixed(d) : Number(v).toFixed(2)); }
+if (d && d.base) return typeof v === 'number' ? Math.trunc(v).toString(d.base).toUpperCase() : String(v);
+if (typeof v === 'number'){ if (typeof d === 'number') return v.toFixed(d); return Number.isInteger(v) ? String(v) : v.toFixed(2); }
+if (typeof v === 'boolean') return v ? '1' : '0';
+return String(v);
+}
+function serialOut(s){ rt.serial += s; rt.slog.push({t: rt.vt, s: s}); if (opt.onSerial) opt.onSerial(s, rt); }
+function printf(f){ var a = Array.prototype.slice.call(arguments, 1), k = 0;
+return String(f).replace(/%(-?\d*)(?:\.(\d+))?l*([dfscuxX%])/g, function(m, w, pr, c){ if (c === '%') return '%'; var v = a[k++]; var r;
+if (c === 'd' || c === 'u') r = String(Math.trunc(v)); else if (c === 'f') r = Number(v).toFixed(pr == null ? 6 : +pr); else if (c === 'c') r = String.fromCharCode(v); else if (c === 'x') r = Math.trunc(v).toString(16); else if (c === 'X') r = Math.trunc(v).toString(16).toUpperCase(); else r = String(v);
+var wd = parseInt(w, 10); if (wd > 0 && r.length < wd) r = (/^0/.test(w) ? '0'.repeat(wd - r.length) : ' '.repeat(wd - r.length)) + r; return r; }); }
+var Serial = {
+begin: function(b){ rt.baud = b; rt.log.push({t: rt.vt, k: 'baud', v: b}); },
+print: function(v, d){ serialOut(fmt(v, d)); },
+println: function(v, d){ serialOut((v === undefined ? '' : fmt(v, d)) + '\n'); },
+printf: function(){ serialOut(printf.apply(null, arguments)); },
+write: function(v){ serialOut(typeof v === 'number' ? String.fromCharCode(v) : String(v)); },
+available: function(){ return rt.inq.length; },
+read: function(){ return rt.inq.length ? rt.inq.shift() : -1; },
+peek: function(){ return rt.inq.length ? rt.inq[0] : -1; },
+readString: function(){ var s = String.fromCharCode.apply(null, rt.inq); rt.inq = []; return s; },
+readStringUntil: function(ch){ var i = rt.inq.indexOf(ch); var take = i < 0 ? rt.inq.length : i; var s = String.fromCharCode.apply(null, rt.inq.slice(0, take)); rt.inq = rt.inq.slice(i < 0 ? take : take + 1); return s; },
+parseInt: function(){ var s = Serial.readString(); var v = parseInt(s, 10); return isNaN(v) ? 0 : v; },
+parseFloat: function(){ var s = Serial.readString(); var v = parseFloat(s); return isNaN(v) ? 0 : v; },
+flush: function(){}, setTimeout: function(){}, toString: function(){ return 'Serial'; }
+};
+var B = opt.board || {};
+var api = {
+HIGH: 1, LOW: 0, INPUT: 0, OUTPUT: 1, INPUT_PULLUP: 2, INPUT_PULLDOWN: 3, RISING: 'RISING', FALLING: 'FALLING', CHANGE: 'CHANGE',
+LED_BUILTIN: opt.ledBuiltin == null ? 13 : opt.ledBuiltin, A0: opt.a0 == null ? 14 : opt.a0, A1: (opt.a0 == null ? 14 : opt.a0) + 1, A2: (opt.a0 == null ? 14 : opt.a0) + 2, A3: (opt.a0 == null ? 14 : opt.a0) + 3, A4: (opt.a0 == null ? 14 : opt.a0) + 4, A5: (opt.a0 == null ? 14 : opt.a0) + 5,
+HEX: {base: 16}, BIN: {base: 2}, OCT: {base: 8}, DEC: {base: 10}, PI: Math.PI,
+Serial: Serial,
+pinMode: function(p, m){ rt.log.push({t: rt.vt, k: 'mode', p: p, v: m}); if (B.pinMode) B.pinMode(p, m, rt); },
+digitalWrite: function(p, v){ v = v ? 1 : 0; rt.log.push({t: rt.vt, k: 'dw', p: p, v: v}); if (B.digitalWrite) B.digitalWrite(p, v, rt); },
+digitalRead: function(p){ return B.digitalRead ? (B.digitalRead(p, rt) ? 1 : 0) : 0; },
+analogRead: function(p){ return B.analogRead ? Math.round(B.analogRead(p, rt)) : 0; },
+analogWrite: function(p, v){ v = Math.max(0, Math.min(255, Math.trunc(v))); rt.log.push({t: rt.vt, k: 'aw', p: p, v: v}); if (B.analogWrite) B.analogWrite(p, v, rt); },
+analogReadResolution: function(){}, analogSetAttenuation: function(){},
+tone: function(p, f, d){ rt.log.push({t: rt.vt, k: 'tone', p: p, v: f, d: d}); if (B.tone) B.tone(p, f, d, rt); },
+noTone: function(p){ rt.log.push({t: rt.vt, k: 'tone', p: p, v: 0}); if (B.noTone) B.noTone(p, rt); },
+delay: async function(ms){ ms = +ms || 0; if (ms < 0) ms = 0; rt.vt += ms; rt.activeMs += ms; await pace(); },
+delayMicroseconds: async function(us){ rt.vt += (+us || 0) / 1000; rt.activeMs += (+us || 0) / 1000; await pace(); },
+yield: async function(){ await pace(); },
+millis: function(){ return Math.floor(rt.vt); }, micros: function(){ return Math.floor(rt.vt * 1000); },
+map: function(x, a, b, c, d){ return Math.trunc((x - a) * (d - c) / (b - a) + c); },
+constrain: function(x, a, b){ return x < a ? a : x > b ? b : x; },
+min: Math.min, max: Math.max, abs: Math.abs, sqrt: Math.sqrt, pow: Math.pow, sq: function(x){ return x * x; }, round: Math.round, floor: Math.floor, ceil: Math.ceil, fabs: Math.abs, isnan: function(x){ return isNaN(x); }, isinf: function(x){ return !isFinite(x); },
+sin: Math.sin, cos: Math.cos, log: Math.log, exp: Math.exp,
+random: function(a, b){ if (b === undefined){ b = a; a = 0; } return a + Math.floor(Math.random() * (b - a)); }, randomSeed: function(){},
+bitRead: function(v, b){ return (v >> b) & 1; }, lowByte: function(v){ return v & 255; }, highByte: function(v){ return (v >> 8) & 255; },
+digitalPinToInterrupt: function(p){ return p; },
+attachInterrupt: function(p, fn, mode){ (rt.isr = rt.isr || {})[p] = {fn: fn, mode: mode}; rt.log.push({t: rt.vt, k: 'isr', p: p, v: mode}); },
+detachInterrupt: function(p){ if (rt.isr) delete rt.isr[p]; },
+noInterrupts: function(){}, interrupts: function(){},
+String: function(v, d){ if (v === undefined) return ''; if (typeof v === 'number'){ if (d && d.base) return Math.trunc(v).toString(d.base).toUpperCase(); if (typeof d === 'number') return v.toFixed(d); return Number.isInteger(v) ? '' + v : v.toFixed(2); } if (v && v.__f !== undefined) return Number(v.__f).toFixed(2); return '' + v; },
+__i: function(v){ if (typeof v === 'boolean') return v ? 1 : 0; if (typeof v !== 'number') { var n = Number(v); return isNaN(n) ? v : Math.trunc(n); } return Math.trunc(v); },
+__chr: function(v){ return typeof v === 'number' ? String.fromCharCode(v) : v; },
+__F: function(v){ return {__f: v, toString: function(){ return Number(v).toFixed(2); }}; },
+__arr: function arr(dims, def){ var n = +dims[0] || 0, a = []; for (var i = 0; i < n; i++) a.push(dims.length > 1 ? arr(dims.slice(1), def) : def); return a; },
+__g: async function(){ var dg = rt.fast ? 0.05 : 0.002; rt.vt += dg; rt.activeMs += dg; if (++rt.gc % 50 === 0) await pace(); else if (self.stopReq) throw STOP; },
+__rtc: rt.rtc,
+esp_sleep_enable_timer_wakeup: function(us){ rt.wake = {t: us / 1000}; },
+esp_sleep_enable_ext0_wakeup: function(pin, lvl){ rt.wake = {pin: pin, lvl: lvl}; },
+esp_deep_sleep_start: function(){ throw SLEEP; },
+esp_sleep_get_wakeup_cause: function(){ return rt.wakeCause || 0; },
+ESP_SLEEP_WAKEUP_TIMER: 4, ESP_SLEEP_WAKEUP_EXT0: 2, ESP_SLEEP_WAKEUP_UNDEFINED: 0, GPIO_NUM_33: 33, GPIO_NUM_27: 27, GPIO_NUM_4: 4,
+__new: function(c, args){ var f = opt.classes[c]; return f(args, api, rt); }
+};
+rt.gc = 0; rt.slog = [];
+String.prototype.__toInt = function(){ var v = parseInt(this, 10); return isNaN(v) ? 0 : v; };
+String.prototype.__toFloat = function(){ var v = parseFloat(this); return isNaN(v) ? 0 : v; };
+if (opt.api) { var ex = opt.api(api, rt, self); for (var k in ex) api[k] = ex[k]; }
+rt.api = api;
+rt.input = function(pin, v){ // tashqi o'zgarish: uzilishni chaqirish
+if (!rt.isr || !rt.isr[pin]) return;
+var r = rt.isr[pin]; if ((r.mode === 'RISING' && !v) || (r.mode === 'FALLING' && v)) return; rt.pending.push(r.fn);
+};
+rt.fmt = fmt;
+var fnNames = info.fns;
+var reserved = {};
+fnNames.forEach(function(n){ reserved[n] = 1; });
+var m2, dre = /\b(?:let|const)\s+([A-Za-z_]\w*)/g; while ((m2 = dre.exec(info.js))) reserved[m2[1]] = 1;
+var keys = Object.keys(api).filter(function(k){ return !reserved[k] && /^[A-Za-z_]\w*$/.test(k) ; });
+var rtcSave = info.rtc.map(function(n){ return '__rtc.' + n + ' = ' + n + ';'; }).join(' ');
+var body = 'const {' + keys.join(', ') + '} = __api;\n' + info.js + '\n;return {setup: (typeof setup === "function" ? setup : null), loop: (typeof loop === "function" ? loop : null), __save: function(){ ' + rtcSave + ' }, __fns: {' + fnNames.map(function(n){ return n + ': (typeof ' + n + ' === "function" ? ' + n + ' : null)'; }).join(', ') + '}};';
+var factory;
+try { factory = new Function('__api', 'return (async function(){\n' + body + '\n})();'); }
+catch (e){ self.running = false; return Promise.resolve({ok: false, err: 'Sintaksis xatosi: ' + e.message + '. Qavslar, «;» va operatorlarni tekshiring.', rt: rt, js: info.js}); }
+function uzErr(e){
+var s = String(e && e.message || e);
+var r = /^(\w+) is not defined/.exec(s); if (r) return '«' + r[1] + '» nomi topilmadi: e’lon qilinmagan, xato yozilgan yoki bu simulyatorda qo‘llab-quvvatlanmaydi.';
+r = /([\w.]+) is not a function/.exec(s); if (r) return '«' + r[1] + '» — funksiya emas yoki simulyatorda mavjud emas.';
+r = /Assignment to constant variable/.exec(s); if (r) return 'const (o‘zgarmas) qiymatni o‘zgartirib bo‘lmaydi.';
+r = /Cannot access '(\w+)' before initialization/.exec(s); if (r) return '«' + r[1] + '» e’lon qilinishidan oldin ishlatilgan.';
+r = /has already been declared/.exec(s); if (r) return 'Bir nom ikki marta e’lon qilingan: ' + s;
+return 'Bajarishda xato: ' + s;
+}
+async function main(){
+var maxLoops = ro.maxLoops || Infinity, loops = 0;
+while (true){
+var prog = await factory(api);
+if (!prog.setup || !prog.loop) throw Err('Sketchda ikkala funksiya ham bo‘lishi shart: void setup() { … } va void loop() { … }.');
+self.prog = prog; rt.boots++;
+if (opt.onBoot) opt.onBoot(rt);
+try {
+await prog.setup();
+while (true){
+var t0 = rt.vt; await prog.loop(); loops++;
+if (rt.vt === t0){ var di = rt.fast ? 1 : 0.01; rt.vt += di; rt.activeMs += di; }
+await pace();
+if (loops >= maxLoops) throw DONE;
+}
+} catch (e){
+if (e !== SLEEP) throw e;
+prog.__save(); rt.log.push({t: rt.vt, k: 'sleep'});
+if (opt.onSleep) opt.onSleep(true, rt);
+var w = rt.wake; rt.wake = null;
+if (!w) throw Err('Uyqu boshlandi, lekin uyg‘otish manbai sozlanmagan: qurilma «abadiy» uxlab qoldi.');
+if (w.t != null){ var tEnd = rt.vt + w.t; while (rt.vt < tEnd){ var st = Math.min(tEnd - rt.vt, rt.fast ? 1000 : 50); rt.vt += st; rt.sleepMs += st; await pace(); } rt.wakeCause = 4; }
+else { while ((B.digitalRead ? (B.digitalRead(w.pin, rt) ? 1 : 0) : 0) !== w.lvl){ rt.vt += rt.fast ? 100 : 20; rt.sleepMs += rt.fast ? 100 : 20; await pace(); } rt.wakeCause = 2; }
+if (opt.onSleep) opt.onSleep(false, rt);
+}
+}
+}
+return main().then(function(){ return {ok: true, rt: rt}; }, function(e){
+self.running = false;
+if (opt.onEnd) opt.onEnd(rt);
+if (e === STOP) return {ok: true, stopped: true, rt: rt};
+if (e === DONE) return {ok: true, done: true, rt: rt};
+return {ok: false, err: e && e.uz ? e.message : uzErr(e), rt: rt, js: info.js};
+}).then(function(r){ self.running = false; return r; });
+};
+function esc(s){ return String(s).replace(/[&<>]/g, function(c){ return {'&': '&amp;', '<': '&lt;', '>': '&gt;'}[c]; }); }
+function IDE(root, o){
+var self = this; this.o = o; this.root = root;
+var orig = o.code;
+root.classList.add('a19-ide');
+root.innerHTML = '<div class="a19-top"><b>' + (o.title || 'Sketch') + '</b><span class="a19-st">tayyor</span></div>' +
+'<div class="a19-grid"><div class="a19-ed"><textarea spellcheck="false" aria-label="Arduino kodi"></textarea>' +
+'<div class="a19-bar"><button type="button" class="btn sm primary a19-run">▶ Ishga tushirish</button><button type="button" class="btn sm a19-stop">:ik-toxta: To‘xtatish</button>' +
+'<button type="button" class="btn sm a19-rst">:ik-takror: Asl kod</button>' + (o.missions && o.missions.length ? '<button type="button" class="btn sm a19-chk">:ik-tekshir: Tekshirish</button>' : '') +
+(o.yechim ? '<button type="button" class="btn sm a19-sol">:ik-yechim: Yechim</button>' : '') +
+'<label class="a19-spd">tezlik <select><option value="1">1×</option><option value="4">4×</option><option value="20">20×</option></select></label></div></div>' +
+'<div class="a19-side"><div class="a19-board"></div><div class="a19-mon"><div class="a19-mh">Serial Monitor <span class="a19-baud"></span><button type="button" class="a19-clr" aria-label="Tozalash">tozalash</button></div><pre class="a19-out"></pre>' +
+(o.serialInput ? '<div class="a19-in"><input type="text" placeholder="Serial’ga yuborish (Enter)" aria-label="Serial kiritish"><button type="button" class="btn sm">Yuborish</button></div>' : '') + '</div></div></div>' +
+'<div class="a19-res"></div>';
+var ta = root.querySelector('textarea'); ta.value = orig; this.ta = ta;
+ta.addEventListener('keydown', function(e){ if (e.key === 'Tab'){ e.preventDefault(); var s = ta.selectionStart; ta.value = ta.value.slice(0, s) + '  ' + ta.value.slice(ta.selectionEnd); ta.selectionStart = ta.selectionEnd = s + 2; } if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)){ e.preventDefault(); self.start(); } });
+this.out = root.querySelector('.a19-out'); this.st = root.querySelector('.a19-st'); this.res = root.querySelector('.a19-res');
+this.boardEl = root.querySelector('.a19-board');
+this.board = o.board(this.boardEl, this);
+var ropt = {board: this.board.pins, classes: this.board.classes || {}, asyncMethods: this.board.asyncMethods || [], api: this.board.api, pre: this.board.pre, ledBuiltin: this.board.ledBuiltin, a0: this.board.a0,
+onSerial: function(s){ self.serialAdd(s); }, onSleep: this.board.onSleep, onBoot: this.board.onBoot, onEnd: this.board.onEnd};
+this.runner = new Runner(ropt);
+root.querySelector('.a19-run').onclick = function(){ self.start(); };
+root.querySelector('.a19-stop').onclick = function(){ self.runner.stop(); };
+root.querySelector('.a19-rst').onclick = function(){ ta.value = orig; };
+root.querySelector('.a19-clr').onclick = function(){ self.out.textContent = ''; };
+var sol = root.querySelector('.a19-sol'); if (sol) sol.onclick = function(){ if (confirm('Yechimni ko‘rsataymi? Avval o‘zingiz urinib ko‘ring.')) ta.value = o.yechim; };
+var chk = root.querySelector('.a19-chk'); if (chk) chk.onclick = function(){ self.check(); };
+var inp = root.querySelector('.a19-in input');
+if (inp){ var send = function(){ if (!self.runner.rt || !self.runner.running) { self.status('avval sketchni ishga tushiring', 'warn'); return; } var v = inp.value + '\n'; for (var i = 0; i < v.length; i++) self.runner.rt.inq.push(v.charCodeAt(i)); self.serialAdd(''); inp.value = ''; }; inp.addEventListener('keydown', function(e){ if (e.key === 'Enter') send(); }); root.querySelector('.a19-in button').onclick = send; }
+this.spd = root.querySelector('.a19-spd select');
+}
+IDE.prototype.serialAdd = function(s){ if (this.quiet) return; var o = this.out; o.textContent += s; if (o.textContent.length > 6000) o.textContent = o.textContent.slice(-5000); o.scrollTop = o.scrollHeight; };
+IDE.prototype.status = function(t, k){ this.st.textContent = t; this.st.className = 'a19-st ' + (k || ''); };
+IDE.prototype.start = function(){
+var self = this;
+if (self.runner.running){ self.runner.stop(); setTimeout(function(){ self.start(); }, 60); return; }
+self.out.textContent = ''; self.res.innerHTML = ''; if (self.board.reset) self.board.reset();
+self.status('ishlayapti…', 'run');
+var p = self.runner.run(self.ta.value, {speed: +self.spd.value});
+var bd = self.root.querySelector('.a19-baud');
+setTimeout(function(){ if (self.runner.rt && self.runner.rt.baud) bd.textContent = '· ' + self.runner.rt.baud + ' baud'; }, 300);
+p.then(function(r){
+if (!r.ok){ self.status('xato', 'bad'); self.res.innerHTML = '<div class="a19-err">:ik-xato: ' + esc(r.err) + '</div>'; }
+else self.status(r.stopped ? 'to‘xtatildi' : 'tugadi', '');
+});
+};
+IDE.prototype.check = async function(){
+var self = this, ms = self.o.missions, got = 0, html = '';
+if (self.runner.running){ self.runner.stop(); await new Promise(function(r){ setTimeout(r, 80); }); }
+self.status('tekshirilmoqda…', 'run'); self.res.innerHTML = '<div class="a19-err" style="border-color:var(--line)">Testlar virtual vaqtda tezkor rejimda ishlayapti…</div>';
+for (var i = 0; i < ms.length; i++){
+var M = ms[i];
+if (self.board.reset) self.board.reset(M.setup);
+self.out.textContent = '';
+var r = await self.runner.run(self.ta.value, {fast: true, until: M.until || 5000, events: M.events || []});
+var ok, msg;
+if (!r.ok){ ok = false; msg = r.err; }
+else { try { var c = M.check(r.rt, self.board); ok = c[0]; msg = c[1]; } catch (e){ ok = false; msg = 'Tekshiruvda xato: ' + e.message; } }
+if (ok) got++;
+html += '<div class="a19-t ' + (ok ? 'ok' : 'bad') + '">' + (ok ? ':ik-ok: ' : ':ik-yoq: ') + '<b>' + M.nom + '</b> — ' + esc(msg || '') + '</div>';
+if (!r.ok) break;
+}
+if (ms.some(function(m){ return m.setup; }) && self.board.reset) self.board.reset(ms[0].setup || {});
+self.res.innerHTML = html + '<div class="a19-sum">' + got + ' / ' + ms.length + ' test o‘tdi' + (got === ms.length ? ' — a’lo, topshiriq bajarildi!' : '') + '</div>';
+self.status(got === ms.length ? 'hammasi to‘g‘ri' : 'qayta urinib ko‘ring', got === ms.length ? 'ok' : 'bad');
+if (window.KG && window.KG.setScore) window.KG.setScore(self.o.id, got, ms.length, self.o.title || 'Sketch topshiriq');
+};
+function edges(rt, pin){ return rt.log.filter(function(x){ return x.k === 'dw' && x.p === pin; }); }
+function toggles(rt, pin){ var e = edges(rt, pin), out = [], last = null; e.forEach(function(x){ if (x.v !== last){ out.push(x); last = x.v; } }); return out; }
+function stime(rt, re){ var acc = '', i; for (i = 0; i < rt.slog.length; i++){ acc += rt.slog[i].s; if (re.test(acc)) return rt.slog[i].t; } return null; }
+return {translate: translate, Runner: Runner, IDE: IDE, edges: edges, toggles: toggles, esc: esc, stime: stime};
+})();
+window.a19Esp = (function(){
+var A = window.a19Ard, esc = A.esc;
+function h(tag, cls, html){ var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+function matchTopic(f, t){ var a = f.split('/'), b = t.split('/'); for (var i = 0; i < a.length; i++){ if (a[i] === '#') return true; if (i >= b.length) return false; if (a[i] !== '+' && a[i] !== b[i]) return false; } return a.length === b.length; }
+function boardSvg(cfg){
+var pins = (cfg.leds || []).map(function(l){ return l.pin; }).concat((cfg.buttons || []).map(function(b){ return b.pin; }), (cfg.pots || []).map(function(p){ return p.pin; }), cfg.dht ? [cfg.dht.pin] : []);
+var L = [3, 'EN', 36, 39, 34, 35, 32, 33, 25, 26, 27, 14, 12, 13], R = [23, 22, 'TX', 'RX', 21, 19, 18, 5, 17, 16, 4, 0, 2, 15];
+var s = '<svg class="a19-svg" viewBox="0 0 300 150" role="img" aria-label="ESP32 DevKit platasi">' +
+'<rect x="40" y="8" width="220" height="134" rx="8" fill="#10261A" stroke="#2E6B45"/>' +
+'<rect x="105" y="40" width="90" height="66" rx="4" fill="#1B1F24" stroke="#4B5563"/><text x="150" y="70" fill="#CBD5E1" font-size="10" text-anchor="middle" font-family="monospace">ESP32</text><text x="150" y="84" fill="#7C8BA0" font-size="7" text-anchor="middle" font-family="monospace">WROOM-32</text>' +
+'<path d="M112 16 h76 v18 h-8 v-10 h-12 v10 h-12 v-10 h-12 v10 h-12 v-10 h-12 v10 h-8 z" fill="none" stroke="#D4A84B" stroke-width="2"/>' +
+'<rect x="135" y="118" width="30" height="18" rx="3" fill="#9CA3AF"/><text x="150" y="130" font-size="6" text-anchor="middle" fill="#111">USB</text>' +
+'<circle class="a19-led2" cx="210" cy="122" r="5" fill="#1E3A8A" stroke="#93C5FD" stroke-width=".8"/><text x="222" y="125" font-size="6" fill="#93C5FD" font-family="monospace">IO2</text>' +
+'<circle class="a19-pwr" cx="84" cy="122" r="4" fill="#EF4444"/><text x="56" y="125" font-size="6" fill="#FCA5A5" font-family="monospace">PWR</text>' +
+'<g class="a19-wifi" opacity=".25"><path d="M228 30 q12 -12 24 0" fill="none" stroke="#4ADE80" stroke-width="2"/><path d="M232 35 q8 -8 16 0" fill="none" stroke="#4ADE80" stroke-width="2"/><circle cx="240" cy="39" r="2" fill="#4ADE80"/></g>';
+function col(arr, x, anchor, tx){ arr.forEach(function(p, i){ var y = 16 + i * 9.2, on = pins.indexOf(p) >= 0;
+s += '<rect x="' + (x - 3) + '" y="' + (y - 3) + '" width="6" height="6" fill="' + (on ? '#FBBF24' : '#9CA3AF') + '"/><text x="' + tx + '" y="' + (y + 2.5) + '" font-size="6.5" text-anchor="' + anchor + '" fill="' + (on ? '#FDE68A' : '#9FB7A6') + '" font-family="monospace">' + (typeof p === 'number' ? 'D' + p : p) + '</text>'; }); }
+col(L, 46, 'end', 37); col(R, 254, 'start', 263);
+return s + '</svg>';
+}
+function make(cfg){
+return function(el, ide){
+var st = {pins: {}, modes: {}, wifi: null, bt: null};
+el.innerHTML = '';
+var top = h('div', 'a19-btop'); top.style.cssText = 'display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:start';
+var sv = h('div', '', boardSvg(cfg)); top.appendChild(sv);
+var parts = h('div', ''); parts.style.cssText = 'display:flex;flex-direction:column;gap:6px;font:12px var(--f-mono)';
+top.appendChild(parts); el.appendChild(top);
+var ledEls = {};
+(cfg.leds || []).forEach(function(l){
+var d = h('div', '', '<span class="a19-dot" style="display:inline-block;width:14px;height:14px;border-radius:50%;background:#333;border:1px solid #555;vertical-align:middle;margin-right:6px;transition:.1s"></span>' + esc(l.name) + ' <small style="color:#6E8F78">GPIO' + l.pin + '</small>');
+parts.appendChild(d); ledEls[l.pin] = {el: d.querySelector('.a19-dot'), c: l.color || '#4ADE80', kind: l.kind};
+});
+(cfg.buttons || []).forEach(function(b){
+var d = h('div', 'a19-pnl'); d.innerHTML = '<button type="button">' + esc(b.name) + '</button><small>GPIO' + b.pin + (b.pullup ? ' (pull-up)' : '') + '</small>';
+var bt = d.querySelector('button'); st.pins[b.pin] = b.pullup ? 1 : 0;
+function set(v){ var nv = b.pullup ? (v ? 0 : 1) : (v ? 1 : 0); if (st.pins[b.pin] !== nv){ st.pins[b.pin] = nv; bt.classList.toggle('on', !!v); if (ide.runner.rt && ide.runner.running) ide.runner.rt.input(b.pin, nv); } }
+bt.addEventListener('pointerdown', function(){ set(1); }); bt.addEventListener('pointerup', function(){ set(0); }); bt.addEventListener('pointerleave', function(){ set(0); });
+parts.appendChild(d); b._set = set;
+});
+var potVals = {};
+(cfg.pots || []).forEach(function(p){
+var d = h('div', 'a19-pnl'); d.innerHTML = '<span>' + esc(p.name) + '</span><input type="range" min="0" max="4095" value="' + (p.v || 2048) + '" aria-label="' + esc(p.name) + '"><b>' + (p.v || 2048) + '</b>';
+var r = d.querySelector('input'); potVals[p.pin] = +r.value; r.oninput = function(){ potVals[p.pin] = +r.value; d.querySelector('b').textContent = r.value; };
+parts.appendChild(d); p._r = r;
+});
+var dht = null;
+if (cfg.dht){
+dht = {t: cfg.dht.t, h: cfg.dht.h, off: false};
+var d = h('div', 'a19-pnl'); d.innerHTML = '<span>DHT22 · GPIO' + cfg.dht.pin + '</span><span>T <input type="range" min="-10" max="50" step="0.1" value="' + dht.t + '" aria-label="Harorat"><b class="t">' + dht.t + '</b>°C</span><span>H <input type="range" min="0" max="100" step="0.1" value="' + dht.h + '" aria-label="Namlik"><b class="h">' + dht.h + '</b>%</span><label><input type="checkbox"> sensor uzildi</label>';
+var rs = d.querySelectorAll('input[type=range]');
+rs[0].oninput = function(){ dht.t = +rs[0].value; d.querySelector('b.t').textContent = rs[0].value; };
+rs[1].oninput = function(){ dht.h = +rs[1].value; d.querySelector('b.h').textContent = rs[1].value; };
+d.querySelector('input[type=checkbox]').onchange = function(e){ dht.off = e.target.checked; };
+parts.appendChild(d);
+}
+var ext = h('div', ''); ext.style.cssText = 'display:flex;flex-direction:column;gap:8px;margin-top:8px'; el.appendChild(ext);
+var led2 = sv.querySelector('.a19-led2'), wsv = sv.querySelector('.a19-wifi');
+function drawPin(p){
+var v = st.pins[p], pw = st.pwm && st.pwm[p];
+if (p === 2 && led2) led2.setAttribute('fill', v ? '#60A5FA' : '#1E3A8A');
+var L2 = ledEls[p]; if (!L2) return;
+var lvl = pw != null ? pw / 255 : (v ? 1 : 0);
+L2.el.style.background = lvl ? L2.c : '#333'; L2.el.style.opacity = lvl ? (0.35 + 0.65 * lvl) : 1; L2.el.style.boxShadow = lvl ? '0 0 ' + (4 + 10 * lvl) + 'px ' + L2.c : 'none';
+if (L2.kind === 'pump') L2.el.style.animation = lvl ? 'a19spin .6s linear infinite' : 'none';
+}
+var B = {
+ledBuiltin: 2, a0: 36,
+pins: {
+pinMode: function(p, m){ st.modes[p] = m; if (m === 2 && st.pins[p] === undefined) st.pins[p] = 1; },
+digitalWrite: function(p, v){ st.pins[p] = v; if (st.pwm) delete st.pwm[p]; drawPin(p); },
+digitalRead: function(p){ if (st.pins[p] === undefined) return st.modes[p] === 2 ? 1 : 0; return st.pins[p]; },
+analogRead: function(p){ if (potVals[p] != null){ var n = potVals[p] + Math.round((Math.random() - 0.5) * 8); return Math.max(0, Math.min(4095, n)); } return 0; },
+analogWrite: function(p, v){ (st.pwm = st.pwm || {})[p] = v; st.pins[p] = v > 0 ? 1 : 0; drawPin(p); }
+},
+classes: {}, asyncMethods: [], st: st, dht: dht, cfg: cfg,
+reset: function(setup){ st.pins = {}; st.modes = {}; st.pwm = {}; (cfg.buttons || []).forEach(function(b){ st.pins[b.pin] = b.pullup ? 1 : 0; }); Object.keys(ledEls).forEach(function(p){ drawPin(+p); }); drawPin(2); hooks.forEach(function(f){ f(setup); }); },
+onSleep: function(on){ sv.style.opacity = on ? .45 : 1; var pw = sv.querySelector('.a19-pwr'); if (pw) pw.setAttribute('fill', on ? '#7F1D1D' : '#EF4444'); }
+};
+var hooks = [], apis = [];
+B.api = function(api, rt){ var o = {}; apis.forEach(function(f){ var x = f(api, rt); for (var k in x) o[k] = x[k]; }); return o; };
+B.ext = ext; B.hooks = hooks; B.apis = apis; B.ide = ide; B.btn = cfg.buttons; B.pots = cfg.pots;
+B.setPot = function(pin, v){ potVals[pin] = v; (cfg.pots || []).forEach(function(p){ if (p.pin === pin && p._r){ p._r.value = v; } }); };
+B.press = function(pin, v){ (cfg.buttons || []).forEach(function(b){ if (b.pin === pin) b._set(v); }); };
+if (dht){
+B.classes.DHT = function(args){ return {begin: function(){}, readTemperature: function(f){ if (dht.off) return NaN; var t = Math.round((dht.t + (Math.random() - .5) * .2) * 10) / 10; return f ? t * 9 / 5 + 32 : t; }, readHumidity: function(){ return dht.off ? NaN : Math.round((dht.h + (Math.random() - .5) * .4) * 10) / 10; }}; };
+apis.push(function(){ return {DHT22: 22, DHT11: 11}; });
+}
+(cfg.feats || []).forEach(function(f){ FEAT[f] && FEAT[f](B, el, ide, cfg); });
+return B;
+};
+}
+var FEAT = {};
+//@@F:wifi
+FEAT.wifi = function(B, el, ide, cfg){
+var nets = cfg.nets || [{ssid: 'Issiqxona_WiFi', pass: 'pomidor2026', base: -42, enc: 'WPA2', band: 2.4}, {ssid: 'ADU_Talaba', pass: '', base: -63, enc: 'ochiq', band: 2.4}, {ssid: 'Uy_5G', pass: '12345678', base: -50, enc: 'WPA2', band: 5}, {ssid: 'Uzum_Market_Guest', pass: '', base: -79, enc: 'ochiq', band: 2.4}];
+var W = {router: true, dist: 3}; B.wifi = W;
+var p = h('div', 'a19-pnl'); p.style.cssText += ';padding:8px;border:1px dashed rgba(74,222,128,.35);border-radius:10px;flex-direction:column;align-items:stretch';
+p.innerHTML = '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>:ik-wifi: Router «' + esc(nets[0].ssid) + '»</b><button type="button" class="a19-rt on">yoqilgan</button><span>masofa <input type="range" min="1" max="60" value="3" aria-label="Routergacha masofa"> <b class="d">3</b> m</span></div><div class="a19-ws" style="color:#9FD9B0">ESP32: ulanmagan</div>';
+B.ext.appendChild(p);
+var rb = p.querySelector('.a19-rt'), ws = p.querySelector('.a19-ws'), dr = p.querySelector('input');
+rb.onclick = function(){ W.router = !W.router; rb.textContent = W.router ? 'yoqilgan' : 'o‘chirilgan'; rb.classList.toggle('on', W.router); };
+dr.oninput = function(){ W.dist = +dr.value; p.querySelector('b.d').textContent = dr.value; };
+B.setRouter = function(on){ W.router = on; rb.textContent = on ? 'yoqilgan' : 'o‘chirilgan'; rb.classList.toggle('on', on); };
+B.setDist = function(d){ W.dist = d; dr.value = d; p.querySelector('b.d').textContent = d; };
+function rssi(n){ var d = n === nets[0] ? W.dist : 1; return Math.round(n.base - 30 * Math.log10(Math.max(1, d)) + (Math.random() - .5) * 3); }
+function visible(n){ if (n.band !== 2.4) return false; if (n === nets[0] && !W.router) return false; return rssi(n) > -92; }
+B.hooks.push(function(su){ ws.textContent = 'ESP32: ulanmagan'; if (su){ B.setRouter(su.router !== false); B.setDist(su.dist || 3); } });
+B.apis.push(function(api, rt){
+var S = {s: 6, ssid: null, pass: null, at: 0, ip: null, auto: true, scan: [], mode: 1, ap: null};
+rt.wifi = S;
+function ui(){ var w = B.ide.boardEl.querySelector('.a19-wifi'); if (w) w.setAttribute('opacity', S.s === 3 ? 1 : .25); }
+function upd(){
+var n = nets.filter(function(x){ return x.ssid === S.ssid; })[0];
+if (S.s === 3){ if (!n || !visible(n)){ S.s = 5; S.ip = null; rt.log.push({t: rt.vt, k: 'wifi', v: 'lost'}); ws.textContent = 'ESP32: aloqa uzildi (WL_CONNECTION_LOST)'; S.at = rt.vt + 2500; ui(); } return; }
+if (S.ssid == null) return;
+if (S.s === 5 || S.s === 6 || S.s === 1 || S.s === 4){
+if (rt.vt < S.at) return;
+if (S.s === 5 && !S.auto) return;
+if (!n || !visible(n)){ if (S.s !== 5){ S.s = 1; } S.at = rt.vt + 2000; ws.textContent = S.s === 5 ? 'ESP32: aloqa uzildi, qayta urinmoqda…' : 'ESP32: «' + S.ssid + '» topilmadi (WL_NO_SSID_AVAIL)'; return; }
+if ((n.pass || '') !== (S.pass || '')){ S.s = 4; S.at = Infinity; ws.textContent = 'ESP32: parol noto‘g‘ri (WL_CONNECT_FAILED)'; rt.log.push({t: rt.vt, k: 'wifi', v: 'fail'}); return; }
+if (S.s !== 6 || !S.pend){ S.pend = true; S.s = 6; S.at = rt.vt + 1400 + Math.random() * 900; ws.textContent = 'ESP32: «' + S.ssid + '» ga ulanmoqda…'; return; }
+S.pend = false; S.s = 3; S.ip = '192.168.1.' + (100 + (S.ipn = S.ipn || (2 + Math.floor(Math.random() * 90)))); rt.log.push({t: rt.vt, k: 'wifi', v: 'connected'});
+ws.textContent = 'ESP32: ulandi · IP ' + S.ip + ' · RSSI ' + rssi(n) + ' dBm'; ui();
+}
+}
+rt.wifiUpd = upd;
+function ipObj(ip){ return {toString: function(){ return ip || '0.0.0.0'; }}; }
+var WiFi = {
+mode: function(m){ S.mode = m; }, setHostname: function(){}, setAutoReconnect: function(v){ S.auto = !!v; }, persistent: function(){}, setSleep: function(v){ rt.wifiSleep = v; },
+begin: function(ssid, pass){ S.ssid = String(ssid); S.pass = pass == null ? '' : String(pass); S.s = 6; S.pend = false; S.at = rt.vt + 300; rt.log.push({t: rt.vt, k: 'wifi', v: 'begin', ssid: S.ssid}); rt.wifiOn = true; ws.textContent = 'ESP32: WiFi.begin("' + S.ssid + '")…'; return S.s; },
+status: function(){ upd(); return S.s; },
+isConnected: function(){ upd(); return S.s === 3; },
+localIP: function(){ upd(); return ipObj(S.s === 3 ? S.ip : null); },
+gatewayIP: function(){ return ipObj(S.s === 3 ? '192.168.1.1' : null); },
+macAddress: function(){ return '24:0A:C4:3F:9B:1C'; },
+RSSI: function(i){ if (i !== undefined) return S.scan[i] ? S.scan[i].r : 0; upd(); var n = nets.filter(function(x){ return x.ssid === S.ssid; })[0]; return S.s === 3 && n ? rssi(n) : 0; },
+SSID: function(i){ if (i !== undefined) return S.scan[i] ? S.scan[i].ssid : ''; return S.s === 3 ? S.ssid : ''; },
+encryptionType: function(i){ return S.scan[i] && S.scan[i].enc === 'ochiq' ? 0 : 3; },
+channel: function(){ return 6; },
+scanNetworks: function(){ rt.vt += 2200; S.scan = nets.filter(visible).map(function(n){ return {ssid: n.ssid, r: rssi(n), enc: n.enc}; }).sort(function(a, b){ return b.r - a.r; }); rt.log.push({t: rt.vt, k: 'scan', v: S.scan.length}); return S.scan.length; },
+scanDelete: function(){ S.scan = []; },
+disconnect: function(){ S.s = 6; S.ssid = null; S.ip = null; ui(); ws.textContent = 'ESP32: uzildi (disconnect)'; rt.log.push({t: rt.vt, k: 'wifi', v: 'disconnect'}); return true; },
+reconnect: function(){ if (S.ssid){ S.s = 6; S.pend = false; S.at = rt.vt + 300; } return true; },
+softAP: function(ssid, pass){ if (pass && String(pass).length < 8){ ws.textContent = 'softAP xato: WPA2 paroli kamida 8 belgi bo‘lishi kerak'; rt.log.push({t: rt.vt, k: 'apfail'}); return false; } S.ap = String(ssid); ws.textContent = 'ESP32 kirish nuqtasi: «' + S.ap + '» · 192.168.4.1'; rt.log.push({t: rt.vt, k: 'ap', v: S.ap}); return true; },
+softAPIP: function(){ return ipObj('192.168.4.1'); },
+toString: function(){ return 'WiFi'; }
+};
+return {WiFi: WiFi, WL_IDLE_STATUS: 0, WL_NO_SSID_AVAIL: 1, WL_SCAN_COMPLETED: 2, WL_CONNECTED: 3, WL_CONNECT_FAILED: 4, WL_CONNECTION_LOST: 5, WL_DISCONNECTED: 6,
+WIFI_STA: 1, WIFI_AP: 2, WIFI_AP_STA: 3, WIFI_OFF: 0, WIFI_AUTH_OPEN: 0};
+});
+B.classes.WiFiClient = function(){ return {connected: function(){ return true; }, stop: function(){}}; };
+};
+//@@E:wifi
+//@@F:web
+FEAT.web = function(B, el, ide, cfg){
+var p = h('div', ''); p.style.cssText = 'border:1px solid rgba(255,255,255,.15);border-radius:10px;overflow:hidden;background:#fff';
+p.innerHTML = '<div style="display:flex;gap:6px;align-items:center;padding:5px;background:#E5E7EB"><span style="font:11px var(--f-mono);color:#374151">:ik-globus:</span><input class="a19-url" type="text" value="http://192.168.1.?/" style="flex:1;min-width:0;border:1px solid #CBD5E1;border-radius:6px;padding:3px 6px;font:11px var(--f-mono);color:#111;background:#fff" aria-label="Manzil"><button type="button" class="a19-go" style="border:1px solid #94A3B8;background:#fff;border-radius:6px;font:11px var(--f-mono);padding:2px 8px;cursor:pointer;color:#111">ochish</button></div>' +
+'<iframe class="a19-if" sandbox="allow-same-origin" title="Virtual brauzer" style="width:100%;height:190px;border:0;background:#fff"></iframe><div class="a19-hs" style="font:10px var(--f-mono);color:#374151;padding:3px 6px;background:#F3F4F6">telefon brauzeri (ESP32 bilan bir Wi-Fi tarmog‘ida)</div>';
+B.ext.appendChild(p);
+var ifr = p.querySelector('iframe'), url = p.querySelector('.a19-url'), hs = p.querySelector('.a19-hs');
+var WEB = {q: [], busy: null}; B.web = WEB;
+var lastPath = '/', rtm = null;
+function show(html){ var mr = /<meta[^>]*http-equiv=['"]?refresh['"]?[^>]*content=['"]?(\d+)/i.exec(html); if (rtm){ clearTimeout(rtm); rtm = null; } if (mr){ html = html.replace(/<meta[^>]*http-equiv=['"]?refresh[^>]*>/ig, ''); if (B.rt && !B.rt.fast) rtm = setTimeout(function(){ if (ide.runner.running) B.browse(lastPath); }, Math.max(1, +mr[1]) * 1000); } ifr.srcdoc = html; ifr.onload = function(){ try { var d = ifr.contentDocument; d.querySelectorAll('a[href]').forEach(function(a){ a.addEventListener('click', function(e){ e.preventDefault(); B.browse(a.getAttribute('href')); }); }); d.querySelectorAll('form').forEach(function(f){ f.addEventListener('submit', function(e){ e.preventDefault(); var q = []; new FormData(f).forEach(function(v, k){ q.push(encodeURIComponent(k) + '=' + encodeURIComponent(v)); }); B.browse((f.getAttribute('action') || '/') + '?' + q.join('&')); }); }); } catch (e){} }; }
+B.browse = function(path){
+var rt = B.rt;
+path = String(path).replace(/^https?:\/\/[^\/]+/, '') || '/';
+if (path[0] !== '/') path = '/' + path;
+if (!rt || !ide.runner.running && !rt.fast){ show('<p style="font-family:sans-serif;color:#B91C1C">Sahifa ochilmadi: ESP32 ishlamayapti.</p>'); return; }
+if (!rt.wifi || rt.wifi.s !== 3 || !rt.webOn){ show('<p style="font-family:sans-serif;color:#B91C1C">ERR_CONNECTION_REFUSED: ' + (rt.wifi && rt.wifi.s === 3 ? 'server.begin() chaqirilmagan' : 'ESP32 Wi-Fi tarmog‘iga ulanmagan') + '.</p>'); rt.log.push({t: rt.vt, k: 'http', path: path, code: 0}); return; }
+url.value = 'http://' + rt.wifi.ip + path;
+var qi = path.indexOf('?'), uri = qi < 0 ? path : path.slice(0, qi), args = {};
+if (qi >= 0) path.slice(qi + 1).split('&').forEach(function(kv){ if (!kv) return; var a = kv.split('='); args[decodeURIComponent(a[0])] = decodeURIComponent((a[1] || '').replace(/\+/g, ' ')); });
+lastPath = path; var req = {uri: uri, args: args, t: rt.vt}; WEB.q.push(req); hs.textContent = 'GET ' + path + ' … javob kutilmoqda';
+setTimeout(function(){ if (!req.done && !rt.fast){ hs.textContent = 'GET ' + path + ' — javob yo‘q: loop() ichida server.handleClient() chaqirilyaptimi?'; } }, 3000);
+};
+p.querySelector('.a19-go').onclick = function(){ B.browse(url.value); };
+url.addEventListener('keydown', function(e){ if (e.key === 'Enter') B.browse(url.value); });
+B.hooks.push(function(){ WEB.q = []; show('<p style="font-family:sans-serif;color:#555">ESP32 ishga tushirilgach, manzil satriga «/» yozib «ochish» ni bosing.</p>'); hs.textContent = 'telefon brauzeri (ESP32 bilan bir Wi-Fi tarmog‘ida)'; });
+B.asyncMethods.push('handleClient');
+B.classes.WebServer = function(args, api, rt){
+B.rt = rt; rt.web = []; var R = {}, nf = null, cur = null;
+return {
+on: function(path, a, b){ R[String(path)] = typeof a === 'function' ? a : b; },
+onNotFound: function(fn){ nf = fn; },
+begin: function(){ rt.webOn = true; rt.log.push({t: rt.vt, k: 'webbegin'}); },
+handleClient: async function(){
+rt.vt += 0.5; if (!WEB.q.length) return;
+var req = WEB.q.shift(); cur = req; req.done = true;
+var fn = R[req.uri] || nf;
+if (!fn){ this.send(404, 'text/plain', 'Not found: ' + req.uri); }
+else await fn();
+if (!req.sent){ show('<p style="font-family:sans-serif;color:#B91C1C">Server javob yubormadi: handler ichida server.send(...) yo‘q.</p>'); rt.log.push({t: rt.vt, k: 'http', path: req.uri, code: -1}); }
+cur = null;
+},
+send: function(code, type, body){ if (!cur) return; cur.sent = true; body = body == null ? '' : String(body); rt.web.push({t: rt.vt, uri: cur.uri, args: cur.args, code: code, type: String(type || ''), body: body}); rt.log.push({t: rt.vt, k: 'http', path: cur.uri, code: code});
+hs.textContent = code + ' · ' + type + ' · ' + body.length + ' bayt · ' + cur.uri;
+if (/html/.test(type)) show(body); else show('<pre style="font:12px monospace;white-space:pre-wrap">' + esc(body) + '</pre>'); },
+arg: function(n){ return cur && cur.args[n] != null ? cur.args[n] : ''; }, hasArg: function(n){ return !!(cur && cur.args[n] != null); },
+uri: function(){ return cur ? cur.uri : ''; }, sendHeader: function(){}, method: function(){ return 1; }, args: function(){ return cur ? Object.keys(cur.args).length : 0; }
+};
+};
+B.apis.push(function(){ return {HTTP_GET: 1, HTTP_POST: 3}; });
+};
+//@@E:web
+return {make: make, matchTopic: matchTopic, boardSvg: boardSvg};
+})();
+  (function(){
+    var A = window.a19Ard, E = window.a19Esp; if (!A || !E) return;
+    function g(id){ var e = document.getElementById(id); return e ? e.textContent : ''; }
+    var I = {};
+    function mk(n, title, bcfg, missions){ var el = document.getElementById('a19-ide' + n); if (!el) return; I[n] = new A.IDE(el, {id: 'a19-ide' + n, title: title, code: g('a19-c' + n), yechim: g('a19-y' + n), board: E.make(bcfg), missions: missions}); }
+    function W(rt, uri){ return (rt.web || []).filter(function(x){ return x.uri === uri; }); }
+    function br(n, t, p){ return {t: t, fn: function(){ I[n].board.browse(p); }}; }
+    function snap(n, t, k, pin){ return {t: t, fn: function(api, rt){ rt[k] = I[n].board.st.pins[pin]; }}; }
+    var B1 = {feats: ['wifi', 'web'], leds: [{pin: 2, name: 'LED (plata)', color: '#60A5FA'}]};
+    var BN = {feats: ['wifi', 'web'], dht: {pin: 4, t: 26.4, h: 55}, leds: [{pin: 26, name: 'Nasos / shamollatgich', color: '#4ADE80', kind: 'pump'}]};
+    mk(1, '1. Birinchi sahifa', B1, [
+      {nom: '«/» so‘roviga javob keladi', until: 6000, events: [br(1, 4000, '/')], check: function(rt){ var r = W(rt, '/'); return r.length && r[0].code === 200 ? [true, '200 OK'] : [false, 'javob yo‘q — loop() da server.handleClient() bormi?']; }},
+      {nom: 'Sahifa HTML va sarlavhali', until: 6000, events: [br(1, 4000, '/')], check: function(rt){ var r = W(rt, '/'); return r.length && /html/.test(r[0].type) && /<h1>/.test(r[0].body) ? [true, 'text/html, <h1> bor'] : [false, 'text/html turidagi <h1> li sahifa kutilgan']; }}]);
+    var ev2 = [br(2, 4000, '/on'), snap(2, 4600, 's1', 2), br(2, 5000, '/off'), snap(2, 5600, 's2', 2)];
+    mk(2, '2. LED: /on va /off', B1, [
+      {nom: '/on — LED yonadi', until: 6500, events: ev2, check: function(rt){ var r = W(rt, '/on'); return r.length && r[0].code === 200 && /LED yoqildi/.test(r[0].body) && rt.s1 === 1 ? [true, 'GPIO2 = HIGH, «LED yoqildi»'] : [false, '/on: kod 200, «LED yoqildi» va GPIO2 HIGH kutilgan']; }},
+      {nom: '/off — LED o‘chadi', until: 6500, events: ev2, check: function(rt){ var r = W(rt, '/off'); return r.length && r[0].code === 200 && /LED o‘chirildi/.test(r[0].body) && rt.s2 === 0 ? [true, 'GPIO2 = LOW'] : [false, '/off: «LED o‘chirildi» va GPIO2 LOW kutilgan']; }}]);
+    mk(3, '3. JSON API', BN, [
+      {nom: 'Content-Type: application/json', until: 6000, events: [br(3, 4000, '/api')], check: function(rt){ var r = W(rt, '/api'); return r.length && r[0].type === 'application/json' ? [true, 'tur to‘g‘ri'] : [false, r.length ? 'tur: «' + r[0].type + '»' : 'javob yo‘q']; }},
+      {nom: 'Javob haqiqiy JSON, t va h sonlar', until: 6000, events: [br(3, 4000, '/api')], check: function(rt){ var r = W(rt, '/api'); if (!r.length) return [false, 'javob yo‘q']; try { var j = JSON.parse(r[0].body); return typeof j.t === 'number' && typeof j.h === 'number' && Math.abs(j.t - 26.4) < 1 ? [true, r[0].body] : [false, 't va h sonlar bo‘lishi kerak: ' + r[0].body]; } catch (e){ return [false, 'JSON emas: ' + r[0].body]; } }}]);
+    mk(4, '4. 404 sahifasi', B1, [
+      {nom: 'Noma’lum yo‘l → 404 va yo‘l nomi', until: 6000, events: [br(4, 4000, '/xyz')], check: function(rt){ var r = W(rt, '/xyz'); return r.length && r[0].code === 404 && /Topilmadi: \/xyz/.test(r[0].body) ? [true, '404 «Topilmadi: /xyz»'] : [false, r.length ? 'kod ' + r[0].code + ', matn «' + r[0].body + '»' : 'javob yo‘q']; }},
+      {nom: 'Bosh sahifa ishlaydi', until: 6000, events: [br(4, 4000, '/')], check: function(rt){ var r = W(rt, '/'); return r.length && r[0].code === 200 ? [true, '200'] : [false, '/ ishlamayapti']; }}]);
+    var ev5 = [br(5, 4000, '/nasos?holat=1'), snap(5, 4500, 's1', 26), br(5, 5000, '/nasos?holat=0'), snap(5, 5500, 's2', 26), br(5, 6000, '/nasos?holat=1'), br(5, 6500, '/nasos?holat=5'), br(5, 7000, '/nasos'), snap(5, 7500, 's3', 26)];
+    mk(5, '5. Parametr bilan nasos', BN, [
+      {nom: 'holat=1 / holat=0 ishlaydi', until: 8000, events: ev5, check: function(rt){ var r = W(rt, '/nasos'); return r.length >= 2 && /Nasos: YONIQ/.test(r[0].body) && /Nasos: O‘CHIQ/.test(r[1].body) && rt.s1 === 1 && rt.s2 === 0 ? [true, 'YONIQ → O‘CHIQ, GPIO26 to‘g‘ri'] : [false, 'holat=1 → «Nasos: YONIQ» va HIGH; holat=0 → «Nasos: O‘CHIQ» va LOW']; }},
+      {nom: 'Noto‘g‘ri parametr → 400', until: 8000, events: ev5, check: function(rt){ var r = W(rt, '/nasos'); return r.length >= 5 && r[3].code === 400 && r[4].code === 400 && /Xato parametr/.test(r[4].body) ? [true, 'holat=5 va parametrsiz — 400'] : [false, 'holat=5 va /nasos (parametrsiz) uchun 400 «Xato parametr» kutilgan']; }},
+      {nom: 'Xato so‘rov nasos holatini o‘zgartirmaydi', until: 8000, events: ev5, check: function(rt){ return rt.s3 === 1 ? [true, 'nasos YONIQ qoldi'] : [false, 'xato so‘rovdan keyin nasos holati o‘zgarib ketdi']; }}]);
+    var ev6 = [br(6, 4000, '/'), br(6, 5000, '/on'), snap(6, 5500, 's1', 26), br(6, 6000, '/off'), snap(6, 6500, 's2', 26)];
+    mk(6, '6. Dinamik boshqaruv sahifasi', BN, [
+      {nom: 'Harorat, holat va havolalar', until: 7000, events: ev6, check: function(rt){ var r = W(rt, '/'); if (!r.length) return [false, 'javob yo‘q']; var b = r[0].body; return /Harorat: 2\d\.\d °C/.test(b) && /Nasos: O‘CHIQ/.test(b) && /href='\/on'|href="\/on"/.test(b) && /href='\/off'|href="\/off"/.test(b) ? [true, 'hammasi bor'] : [false, '«Harorat: 26.4 °C», «Nasos: O‘CHIQ», /on va /off havolalari kerak']; }},
+      {nom: 'Avtomatik yangilanish (meta refresh)', until: 7000, events: ev6, check: function(rt){ var r = W(rt, '/'); return r.length && /http-equiv=['"]?refresh/.test(r[0].body) ? [true, 'bor'] : [false, '<meta http-equiv=\'refresh\' content=\'5\'> yo‘q']; }},
+      {nom: '/on va /off nasosni boshqaradi va sahifani qaytaradi', until: 7000, events: ev6, check: function(rt){ var a = W(rt, '/on'), b = W(rt, '/off'); return a.length && b.length && /Nasos: YONIQ/.test(a[0].body) && /Nasos: O‘CHIQ/.test(b[0].body) && rt.s1 === 1 && rt.s2 === 0 ? [true, 'sahifa holatni to‘g‘ri ko‘rsatadi'] : [false, '/on dan keyin «Nasos: YONIQ» va HIGH, /off dan keyin «O‘CHIQ» va LOW']; }}]);
+    var ev7 = [{t: 0, fn: function(){ I[7].board.dht.t = 26.4; }}, br(7, 4000, '/chegara?t=30'), {t: 4200, fn: function(){ I[7].board.dht.t = 26; }}, snap(7, 6500, 's1', 26), {t: 7000, fn: function(){ I[7].board.dht.t = 33; }}, snap(7, 9500, 's2', 26), br(7, 9800, '/'), {t: 10500, fn: function(){ I[7].board.dht.t = 26.4; }}];
+    mk(7, 'Boss: aqlli issiqxona paneli', BN, [
+      {nom: '/chegara?t=30 qabul qilinadi', until: 11000, events: ev7, check: function(rt){ var r = W(rt, '/chegara'); return r.length && r[0].code === 200 && /Chegara: 30\.0/.test(r[0].body) ? [true, '«Chegara: 30.0»'] : [false, '«Chegara: 30.0» javobi kutilgan']; }},
+      {nom: 'Avtomatik boshqaruv: 26 °C — o‘chiq, 33 °C — yoqiq', until: 11000, events: ev7, check: function(rt){ return rt.s1 === 0 && rt.s2 === 1 ? [true, 'chegara bo‘yicha to‘g‘ri'] : [false, '26 °C da LOW, 33 °C da HIGH kutilgan (s1=' + rt.s1 + ', s2=' + rt.s2 + ')']; }},
+      {nom: 'Bosh sahifa: chegara, holat va forma', until: 11000, events: ev7, check: function(rt){ var r = W(rt, '/'); if (!r.length) return [false, 'bosh sahifa javobi yo‘q']; var b = r[0].body; return /Chegara: 30\.0/.test(b) && /Shamollatgich: YONIQ/.test(b) && /<form[^>]*action=['"]?\/chegara/.test(b) && /name=['"]?t['"]?/.test(b) ? [true, 'panel to‘liq'] : [false, 'sahifada «Chegara: 30.0», «Shamollatgich: YONIQ» va /chegara formasi bo‘lishi kerak']; }}]);
+  })();
+  </script>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="w-quiz" data-title="5 ta savol"><script type="application/json">
+  [{"q":"ESP32 WebServer kutubxonasida kelgan so‘rovni qayta ishlash uchun loop() da nima chaqiriladi?","o":["server.handleClient()","server.begin()","server.on()","WiFi.status()"],"a":0,"e":"handleClient() so‘rovni o‘qiydi va mos handlerni chaqiradi."},
+   {"q":"/nasos?holat=1 so‘rovida «holat» qiymatini qanday olasiz?","o":["server.arg(\"holat\")","server.uri()","server.hasArg(1)","WiFi.arg(\"holat\")"],"a":0,"e":"server.arg() matn qaytaradi; mavjudligini server.hasArg() tekshiradi."},
+   {"q":"Mavjud bo‘lmagan sahifa uchun to‘g‘ri HTTP kod?","o":["404","200","301","500"],"a":0,"e":"404 Not Found."},
+   {"q":"Boshqa dastur o‘qishi uchun ma’lumot qaysi formatda va turda yuboriladi?","o":["JSON, application/json","HTML, text/html","Rasm, image/png","CSV, text/html"],"a":0,"e":"API uchun JSON standart."},
+   {"q":"Handler ichida datchikni sekin o‘qish (yoki delay) nimaga olib keladi?","o":["Barcha so‘rovlar sekinlashadi","Sahifa tezlashadi","ESP32 ikkita so‘rovni parallel bajaradi","Hech narsa"],"a":0,"e":"So‘rovlar ketma-ket qayta ishlanadi; handler tez bo‘lishi kerak."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>ESP32 da veb-server yaratish uchun qanday qadamlar bajariladi?</summary><p>Wi-Fi ga ulanish → WebServer server(80) → server.on() bilan marshrutlar → server.begin() → loop() da server.handleClient().</p></details>
+    <details class="qa"><summary>server.send() ning uchta argumenti nimani bildiradi?</summary><p>HTTP holat kodi (200, 404…), Content-Type (text/html, application/json…) va javob matni.</p></details>
+    <details class="qa"><summary>Nomli funksiya va lambda bilan marshrut yozishning farqi nima?</summary><p>Mazmunan bir xil; lambda (<code>[]() { … }</code>) qisqa handlerlar uchun qulay, nomli funksiya — qayta ishlatiladigan yoki uzun handlerlar uchun.</p></details>
+    <details class="qa"><summary>400 va 404 kodlari qachon qaytariladi?</summary><p>400 — so‘rov noto‘g‘ri (parametr yo‘q yoki xato); 404 — bunday manzil (marshrut) yo‘q.</p></details>
+    <details class="qa"><summary>Nega sahifada &lt;meta charset='utf-8'&gt; kerak?</summary><p>O‘zbekcha (‘ ’ kabi) va boshqa belgilar to‘g‘ri ko‘rinishi uchun brauzerga kodlashni aytadi.</p></details>
+    <details class="qa"><summary>Veb-server va bulut platformasini taqqoslang.</summary><p>Veb-server — mahalliy, bepul, Internetsiz ishlaydi, lekin faqat shu tarmoqdan ochiladi va tarix saqlamaydi. Bulut — istalgan joydan, grafik va tarix bilan, lekin Internet va xizmatga bog‘liq.</p></details>
+    <details class="qa"><summary>ESP32 veb-panelini qanday himoya qilish mumkin?</summary><p>Yopiq (parolli) Wi-Fi, HTTP autentifikatsiya (server.authenticate), muhim buyruqlarni tasdiqlash, Internetga to‘g‘ridan-to‘g‘ri ochmaslik.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«ESP32 asosida aqlli xona modelini ishlab chiqish.»</b> (6 soat). ESP32 veb-serveri orqali boshqariladigan aqlli xona modelini yarating: kamida 1 ta datchik, 2 ta aktuator, holatni ko‘rsatuvchi sahifa va JSON API bo‘lsin.</p>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Yotoqxona: DHT22, chiroq (rele), konditsioner modeli (LED); harorat chegarasi formasi.","Sinfxona: LDR, 3 ta chiroq guruhi, «hammasini o‘chirish» tugmasi va /api.","Oshxona: gaz datchigi o‘rniga potensiometr, ventilyator (DC motor PWM), signal (buzzer).","Mehmonxona: RGB LED (PWM) rangini forma orqali tanlash, holat sahifasi.","Talabalar turar joyi xonasi: eshik datchigi (tugma), chiroq va ochilishlar soni sahifada.","Laboratoriya: harorat va namlik, isitgich relesi, avtomatik/qo‘lda rejim almashinuvi.","Akvarium xonasi: suv harorati (DHT o‘rniga potensiometr), isitgich, yoritish jadvali.","Garaj: servo darvoza (/och, /yop), PIR harakat holati sahifada.","Issiqxona xonasi: tuproq namligi, nasos, shamollatgich (servo deraza) va chegara formasi.","Ofis: yorug‘lik datchigi bo‘yicha jalyuzi (servo) avtomatik, qo‘lda boshqaruv sahifasi.","Bolalar xonasi: tungi chiroq PWM, buzzerli «uxlash vaqti» eslatmasi.","Server xonasi: harorat 30 °C dan oshsa ogohlantirish (sahifada qizil), ventilyator relesi."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Sahifa datchik qiymatlari va aktuator holatini to‘g‘ri ko‘rsatadi, boshqaruv ishlaydi</td><td>2</td></tr>
+    <tr><td>JSON API va xatolarni qayta ishlash (400/404)</td><td>1</td></tr>
+    <tr><td>Sxema, pin jadvali, marshrutlar jadvali</td><td>1</td></tr>
+    <tr><td>Telefondan ochilgan sahifa ekran rasmi, kod izohlari</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Skelet</b>WebServer server(80) → on() → begin() → loop() da handleClient().</div>
+    <div><b>Javob</b>server.send(kod, tur, matn) — har so‘rovga bittadan.</div>
+    <div><b>Marshrutlar</b>Nomli funksiya yoki lambda; onNotFound — 404 uchun.</div>
+    <div><b>Parametrlar</b>server.hasArg() va server.arg(); noto‘g‘ri qiymat — 400.</div>
+    <div><b>JSON API</b>application/json — boshqa dasturlar uchun.</div>
+    <div><b>Tez handler</b>O‘lchash loop() da millis() bilan, handler tayyor qiymatni yuboradi.</div>
+    <div><b>Xavfsizlik</b>Mahalliy tarmoq, parol, autentifikatsiya.</div>
+  </div>
+</section>

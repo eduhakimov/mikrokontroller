@@ -1,0 +1,1360 @@
+<!--meta
+{
+  "lead": "Mashinani orqaga yurgizganda «pip… pip… piiip» deb chalinadigan parkovka datchigi, Uzum omboridagi qutilar balandligini o‘lchaydigan qurilma, suv minorasidagi sath o‘lchagich — hammasining yuragida ko‘pincha bitta arzon modul turadi: <b>HC-SR04 ultratovush sensori</b>. Bugun uni brauzerdagi virtual platada ulaysiz, aks-sado vaqtini ossillografda ko‘rasiz, masofani santimetrgacha hisoblaysiz va oxirida o‘zingizning <b>parkovka yordamchingizni</b> yasaysiz.",
+  "goals": [
+    "HC-SR04 sensorining ishlash prinsipini (40 kHz impuls, aks-sado, vaqt → masofa) tushuntira olasiz",
+    "sensorni Arduino Uno’ga to‘g‘ri ulay olasiz va ulanish jadvalini tuza olasiz",
+    "TRIG impulsini hosil qilib, pulseIn() bilan ECHO davomiyligini o‘lchay olasiz",
+    "masofani santimetr va dyuymda hisoblab, Serial Monitor’ga chiqara olasiz",
+    "timeout, mediana filtri va harorat kompensatsiyasi bilan o‘lchovni ishonchli qila olasiz",
+    "LED va buzzer bilan masofaga javob beruvchi parkovka yordamchisini dasturlay olasiz"
+  ],
+  "z": "Aks-sado — bu vaqt, vaqt — bu masofa",
+  "pyto": "Bu laboratoriyada har bir topshiriq ostida <b>virtual plata</b> bor: kodni yozing, ▶ bosing, masofa slayderini suring. <b>Tekshirish</b> tugmasi kodingizni bir necha masofada avtomatik sinaydi — xuddi o‘qituvchi stol yonida turganday."
+}
+-->
+<div class="hook"><b class="q">Ko‘rshapalak qorong‘ida devorga nega urilmaydi?</b><p>Ko‘rshapalak juda baland chastotali «chiyillash» chiqaradi va aks-sado qancha vaqtda qaytganini «eshitib», to‘siqgacha masofani sezadi. Bu — <b>exolokatsiya</b>. Andijondagi yer osti avtoturargohiga kirayotgan mashinaning orqa bamperidagi to‘garak «ko‘zchalar» ham xuddi shunday ishlaydi: 40 kHz tovush yuboradi, qaytishini kutadi va <b>vaqtni masofaga aylantiradi</b>. Bugun shu mo‘jizani 2 ta tovush «karnaychasi» bor 4 oyoqli modul va 15 qator kod bilan takrorlaymiz.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lug‘at">
+  <h2>Tayanch iboralar</h2>
+  <div class="w-flip" data-title="8 ta atama"><script type="application/json">
+  [
+   {"t":"Ultratovush (ultrasound)","d":"Chastotasi 20 kHz dan yuqori, inson qulog‘i eshitmaydigan tovush. HC-SR04 <b>40 kHz</b> da ishlaydi."},
+   {"t":"Aks-sado (echo, эхо)","d":"To‘siqqa urilib qaytgan tovush to‘lqini. Sensor uni qabul qiluvchi (R) karnaychada «eshitadi»."},
+   {"t":"TRIG (trigger)","d":"Sensorning «otish» kirishi. Unga kamida <b>10 µs</b> davom etadigan HIGH impuls berilsa, sensor 8 ta 40 kHz to‘lqin yuboradi."},
+   {"t":"ECHO","d":"Sensorning chiqishi: tovush borib-kelguncha HIGH bo‘lib turadi. Impuls kengligi (µs) — tovushning <b>ikki tomonlama</b> yo‘l vaqti."},
+   {"t":"pulseIn()","d":"Pin HIGH (yoki LOW) holatda qancha mikrosoniya turganini o‘lchaydigan Arduino funksiyasi: <code>pulseIn(ECHO, HIGH, timeout)</code>."},
+   {"t":"Timeout (kutish chegarasi)","d":"pulseIn() impulsni eng ko‘pi bilan shuncha µs kutadi, kelmasa 0 qaytaradi. Sukut bo‘yicha 1 000 000 µs = 1 s."},
+   {"t":"Mediana filtri","d":"Bir nechta o‘lchovni saralab, o‘rtadagisini olish. Tasodifiy «sakrash»larni (shovqin) o‘rtachadan yaxshiroq yo‘qotadi."},
+   {"t":"Harorat kompensatsiyasi","d":"Tovush tezligi haroratga bog‘liq: <code>v ≈ 331,3 + 0,606·T</code> m/s. Issiq havoda tovush tezroq yuradi."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazariy eslatma" data-sub="Takrorlash">
+  <h2>Nazariy eslatma</h2>
+  <p>8-ma’ruzada analog va raqamli signallarni, 6-ma’ruzada taymerlarni ko‘rgan edik. HC-SR04 qiziq sensor: u <b>analog emas</b> — masofani kuchlanish bilan emas, <b>impuls davomiyligi</b> bilan beradi. Mikrokontroller uchun bu juda qulay: faqat vaqtni aniq o‘lchash kerak, ADC shart emas.</p>
+  <figure class="fig">
+    <svg viewBox="0 0 680 230" role="img" aria-label="HC-SR04 vaqt diagrammasi">
+      <g font-family="Space Mono, monospace" font-size="12">
+        <text x="10" y="40" fill="#FBBF24">TRIG</text>
+        <path d="M70 50 H140 V20 H170 V50 H660" fill="none" stroke="#FBBF24" stroke-width="2.5"/>
+        <text x="122" y="14" fill="#FBBF24">≥ 10 µs</text>
+        <text x="10" y="105" fill="#4ADE80">40 kHz</text>
+        <g stroke="#4ADE80" stroke-width="1.6" fill="none"><path d="M175 110 l4 -14 l4 14 l4 -14 l4 14 l4 -14 l4 14 l4 -14 l4 14 l4 -14 l4 14 l4 -14 l4 14 l4 -14 l4 14 l4 -14 l4 14"/></g>
+        <text x="180" y="130" fill="#A8C7B2" font-size="11">8 ta to‘lqin (~200 µs)</text>
+        <text x="10" y="170" fill="#60A5FA">ECHO</text>
+        <path d="M70 180 H250 V150 H560 V180 H660" fill="none" stroke="#60A5FA" stroke-width="2.5"/>
+        <path d="M250 200 H560" stroke="#E8F6EC" stroke-width="1" marker-start="url(#a10arA)" marker-end="url(#a10arB)"/>
+        <defs><marker id="a10arA" markerWidth="8" markerHeight="8" refX="0" refY="4" orient="auto"><path d="M8 0 L0 4 L8 8" fill="none" stroke="#E8F6EC"/></marker><marker id="a10arB" markerWidth="8" markerHeight="8" refX="8" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8" fill="none" stroke="#E8F6EC"/></marker></defs>
+        <text x="300" y="220" fill="#E8F6EC">t (µs) — borish + qaytish vaqti</text>
+        <text x="330" y="142" fill="#A8C7B2" font-size="11">masofa = t × 0,0343 / 2</text>
+      </g>
+    </svg>
+    <figcaption><b>10.1-rasm.</b> HC-SR04 vaqt diagrammasi: TRIG impulsi → 8 ta ultratovush to‘lqini → ECHO HIGH bo‘lib, aks-sado qaytguncha turadi.</figcaption>
+  </figure>
+  <div class="callout def"><span class="ct">Formula</span><p>20 °C da tovush tezligi taxminan <b>343 m/s = 0,0343 sm/µs</b>. Tovush to‘siqqacha borib, <b>qaytib</b> keladi, shuning uchun yo‘l 2 ga bo‘linadi:<br><code>masofa (sm) = t (µs) × 0,0343 / 2 ≈ t / 58,3</code> &nbsp;·&nbsp; <code>masofa (dyuym) ≈ t / 148</code></p></div>
+  <div class="table-wrap"><div class="cap">10.1-jadval. HC-SR04 modulining asosiy tavsifi (datasheet bo‘yicha)</div>
+  <table><thead><tr><th>Parametr</th><th>Qiymati</th><th>Amaliy ma’nosi</th></tr></thead><tbody>
+    <tr><td>Ta’minot kuchlanishi</td><td>5 V (DC), ~15 mA</td><td>Uno’ning 5V pinidan bemalol ishlaydi</td></tr>
+    <tr><td>Ishchi chastota</td><td>40 kHz</td><td>inson eshitmaydi, it va ko‘rshapalak eshitadi</td></tr>
+    <tr><td>O‘lchash oralig‘i</td><td>2 sm … 400 sm</td><td>2 sm dan yaqin va 4 m dan uzoqda ishonchsiz</td></tr>
+    <tr><td>Ko‘rish burchagi</td><td>~15°</td><td>tor «nur»: sensorni to‘siqqa to‘g‘ri qarating</td></tr>
+    <tr><td>Trigger impulsi</td><td>≥ 10 µs, TTL</td><td><code>delayMicroseconds(10)</code></td></tr>
+    <tr><td>Aniqlik</td><td>~0,3 sm</td><td>yumshoq (gilam, mato) va qiya sirtlarda yomonlashadi</td></tr>
+  </tbody></table></div>
+  <div class="callout warn"><span class="ct">ESP32 bilan ulaganda</span><p>Oddiy HC-SR04 ECHO chiqishi <b>5 V</b> beradi, ESP32 pinlari esa <b>3,3 V</b> ga mo‘ljallangan. ESP32 ga ulashda ECHO ga kuchlanish bo‘lgich (masalan, 2,2 kΩ va 3,3 kΩ) qo‘ying yoki 3,3 V da ishlaydigan <b>HC-SR04P</b> variantidan foydalaning.</p></div>
+  <div class="w-tf" data-title="Isinish: 4 ta fikr"><script type="application/json">
+  [{"s":"ECHO impulsi kengligi tovushning faqat to‘siqqacha borish vaqtiga teng.","a":false,"e":"Borish + qaytish. Shuning uchun formulada 2 ga bo‘lamiz."},
+   {"s":"HC-SR04 masofani analog kuchlanish ko‘rinishida beradi, uni analogRead() bilan o‘qish kerak.","a":false,"e":"Raqamli impuls beradi — uning davomiyligi <code>pulseIn()</code> bilan o‘lchanadi."},
+   {"s":"5830 µs lik ECHO impulsi taxminan 1 metr masofaga mos keladi.","a":true,"e":"5830 / 58,3 ≈ 100 sm."},
+   {"s":"Yozda (+40 °C) va qishda (−10 °C) bir xil vaqt bir xil masofani bildiradi.","a":false,"e":"Tovush tezligi haroratga bog‘liq: 40 °C da ~355,5 m/s, −10 °C da ~325,2 m/s — farq ~9%."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Masofani o‘lchash" data-sub="10.1-mavzu">
+  <h2>Ultrasonik sensor yordamida masofani o‘lchash</h2>
+  <p class="lead-p">Laboratoriya ishi uch bosqichda bajariladi: (1) virtual platada namunaviy sxema va kodni ishga tushirasiz, ossillografda signallarni kuzatasiz; (2) 6 ta mustaqil topshiriqni avtomatik tekshiruv bilan bajarasiz; (3) natijani Wokwi’da yoki haqiqiy Arduino’da takrorlab, hisobot tayyorlaysiz.</p>
+
+  <div class="grid c2">
+    <div class="card"><h4>:ik-maqsad: Ish maqsadi</h4><p>HC-SR04 ultratovush sensorini Arduino Uno’ga ulash, TRIG/ECHO signallari orqali aks-sado vaqtini o‘lchash, uni masofaga aylantirish, o‘lchovni filtrlash va harorat bo‘yicha tuzatish hamda masofaga bog‘liq yorug‘lik va tovush signalizatsiyasini (parkovka yordamchisi) dasturlash.</p></div>
+    <div class="card"><h4>:ik-asbob: Jihozlar va dasturlar</h4><ul>
+      <li>Arduino Uno (ATmega328P, 16 MHz) va USB kabel</li>
+      <li>HC-SR04 ultratovush sensori</li>
+      <li>3 ta LED (yashil, sariq, qizil) va 3 ta 220 Ω rezistor</li>
+      <li>Passiv buzzer, maket plata (breadboard), «papa-papa» simlar</li>
+      <li>Arduino IDE 2.x yoki <a href="https://wokwi.com/projects/new/arduino-uno">wokwi.com</a> (brauzerda, bepul)</li>
+      <li>Shu sahifadagi virtual plata (uskunangiz bo‘lmasa ham hammasi bajariladi)</li>
+    </ul></div>
+  </div>
+
+  <h3>Ulanish sxemasi</h3>
+  <div class="table-wrap"><div class="cap">10.2-jadval. Ulanish jadvali (pin → komponent)</div>
+  <table><thead><tr><th>Arduino Uno</th><th>Komponent</th><th>Izoh</th></tr></thead><tbody>
+    <tr><td><code>5V</code></td><td>HC-SR04 VCC</td><td>ta’minot</td></tr>
+    <tr><td><code>GND</code></td><td>HC-SR04 GND, LED katodlari, buzzer «−»</td><td><b>umumiy yer</b> — hamma narsa shu nuqtaga</td></tr>
+    <tr><td><code>D9</code></td><td>HC-SR04 TRIG</td><td>chiqish (OUTPUT)</td></tr>
+    <tr><td><code>D10</code></td><td>HC-SR04 ECHO</td><td>kirish (INPUT)</td></tr>
+    <tr><td><code>D3</code> / <code>D4</code> / <code>D5</code></td><td>yashil / sariq / qizil LED (220 Ω orqali)</td><td>anod (uzun oyog‘i) pin tomonda</td></tr>
+    <tr><td><code>D8</code></td><td>passiv buzzer «+»</td><td><code>tone(8, chastota)</code></td></tr>
+  </tbody></table></div>
+  <div class="callout tip"><span class="ct">LED rezistorini hisoblash (Om qonuni)</span><p>Uno pini 5 V beradi, qizil LED dagi kuchlanish tushuvi ~2,0 V, xavfsiz tok ~15 mA. <code>R = (5 − 2,0) / 0,015 = 200 Ω</code> → standart qatordagi eng yaqin kattasi <b>220 Ω</b>. Tok: <code>(5 − 2) / 220 ≈ 13,6 mA</code> — pin uchun tavsiya etilgan 20 mA dan kam. Rezistorsiz ulangan LED ham, pin ham shikastlanishi mumkin.</p></div>
+  <div class="w-py" data-title="Kalkulyator: LED uchun rezistor" data-desc="LED rangini o‘zgartirib ko‘ring: yashil/sariq ~2,1 V, ko‘k/oq ~3,0 V. Tokni 10–20 mA oralig‘ida tanlang.">
+  <script type="text/plain" class="kod">
+U = 5.0        # Arduino pini kuchlanishi, V
+U_led = 2.0    # LED dagi kuchlanish tushuvi, V (qizil)
+I = 0.015      # kerakli tok, A (15 mA)
+qator = [100, 150, 220, 270, 330, 470, 680, 1000]   # standart E-qator qiymatlari, Om
+
+R = (U - U_led) / I
+tanlov = min(r for r in qator if r >= R)
+print(f"Hisoblangan R = {R:.0f} Om")
+print(f"Tanlanadigan rezistor: {tanlov} Om")
+print(f"Haqiqiy tok: {(U - U_led) / tanlov * 1000:.1f} mA")
+  </script></div>
+
+  <h3>Bajarish tartibi (namunaviy topshiriq)</h3>
+  <ol class="steps">
+    <li><div class="st-title">Sxemani yig‘ing</div><p>Quvvatni <b>uzib</b> turib ulang: VCC → 5V, GND → GND, TRIG → D9, ECHO → D10. Sensor «ko‘zlari» to‘siqqa qaragan bo‘lsin.</p></li>
+    <li><div class="st-title">Pinlarni sozlang</div><p><code>setup()</code> da <code>pinMode(TRIG, OUTPUT)</code>, <code>pinMode(ECHO, INPUT)</code> va <code>Serial.begin(9600)</code>.</p></li>
+    <li><div class="st-title">«Otish» impulsini bering</div><p>TRIG ni 2 µs LOW (tozalash), keyin 10 µs HIGH, so‘ng yana LOW. Shu paytda sensor 8 ta 40 kHz to‘lqin yuboradi.</p></li>
+    <li><div class="st-title">Aks-sadoni o‘lchang</div><p><code>long t = pulseIn(ECHO, HIGH);</code> — ECHO HIGH bo‘lib turgan vaqt, mikrosoniyada.</p></li>
+    <li><div class="st-title">Masofaga aylantiring va chiqaring</div><p><code>float sm = t * 0.0343 / 2;</code> → <code>Serial.println(sm);</code>. O‘lchovlar orasida kamida ~60 ms kuting (datasheet tavsiyasi: oldingi aks-sadolar so‘nishi uchun).</p></li>
+    <li><div class="st-title">Sinang</div><p>Simulyatorda masofa slayderini suring, haqiqiy platada qo‘lingizni yoki daftarni sensor oldida yaqinlashtiring. Chizg‘ich bilan solishtiring.</p></li>
+  </ol>
+
+  <h3>Virtual laboratoriya: sxema + ossillograf + Serial Monitor</h3>
+  <p>Kod tayyor — <b>▶ Ishga tushirish</b>ni bosing. Masofa slayderini suring va kuzating: ossillografda ko‘k ECHO impulsi kengayadi, Serial Monitor’da raqam o‘zgaradi. «Harorat» slayderini 35 °C ga qo‘ying — kod o‘zgarmasa ham natija «suzadi». Nima uchunligini 6-topshiriqda hal qilamiz.</p>
+  <div class="a10-host" data-cfg="demo"><script type="text/plain" class="a10-kod">
+// HC-SR04 ultratovush sensori bilan masofani o‘lchash
+const int TRIG = 9;    // TRIG -> D9
+const int ECHO = 10;   // ECHO -> D10
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(TRIG, OUTPUT);
+  pinMode(ECHO, INPUT);
+}
+
+void loop() {
+  digitalWrite(TRIG, LOW);
+  delayMicroseconds(2);
+  digitalWrite(TRIG, HIGH);      // 10 mikrosoniyalik "otish" impulsi
+  delayMicroseconds(10);
+  digitalWrite(TRIG, LOW);
+
+  long t = pulseIn(ECHO, HIGH);  // aks-sado vaqti, mikrosoniya
+  float sm = t * 0.0343 / 2;     // 0.0343 sm/us, yo'l ikki marta
+  Serial.print("t = ");
+  Serial.print(t);
+  Serial.print(" us   masofa = ");
+  Serial.print(sm);
+  Serial.println(" sm");
+  delay(200);
+}
+</script></div>
+
+  <h3>Python’da hisob-kitob: harorat qanchalik muhim?</h3>
+  <p>Andijonda iyul oyida soyada ham +40 °C bo‘lishi mumkin, qishda esa −10 °C. Bir xil 2 metrlik masofa uchun sensor turli vaqt qaytaradi. Quyidagi jadval «oddiy» formula (<code>t / 58,3</code>) qancha xato berishini ko‘rsatadi.</p>
+  <div class="w-py" data-title="Haroratga bog‘liq xatolik jadvali">
+  <script type="text/plain" class="kod">
+d_haqiqiy = 200.0                      # sm
+print("T, C | v, m/s | t, us  | oddiy formula | xato")
+for T in [-10, 0, 10, 20, 30, 40]:
+    v = 331.3 + 0.606 * T              # tovush tezligi, m/s
+    t = 2 * d_haqiqiy / 100 / v * 1e6  # aks-sado vaqti, mikrosoniya
+    d_oddiy = t * 0.0343 / 2           # 20 C ga mo'ljallangan formula
+    print(f"{T:>4} | {v:6.1f} | {t:6.0f} | {d_oddiy:8.1f} sm   | {d_oddiy - d_haqiqiy:+.1f} sm")
+  </script></div>
+
+  <h3>Sinov ishlari: avval bashorat, keyin tekshiruv</h3>
+  <p>Har bir sinovni yuqoridagi virtual laboratoriyada bajaring (kodni o‘zgartiring yoki slayderni suring).</p>
+  <div class="w-trials" data-title="Natijani oldindan ayting"><script type="application/json">
+  [{"t":"Obyekt juda uzoqda","task":"<p>Masofa slayderini <b>430 sm</b> ga qo‘ying (sensor diapazonidan tashqari).</p>","predict":{"q":"Serial Monitor’da nima chiqadi?","o":["430.00 sm","0.00 sm","Taxminan 650 sm — noto‘g‘ri katta son","Hech narsa"],"a":2},"result":"<code>t = 38000 us … masofa = 651.70 sm</code>","why":"Aks-sado kelmasa, ko‘p HC-SR04 modullari ECHO ni ~38 ms HIGH ushlab, keyin tushiradi. pulseIn() shu kenglikni o‘lchaydi — natija «uydirma» 650 sm.","more":"Yechim: timeout bilan <code>pulseIn(ECHO, HIGH, 30000)</code> — 30 ms dan uzoq impuls 0 deb qaytadi, 0 ni esa «diapazondan tashqari» deb talqin qilamiz."},
+   {"t":"TRIG impulsi yo‘q","task":"<p>Kodda <code>digitalWrite(TRIG, HIGH);</code> qatorini izohga oling (<code>//</code>) va ishga tushiring.</p>","predict":{"q":"Nima bo‘ladi?","o":["Masofa avvalgidek chiqadi","Har 1 soniyada masofa = 0.00","Plata qotib qoladi","Kompilyatsiya xatosi"],"a":1},"result":"Har ~1,2 s da <code>t = 0 us masofa = 0.00 sm</code>","why":"Sensor «otish» buyrug‘ini olmadi, ECHO hech qachon ko‘tarilmaydi. pulseIn() sukut bo‘yicha 1 s kutib, 0 qaytaradi — dastur sekinlashadi.","more":"Shuning uchun real loyihalarda timeout hamisha beriladi."},
+   {"t":"pinMode xatosi","task":"<p><code>pinMode(ECHO, INPUT)</code> ni <code>pinMode(ECHO, OUTPUT)</code> ga almashtiring.</p>","predict":{"q":"Natija?","o":["O‘zgarish yo‘q","Masofa doim 0","Masofa ikki baravar ortadi","Ogohlantirish, lekin to‘g‘ri ishlaydi"],"a":1},"result":"<code>masofa = 0.00 sm</code>","why":"Chiqish rejimidagi pin tashqi signalni «eshitmaydi» — mikrokontroller o‘zi bergan darajani o‘qiydi. Haqiqiy platada bu hatto sensor chiqishi bilan «tortishish»ga, ortiqcha tokka olib keladi.","more":"Kirish — INPUT, chiqish — OUTPUT. Bu GPIO darsidagi (5-ma’ruza) asosiy qoida."},
+   {"t":"Butun son bilan hisob","task":"<p>Formulani <code>long sm = t / 58;</code> ga almashtiring va masofani 33 sm ga qo‘ying.</p>","predict":{"q":"Nima chiqadi?","o":["33.48","33","34","0"],"a":1},"result":"<code>33</code>","why":"<code>long</code> butun son: kasr qismi tashlab yuboriladi (yaxlitlanmaydi). Parkovka uchun yetarli, lekin aniq o‘lchov uchun <code>float</code> kerak.","more":"Uno’da <code>float</code> hisoblash butun songa qaraganda sekinroq (apparat FPU yo‘q), lekin 200 ms lik siklda bu sezilmaydi."}]
+  </script></div>
+
+  <h3>Wokwi’da va haqiqiy platada takrorlash</h3>
+  <ol class="steps">
+    <li><div class="st-title">Yangi loyiha</div><p><a href="https://wokwi.com/projects/new/arduino-uno">wokwi.com/projects/new/arduino-uno</a> ni oching — chapda <code>sketch.ino</code>, o‘ngda Uno.</p></li>
+    <li><div class="st-title">Qismlarni qo‘shing</div><p>Ko‘k <b>+</b> tugmasi → «HC-SR04 Ultrasonic Distance Sensor», «LED», «Resistor», «Buzzer». Pinlarini sichqoncha bilan tortib, jadval bo‘yicha ulang (yoki quyidagi <code>diagram.json</code> ni almashtiring).</p></li>
+    <li><div class="st-title">Ishga tushiring va masofani o‘zgartiring</div><p>Simulyatsiya paytida sensorni bosing — masofa slayderi chiqadi. Serial Monitor pastda avtomatik ochiladi.</p></li>
+    <li><div class="st-title">Haqiqiy platada</div><p>Arduino IDE: <b>Tools → Board → Arduino Uno</b>, <b>Port</b> ni tanlang, <b>Upload</b> (→). Serial Monitor (Ctrl+Shift+M) tezligi <b>9600</b> bo‘lsin. Chizg‘ich bilan 10, 30, 100 sm da tekshirib, jadvalga yozing.</p></li>
+  </ol>
+  <pre class="code"><span class="code-cap">diagram.json (Wokwi) — asosiy qism</span>{
+  "version": 1,
+  "parts": [
+    { "type": "wokwi-arduino-uno", "id": "uno", "top": 0, "left": 0, "attrs": {} },
+    { "type": "wokwi-hc-sr04", "id": "sonar", "top": -170, "left": 120, "attrs": {} },
+    { "type": "wokwi-led", "id": "ledR", "top": -110, "left": 380, "attrs": { "color": "red" } },
+    { "type": "wokwi-resistor", "id": "r1", "top": -40, "left": 370, "attrs": { "value": "220" } }
+  ],
+  "connections": [
+    [ "sonar:VCC", "uno:5V", "red", [] ],
+    [ "sonar:GND", "uno:GND.2", "black", [] ],
+    [ "sonar:TRIG", "uno:9", "orange", [] ],
+    [ "sonar:ECHO", "uno:10", "green", [] ],
+    [ "uno:5", "r1:1", "red", [] ],
+    [ "r1:2", "ledR:A", "red", [] ],
+    [ "ledR:C", "uno:GND.1", "black", [] ]
+  ]
+}</pre>
+  <div class="callout info"><span class="ct">Bilasizmi?</span><p>Ultratovush sath o‘lchagichlari suv omborlari va minoralarda ham ishlatiladi: sensor tepada turadi, suv yuzasigacha masofani o‘lchaydi, idish balandligidan ayirsangiz — suv sathi chiqadi. Fermer xo‘jaligidagi nasos aynan shu ma’lumot bilan avtomatik yoqiladi yoki o‘chadi.</p></div>
+
+  <h3>Hisobot shakli</h3>
+  <p>Hisobotni bitta PDF yoki Word faylida tayyorlang va Discord’dagi dars postiga yuklang.</p>
+  <ul class="checklist">
+    <li data-pts="1">Ish maqsadi, jihozlar ro‘yxati va ulanish jadvali (pin → komponent).</li>
+    <li data-pts="2">Sxema rasmi: Wokwi skrinshoti yoki haqiqiy maket plata surati.</li>
+    <li data-pts="2">Namunaviy kod va kamida 5 ta masofada (10, 30, 50, 100, 200 sm) o‘lchov jadvali: chizg‘ich bo‘yicha, sensor bo‘yicha, xato (sm va %).</li>
+    <li data-pts="2">Mustaqil topshiriqlar kodi (kamida 4 tasi) va «Tekshirish» natijasining skrinshoti.</li>
+    <li data-pts="2">Boss level: parkovka yordamchisi kodi, ishlash videosi yoki GIF (5–15 s).</li>
+    <li data-pts="1">Xulosa: sensorning kamchiliklari (yumshoq sirt, burchak, harorat) va ularni qanday kamaytirdingiz.</li>
+  </ul>
+</section>
+
+<section class="sec" data-toc="Mustaqil topshiriqlar" data-sub="Amaliyot">
+  <h2>Mustaqil topshiriqlar</h2>
+  <p class="lead-p">Oson → qiyin tartibida 7 ta topshiriq. Har bir platada kodni yozing, ▶ bilan sinang, so‘ng <b>Tekshirish</b>ni bosing: kod virtual vaqtda turli masofalarda avtomatik sinaladi (bir necha soniya o‘rniga bir lahzada). Pinlar hamma joyda bir xil: TRIG = 9, ECHO = 10, LED lar 3/4/5, buzzer 8.</p>
+
+  <div class="a10-task"><h3>1. Masofani santimetrda chiqarish</h3>
+  <p>Har 200 ms da masofani hisoblab, <b>bitta qatorga bitta son</b> qilib chiqaring (masalan, <code>Serial.println(sm);</code>). Tekshiruv obyektni avval 30 sm, keyin 150 sm ga qo‘yadi; xato ±1,5 sm dan oshmasligi kerak.</p>
+  <div class="a10-host" data-cfg="t1"><script type="text/plain" class="a10-kod">
+const int TRIG = 9;
+const int ECHO = 10;
+
+void setup() {
+  Serial.begin(9600);
+  // pinMode(...) larni yozing
+}
+
+void loop() {
+  // 1) TRIG ga 10 us impuls bering
+  // 2) long t = pulseIn(ECHO, HIGH);
+  // 3) masofani hisoblab, Serial.println() bilan chiqaring
+  delay(200);
+}
+</script><script type="text/plain" class="a10-yechim">
+const int TRIG = 9;
+const int ECHO = 10;
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(TRIG, OUTPUT);
+  pinMode(ECHO, INPUT);
+}
+
+void loop() {
+  digitalWrite(TRIG, LOW);
+  delayMicroseconds(2);
+  digitalWrite(TRIG, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(TRIG, LOW);
+  long t = pulseIn(ECHO, HIGH);
+  float sm = t * 0.0343 / 2;
+  Serial.println(sm);
+  delay(200);
+}
+</script></div></div>
+
+  <div class="a10-task"><h3>2. Santimetr va dyuym</h3>
+  <p>Amerika avtomobillarining parkovka displeyi dyuymda ko‘rsatadi. Har o‘lchovda bitta qatorda ikkala qiymatni chiqaring: <code>100.05 sm = 39.39 dyuym</code> (1 dyuym = 2,54 sm). Tekshiruv: 100 sm da ikkala son ham to‘g‘ri bo‘lsin.</p>
+  <div class="a10-host" data-cfg="t2"><script type="text/plain" class="a10-kod">
+const int TRIG = 9;
+const int ECHO = 10;
+
+float olcha() {
+  digitalWrite(TRIG, LOW);
+  delayMicroseconds(2);
+  digitalWrite(TRIG, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(TRIG, LOW);
+  long t = pulseIn(ECHO, HIGH);
+  return t * 0.0343 / 2;
+}
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(TRIG, OUTPUT);
+  pinMode(ECHO, INPUT);
+}
+
+void loop() {
+  float sm = olcha();
+  // dyuymni hisoblang va "X sm = Y dyuym" ko'rinishida chiqaring
+  delay(300);
+}
+</script><script type="text/plain" class="a10-yechim">
+const int TRIG = 9;
+const int ECHO = 10;
+
+float olcha() {
+  digitalWrite(TRIG, LOW);
+  delayMicroseconds(2);
+  digitalWrite(TRIG, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(TRIG, LOW);
+  long t = pulseIn(ECHO, HIGH);
+  return t * 0.0343 / 2;
+}
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(TRIG, OUTPUT);
+  pinMode(ECHO, INPUT);
+}
+
+void loop() {
+  float sm = olcha();
+  float dy = sm / 2.54;
+  Serial.print(sm);
+  Serial.print(" sm = ");
+  Serial.print(dy);
+  Serial.println(" dyuym");
+  delay(300);
+}
+</script></div></div>
+
+  <div class="a10-task"><h3>3. Yaqinlik chirog‘i</h3>
+  <p>Uzum pochtamati yonidagi avtomatik chiroq odam yaqinlashganda yonadi. Masofa <b>20 sm dan kam</b> bo‘lsa qizil LED (D5) yonsin, aks holda o‘chsin. Tekshiruv: 12 sm da LED yonadi, 35 sm da o‘chadi.</p>
+  <div class="a10-host" data-cfg="t3"><script type="text/plain" class="a10-kod">
+const int TRIG = 9;
+const int ECHO = 10;
+const int LED_QIZIL = 5;
+
+void setup() {
+  pinMode(TRIG, OUTPUT);
+  pinMode(ECHO, INPUT);
+  // LED pinini sozlang
+}
+
+void loop() {
+  digitalWrite(TRIG, LOW);
+  delayMicroseconds(2);
+  digitalWrite(TRIG, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(TRIG, LOW);
+  float sm = pulseIn(ECHO, HIGH) * 0.0343 / 2;
+  // if ... else bilan LED ni boshqaring
+  delay(100);
+}
+</script><script type="text/plain" class="a10-yechim">
+const int TRIG = 9;
+const int ECHO = 10;
+const int LED_QIZIL = 5;
+
+void setup() {
+  pinMode(TRIG, OUTPUT);
+  pinMode(ECHO, INPUT);
+  pinMode(LED_QIZIL, OUTPUT);
+}
+
+void loop() {
+  digitalWrite(TRIG, LOW);
+  delayMicroseconds(2);
+  digitalWrite(TRIG, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(TRIG, LOW);
+  float sm = pulseIn(ECHO, HIGH) * 0.0343 / 2;
+  if (sm < 20) {
+    digitalWrite(LED_QIZIL, HIGH);
+  } else {
+    digitalWrite(LED_QIZIL, LOW);
+  }
+  delay(100);
+}
+</script></div></div>
+
+  <div class="a10-task"><h3>4. Diapazon nazorati (timeout)</h3>
+  <p><code>pulseIn()</code> ga <b>30 000 µs</b> timeout bering. Natija 0 bo‘lsa yoki 400 sm dan oshsa — <code>Diapazondan tashqari</code> deb, aks holda masofani chiqaring. Tekshiruv: 100 sm da son, 430 sm da yozuv chiqishi va 400 dan katta «uydirma» son chiqmasligi kerak.</p>
+  <div class="a10-host" data-cfg="t4"><script type="text/plain" class="a10-kod">
+const int TRIG = 9;
+const int ECHO = 10;
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(TRIG, OUTPUT);
+  pinMode(ECHO, INPUT);
+}
+
+void loop() {
+  digitalWrite(TRIG, LOW);
+  delayMicroseconds(2);
+  digitalWrite(TRIG, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(TRIG, LOW);
+  long t = pulseIn(ECHO, HIGH);   // timeout qo'shing
+  float sm = t * 0.0343 / 2;
+  Serial.println(sm);
+  delay(200);
+}
+</script><script type="text/plain" class="a10-yechim">
+const int TRIG = 9;
+const int ECHO = 10;
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(TRIG, OUTPUT);
+  pinMode(ECHO, INPUT);
+}
+
+void loop() {
+  digitalWrite(TRIG, LOW);
+  delayMicroseconds(2);
+  digitalWrite(TRIG, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(TRIG, LOW);
+  long t = pulseIn(ECHO, HIGH, 30000);
+  float sm = t * 0.0343 / 2;
+  if (t == 0 || sm > 400) {
+    Serial.println("Diapazondan tashqari");
+  } else {
+    Serial.println(sm);
+  }
+  delay(200);
+}
+</script></div></div>
+
+  <div class="a10-task"><h3>5. Mediana filtri: «sakrash»larga qarshi</h3>
+  <p>Bu platada <b>shovqin yoqilgan</b>: ba’zi o‘lchovlar tasodifan juda kichik yoki 650 sm bo‘lib chiqadi (yumshoq sirt, qiya devor, boshqa sensor ta’siri). 5 ta o‘lchovni massivga yig‘ib, saralang va <b>o‘rtadagisini</b> (mediana) chiqaring — har qatorga bitta son. Tekshiruv: 80 sm da barcha chiqqan qiymatlar 77–83 sm oralig‘ida bo‘lsin.</p>
+  <div class="a10-host" data-cfg="t5"><script type="text/plain" class="a10-kod">
+const int TRIG = 9;
+const int ECHO = 10;
+
+float olcha() {
+  digitalWrite(TRIG, LOW);
+  delayMicroseconds(2);
+  digitalWrite(TRIG, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(TRIG, LOW);
+  long t = pulseIn(ECHO, HIGH, 30000);
+  return t * 0.0343 / 2;
+}
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(TRIG, OUTPUT);
+  pinMode(ECHO, INPUT);
+}
+
+void loop() {
+  float a[5];
+  for (int i = 0; i < 5; i++) {
+    a[i] = olcha();
+    delay(30);
+  }
+  // a[] ni saralang (pufakcha saralash) va a[2] ni chiqaring
+  Serial.println(a[0]);
+  delay(100);
+}
+</script><script type="text/plain" class="a10-yechim">
+const int TRIG = 9;
+const int ECHO = 10;
+
+float olcha() {
+  digitalWrite(TRIG, LOW);
+  delayMicroseconds(2);
+  digitalWrite(TRIG, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(TRIG, LOW);
+  long t = pulseIn(ECHO, HIGH, 30000);
+  return t * 0.0343 / 2;
+}
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(TRIG, OUTPUT);
+  pinMode(ECHO, INPUT);
+}
+
+void loop() {
+  float a[5];
+  for (int i = 0; i < 5; i++) {
+    a[i] = olcha();
+    delay(30);
+  }
+  for (int i = 0; i < 4; i++) {
+    for (int j = 0; j < 4 - i; j++) {
+      if (a[j] > a[j + 1]) {
+        float tmp = a[j];
+        a[j] = a[j + 1];
+        a[j + 1] = tmp;
+      }
+    }
+  }
+  Serial.println(a[2]);
+  delay(100);
+}
+</script></div></div>
+
+  <div class="a10-task"><h3>6. Harorat kompensatsiyasi: Andijon yozi</h3>
+  <p>Issiqxona ichida harorat <b>35 °C</b>. Sensor 200 sm dagi devorni o‘lchayapti, lekin oddiy formula ~194,6 sm beradi. Tovush tezligini <code>v = 331.3 + 0.606 * T</code> (m/s) bilan hisoblang, uni sm/µs ga aylantiring (<code>v / 10000</code>) va masofani chiqaring. Tekshiruv: natija 198,5–201,5 sm.</p>
+  <div class="a10-host" data-cfg="t6"><script type="text/plain" class="a10-kod">
+const int TRIG = 9;
+const int ECHO = 10;
+const float HARORAT = 35.0;   // C, issiqxona ichida
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(TRIG, OUTPUT);
+  pinMode(ECHO, INPUT);
+}
+
+void loop() {
+  digitalWrite(TRIG, LOW);
+  delayMicroseconds(2);
+  digitalWrite(TRIG, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(TRIG, LOW);
+  long t = pulseIn(ECHO, HIGH, 30000);
+  float sm = t * 0.0343 / 2;    // bu formulani haroratga moslang
+  Serial.println(sm);
+  delay(300);
+}
+</script><script type="text/plain" class="a10-yechim">
+const int TRIG = 9;
+const int ECHO = 10;
+const float HARORAT = 35.0;
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(TRIG, OUTPUT);
+  pinMode(ECHO, INPUT);
+}
+
+void loop() {
+  digitalWrite(TRIG, LOW);
+  delayMicroseconds(2);
+  digitalWrite(TRIG, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(TRIG, LOW);
+  long t = pulseIn(ECHO, HIGH, 30000);
+  float v = 331.3 + 0.606 * HARORAT;   // m/s
+  float sm = t * (v / 10000) / 2;      // sm/us ga aylantirdik
+  Serial.println(sm);
+  delay(300);
+}
+</script></div></div>
+
+  <div class="a10-task"><h3>7. Python: masofa hisoblagich funksiyasi</h3>
+  <p>Kompyuter tomonda (masalan, Serial orqali kelgan xom vaqtni qayta ishlash uchun) shu hisobni Python’da yozing. Ikki qator kiritiladi: ECHO vaqti <code>t</code> (µs, butun son) va havo harorati <code>T</code> (°C). Masofani 1 xona aniqlikda <code>Masofa: 50.1 sm</code> ko‘rinishida chiqaring. <code>t</code> 0 bo‘lsa yoki masofa 2 sm dan kam yoki 400 sm dan ko‘p bo‘lsa — <code>Diapazondan tashqari</code>.</p>
+  <div class="w-py" data-title="7. Masofa hisoblagich" data-stdin="2915\n20">
+  <script type="text/plain" class="kod">
+t = int(input())
+T = float(input())
+# v = 331.3 + 0.606 * T  (m/s);  masofa = t * v / 10000 / 2  (sm)
+  </script>
+  <script type="application/json" class="testlar">[{"in":"2915\n20","out":"Masofa: 50.1 sm","nom":"20 C, ~50 sm"},{"in":"11348\n35","out":"Masofa: 200.0 sm","nom":"35 C, 2 m"},{"in":"1166\n0","out":"Masofa: 19.3 sm","nom":"0 C"},{"in":"23000\n25","out":"Masofa: 398.4 sm","nom":"chegara yonida"},{"in":"30000\n20","out":"Diapazondan tashqari","nom":"juda uzoq"},{"in":"0\n20","out":"Diapazondan tashqari","nom":"timeout (0)"}]</script>
+  <script type="text/plain" class="yechim">
+t = int(input())
+T = float(input())
+v = 331.3 + 0.606 * T
+d = t * v / 10000 / 2
+if t == 0 or d < 2 or d > 400:
+    print("Diapazondan tashqari")
+else:
+    print(f"Masofa: {d:.1f} sm")
+  </script></div></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Belgi</th><th>Sababi</th><th>Tuzatish</th></tr></thead><tbody>
+    <tr><td>Doim <code>0</code> chiqadi</td><td>TRIG va ECHO simlari almashgan yoki <code>pinMode(ECHO, OUTPUT)</code></td><td>ulanish jadvalini tekshiring; ECHO — INPUT</td></tr>
+    <tr><td>Har o‘lchov ~1 s kechikadi</td><td>pulseIn() timeoutsiz, aks-sado kelmayapti</td><td><code>pulseIn(ECHO, HIGH, 30000)</code></td></tr>
+    <tr><td>Masofa 2 baravar katta</td><td>formulada <code>/ 2</code> unutilgan</td><td><code>t * 0.0343 / 2</code></td></tr>
+    <tr><td>«Uydirma» 600+ sm</td><td>obyekt 4 m dan uzoqda yoki nur sirtdan chetga qaytgan</td><td>diapazonni tekshiring: <code>if (sm &gt; 400)</code></td></tr>
+    <tr><td>Raqamlar sakraydi</td><td>yumshoq yoki qiya sirt, yonidagi boshqa sensor, o‘lchovlar juda tez-tez</td><td>mediana filtri, o‘lchovlar orasida ≥ 60 ms</td></tr>
+    <tr><td>Hech narsa chiqmaydi</td><td><code>Serial.begin()</code> yo‘q yoki Monitor tezligi boshqa (115200 ≠ 9600)</td><td>ikkala tomonda bir xil baud</td></tr>
+    <tr><td>Sensor umuman ishlamaydi</td><td>GND ulanmagan («umumiy yer» yo‘q)</td><td>sensor GND → Uno GND</td></tr>
+  </tbody></table></div>
+  <div class="callout bad"><span class="ct">Bug hunt</span><p>Quyidagi platadagi kodda <b>3 ta xato</b> bor: biri — kompilyator to‘xtatadi, ikkitasi — natijani buzadi. Ishga tushiring, xabarlarni o‘qing, tuzating va Tekshirish’dan o‘tkazing (50 sm va 120 sm da to‘g‘ri son).</p></div>
+  <div class="a10-host" data-cfg="bug"><script type="text/plain" class="a10-kod">
+const int TRIG = 9;
+const int ECHO = 10;
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(TRIG, OUTPUT);
+  pinMode(ECHO, OUTPUT);
+}
+
+void loop() {
+  digitalWrite(TRIG, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(TRIG, LOW)
+  long t = pulseIn(ECHO, HIGH, 30000);
+  float sm = t * 0.0343;
+  Serial.println(sm);
+  delay(200);
+}
+</script><script type="text/plain" class="a10-yechim">
+const int TRIG = 9;
+const int ECHO = 10;
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(TRIG, OUTPUT);
+  pinMode(ECHO, INPUT);
+}
+
+void loop() {
+  digitalWrite(TRIG, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(TRIG, LOW);
+  long t = pulseIn(ECHO, HIGH, 30000);
+  float sm = t * 0.0343 / 2;
+  Serial.println(sm);
+  delay(200);
+}
+</script></div>
+</section>
+
+<section class="sec" data-toc="Boss level" data-sub="Loyiha">
+  <h2>Boss level</h2>
+  <div class="boss">
+    <h3>Boss level: parkovka yordamchisi</h3>
+    <p>Andijondagi savdo markazining yer osti avtoturargohi uchun parkovka yordamchisini yarating. Talablar <span class="xp">+60 XP</span>:</p>
+    <div class="table-wrap"><table><thead><tr><th>Masofa</th><th>LED</th><th>Buzzer (D8)</th></tr></thead><tbody>
+      <tr><td>100 sm dan ko‘p</td><td>faqat yashil (D3)</td><td>jim</td></tr>
+      <tr><td>30–100 sm</td><td>faqat sariq (D4)</td><td>sekin: har ~600 ms da qisqa «pip» (masalan, <code>tone(8, 2000, 60)</code>)</td></tr>
+      <tr><td>10–30 sm</td><td>faqat qizil (D5)</td><td>tez: har ~200 ms da «pip»</td></tr>
+      <tr><td>10 sm dan kam</td><td>faqat qizil (D5)</td><td>uzluksiz tovush: <code>tone(8, 2000)</code></td></tr>
+    </tbody></table></div>
+    <p><b>Maslahat:</b> o‘lchashni alohida funksiyaga chiqaring; buzzer ritmini <code>delay()</code> bilan emas, <code>millis()</code> bilan boshqarsangiz, LED lar ham kechikmaydi. Ovozni eshitish uchun platadagi «Ovoz» belgisini yoqing.</p>
+    <div class="a10-host" data-cfg="boss"><script type="text/plain" class="a10-kod">
+const int TRIG = 9;
+const int ECHO = 10;
+const int YASHIL = 3;
+const int SARIQ = 4;
+const int QIZIL = 5;
+const int BUZZER = 8;
+
+unsigned long oxirgiPip = 0;
+
+float olcha() {
+  digitalWrite(TRIG, LOW);
+  delayMicroseconds(2);
+  digitalWrite(TRIG, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(TRIG, LOW);
+  long t = pulseIn(ECHO, HIGH, 30000);
+  if (t == 0) return 999;
+  return t * 0.0343 / 2;
+}
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(TRIG, OUTPUT);
+  pinMode(ECHO, INPUT);
+  // LED va buzzer pinlarini sozlang
+}
+
+void loop() {
+  float sm = olcha();
+  Serial.println(sm);
+  // jadval bo'yicha LED va buzzer mantiqini yozing
+  delay(50);
+}
+</script><script type="text/plain" class="a10-yechim">
+const int TRIG = 9;
+const int ECHO = 10;
+const int YASHIL = 3;
+const int SARIQ = 4;
+const int QIZIL = 5;
+const int BUZZER = 8;
+
+unsigned long oxirgiPip = 0;
+
+float olcha() {
+  digitalWrite(TRIG, LOW);
+  delayMicroseconds(2);
+  digitalWrite(TRIG, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(TRIG, LOW);
+  long t = pulseIn(ECHO, HIGH, 30000);
+  if (t == 0) return 999;
+  return t * 0.0343 / 2;
+}
+
+void chiroq(int y, int s, int q) {
+  digitalWrite(YASHIL, y);
+  digitalWrite(SARIQ, s);
+  digitalWrite(QIZIL, q);
+}
+
+void pip(unsigned long oraliq) {
+  if (millis() - oxirgiPip >= oraliq) {
+    tone(BUZZER, 2000, 60);
+    oxirgiPip = millis();
+  }
+}
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(TRIG, OUTPUT);
+  pinMode(ECHO, INPUT);
+  pinMode(YASHIL, OUTPUT);
+  pinMode(SARIQ, OUTPUT);
+  pinMode(QIZIL, OUTPUT);
+}
+
+void loop() {
+  float sm = olcha();
+  Serial.println(sm);
+  if (sm > 100) {
+    chiroq(HIGH, LOW, LOW);
+    noTone(BUZZER);
+  } else if (sm > 30) {
+    chiroq(LOW, HIGH, LOW);
+    pip(600);
+  } else if (sm > 10) {
+    chiroq(LOW, LOW, HIGH);
+    pip(200);
+  } else {
+    chiroq(LOW, LOW, HIGH);
+    tone(BUZZER, 2000);
+  }
+  delay(50);
+}
+</script></div>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="w-quiz" data-title="5 ta savol"><script type="application/json">
+  [{"q":"ECHO impulsi 1166 µs davom etdi (20 °C). Masofa taxminan qancha?","o":["20 sm","40 sm","10 sm","117 sm"],"a":0,"e":"1166 / 58,3 ≈ 20 sm."},
+   {"q":"Nima uchun formulada 2 ga bo‘linadi?","o":["Tovush to‘siqqacha borib, qaytib keladi","Sensorda 2 ta karnaycha bor","TRIG 2 µs LOW bo‘ladi","Arduino ikki yadroli"],"a":0,"e":"ECHO kengligi — ikki tomonlama yo‘l vaqti."},
+   {"q":"<code>pulseIn(ECHO, HIGH, 30000)</code> dagi 30000 nimani bildiradi?","o":["30 ms dan uzoq kutmaslik (timeout)","30 sm chegara","30 kHz chastota","30 ta o‘lchov"],"a":0,"e":"Timeout µs da: impuls 30 ms ichida tugamasa, 0 qaytadi."},
+   {"q":"Mediana filtri o‘rtacha arifmetikdan nimasi bilan yaxshi?","o":["Bitta katta «sakrash» natijani buzmaydi","Tezroq hisoblanadi","Xotira talab qilmaydi","Haroratni hisobga oladi"],"a":0,"e":"650 sm lik bitta xato o‘lchov o‘rtachani keskin oshiradi, medianaga esa ta’sir qilmaydi."},
+   {"q":"HC-SR04 ni ESP32 ga ulashda nimaga e’tibor berish kerak?","o":["ECHO 5 V beradi — kuchlanish bo‘lgich yoki HC-SR04P kerak","TRIG ga 220 Ω rezistor shart","ESP32 da pulseIn() yo‘q","Sensorni 12 V dan ta’minlash kerak"],"a":0,"e":"ESP32 pinlari 3,3 V ga mo‘ljallangan."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>HC-SR04 qanday ishlaydi? Bosqichma-bosqich ayting.</summary><p>TRIG ga ≥10 µs HIGH impuls → sensor 8 ta 40 kHz to‘lqin yuboradi → ECHO HIGH bo‘ladi → aks-sado qaytganda ECHO LOW ga tushadi. ECHO kengligi — ikki tomonlama yo‘l vaqti.</p></details>
+    <details class="qa"><summary>Masofa formulasini keltirib chiqaring.</summary><p><code>yo‘l = v · t</code>, tovush ikki marta yuradi: <code>d = v · t / 2</code>. 20 °C da v = 0,0343 sm/µs → <code>d = t · 0,0343 / 2 ≈ t / 58,3</code> sm.</p></details>
+    <details class="qa"><summary>pulseIn() nima qaytaradi va timeout nima uchun kerak?</summary><p>Impuls kengligini µs da (unsigned long) qaytaradi; impuls kelmasa yoki timeout ichida tugamasa — 0. Timeoutsiz funksiya 1 s gacha kutib, dasturni sekinlashtiradi.</p></details>
+    <details class="qa"><summary>Sensorning o‘lchash oralig‘i va ko‘rish burchagi qancha?</summary><p>Taxminan 2–400 sm, ~15°. Undan tashqarida natijalar ishonchsiz.</p></details>
+    <details class="qa"><summary>Harorat o‘lchovga qanday ta’sir qiladi?</summary><p>v ≈ 331,3 + 0,606·T m/s. 35 °C da tovush 20 °C dagidan ~2,6% tez — oddiy formula 2 m da ~5 sm kam ko‘rsatadi.</p></details>
+    <details class="qa"><summary>Nima uchun o‘lchovlar orasida kamida ~60 ms kutiladi?</summary><p>Oldingi to‘lqinning aks-sadolari xonada so‘nib ulgurishi kerak, aks holda keyingi o‘lchov eski aks-sadoni «eshitib» qoladi.</p></details>
+    <details class="qa"><summary>LED uchun 220 Ω rezistor qanday tanlanadi?</summary><p>Om qonuni: R = (5 − 2,0) / 0,015 = 200 Ω, eng yaqin standart kattasi — 220 Ω (tok ≈ 13,6 mA).</p></details>
+    <details class="qa"><summary>Mediana filtri qanday ishlaydi?</summary><p>N ta (toq) o‘lchov saralanadi va o‘rtadagisi olinadi: 5 ta o‘lchovda 3-element (indeks 2). Tasodifiy katta/kichik qiymatlar chetga «suriladi».</p></details>
+    <details class="qa"><summary>Parkovka yordamchisida buzzer ritmini nega millis() bilan boshqargan ma’qul?</summary><p><code>delay()</code> butun dasturni to‘xtatadi — shu vaqtda masofa o‘lchanmaydi va LED kechikadi. millis() bilan «vaqti keldimi?» deb tekshirish bloklamaydi.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Ultratovush sensori yordamida parkovka yordamchisi qurilmasini ishlab chiqish.»</b> (6 soat). Variantingiz bo‘yicha qurilmani Wokwi’da (yoki haqiqiy platada) yig‘ing, kodini yozing, ulanish jadvali va kamida 5 nuqtali o‘lchov jadvalini tuzing.</p>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Avtoturargoh: 3 ta LED (yashil/sariq/qizil) va buzzer, chegaralar 150 / 60 / 20 sm. Buzzer ritmi masofaga proporsional (map() bilan).",
+   "Garaj: mashina devorga 25 sm qolganda qizil LED yonib, buzzer 1 s davomida chalinadi; keyin 30 s o‘tib LED avtomatik o‘chadi.",
+   "Suv minorasi: sensor 3 m balandlikdagi idish tepasida. Suv sathini (sm va %) Serial’ga chiqaring; 20% dan kam bo‘lsa — «Nasosni yoqing».",
+   "Uzum pochtamati: odam 50 sm ga yaqinlashsa, ekran chirog‘i (LED) PWM bilan asta yonadi (0 → 255), uzoqlashsa asta o‘chadi.",
+   "Maktab qo‘ng‘irog‘i yonidagi «tinchlik» datchigi: koridorda kimdir 1 m dan yaqin o‘tsa, o‘tganlar sonini hisoblab, Serial’ga chiqaring.",
+   "Metro turniketi modeli: obyekt 15 sm dan yaqin bo‘lsa «Kirish» (yashil LED 2 s), hisoblagich +1. Har 10 kishida qisqa signal.",
+   "Robot-pilesos: 20 sm da to‘siq aniqlansa, «Burilish» deb chiqaring va 2 ta LED bilan chap/o‘ng burilishni ko‘rsating (navbatma-navbat).",
+   "Bo‘y o‘lchagich: sensor eshik tepasida (220 sm). Tagida turgan odam bo‘yini hisoblab chiqaring; 5 ta o‘lchov medianasi bilan.",
+   "Issiqxona: harorat konstantasi 0…45 °C oralig‘ida o‘zgaradi deb, 5 ta haroratda bir xil vaqt uchun masofani hisoblovchi jadval chiqaring (Serial).",
+   "Velosiped «ko‘r zona» ogohlantirgichi: orqadan obyekt 2 m dan tez yaqinlashsa (tezlik = Δd/Δt), qizil LED miltillaydi.",
+   "Konveyer: qutilar balandligini o‘lchang (sensor 100 sm tepada) va 3 toifaga ajrating: past (&lt;20), o‘rta (20–40), baland (&gt;40). Har toifa sonini hisoblang.",
+   "Teremin (musiqa asbobi): qo‘l masofasi 5–50 sm oralig‘ida buzzer chastotasini 200–2000 Hz ga o‘zgartiradi (map())."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Qurilma variant shartlariga to‘liq mos ishlaydi (video/GIF yoki Wokwi havolasi)</td><td>2</td></tr>
+    <tr><td>Ulanish jadvali va sxema to‘g‘ri, rezistorlar hisoblangan</td><td>1</td></tr>
+    <tr><td>O‘lchov ishonchliligi: timeout, diapazon nazorati, kerak bo‘lsa filtr</td><td>1</td></tr>
+    <tr><td>Kod toza: konstantalar, funksiyalar, izohlar; kamida 5 nuqtali o‘lchov jadvali</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Prinsip</b>TRIG ≥10 µs → 40 kHz to‘lqin → ECHO kengligi = borish + qaytish vaqti.</div>
+    <div><b>Formula</b>d = t · 0,0343 / 2 ≈ t / 58,3 sm (20 °C); dyuym ≈ t / 148.</div>
+    <div><b>pulseIn()</b>Impuls kengligini µs da o‘lchaydi; timeout bermasangiz 1 s gacha kutadi.</div>
+    <div><b>Diapazon</b>2–400 sm, ~15°. 0 yoki &gt; 400 — «diapazondan tashqari».</div>
+    <div><b>Filtr</b>Mediana bitta «sakrash»ni yo‘qotadi; o‘lchovlar orasida ≥ 60 ms.</div>
+    <div><b>Harorat</b>v ≈ 331,3 + 0,606·T m/s — issiqda tovush tezroq.</div>
+    <div><b>Sxema</b>Umumiy GND, LED ga 220 Ω, ESP32 da ECHO uchun kuchlanish bo‘lgich.</div>
+    <div><b>Bloklamaslik</b>Buzzer ritmi millis() bilan — o‘lchov va LED to‘xtamaydi.</div>
+  </div>
+<style>
+.a10-sim{border:1px solid var(--line);border-radius:16px;background:var(--surface);padding:12px;margin:14px 0}
+.a10-sg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+@media (max-width:900px){.a10-sg{grid-template-columns:1fr}}
+.a10-ed,.a10-rt{min-width:0}
+.a10-edh{display:flex;justify-content:space-between;font:600 .8rem var(--f-mono);color:var(--text-2);padding:0 2px 4px}
+.a10-ta{width:100%;box-sizing:border-box;background:var(--code-bg);color:#D6F5E0;border:1px solid var(--line-2);border-radius:10px;font:13px/1.5 var(--f-mono);padding:10px;resize:vertical;tab-size:2;white-space:pre;overflow:auto;min-height:220px}
+.a10-ta:focus{outline:2px solid rgba(var(--accent-rgb),.55);outline-offset:1px}
+.a10-bar{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}
+.a10-bar select,.a10-mh select,.a10-in select,.a10-ctl select{background:var(--surface-2);color:var(--text);border:1px solid var(--line-2);border-radius:8px;padding:5px 6px;font:inherit;font-size:.85rem;max-width:100%}
+.a10-msg{margin-top:8px;font-size:.9rem;padding:8px 10px;border-radius:10px;background:var(--surface-2);min-height:1.4em;overflow-wrap:anywhere}
+.a10-msg.bad{border:1px solid var(--bad)}
+.a10-msg.run{border:1px solid rgba(var(--accent-rgb),.6)}
+.a10-w{color:var(--warn)}
+.a10-ri{margin-top:6px;padding:7px 10px;border-radius:9px;font-size:.9rem;background:var(--surface-2);overflow-wrap:anywhere}
+.a10-ri.ok{border-left:4px solid var(--ok)}.a10-ri.bad{border-left:4px solid var(--bad)}.a10-ri.big{font-weight:700}
+.a10-brd svg{width:100%;height:auto;display:block;border-radius:12px;background:#06140D}
+.a10-mon{margin-top:8px;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.a10-mh{display:flex;gap:6px;align-items:center;padding:5px 8px;background:var(--surface-2);font-size:.85rem}.a10-mh b{flex:1}
+.a10-out{margin:0;height:140px;overflow:auto;background:#0B1020;color:#B8F7CC;font:12.5px/1.45 var(--f-mono);padding:8px;white-space:pre-wrap;word-break:break-word;border-radius:0}
+.a10-in{display:flex;gap:6px;padding:6px;background:var(--surface-2);flex-wrap:wrap}
+.a10-in input{flex:1 1 120px;min-width:0;background:var(--bg);color:var(--text);border:1px solid var(--line-2);border-radius:8px;padding:5px 8px;font:13px var(--f-mono)}
+.a10-ctl{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;align-items:center;font-size:.88rem;margin-top:8px}
+.a10-ctl input[type=range]{width:100%;accent-color:var(--accent)}
+.a10-ctl output{font:700 .88rem var(--f-mono);min-width:5em;text-align:right}
+.a10-ck{display:flex;flex-wrap:wrap;gap:12px;font-size:.88rem;margin-top:6px}
+.a10-scope{width:100%;height:130px;display:block;margin-top:8px;border-radius:10px;background:#04100A;border:1px solid var(--line)}
+.a10-task{border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:18px 0;background:var(--surface)}
+.a10-task>h3{margin-top:4px}
+.a10-task .a10-sim{border:0;padding:0;background:transparent;margin:8px 0 0}
+
+.a10-brd .a10-ctl{grid-template-columns:auto minmax(0,1fr) auto}
+</style>
+<script>
+(function(){
+/* ===== Arduino C++ (xavfsiz qism to‘plami) -> JS tarjimon va virtual plata. Darsga xos nusxa: a10 ===== */
+var ARD=(function(){
+  var TY='unsigned\\s+long\\s+long|unsigned\\s+long\\s+int|unsigned\\s+long|unsigned\\s+int|unsigned\\s+char|unsigned\\s+short|signed\\s+char|long\\s+long|long\\s+int|short\\s+int|unsigned|int|long|short|char|byte|bool|boolean|float|double|word|String|uint8_t|int8_t|uint16_t|int16_t|uint32_t|int32_t|uint64_t|int64_t|size_t';
+  var KIND={'int':'s16','short':'s16','short int':'s16','int16_t':'s16','unsigned int':'u16','unsigned':'u16','unsigned short':'u16','word':'u16','uint16_t':'u16','size_t':'u16','long':'s32','long int':'s32','int32_t':'s32','unsigned long':'u32','unsigned long int':'u32','uint32_t':'u32','long long':'n','unsigned long long':'n','uint64_t':'n','int64_t':'n','byte':'u8','uint8_t':'u8','unsigned char':'u8','int8_t':'s8','signed char':'s8','char':'c','bool':'b','boolean':'b','float':'f','double':'f','String':'str'};
+  var SIZE={s8:1,u8:1,b:1,c:1,s16:2,u16:2,s32:4,u32:4,f:4,n:8,str:6};
+  var INTK={s8:1,u8:1,s16:1,u16:1,s32:1,u32:1,n:1};
+  var RES=' var let function in of new delete typeof yield await arguments eval with this instanceof export import enum interface package private protected public implements debugger finally try catch throw null undefined NaN Infinity ';
+  function kindOf(t){ return KIND[String(t).replace(/\s+/g,' ').trim()]||'n'; }
+  /* --- belgi (char) qiymati: son sifatida taqqoslanadi, matn sifatida chiqadi --- */
+  function Ch(c){ this.c=c; this.s=String.fromCharCode(c); }
+  Ch.prototype.valueOf=function(){ return this.c; };
+  Ch.prototype.toString=function(){ return this.s; };
+  Ch.prototype[Symbol.toPrimitive]=function(h){ return h==='string'?this.s:this.c; };
+  var CH={}; function C(c){ c=c&255; return CH[c]||(CH[c]=new Ch(c)); }
+  function Fl(v){ this.v=v; } Fl.prototype.valueOf=function(){ return this.v; }; Fl.prototype.toString=function(){ return ardFloat(this.v,2); };
+  (function(){ var P=String.prototype; function d(n,f){ try{ Object.defineProperty(P,n,{value:f,configurable:true,writable:true}); }catch(e){} }
+    d('__ti',function(){ return parseInt(this,10)||0; }); d('__tf',function(){ return parseFloat(this)||0; });
+    d('__eq',function(x){ return String(this)===String(x); }); d('__eqi',function(x){ return String(this).toLowerCase()===String(x).toLowerCase(); });
+    d('__ca',function(i){ return C(String(this).charCodeAt(i)||0); }); d('__cs',function(){ return String(this); });
+    d('__ip_trim',function(){ return String(this).trim(); }); d('__ip_toUpperCase',function(){ return String(this).toUpperCase(); });
+    d('__ip_toLowerCase',function(){ return String(this).toLowerCase(); }); d('__ip_replace',function(a,b){ return String(this).split(String(a)).join(String(b)); });
+  })();
+  function ardFloat(x,d){ x=+x; if(isNaN(x)) return 'nan'; if(!isFinite(x)) return x<0?'-inf':'inf'; if(x>4294967040||x<-4294967040) return 'ovf';
+    var s=''; if(x<0){ s='-'; x=-x; } var r=0.5; for(var i=0;i<d;i++) r/=10; x+=r; var ip=Math.floor(x), rem=x-ip; s+=ip; if(d>0) s+='.';
+    while(d-->0){ rem*=10; var t=Math.floor(rem); if(t>9) t=9; s+=t; rem-=t; } return s; }
+  function fmt(v,f){
+    if(v instanceof Ch) return v.s;
+    if(v instanceof Fl) return ardFloat(v.v,f===undefined?2:f);
+    if(typeof v==='boolean') return v?'1':'0';
+    if(typeof v==='number'){
+      if(Number.isInteger(v)&&!(v instanceof Fl)){ if(f===2||f===8||f===16){ var n=v<0?(v>>>0):v; return n.toString(f).toUpperCase(); } return String(v); }
+      return ardFloat(v,f===undefined?2:f);
+    }
+    if(v===undefined||v===null) return '';
+    if(Array.isArray(v)) return '[massiv]';
+    if(typeof v==='object'&&v.valueOf&&typeof v.valueOf()==='number') return fmt(v.valueOf(),f);
+    return String(v);
+  }
+  function cv(k,v){
+    if(v instanceof Ch) v=v.c; else if(typeof v==='string') v=v.length===1?v.charCodeAt(0):(parseFloat(v)||0);
+    else if(v instanceof Fl) v=v.v; else if(typeof v==='boolean') v=v?1:0;
+    v=+v;
+    if(k==='f') return v;
+    if(k==='b') return !!v;
+    if(!isFinite(v)) v=0;
+    var t=Math.trunc(v);
+    switch(k){ case 's16': return (t<<16)>>16; case 'u16': return t&0xFFFF; case 's32': return t|0; case 'u32': return t>>>0;
+      case 'u8': return t&255; case 's8': return (t<<24)>>24; case 'c': return (t<<24)>>24; default: return t; }
+  }
+  function charCode(s){ var M={'\\n':10,'\\r':13,'\\t':9,'\\0':0,'\\\\':92,"\\'":39,'\\"':34,'\\a':7,'\\b':8,'\\f':12,'\\v':11};
+    if(s.length===1) return s.charCodeAt(0); if(M[s]!==undefined) return M[s];
+    var m=s.match(/^\\x([0-9a-fA-F]{1,2})$/); if(m) return parseInt(m[1],16); m=s.match(/^\\([0-7]{1,3})$/); if(m) return parseInt(m[1],8); return -1; }
+  function splitTop(s){ var r=[], d=0, cur=''; for(var i=0;i<s.length;i++){ var ch=s[i]; if('([{'.indexOf(ch)>=0) d++; else if(')]}'.indexOf(ch)>=0) d--; if(ch===','&&d===0){ r.push(cur); cur=''; } else cur+=ch; } if(cur.trim()!=='') r.push(cur); return r; }
+  function matchClose(s,i,o,cl){ var d=0; for(var j=i;j<s.length;j++){ if(s[j]===o) d++; else if(s[j]===cl){ d--; if(d===0) return j; } } return -1; }
+
+  /* ================== TARJIMA ================== */
+  function translate(src,classes){
+    classes=classes||{};
+    var errs=[], warns=[], S=[], vars={}, ak={}, fns={}, i=0, n=src.length, line=1, out='';
+    function err(l,m){ errs.push({line:l,msg:m}); } function wrn(l,m){ warns.push({line:l,msg:m}); }
+    function vis(t){ return t.replace(/\u0001(\d+)\u0001/g,function(_,k){ return '"'+S[k].v+'"'; }).replace(/\u0002(\d+)\u0002/g,function(_,k){ return "'"+S[k].r+"'"; }); }
+    while(i<n){
+      var ch=src[i], nx=src[i+1], j, s;
+      if(ch==='/'&&nx==='/'){ while(i<n&&src[i]!=='\n') i++; continue; }
+      if(ch==='/'&&nx==='*'){ var l0=line; i+=2; while(i<n&&!(src[i]==='*'&&src[i+1]==='/')){ if(src[i]==='\n'){ out+='\n'; line++; } i++; } if(i>=n) err(l0,'/* … */ izohi yopilmagan'); i+=2; continue; }
+      if(ch==='"'){ j=i+1; s=''; while(j<n&&src[j]!=='"'&&src[j]!=='\n'){ if(src[j]==='\\'){ s+=src[j]+(src[j+1]||''); j+=2; continue; } s+=src[j]; j++; }
+        if(src[j]!=='"') err(line,'Qo‘shtirnoq (") yopilmagan');
+        s=s.replace(/\\([0-7]{1,3})/g,function(_,o){ var v=parseInt(o,8); return '\\x'+(v<16?'0':'')+v.toString(16); });
+        S.push({t:'s',v:s}); out+='\u0001'+(S.length-1)+'\u0001'; i=j+1; continue; }
+      if(ch==="'"){ j=i+1; s=''; while(j<n&&src[j]!=="'"&&src[j]!=='\n'){ if(src[j]==='\\'){ s+=src[j]+(src[j+1]||''); j+=2; continue; } s+=src[j]; j++; }
+        if(src[j]!=="'") err(line,"Belgi (') yopilmagan");
+        var cc=charCode(s); if(cc<0){ err(line,"'"+s+"' — bitta qo‘shtirnoq ichida faqat BITTA belgi bo‘ladi. Matn uchun \"…\" ishlating"); cc=0; }
+        S.push({t:'c',v:cc,r:s}); out+='\u0002'+(S.length-1)+'\u0002'; i=j+1; continue; }
+      if(ch==='\n') line++;
+      out+=ch; i++;
+    }
+    /* --- preprotsessor --- */
+    var L=out.split('\n'), defs={}, stack=[], fmac=[];
+    for(var k=0;k<L.length;k++){
+      var t=L[k].trim(), m, act=stack.every(function(x){ return x; });
+      if(m=t.match(/^#\s*(ifdef|ifndef|if|elif|else|endif)\b\s*(.*)$/)){
+        var kw=m[1], ex=m[2];
+        if(kw==='ifdef') stack.push(defs[ex.trim()]!==undefined); else if(kw==='ifndef') stack.push(defs[ex.trim()]===undefined);
+        else if(kw==='if'){ var e2=ex.replace(/defined\s*\(?\s*(\w+)\s*\)?/g,function(_,a){ return defs[a]!==undefined?'1':'0'; }).replace(/[A-Za-z_]\w*/g,function(a){ return defs[a]!==undefined?('('+defs[a]+')'):'0'; }); var vv=false; try{ vv=!!(new Function('return ('+e2+');'))(); }catch(e){ err(k+1,'#if ifodasi tushunarsiz'); } stack.push(vv); }
+        else if(kw==='else'||kw==='elif'){ if(!stack.length) err(k+1,'#'+kw+' uchun #if yo‘q'); else stack[stack.length-1]=!stack[stack.length-1]; }
+        else { if(!stack.length) err(k+1,'#endif ortiqcha'); else stack.pop(); }
+        L[k]=''; continue;
+      }
+      if(!act){ L[k]=''; continue; }
+      if(/^#\s*include\b/.test(t)){ L[k]=''; continue; }
+      if(m=t.match(/^#\s*define\s+([A-Za-z_]\w*)\(([^)]*)\)\s*(.*)$/)){ fmac.push(m[1]); defs[m[1]]='1'; L[k]='const '+m[1]+' = async ('+m[2]+') => ('+(m[3].replace(/;\s*$/,'')||'0')+');'; continue; }
+      if(m=t.match(/^#\s*define\s+([A-Za-z_]\w*)\s*(.*)$/)){ var dv=m[2].replace(/;\s*$/,''); if(/;\s*$/.test(m[2])) wrn(k+1,'#define oxiriga ; qo‘yilmaydi'); defs[m[1]]=dv||'1'; L[k]='const '+m[1]+' = ('+(dv||'1')+');'; continue; }
+      if(/^#\s*(pragma|undef|error|warning)/.test(t)){ L[k]=''; continue; }
+      if(/^#/.test(t)){ err(k+1,'Noma’lum direktiva: '+vis(t)); L[k]=''; }
+    }
+    if(stack.length) err(L.length,'#if/#ifdef uchun #endif yetishmayapti');
+    var c=L.join('\n').replace(/\bPROGMEM\b/g,'');
+    /* --- qavslar va «;» tekshiruvi (kompilyator kabi) --- */
+    var bs=[], ps=[], initEnd={}, parEnd={}, ln=1;
+    for(i=0;i<c.length;i++){
+      var q=c[i];
+      if(q==='{'){ var pj=i-1; while(pj>=0&&/\s/.test(c[pj])) pj--; var pc=c[pj]; bs.push({t:(pc==='='||pc===','||(pc==='{'&&bs.length&&bs[bs.length-1].t==='i')||pc==='(')?'i':'b',l:ln}); }
+      else if(q==='}'){ if(!bs.length) err(ln,'Ortiqcha «}» — ochilmagan blok yopilyapti'); else bs.pop(); }
+      else if(q==='('){ ps.push(ln); } else if(q===')'){ if(!ps.length) err(ln,'Ortiqcha «)»'); else ps.pop(); }
+      else if(q==='\n'){ initEnd[ln]=bs.length&&bs[bs.length-1].t==='i'; parEnd[ln]=ps.length>0; ln++; }
+    }
+    if(bs.length) err(bs[bs.length-1].l,'«{» ochilgan, lekin «}» bilan yopilmagan');
+    if(ps.length) err(ps[ps.length-1],'«(» ochilgan, lekin «)» bilan yopilmagan');
+    var CL=c.split('\n'), reSig=new RegExp('^(?:(?:static|inline)\\s+)*(?:void|'+TY+')\\s+\\*?\\s*[A-Za-z_]\\w*\\s*\\(.*\\)$');
+    for(k=0;k<CL.length;k++){
+      t=CL[k].trim(); if(!t||initEnd[k+1]||parEnd[k+1]) continue;
+      if(/[{};,:(\[\\&|+\-*\/%=<>!?^~]$/.test(t)||/^#/.test(t)) continue;
+      if(/^(\}\s*)?(else|do)$/.test(t)) continue;
+      if(/^(\}\s*)?(else\s+)?(if|for|while|switch)\b.*\)$/.test(t)) continue;
+      if(reSig.test(t)) continue;
+      var nk=k+1; while(nk<CL.length&&!CL[nk].trim()) nk++;
+      if(nk<CL.length&&/^[{.?:)\]&|+\-*\/%=<>]/.test(CL[nk].trim())) continue;
+      err(k+1,'«;» (nuqtali vergul) yetishmayapti: '+vis(t));
+    }
+    for(k=0;k<CL.length;k++){ t=CL[k];
+      if(/\b(if|while)\s*\([^()]*[^=!<>()]=[^=][^()]*\)/.test(t)) wrn(k+1,'shart ichida «=» (tayinlash) bor — taqqoslash uchun «==» yoziladi: '+vis(t.trim()));
+      if(/\bif\s*\(.*\)\s*;\s*$/.test(t)) wrn(k+1,'if (...) dan keyin «;» — shart bo‘sh qoldi, keyingi blok har doim bajariladi');
+      if(/->/.test(t)) err(k+1,'«->» (ko‘rsatkich) simulyatorda qo‘llab-quvvatlanmaydi');
+      if(/\b(struct|class|template|typedef|enum)\b/.test(t)) err(k+1,'struct/class/enum simulyatorda qo‘llab-quvvatlanmaydi (Arduino IDE’da ishlaydi)');
+    }
+    if(!/\bvoid\s+setup\s*\(\s*\)/.test(c)) err(1,'void setup() funksiyasi topilmadi');
+    if(!/\bvoid\s+loop\s*\(\s*\)/.test(c)) err(1,'void loop() funksiyasi topilmadi');
+    var known=Object.keys(classes).concat(['String','Serial','EEPROM']);
+    c.replace(/(^|[\n;{}])\s*([A-Z][A-Za-z0-9_]*)\s+([a-z_]\w*)\s*[(;=]/g,function(_,a,T){ if(known.indexOf(T)<0&&!/^(HIGH|LOW|INPUT|OUTPUT)$/.test(T)) err(1,'Noma’lum tur yoki kutubxona: '+T+' (bu simulyatorda faqat: '+(Object.keys(classes).join(', ')||'—')+')'); return _; });
+    if(errs.length) return {errs:errs,warns:warns};
+    /* --- obyektlar (kutubxona sinflari) --- */
+    var cn=Object.keys(classes);
+    if(cn.length){ c=c.replace(new RegExp('(^|[\\n;{}])([ \\t]*)('+cn.join('|')+')\\s+([A-Za-z_]\\w*)\\s*(?:\\(([^;]*)\\))?\\s*;','g'),function(_,a,sp,cl,nm,args){ vars[nm]='obj'; return a+sp+'let '+nm+' = __new("'+cl+'"'+(args&&args.trim()?', '+args:'')+');'; }); }
+    c=c.replace(new RegExp('sizeof\\s*\\(\\s*('+TY+')\\s*\\)','g'),function(_,t){ return String(SIZE[kindOf(t)]); });
+    /* --- funksiyalar --- */
+    c=c.replace(new RegExp('(^|[\\n;}])([ \\t]*)(?:(?:static|inline)\\s+)*(void|'+TY+')\\s+\\*?\\s*([A-Za-z_]\\w*)\\s*\\(([^()]*)\\)(\\s*)(\\{|;)','g'),function(_,a,sp,rt,nm,pr,ws,end){
+      if(end===';') return a+sp+ws.replace(/[^\n]/g,'');
+      fns[nm]=kindOf(rt);
+      var pl=(pr.trim()===''||pr.trim()==='void')?[]:splitTop(pr).map(function(p){ var dm=p.match(/=([\s\S]*)$/), df=dm?' = '+dm[1].trim():''; p=p.replace(/=[\s\S]*$/,'').trim(); if(/&/.test(p)) err(1,nm+'() parametrida «&» (havola) — simulyatorda qo‘llab-quvvatlanmaydi, qiymatni return bilan qaytaring');
+        var mm=p.match(/([A-Za-z_]\w*)\s*((?:\[[^\]]*\]\s*)*)$/); var pn=mm?mm[1]:'_p'; var tp=p.slice(0,mm?mm.index:0).replace(/\bconst\b/g,'').replace(/[*&]/g,'').trim(); if(tp){ if(mm&&mm[2]){ vars[pn]='arr'; ak[pn]=kindOf(tp); } else vars[pn]=kindOf(tp); } return pn+df; });
+      return a+sp+'async function '+nm+'\u0003('+pl.join(', ')+')'+ws+'{';
+    });
+    if(errs.length) return {errs:errs,warns:warns};
+    /* --- o‘zgaruvchilar --- */
+    c=c.replace(new RegExp('\\b(const\\s+)?(static\\s+)?(?:volatile\\s+)?('+TY+')\\s+(?=[*&]?\\s*[A-Za-z_])','g'),function(_,co,st,ty){ return '\u0004'+(co?'C':'L')+(st?'S':'N')+kindOf(ty)+'\u0004 '; });
+    var lineAt=function(idx){ return c.slice(0,idx).split('\n').length; };
+    var guard=0, p0;
+    while((p0=c.indexOf('\u0004'))>=0&&guard++<2000){
+      var p1=c.indexOf('\u0004',p0+1), hd=c.slice(p0+1,p1), isC=hd[0]==='C', isS=hd[1]==='S', kd=hd.slice(2), st0=p1+1, d=0, e=st0;
+      for(;e<c.length;e++){ var z=c[e]; if('([{'.indexOf(z)>=0) d++; else if(')]}'.indexOf(z)>=0){ if(d===0) break; d--; } else if(z===';'&&d===0) break; }
+      var D=c.slice(st0,e), bd=0; for(var bi=0;bi<p0;bi++){ if(c[bi]==='{') bd++; else if(c[bi]==='}') bd--; }
+      if(isS&&bd>0) err(lineAt(p0),'funksiya ichidagi static o‘zgaruvchi simulyatorda qo‘llab-quvvatlanmaydi — uni global (funksiyadan tashqarida) e’lon qiling');
+      var parts=splitTop(D).map(function(dd){
+        var mm=dd.match(/^\s*([*&]?)\s*([A-Za-z_]\w*)\s*((?:\[[^\]]*\]\s*)*)(?:=\s*([\s\S]*))?$/);
+        if(!mm){ err(lineAt(p0),'e’lon tushunarsiz: '+vis(dd.trim())); return dd; }
+        var ptr=mm[1], nm=mm[2], dims=mm[3].trim(), ini=mm[4]!==undefined?mm[4].trim():null;
+        if(ptr==='*'){ if(ini&&/^\u0001\d+\u0001$/.test(ini)){ vars[nm]='str'; return nm+' = '+ini; } err(lineAt(p0),'ko‘rsatkich (*'+nm+') simulyatorda qo‘llab-quvvatlanmaydi'); return nm; }
+        if(ptr==='&') err(lineAt(p0),'havola (&'+nm+') simulyatorda qo‘llab-quvvatlanmaydi');
+        if(dims){ vars[nm]='arr'; ak[nm]=kd;
+          if(ini!==null){ if(/^\u0001\d+\u0001$/.test(ini)){ vars[nm]='str'; return nm+' = '+ini; } return nm+' = '+ini.replace(/\{/g,'[').replace(/\}/g,']'); }
+          var ds=dims.match(/\[([^\]]*)\]/g).map(function(x){ return x.slice(1,-1).trim()||'0'; });
+          return nm+' = __arr('+(kd==='str'?'""':kd==='b'?'false':'0')+', '+ds.join(', ')+')'; }
+        vars[nm]=kd;
+        if(ini===null) return nm+' = '+(kd==='str'?'""':kd==='b'?'false':'0');
+        if(INTK[kd]||kd==='c'||kd==='f'||kd==='b') return nm+' = __cv("'+kd+'", '+ini+')';
+        if(kd==='str') return nm+' = __String('+ini+')';
+        return nm+' = '+ini;
+      });
+      c=c.slice(0,p0)+(isC?'const ':'let ')+parts.join(', ')+c.slice(e);
+    }
+    if(errs.length) return {errs:errs,warns:warns};
+    /* --- turli almashtirishlar --- */
+    var SA='(^|[;{}\\n)]|\\belse)(\\s*)';
+    c=c.replace(new RegExp(SA+'([A-Za-z_]\\w*)\\.(trim|toUpperCase|toLowerCase|replace)\\s*\\(([^;]*)\\)\\s*;','g'),function(_,a,sp,nm,f,ar){ return a+sp+nm+' = '+nm+'.__ip_'+f+'('+ar+');'; });
+    c=c.replace(/\bEEPROM\.length\s*\(\s*\)/g,'EEPROM.__len()').replace(/\.length\s*\(\s*\)/g,'.length').replace(/\.toInt\s*\(\s*\)/g,'.__ti()').replace(/\.toFloat\s*\(\s*\)/g,'.__tf()').replace(/\.equalsIgnoreCase\s*\(/g,'.__eqi(').replace(/\.equals\s*\(/g,'.__eq(').replace(/\.charAt\s*\(/g,'.__ca(').replace(/\.c_str\s*\(\s*\)/g,'.__cs()');
+    c=c.replace(/\bisnan\s*\(/g,'isNaN(').replace(/\bisinf\s*\(/g,'__isinf(').replace(/\bPROGMEM\b/g,'').replace(/\bNULL\b|\bnullptr\b/g,'0').replace(/\bpgm_read_\w+\s*\(\s*&?\s*/g,'(');
+    c=c.replace(/\bB([01]{1,8})\b/g,'0b$1').replace(/\b(0[xX][0-9A-Fa-f]+)(UL|ul|U|u|L|l)\b/g,'$1').replace(/\b(\d+\.?\d*(?:[eE][+-]?\d+)?)(UL|ul|LU|lu|L|l|U|u|f|F)\b/g,'$1');
+    c=c.replace(new RegExp('\\(\\s*(?:const\\s+)?('+TY+')\\s*\\)\\s*','g'),function(_,t){ var kk=kindOf(t); return kk==='f'?'+':kk==='b'?'!!':'~~'; });
+    c=c.replace(/\b(int|long|float|byte|char|word|double|bool)\s*\(/g,'__fc("$1", ');
+    c=c.replace(/\bsizeof\s*\(\s*([A-Za-z_]\w*)\s*(\[[^\]]*\])?\s*\)/g,function(_,nm,ix){ var kk=vars[nm]; if(kk==='arr') return ix?String(SIZE[ak[nm]]||2):'('+nm+'.length*'+(SIZE[ak[nm]]||2)+')'; if(kk==='str') return '('+nm+'.length+1)'; return String(SIZE[kk]||2); });
+    c=c.replace(/\bEEPROM\.get\s*\(([^,;]+),\s*([A-Za-z_]\w*)\s*\)\s*;/g,function(_,a,nm){ return nm+' = EEPROM.get('+a+', '+nm+', "'+(vars[nm]||'n')+'");'; });
+    c=c.replace(/\bEEPROM\.put\s*\(([^,;]+),\s*([A-Za-z_]\w*)\s*\)/g,function(_,a,nm){ return 'EEPROM.put('+a+', '+nm+', "'+(vars[nm]||'')+'")'; });
+    c=c.replace(new RegExp(SA+'([A-Za-z_]\\w*)(\\s*\\[[^\\]\\n]*\\])?\\s*(\\+|-|\\*|\\/|%|<<|>>|&|\\||\\^)?=(?!=)([^;]*);','g'),function(all,a,sp,nm,ix,op,ex){
+      var kk=ix?(vars[nm]==='arr'?ak[nm]:null):vars[nm]; if(!kk) return all; var lhs=nm+(ix||'');
+      if(kk==='str'){ if(op==='+'){ var x=ex.trim(); if(vars[x]==='c') x='__C('+x+')'; return a+sp+lhs+' = __sadd('+lhs+', '+x+');'; } if(!op) return a+sp+lhs+' = __String('+ex+');'; return all; }
+      if(INTK[kk]||kk==='c'||kk==='f'||kk==='b') return a+sp+lhs+' = __cv("'+kk+'", '+(op?lhs+' '+op+' ('+ex+')':'('+ex+')')+');';
+      return all; });
+    c=c.replace(new RegExp(SA+'(?:(\\+\\+|--)\\s*([A-Za-z_]\\w*)|([A-Za-z_]\\w*)\\s*(\\+\\+|--))\\s*;','g'),function(all,a,sp,o1,n1,n2,o2){ var nm=n1||n2, op=(o1||o2)==='++'?'+':'-', kk=vars[nm]; if(!(INTK[kk]||kk==='c')) return all; return a+sp+nm+' = __cv("'+kk+'", '+nm+' '+op+' 1);'; });
+    c=c.replace(/\.(print|println)\s*\(\s*([A-Za-z_]\w*)\s*(?=[,)])/g,function(all,f,nm){ var kk=vars[nm]; if(kk==='f') return '.'+f+'(__pf('+nm+')'; if(kk==='c') return '.'+f+'(__C('+nm+')'; return all; });
+    c=c.replace(/\b(String|__String)\s*\(\s*([A-Za-z_]\w*)\s*(?=[,)])/g,function(all,f,nm){ var kk=vars[nm]; if(kk==='f') return '__String(__pf('+nm+')'; if(kk==='c') return '__String(__C('+nm+')'; return '__String('+nm; });
+    c=c.replace(/\bString\s*\(/g,'__String(');
+    var IP=/(?:\d+(?![.\w])|[A-Za-z_]\w*(?:\[[^\]]*\])?|(?:millis|micros|analogRead|digitalRead|pulseIn|Serial\.read|Serial\.available)\s*\([^()]*\))/.source;
+    c=c.replace(new RegExp(/(^|[=(,+\-<>!&|?:;{}\n]|\breturn)(\s*)/.source+'('+IP+')'+/\s*\/(?![\/*=])\s*/.source+'('+IP+')'+/(?![\w.(\[])/.source,'g'),function(all,a,sp,x,y){ function isI(z){ if(/^\d+$/.test(z)||/^(millis|micros|analogRead|digitalRead|pulseIn|Serial)/.test(z)) return true; var mm=z.match(/^([A-Za-z_]\w*)(\[.*\])?$/); if(!mm) return false; var kk=mm[2]?(vars[mm[1]]==='arr'?ak[mm[1]]:null):vars[mm[1]]; return !!(INTK[kk]||kk==='c'); } return (isI(x)&&isI(y))?a+sp+'__idiv('+x+', '+y+')':all; });
+    var aw=Object.keys(fns).concat(fmac,['delay','delayMicroseconds','pulseIn']);
+    c=c.replace(new RegExp('(?<![\\w.])('+aw.join('|')+')\\s*\\(','g'),'await $1(');
+    c=c.replace(/\bSerial\.(readStringUntil|readString|parseInt|parseFloat|readBytesUntil|readBytes|find)\s*\(/g,'await Serial.$1(');
+    /* --- sikl himoyasi va switch --- */
+    var ed=[], doE={}, m2, re=/\bdo\s*\{/g;
+    while(m2=re.exec(c)){ var b=m2.index+m2[0].length-1, ee=matchClose(c,b,'{','}'); ed.push({at:b+1,ins:' await __g();'}); if(ee>=0) doE[ee]=1; }
+    re=/\b(for|while|switch)\s*\(/g;
+    while(m2=re.exec(c)){ var pp=m2.index+m2[0].length-1, qq=matchClose(c,pp,'(',')'); if(qq<0) continue;
+      if(m2[1]==='switch'){ ed.push({at:pp+1,ins:'__sw('}); ed.push({at:qq,ins:')'}); continue; }
+      if(m2[1]==='while'){ var pi=m2.index-1; while(pi>=0&&/\s/.test(c[pi])) pi--; if(doE[pi]) continue; }
+      var r=qq+1; while(r<c.length&&/\s/.test(c[r])) r++;
+      if(c[r]==='{') ed.push({at:r+1,ins:' await __g();'});
+      else if(c[r]===';') ed.push({at:r,del:1,ins:'{ await __g(); }'});
+      else { var dd2=0, e3=r; for(;e3<c.length;e3++){ var y=c[e3]; if('([{'.indexOf(y)>=0) dd2++; else if(')]}'.indexOf(y)>=0) dd2--; else if(y===';'&&dd2===0) break; } ed.push({at:r,ins:'{ await __g(); '}); ed.push({at:e3+1,ins:' }'}); }
+    }
+    ed.sort(function(x,y){ return y.at-x.at; });
+    ed.forEach(function(x){ c=c.slice(0,x.at)+x.ins+c.slice(x.at+(x.del||0)); });
+    /* --- literallarni qaytarish --- */
+    c=c.replace(/\bcase(\s+)\u0002(\d+)\u0002/g,function(_,s2,k2){ return 'case'+s2+S[k2].v; });
+    c=c.replace(/\u0002(\d+)\u0002/g,function(_,k2){ return '__C('+S[k2].v+')'; });
+    c=c.replace(/\u0001(\d+)\u0001/g,function(_,k2){ return '"'+S[k2].v+'"'; });
+    c=c.replace(/\u0003/g,'');
+    Object.keys(vars).concat(Object.keys(fns)).forEach(function(nm){ if(RES.indexOf(' '+nm+' ')>=0) c=c.replace(new RegExp('\\b'+nm+'\\b','g'),nm+'_'); });
+    return {js:c,errs:errs,warns:warns,vars:vars,fns:fns};
+  }
+
+  /* ================== BAJARUVCHI (virtual vaqt) ================== */
+  var PWM={3:1,5:1,6:1,9:1,10:1,11:1};
+  function newEE(){ return {d:new Uint8Array(1024).fill(255), w:new Uint32Array(1024)}; }
+  function sleep(ms){ return new Promise(function(r){ setTimeout(r,ms); }); }
+  var MC=null, mcq=[]; function yieldNow(){ return new Promise(function(r){ if(!MC){ MC=new MessageChannel(); MC.port1.onmessage=function(){ var f=mcq.shift(); if(f) f(); }; } mcq.push(r); MC.port2.postMessage(0); }); }
+
+  function run(code,o){
+    /* o: {hw, fast, limitMs, speed, ee, onSerial(txt), onWarn(msg), onTime(ms,st,rt), inputs:[{ms,text}], monBaud(), onState()} */
+    var hw=o.hw||{}, fast=!!o.fast, limit=(o.limitMs||1e12)*1000, speed=o.speed||1, ee=o.ee||newEE();
+    var T=0, gc=0, loops=0, alive=true, base=performance.now(), warned={}, ycnt=0;
+    var st={mode:{},out:{},pwm:{},dim:{},tone:{},toneOff:{},isr:{},ser:false,baud:0,sto:1000,ser_out:'',slog:[],log:[],warns:[],inq:[],lastIn:0};
+    var STOP={__stop:1}, LIM={__lim:1};
+    var tr=translate(code,hw.classes||{});
+    var res={st:st,ee:ee,errs:tr.errs,warns:tr.warns.slice(),T:0,ok:false,error:null,loops:0};
+    function warn(key,msg){ if(warned[key]) return; warned[key]=1; res.warns.push({line:0,msg:msg}); if(o.onWarn) o.onWarn(msg); }
+    function ev(p,v,t){ if(st.log.length<40000) st.log.push([T/1000,p,v,t||'d']); if(o.onState&&!fast) o.onState(st); }
+    function tick(){ var ms=T/1000;
+      for(var p in st.toneOff){ if(st.toneOff[p]&&ms>=st.toneOff[p]){ st.tone[p]=0; st.toneOff[p]=0; if(hw.tone) hw.tone(+p,0); ev(+p,0,'tone'); } }
+      if(o.inputs){ while(o.inputs.length&&o.inputs[0].ms<=ms){ var it=o.inputs.shift(); pushIn(it.text); } }
+      if(o.onTime) o.onTime(ms,st,R);
+      if(T>=limit) throw LIM; }
+    function pushIn(txt){ for(var q=0;q<txt.length;q++) st.inq.push(txt[q]); st.lastIn=T; if(hw.onRx) hw.onRx(txt,st); }
+    function chk(){ if(!alive) throw STOP; }
+    async function syncReal(){ if(fast) return; var rt=(performance.now()-base)*1000*speed; if(rt>T) T=rt; }
+    async function advance(us){
+      chk(); var target=T+Math.max(0,us);
+      if(fast){ while(T<target){ T=Math.min(target,T+20000); tick(); } if(++ycnt%40===0) await yieldNow(); chk(); return; }
+      while(true){ chk(); var nowV=(performance.now()-base)*1000*speed; if(nowV>=target){ T=Math.max(T,target); tick(); break; }
+        T=Math.max(T,Math.min(target,nowV)); tick(); var wait=Math.min(40,(target-nowV)/1000/speed); await sleep(Math.max(0,wait)); }
+      if(o.onState) o.onState(st);
+    }
+    function g(){ T+=1; gc++; if(gc%2000===0){ return (async function(){ chk(); if(fast){ tick(); if(gc>4e6&&loops===0) throw new Error('__INF'); await yieldNow(); } else { await syncReal(); tick(); await sleep(0); } chk(); })(); } }
+    function pin(p,fn){ if(typeof p!=='number'||!isFinite(p)||p<0||p>19||Math.floor(p)!==p) throw new Error('__PIN:'+fn+':'+p); return p; }
+    function out(txt){
+      if(!st.ser){ warn('ser','Serial.begin() chaqirilmagan — Serial Monitor’ga hech narsa chiqmaydi. setup() ichida Serial.begin(9600); yozing.'); return; }
+      var mb=o.monBaud?o.monBaud():st.baud;
+      if(mb&&st.baud&&mb!==st.baud){ var gb='', A='ÿþ¿ñ¶xÆ#ð¤§'; for(var q=0;q<txt.length;q++) gb+=txt[q]==='\n'?'\n':A[(txt.charCodeAt(q)*7+q)%A.length]; txt=gb; warn('baud','Monitor tezligi ('+mb+') va Serial.begin('+st.baud+') mos emas — belgilar buziladi.'); }
+      st.ser_out+=txt; if(st.ser_out.length>60000) st.ser_out=st.ser_out.slice(-40000); st.slog.push([T/1000,txt]); if(o.onSerial) o.onSerial(txt);
+    }
+    async function waitData(cond){ var t0=T; while(!cond()){ if(T-Math.max(t0,st.lastIn)>=st.sto*1000) return false; await advance(1000); } return true; }
+    function rdNum(isF){ return (async function(){ var s='';
+      while(true){ if(!st.inq.length){ var okk=await waitData(function(){ return st.inq.length>0; }); if(!okk) break; }
+        var ch=st.inq[0]; if(/[0-9]/.test(ch)||(ch==='-'&&s==='')||(isF&&ch==='.'&&s.indexOf('.')<0)){ s+=ch; st.inq.shift(); } else if(s===''){ st.inq.shift(); } else break; }
+      return isF?(parseFloat(s)||0):(parseInt(s,10)||0); })(); }
+    var Serial={
+      begin:function(b){ st.ser=true; st.baud=b|0; }, end:function(){ st.ser=false; },
+      print:function(v,f){ var s=fmt(v,f); out(s); return s.length; }, println:function(v,f){ var s=(v===undefined?'':fmt(v,f))+'\r\n'; out(s.replace(/\r/g,'')); return s.length; },
+      write:function(b){ if(typeof b==='string'){ out(b); return b.length; } out(String.fromCharCode((+b)&255)); return 1; },
+      printf:function(f){ var a=[].slice.call(arguments,1), q=0; var s=String(f).replace(/%(-?\d*)(?:\.(\d+))?([dfsuxXc%l]+)/g,function(_,w,pr,ty){ if(ty==='%') return '%'; var v=a[q++]; ty=ty.replace(/l/g,''); var r= ty==='f'?ardFloat(v,pr===undefined?6:+pr): ty==='s'?String(v): ty==='c'?String.fromCharCode(+v): (ty==='x'||ty==='X')?((+v)>>>0).toString(16)[ty==='X'?'toUpperCase':'toLowerCase'](): String(Math.trunc(+v)); while(r.length<Math.abs(+w||0)) r=(+w<0)?r+' ':' '+r; return r; }); out(s); return s.length; },
+      available:function(){ return st.inq.length; }, read:function(){ return st.inq.length?st.inq.shift().charCodeAt(0):-1; }, peek:function(){ return st.inq.length?st.inq[0].charCodeAt(0):-1; },
+      readString:async function(){ await waitData(function(){ return false; }); var s=st.inq.join(''); st.inq=[]; return s; },
+      readStringUntil:async function(ch){ var code=+ch; await waitData(function(){ return st.inq.some(function(x){ return x.charCodeAt(0)===code; }); }); var s=''; while(st.inq.length){ var x=st.inq.shift(); if(x.charCodeAt(0)===code) break; s+=x; } return s; },
+      parseInt:function(){ return rdNum(false); }, parseFloat:function(){ return rdNum(true); },
+      setTimeout:function(ms){ st.sto=+ms; }, flush:function(){}, availableForWrite:function(){ return 63; }
+    };
+    function eeA(a){ a=Math.trunc(+a); if(!(a>=0&&a<1024)) throw new Error('__EE:'+a); return a; }
+    function eeW(a,v){ a=eeA(a); v=(+v)&255; if(ee.w[a]>=100000&&Math.random()<0.35) v^=(1<<Math.floor(Math.random()*8)); ee.d[a]=v; ee.w[a]++; T+=3300; ev(a,v,'ee'); }
+    function enc(v,k){ var b=new DataView(new ArrayBuffer(4)), x=+v;
+      if(k==='str'||typeof v==='string') throw new Error('__EESTR');
+      if(!k||k==='n'||k==='obj'||k==='arr'){ k=Number.isInteger(x)?'s16':'f'; }
+      switch(k){ case 'f': b.setFloat32(0,x,true); return [0,1,2,3].map(function(q){ return b.getUint8(q); });
+        case 's32': case 'u32': b.setUint32(0,x>>>0,true); return [0,1,2,3].map(function(q){ return b.getUint8(q); });
+        case 's16': case 'u16': return [x&255,(x>>8)&255]; default: return [x&255]; } }
+    function dec(a,k){ var bytes=[], sz=SIZE[k]||2; if(k==='n'||!k) sz=2; for(var q=0;q<sz;q++) bytes.push(ee.d[eeA(a+q)]); var dv=new DataView(new Uint8Array(bytes.concat([0,0,0,0]).slice(0,4)).buffer);
+      switch(k){ case 'f': return dv.getFloat32(0,true); case 's32': return dv.getInt32(0,true); case 'u32': return dv.getUint32(0,true); case 'u16': return dv.getUint16(0,true); case 's8': case 'c': return dv.getInt8(0); case 'u8': return bytes[0]; case 'b': return bytes[0]!==0; default: return dv.getInt16(0,true); } }
+    var EEo={ read:function(a){ return ee.d[eeA(a)]; }, write:function(a,v){ eeW(a,v); }, update:function(a,v){ a=eeA(a); if(ee.d[a]!==((+v)&255)) eeW(a,v); },
+      put:function(a,v,k){ var bb=enc(v,k); for(var q=0;q<bb.length;q++){ var ad=eeA(a+q); if(ee.d[ad]!==bb[q]) eeW(ad,bb[q]); } return v; },
+      get:function(a,v,k){ return dec(a,k||(typeof v==='number'&&!Number.isInteger(v)?'f':'s16')); },
+      length:function(){ return 1024; }, __len:function(){ return 1024; }, begin:function(){ return true; }, commit:function(){ return true; }, end:function(){} };
+    var EEPROM=new Proxy(EEo,{ get:function(t,p){ if(typeof p==='string'&&/^\d+$/.test(p)) return t.read(+p); return t[p]; }, set:function(t,p,v){ if(typeof p==='string'&&/^\d+$/.test(p)){ eeW(+p,v); return true; } t[p]=v; return true; } });
+    var R={ get T(){ return T; }, st:st, ee:ee, pushIn:pushIn, stop:function(){ alive=false; }, ev:function(p,v,t,ms){ if(st.log.length<40000) st.log.push([ms===undefined?T/1000:ms,p,v,t||'d']); },
+      pinChanged:function(p,v){ var is=st.isr[p]; if(!is) return; var old=is.last; is.last=v; if((is.mode===2&&old===1&&v===0)||(is.mode===3&&old===0&&v===1)||(is.mode===1&&old!==v)){ Promise.resolve().then(function(){ return is.fn(); }).catch(function(){}); } } };
+    var api={
+      HIGH:1,LOW:0,INPUT:0,OUTPUT:1,INPUT_PULLUP:2,LED_BUILTIN:13,A0:14,A1:15,A2:16,A3:17,A4:18,A5:19,DEC:10,HEX:16,BIN:2,OCT:8,RISING:3,FALLING:2,CHANGE:1,
+      DHT11:11,DHT22:22,DHT21:21,AM2302:22,PI:Math.PI,TWO_PI:2*Math.PI,HALF_PI:Math.PI/2,LSBFIRST:0,MSBFIRST:1,
+      pinMode:function(p,m){ pin(p,'pinMode'); st.mode[p]=m; if(p<=1&&st.ser) warn('p01','0 va 1-pinlar Serial (RX/TX) uchun band — ularga boshqa qurilma ulamang.'); if(hw.mode) hw.mode(p,m,st); if(o.onState&&!fast) o.onState(st); },
+      digitalWrite:function(p,v){ pin(p,'digitalWrite'); v=(+v)?1:0; if(st.mode[p]!==1){ warn('pm'+p,'pinMode('+p+', OUTPUT) chaqirilmagan — pin chiqish emas: LED juda xira yonadi (faqat ichki pull-up orqali).'); st.dim[p]=1; } else st.dim[p]=0; st.out[p]=v; st.pwm[p]=null; if(hw.write) hw.write(p,v,st,R); ev(p,v); },
+      digitalRead:function(p){ pin(p,'digitalRead'); if(st.mode[p]===1) return st.out[p]?1:0; var r=hw.read?hw.read(p,st,T/1000,R):null; if(r===undefined||r===null){ if(st.mode[p]===2) return 1; return Math.random()<0.5?1:0; } return r?1:0; },
+      analogRead:function(p){ if(p>=0&&p<=5) p+=14; pin(p,'analogRead'); if(p<14) warn('ar'+p,'analogRead faqat A0–A5 pinlarida ishlaydi (Uno).'); var v=hw.analog?hw.analog(p,st,T/1000,R):0; return Math.max(0,Math.min(1023,Math.round(+v||0))); },
+      analogWrite:function(p,v){ pin(p,'analogWrite'); v=Math.max(0,Math.min(255,Math.trunc(+v||0))); if(!PWM[p]){ warn('pw'+p,p+'-pin PWM emas (Uno’da PWM: 3, 5, 6, 9, 10, 11) — qiymat 0 yoki 1 ga aylanadi.'); v=v>=128?255:0; } st.pwm[p]=v; st.out[p]=v>0?1:0; if(hw.write) hw.write(p,st.out[p],st,R); ev(p,v,'pwm'); },
+      delay:function(ms){ return advance((+ms||0)*1000); }, delayMicroseconds:function(us){ return advance(+us||0); },
+      millis:function(){ return Math.floor(T/1000)>>>0; }, micros:function(){ return Math.floor(T)>>>0; },
+      pulseIn:async function(p,lv,to){ pin(p,'pulseIn'); to=to===undefined?1000000:+to; var r=hw.pulseIn?hw.pulseIn(p,lv,to,st,T/1000,R):null; if(!r||(r.wait||0)+r.width>to){ await advance(to); return 0; } await advance((r.wait||0)+r.width); return Math.round(r.width); },
+      tone:function(p,f,d){ pin(p,'tone'); st.tone[p]=+f; st.toneOff[p]=d?T/1000+(+d):0; if(hw.tone) hw.tone(p,+f,st); ev(p,+f,'tone'); },
+      noTone:function(p){ st.tone[p]=0; st.toneOff[p]=0; if(hw.tone) hw.tone(p,0,st); ev(p,0,'tone'); },
+      map:function(x,a,b,c2,d2){ if(b===a) return c2; return Math.trunc((x-a)*(d2-c2)/(b-a))+c2; },
+      constrain:function(x,a,b){ return x<a?a:x>b?b:x; }, min:Math.min, max:Math.max, abs:Math.abs, pow:Math.pow, sqrt:Math.sqrt, sq:function(x){ return x*x; },
+      round:Math.round, floor:Math.floor, ceil:Math.ceil, sin:Math.sin, cos:Math.cos, tan:Math.tan, log:Math.log, log10:Math.log10, exp:Math.exp, fabs:Math.abs,
+      random:function(a,b){ if(b===undefined){ b=a; a=0; } return a+Math.floor(Math.random()*(b-a)); }, randomSeed:function(){},
+      bitRead:function(v,b){ return (v>>b)&1; }, bitSet:function(v,b){ return v|(1<<b); }, bitClear:function(v,b){ return v&~(1<<b); }, bitWrite:function(v,b,x){ return x?(v|(1<<b)):(v&~(1<<b)); }, bit:function(b){ return 1<<b; },
+      highByte:function(v){ return (v>>8)&255; }, lowByte:function(v){ return v&255; },
+      attachInterrupt:function(nr,fn,md){ var p=nr===0?2:nr===1?3:nr; st.isr[p]={fn:fn,mode:md,last:api.digitalRead(p)}; }, detachInterrupt:function(nr){ delete st.isr[nr===0?2:nr===1?3:nr]; },
+      digitalPinToInterrupt:function(p){ return p===2?0:p===3?1:-1; }, interrupts:function(){}, noInterrupts:function(){},
+      Serial:Serial, EEPROM:EEPROM, F:function(s){ return s; }, isNaN:function(x){ return isNaN(+x); }, __isinf:function(x){ return !isFinite(+x)&&!isNaN(+x); },
+      __idiv:function(x,y){ x=+x; y=+y; if(y===0){ warn('div0','Nolga bo‘lish! Haqiqiy AVR’da natija tasodifiy (xatolik chiqmaydi) — bo‘luvchini tekshiring.'); return -1; } return Math.trunc(x/y); },
+      __g:g, __cv:cv, __C:C, __pf:function(v){ return new Fl(+v); }, __sw:function(v){ return (v instanceof Ch)?v.c:(typeof v==='string'&&v.length===1)?v.charCodeAt(0):v; },
+      __String:function(v,f){ if(v===undefined) return ''; if(typeof v==='number'&&f===undefined&&!Number.isInteger(v)) return ardFloat(v,2); return fmt(v,f); },
+      __sadd:function(s,v){ return String(s)+((v instanceof Ch)?v.s:(typeof v==='number'&&!Number.isInteger(v))?ardFloat(v,2):fmt(v)); },
+      __fc:function(t,a,b){ if(t==='word'&&b!==undefined) return ((a&255)<<8)|(b&255); if(t==='float'||t==='double') return +a; if(t==='char') return C(+a); if(t==='bool') return !!a; return cv(t==='byte'?'u8':t==='long'?'s32':'s16',a); },
+      __arr:function(fill){ var dims=[].slice.call(arguments,1).map(function(x){ return Math.max(0,Math.trunc(+x)||0); }); function mk(q){ var a=[]; for(var z=0;z<dims[q];z++) a.push(q<dims.length-1?mk(q+1):fill); return a; } return mk(0); },
+      __new:function(cl){ var f=(hw.classes||{})[cl]; if(!f) throw new Error('__CLS:'+cl); return f([].slice.call(arguments,1),R,{fl:function(v){ return new Fl(v); },warn:warn,advance:advance}); }
+    };
+    var names=Object.keys(api), vals=names.map(function(k){ return api[k]; });
+    var done=(async function(){
+      if(tr.errs.length) return res;
+      var AF=Object.getPrototypeOf(async function(){}).constructor, fn;
+      try{ fn=new AF(names.join(','),'"use strict";\n{\n'+tr.js+'\n;return {setup: typeof setup==="function"?setup:null, loop: typeof loop==="function"?loop:null};\n}'); }
+      catch(e){ res.error='Kompilyatsiya xatosi: '+e.message+' (sintaksisni — qavslar, operatorlar, tiplarni tekshiring; simulyator Arduino C++ ning bir qismini qo‘llab-quvvatlaydi)'; res.js=tr.js; return res; }
+      try{
+        if(hw.reset) hw.reset(st,R);
+        var u=await fn.apply(null,vals); if(!u.setup||!u.loop) throw new Error('__SL');
+        base=performance.now(); tick();
+        await u.setup();
+        while(alive){ var t0=T; await u.loop(); loops++; res.loops=loops; if(T===t0){ T+=8; } if(fast){ if(loops%300===0){ tick(); await yieldNow(); } } else if(T-t0<2000&&loops%50===0){ await syncReal(); tick(); await sleep(0); } if(T>=limit) break; }
+        res.ok=true;
+      }catch(e){
+        if(e===LIM){ res.ok=true; }
+        else if(e===STOP){ res.stopped=true; res.ok=true; }
+        else res.error=human(e);
+      }
+      res.T=T/1000; alive=false; if(hw.tone) for(var p in st.tone) if(st.tone[p]) hw.tone(+p,0,st);
+      return res;
+    })();
+    return {done:done, R:R, stop:function(){ alive=false; }, st:st, res:res};
+  }
+  var APIN='pinMode digitalWrite digitalRead analogRead analogWrite delay delayMicroseconds millis micros pulseIn tone noTone map constrain random Serial EEPROM'.split(' ');
+  function human(e){ var m=String(e&&e.message||e);
+    if(m==='__SL') return 'setup() yoki loop() topilmadi.';
+    if(m==='__INF') return 'setup() ichidagi sikl tugamayapti (vaqt o‘tmayapti) — cheksiz sikl? while/for shartini tekshiring.';
+    if(m==='__EESTR') return 'EEPROM.put() String obyektini saqlay olmaydi — sonlarni yoki belgilarni alohida saqlang.';
+    var q=m.match(/^__PIN:(\w+):(.*)$/); if(q) return q[1]+'() ga noto‘g‘ri pin berildi: '+q[2]+' (Uno: 0–13 va A0–A5).';
+    q=m.match(/^__EE:(.*)$/); if(q) return 'EEPROM manzili chegaradan tashqarida: '+q[1]+' (ATmega328P: 0–1023).';
+    q=m.match(/^__CLS:(.*)$/); if(q) return q[1]+' kutubxonasi bu simulyatorda yo‘q.';
+    q=m.match(/^(\w+) is not defined/); if(q){ var nm=q[1], s=''; APIN.forEach(function(a){ if(a.toLowerCase()===nm.toLowerCase()&&a!==nm) s=' Balki «'+a+'» demoqchisiz? (katta-kichik harf muhim)'; }); return 'Noma’lum nom: «'+nm+'» — e’lon qilinmagan o‘zgaruvchi yoki funksiya.'+s; }
+    q=m.match(/^(?:\w+\.)?(\w+) is not a function/); if(q) return '«'+q[1]+'» — funksiya emas yoki bu simulyatorda qo‘llab-quvvatlanmaydi.';
+    q=m.match(/Cannot access '(\w+)' before initialization/); if(q) return '«'+q[1]+'» e’lon qilinishidan oldin ishlatildi.';
+    if(/Maximum call stack/.test(m)) return 'Stek to‘lib ketdi (cheksiz rekursiya) — haqiqiy platada bu SRAM to‘lishi va qayta yuklanishga olib keladi.';
+    return 'Bajarilish xatosi: '+m; }
+  return {translate:translate, run:run, newEE:newEE, fmt:fmt, ardFloat:ardFloat};
+})();
+
+/* ===== umumiy UI: muharrir + boshqaruv + Serial Monitor ===== */
+function ARDUI(root,o){
+  /* o: {code, sol, hwMake(el|null), boardEl, missions:[{n,ms,inputs,scen(ms,st,R,hw),check(res,hw)}], ee:true, title, rows} */
+  var q=function(s){ return root.querySelector(s); };
+  root.classList.add('a10-sim');
+  root.innerHTML='<div class="a10-sg"><div class="a10-ed"><div class="a10-edh"><b>sketch.ino</b><span class="a10-ln"></span></div><textarea class="a10-ta" spellcheck="false" rows="'+(o.rows||14)+'" aria-label="Arduino kodi"></textarea>'+
+    '<div class="a10-bar"><button class="btn sm primary a10-run" type="button">▶ Ishga tushirish</button><button class="btn sm a10-stop" type="button" disabled>■ To‘xtatish</button>'+
+    (o.ee?'<button class="btn sm a10-pw" type="button" title="SRAM tozalanadi, EEPROM saqlanadi">↻ Quvvatni o‘chirib-yoqish</button>':'')+
+    (o.missions&&o.missions.length?'<button class="btn sm a10-chk" type="button">:ik-tekshir: Tekshirish</button>':'')+
+    (o.sol?'<button class="btn sm a10-sol" type="button">:ik-yechim: Yechim</button>':'')+
+    '<button class="btn sm a10-rst" type="button">↺ Asl kod</button><select class="a10-spd" aria-label="Tezlik"><option value="1">×1 real vaqt</option><option value="5">×5 tez</option><option value="20">×20 tez</option></select></div>'+
+    '<div class="a10-msg"></div><div class="a10-res"></div></div>'+
+    '<div class="a10-rt"><div class="a10-brd"></div><div class="a10-mon"><div class="a10-mh"><b>Serial Monitor</b><select class="a10-baud" aria-label="Baud"><option>9600</option><option>115200</option><option>4800</option><option>19200</option><option>57600</option></select><button class="btn sm a10-clr" type="button">:ik-axlat:</button></div><pre class="a10-out"></pre>'+
+    '<div class="a10-in"><input type="text" placeholder="Platanga yuborish (Enter)" aria-label="Serial kiritish"><select class="a10-le" aria-label="Qator oxiri"><option value="\n">Newline</option><option value="">No line ending</option><option value="\r">Carriage return</option><option value="\r\n">Both NL &amp; CR</option></select><button class="btn sm a10-send" type="button">Yuborish</button></div></div></div></div>';
+  var ta=q('.a10-ta'), outEl=q('.a10-out'), msg=q('.a10-msg'), resEl=q('.a10-res'), ee=o.eeShared||ARD.newEE(), cur=null, hw=o.hwMake(q('.a10-brd'),ee), baudSel=q('.a10-baud');
+  ta.value=o.code.replace(/^\n/,''); if(o.baud) baudSel.value=String(o.baud);
+  ta.addEventListener('keydown',function(e){ if(e.key==='Tab'){ e.preventDefault(); var s=ta.selectionStart; ta.value=ta.value.slice(0,s)+'  '+ta.value.slice(ta.selectionEnd); ta.selectionStart=ta.selectionEnd=s+2; } if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){ e.preventDefault(); start(); } });
+  function lnInfo(){ q('.a10-ln').textContent=ta.value.split('\n').length+' qator'; } ta.addEventListener('input',lnInfo); lnInfo();
+  function say(h,cls){ msg.className='a10-msg '+(cls||''); msg.innerHTML=h; }
+  function esc(s){ return String(s).replace(/[&<>]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c]; }); }
+  function showErr(r){ var h=''; if(r.errs&&r.errs.length) h+='<b>Kompilyatsiya xatosi</b> (Arduino IDE ham shunday to‘xtaydi):<br>'+r.errs.slice(0,6).map(function(e){ return (e.line?e.line+'-qator: ':'')+esc(e.msg); }).join('<br>');
+    if(r.error) h+=(h?'<br>':'')+'<b>Xato:</b> '+esc(r.error); return h; }
+  var pend='', ptm=0; function serOut(t){ pend+=t; if(!ptm) ptm=setTimeout(function(){ ptm=0; outEl.textContent=(outEl.textContent+pend).slice(-8000); pend=''; outEl.scrollTop=outEl.scrollHeight; },60); }
+  function stopCur(){ if(cur){ cur.stop(); } }
+  function start(){
+    stopCur(); outEl.textContent=''; resEl.innerHTML=''; say('Kompilyatsiya…');
+    var wl=[];
+    cur=ARD.run(ta.value,{hw:hw,fast:false,speed:+q('.a10-spd').value,ee:ee,onSerial:serOut,monBaud:function(){ return +baudSel.value; },
+      onWarn:function(m){ wl.push(m); say(':ik-ijro: Ishlayapti…<br><span class="a10-w">Ogohlantirish: '+esc(m)+'</span>','run'); },onState:function(st){ if(hw.render) hw.render(st); },onTime:hw.onTime?function(ms,st,R){ hw.onTime(ms,st,R); }:null});
+    var c0=cur;
+    if(c0.res.errs.length){ say(showErr(c0.res),'bad'); cur=null; return; }
+    var ww=c0.res.warns.map(function(w){ return '<span class="a10-w">Ogohlantirish ('+w.line+'-qator): '+esc(w.msg)+'</span>'; }).join('<br>');
+    say(':ik-ijro: Ishlayapti… (to‘xtatish uchun ■)'+(ww?'<br>'+ww:''),'run'); q('.a10-stop').disabled=false; q('.a10-run').textContent='↻ Qayta';
+    if(o.onStart) o.onStart(c0);
+    c0.done.then(function(r){ if(cur===c0){ cur=null; } q('.a10-stop').disabled=true; q('.a10-run').textContent='▶ Ishga tushirish';
+      if(r.error||r.errs.length) say(showErr(r),'bad'); else if(r.stopped) say('■ To‘xtatildi. Virtual vaqt: '+(r.T/1000).toFixed(2)+' s'+(wl.length?'<br><span class="a10-w">'+esc(wl.join(' | '))+'</span>':''));
+      if(hw.render) hw.render(r.st); if(hw.stopped) hw.stopped(r.st); });
+  }
+  q('.a10-run').addEventListener('click',start);
+  q('.a10-stop').addEventListener('click',function(){ stopCur(); });
+  q('.a10-rst').addEventListener('click',function(){ stopCur(); ta.value=o.code.replace(/^\n/,''); lnInfo(); say('Asl kod qaytarildi.'); });
+  if(o.sol) q('.a10-sol').addEventListener('click',function(){ if(!confirm('Yechimni ko‘rsatamizmi? Avval o‘zingiz urinib ko‘rganingiz ma’qul.')) return; stopCur(); ta.value=o.sol.replace(/^\n/,''); lnInfo(); say('Namuna yechim qo‘yildi — ishga tushirib, kodni tahlil qiling.'); });
+  if(o.ee) q('.a10-pw').addEventListener('click',function(){ var was=!!cur; stopCur(); setTimeout(function(){ say('Quvvat o‘chirildi: SRAM (o‘zgaruvchilar) tozalandi, EEPROM saqlanib qoldi. Qayta yoqilmoqda…'); if(hw.powerCycle) hw.powerCycle(); setTimeout(start,350); },60); });
+  q('.a10-clr').addEventListener('click',function(){ outEl.textContent=''; });
+  function send(){ var inp=q('.a10-in input'); var t=inp.value+q('.a10-le').value; if(cur){ cur.R.pushIn(t); serOut(''); } else say('Avval sketchni ishga tushiring — plata o‘chiq.','bad'); inp.value=''; }
+  q('.a10-send').addEventListener('click',send); q('.a10-in input').addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); send(); } });
+  if(o.missions&&o.missions.length) q('.a10-chk').addEventListener('click',async function(){
+    stopCur(); var btn=this; btn.disabled=true; resEl.innerHTML='<div class="a10-ri">Tekshirilmoqda…</div>'; var rows=[], okAll=true;
+    for(var k=0;k<o.missions.length;k++){ var M=o.missions[k], hh=o.hwMake(null,null), ee2=M.ee?M.ee():ARD.newEE();
+      var r=await ARD.run(ta.value,{hw:hh,fast:true,limitMs:M.ms||5000,ee:ee2,inputs:(M.inputs||[]).slice(),monBaud:function(){ return 0; },onTime:M.scen?function(ms,st,R){ M.scen(ms,st,R,hh); }:(hh.onTime?function(ms,st,R){ hh.onTime(ms,st,R); }:null)}).done;
+      var r2=null; if(M.again&&!(r.errs.length||r.error)){ var A=M.again, hh2=o.hwMake(null,null); r2=await ARD.run(ta.value,{hw:hh2,fast:true,limitMs:A.ms||3000,ee:ee2,inputs:(A.inputs||[]).slice(),monBaud:function(){ return 0; },onTime:A.scen?function(ms,st,R){ A.scen(ms,st,R,hh2); }:null}).done; if(r2.error) r=r2; }
+      var v; if(r.errs.length||r.error){ v={ok:false,m:showErr(r).replace(/<br>/g,' ')}; } else { try{ v=M.check(r,hh,r2); }catch(e){ v={ok:false,m:'Tekshiruvda xato: '+e.message}; } }
+      if(!v.ok) okAll=false; rows.push('<div class="a10-ri '+(v.ok?'ok':'bad')+'">'+(v.ok?'✓':'✗')+' <b>'+M.n+'</b>'+(v.m?' — '+v.m:'')+'</div>');
+      if(r.errs.length||r.error) break; }
+    resEl.innerHTML=rows.join('')+(okAll?'<div class="a10-ri ok big">:ik-kubok: Barcha tekshiruvlardan o‘tdi! Endi Wokwi yoki haqiqiy platada takrorlang.</div>':'');
+    btn.disabled=false; if(okAll&&o.onPass) o.onPass(); });
+  return {ta:ta, hw:hw, ee:ee, start:start, stop:stopCur};
+}
+
+var TRIG=9,ECHO=10,LG=3,LY=4,LR=5,BUZ=8, NB=0;
+var AC=null; function audio(){ try{ if(!AC){ var A=window.AudioContext||window.webkitAudioContext; if(A) AC=new A(); } if(AC&&AC.state==='suspended') AC.resume(); }catch(e){} return AC; }
+function px(p){ return 116+(13-p)*11.6; }
+function board(n){
+  var hdr='', i;
+  for(i=13;i>=0;i--){ hdr+='<rect x="'+(px(i)-3.5)+'" y="131" width="7" height="7" fill="#C9A227"/><text x="'+px(i)+'" y="152" font-size="7" fill="#DDEFF0" text-anchor="middle">'+i+'</text>'; }
+  var w=function(p,y,x2,y2,col){ return '<path d="M'+px(p)+' 131 V'+y+' H'+x2+' V'+y2+'" fill="none" stroke="'+col+'" stroke-width="2.4" stroke-linejoin="round"/>'; };
+  var led=function(cx,col,cls,p){ return '<g><path d="M'+(cx-4)+' 236 V258 M'+(cx+4)+' 236 V250" stroke="#B9C2CB" stroke-width="2"/><circle class="'+cls+'" cx="'+cx+'" cy="224" r="10" fill="'+col+'" fill-opacity=".25" stroke="'+col+'" stroke-width="1.6"/><text x="'+cx+'" y="206" font-size="9" fill="#A8C7B2" text-anchor="middle">D'+p+'</text><rect x="'+(cx-3)+'" y="262" width="6" height="22" rx="2" fill="#D9C7A0"/><rect x="'+(cx-3)+'" y="266" width="6" height="2.5" fill="#B5302F"/><rect x="'+(cx-3)+'" y="271" width="6" height="2.5" fill="#B5302F"/><rect x="'+(cx-3)+'" y="276" width="6" height="2.5" fill="#6B3E1E"/></g>'; };
+  return '<svg viewBox="0 0 640 330" role="img" aria-label="Arduino Uno, HC-SR04, LED va buzzer sxemasi"><defs><pattern id="a10bb'+n+'" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="5" cy="5" r="1.3" fill="#9A9483"/></pattern></defs>'+
+  '<g font-family="Space Mono, monospace">'+
+  '<rect x="300" y="190" width="332" height="132" rx="8" fill="#E9E4D6"/><rect x="306" y="196" width="320" height="120" fill="url(#a10bb'+n+')"/><path d="M306 300 H626" stroke="#3B82F6" stroke-width="2"/><text x="610" y="296" font-size="8" fill="#3B5BA0" text-anchor="end">GND</text>'+
+  '<rect x="14" y="120" width="272" height="190" rx="12" fill="#0F7A82" stroke="#0A5A60" stroke-width="2"/><rect x="0" y="160" width="42" height="44" rx="3" fill="#A7B0B8"/><rect x="4" y="250" width="34" height="40" rx="4" fill="#1F2328"/>'+
+  '<rect x="108" y="128" width="170" height="14" rx="2" fill="#151A1E"/>'+hdr+
+  '<text x="190" y="166" font-size="8" fill="#DDEFF0" text-anchor="middle">DIGITAL (PWM ~)</text>'+
+  '<rect class="a10-L" x="92" y="150" width="11" height="6" rx="1" fill="#F59E0B" fill-opacity=".2"/><text x="84" y="156" font-size="7" fill="#DDEFF0">L</text>'+
+  '<rect class="a10-TX" x="92" y="162" width="11" height="6" rx="1" fill="#F59E0B" fill-opacity=".2"/><text x="78" y="168" font-size="7" fill="#DDEFF0">TX</text>'+
+  '<rect x="150" y="226" width="112" height="30" rx="3" fill="#1A1A1A"/><text x="206" y="245" font-size="9" fill="#C9D1D9" text-anchor="middle">ATmega328P</text>'+
+  '<text x="60" y="232" font-size="24" font-weight="700" fill="#E6F7F8" font-family="Space Grotesk, sans-serif">UNO</text>'+
+  '<rect x="120" y="286" width="150" height="14" rx="2" fill="#151A1E"/><text x="132" y="281" font-size="7" fill="#DDEFF0">5V GND</text><text x="214" y="281" font-size="7" fill="#DDEFF0">A0 … A5</text>'+
+  '<rect x="300" y="8" width="140" height="70" rx="5" fill="#1D5FA8" stroke="#123E70"/><circle cx="335" cy="40" r="23" fill="#C9D1D9" stroke="#8A96A3" stroke-width="2"/><circle cx="335" cy="40" r="15" fill="#5B6570"/><circle cx="405" cy="40" r="23" fill="#C9D1D9" stroke="#8A96A3" stroke-width="2"/><circle cx="405" cy="40" r="15" fill="#5B6570"/>'+
+  '<text x="335" y="74" font-size="8" fill="#DDEFF0" text-anchor="middle">T</text><text x="405" y="74" font-size="8" fill="#DDEFF0" text-anchor="middle">R</text><text x="370" y="16" font-size="7" fill="#DDEFF0" text-anchor="middle">HC-SR04</text>'+
+  '<g font-size="6.5" fill="#DDEFF0" text-anchor="middle"><text x="336" y="91">VCC</text><text x="356" y="91">TRIG</text><text x="376" y="91">ECHO</text><text x="396" y="91">GND</text></g>'+
+  '<path d="M336 78 V84 M356 78 V84 M376 78 V84 M396 78 V84" stroke="#C9A227" stroke-width="3"/>'+
+  '<path d="M336 93 V102 H324" stroke="#EF4444" stroke-width="2.2" fill="none"/><text x="321" y="105" font-size="7" fill="#FCA5A5" text-anchor="end">5V</text><path d="M396 93 V102 H410" stroke="#9CA3AF" stroke-width="2.2" fill="none"/><text x="413" y="105" font-size="7" fill="#D1D5DB">GND</text>'+
+  w(9,112,356,93,'#FB923C')+w(10,118,376,93,'#22C55E')+
+  w(3,170,350,214,'#4ADE80')+w(4,176,395,214,'#FACC15')+w(5,182,440,214,'#F87171')+w(8,188,520,214,'#A78BFA')+
+  led(350,'#22C55E','a10-lg',3)+led(395,'#FACC15','a10-ly',4)+led(440,'#EF4444','a10-lr',5)+
+  '<g class="a10-bz"><circle cx="520" cy="236" r="18" fill="#111827" stroke="#374151" stroke-width="2"/><circle cx="520" cy="236" r="4" fill="#374151"/><text x="520" y="208" font-size="9" fill="#A8C7B2" text-anchor="middle">D8 buzzer</text><path class="a10-bzw" d="M544 224 q8 12 0 24 M552 218 q12 18 0 36" fill="none" stroke="#A78BFA" stroke-width="2" opacity="0"/></g>'+
+  '<g class="a10-waves" opacity="0"><path d="M444 26 q10 14 0 28 M454 20 q14 20 0 40 M464 14 q18 26 0 52" fill="none" stroke="#4ADE80" stroke-width="2"/></g>'+
+  '<g class="a10-obj"><rect x="0" y="6" width="16" height="74" rx="3" fill="#94A3B8" stroke="#CBD5E1"/><text x="8" y="94" font-size="8" fill="#CBD5E1" text-anchor="middle">to‘siq</text></g>'+
+  '<path class="a10-dl" d="M442 104 H500" stroke="#FBBF24" stroke-width="1.2" stroke-dasharray="4 3"/><text class="a10-dt" x="520" y="118" font-size="11" fill="#FBBF24" text-anchor="middle">50 sm</text>'+
+  '</g></svg>';
+}
+function makeHw(el){
+  var S={d:50,temp:20,noise:false,snd:false,trigUp:-1,armed:-1,last:null,osc:null,g:null,lastSer:0,raf:0,st:null};
+  var hw={classes:{},S:S};
+  hw.set=function(o){ for(var k in o) S[k]=o[k]; if(el) upd(); };
+  hw.reset=function(){ S.trigUp=-1; S.armed=-1; S.last=null; };
+  hw.write=function(p,v,st,R){ if(p===TRIG){ if(v){ if(S.trigUp<0) S.trigUp=R.T; } else if(S.trigUp>=0){ S.trigW=R.T-S.trigUp; if(S.trigW>=8) S.armed=R.T; S.trigUp=-1; } } };
+  hw.pulseIn=function(p,lv,to,st,ms,R){
+    if(p!==ECHO||lv!==1||st.mode[ECHO]===1) return null; if(S.armed<0||R.T-S.armed>20000) return null;
+    var arm=S.armed; S.armed=-1; var v=331.3+0.606*S.temp, d=S.d, wd;
+    if(d<2) wd=2*2/100/v*1e6*(0.6+Math.random()*0.8); else if(d>400) wd=38000; else wd=2*d/100/v*1e6;
+    if(S.noise==='det'&&d<=400){ S.nc=(S.nc||0)+1; wd+=((S.nc*37)%11-5)*5; if(S.nc%4===0) wd=(S.nc%8===0)?38000:wd*0.45; } else if(S.noise&&d<=400){ wd+=(Math.random()*2-1)*58*0.8; var rr=Math.random(); if(rr<0.07) wd=38000; else if(rr<0.14) wd=wd*(0.3+Math.random()*0.3); }
+    var wait=Math.max(0,460-(R.T-arm)), t0=(R.T+wait)/1000; R.ev(ECHO,1,'d',t0); R.ev(ECHO,0,'d',t0+wd/1000);
+    S.last={trig:arm/1000-(S.trigW||10)/1000, tw:S.trigW||10, at:t0, w:wd, n:(S.last?S.last.n+1:1)}; return {wait:wait,width:wd}; };
+  hw.tone=function(p,f){ if(!el||p!==BUZ) return; S.toneF=f; if(f>0&&S.snd){ var ac=audio(); if(!ac) return; if(!S.osc){ S.osc=ac.createOscillator(); S.g=ac.createGain(); S.osc.type='square'; S.g.gain.value=0.025; S.osc.connect(S.g); S.g.connect(ac.destination); S.osc.start(); } S.osc.frequency.setValueAtTime(f,ac.currentTime); } else if(S.osc){ try{ S.osc.stop(); }catch(e){} S.osc.disconnect(); S.osc=null; } };
+  hw.render=function(st){ S.st=st; if(!el||S.raf) return; S.raf=requestAnimationFrame(function(){ S.raf=0; draw(); }); };
+  hw.stopped=function(st){ hw.tone(BUZ,0); S.st=st; draw(); };
+  if(!el) return hw;
+  NB++;
+  el.innerHTML=board(NB)+'<div class="a10-ctl"><label>Masofa</label><input type="range" min="0" max="450" value="50" class="a10-sd" aria-label="Masofa"><output class="a10-od">50 sm</output><label>Harorat</label><input type="range" min="-10" max="45" value="20" class="a10-st" aria-label="Harorat"><output class="a10-ot">20 °C</output></div><div class="a10-ck"><label><input type="checkbox" class="a10-cn"> Shovqin (sakrashlar)</label><label><input type="checkbox" class="a10-cs"> Ovoz (buzzer)</label></div><canvas class="a10-scope" width="600" height="130"></canvas>';
+  var q=function(s){ return el.querySelector(s); }, sd=q('.a10-sd'), stp=q('.a10-st'), cv=q('.a10-scope');
+  el.classList.add('a10-brd');
+  function upd(){ sd.value=Math.min(450,S.d); q('.a10-od').textContent=Math.round(S.d)+' sm'; stp.value=S.temp; q('.a10-ot').textContent=S.temp+' °C'; q('.a10-cn').checked=S.noise;
+    var x=448+Math.min(S.d,450)/450*170; q('.a10-obj').setAttribute('transform','translate('+x+',0)'); q('.a10-dl').setAttribute('d','M442 104 H'+x); q('.a10-dt').setAttribute('x',Math.min(600,(442+x)/2+10)); q('.a10-dt').textContent=Math.round(S.d)+' sm'+(S.d>400?' (diapazondan tashqari)':''); }
+  sd.addEventListener('input',function(){ S.d=+sd.value; upd(); });
+  stp.addEventListener('input',function(){ S.temp=+stp.value; upd(); });
+  q('.a10-cn').addEventListener('change',function(){ S.noise=this.checked; });
+  q('.a10-cs').addEventListener('change',function(){ S.snd=this.checked; if(S.snd) audio(); if(!S.snd) hw.tone(BUZ,0); else if(S.toneF) hw.tone(BUZ,S.toneF); });
+  var lastN=0, wavT=0;
+  function lv(cls,p,st){ var e=q('.'+cls); if(!e) return; var on=st&&st.out[p], pw=st&&st.pwm[p]!=null?st.pwm[p]/255:(on?1:0); if(st&&st.dim[p]&&on) pw=0.15; e.setAttribute('fill-opacity',(0.2+0.8*pw).toFixed(2)); e.style.filter=pw>0.1?'drop-shadow(0 0 '+(3+7*pw).toFixed(1)+'px '+e.getAttribute('stroke')+')':'none'; }
+  function draw(){ var st=S.st; lv('a10-lg',LG,st); lv('a10-ly',LY,st); lv('a10-lr',LR,st);
+    var L=q('.a10-L'); L.setAttribute('fill-opacity',st&&st.out[13]?1:0.2);
+    var tx=q('.a10-TX'); var sl=st?st.ser_out.length:0; tx.setAttribute('fill-opacity',sl!==S.lastSer?1:0.2); S.lastSer=sl;
+    var tf=st&&st.tone[BUZ]>0; q('.a10-bzw').setAttribute('opacity',tf?1:0);
+    if(S.last&&S.last.n!==lastN){ lastN=S.last.n; var wv=q('.a10-waves'); wv.setAttribute('opacity',1); clearTimeout(wavT); wavT=setTimeout(function(){ wv.setAttribute('opacity',0); },120); }
+    scope(); }
+  function scope(){ var c=cv.getContext('2d'), W=cv.width, H=cv.height; c.clearRect(0,0,W,H); c.fillStyle='#04100A'; c.fillRect(0,0,W,H);
+    c.strokeStyle='rgba(74,222,128,.12)'; c.lineWidth=1; for(var gx=0;gx<=10;gx++){ c.beginPath(); c.moveTo(gx*W/10,0); c.lineTo(gx*W/10,H); c.stroke(); } for(var gy=0;gy<=4;gy++){ c.beginPath(); c.moveTo(0,gy*H/4); c.lineTo(W,gy*H/4); c.stroke(); }
+    c.font='12px Space Mono, monospace'; var L=S.last;
+    if(!L){ c.fillStyle='#A8C7B2'; c.fillText('Ossillograf: sketchni ishga tushiring — TRIG va ECHO shu yerda chiziladi',12,H/2); return; }
+    var t0=L.trig-0.15, span=Math.max(1.2,(L.at+L.w/1000)-t0+0.4), X=function(t){ return 50+(t-t0)/span*(W-60); };
+    c.fillStyle='#FBBF24'; c.fillText('TRIG',6,38); c.fillStyle='#60A5FA'; c.fillText('ECHO',6,98);
+    c.strokeStyle='#FBBF24'; c.lineWidth=2; c.beginPath(); c.moveTo(50,45); var a=X(L.trig), b=Math.max(a+2,X(L.trig+L.tw/1000)); c.lineTo(a,45); c.lineTo(a,20); c.lineTo(b,20); c.lineTo(b,45); c.lineTo(W-10,45); c.stroke();
+    c.strokeStyle='#60A5FA'; c.beginPath(); c.moveTo(50,108); var e1=X(L.at), e2=X(L.at+L.w/1000); c.lineTo(e1,108); c.lineTo(e1,78); c.lineTo(e2,78); c.lineTo(e2,108); c.lineTo(W-10,108); c.stroke();
+    c.fillStyle='#E8F6EC'; var us=Math.round(L.w); c.fillText('ECHO = '+us+' µs  →  '+us+' / 58,3 ≈ '+(us/58.3).toFixed(1)+' sm (20 °C formulasi)',e1>W/2?60:e1+6,72);
+    c.fillStyle='#A8C7B2'; c.fillText('oyna: '+span.toFixed(1)+' ms · TRIG '+Math.round(L.tw)+' µs',W-250,H-6); }
+  upd(); draw();
+  return hw;
+}
+function nums(s){ return (s.match(/-?\d+(?:\.\d+)?/g)||[]).map(Number); }
+function ser(r,a,b){ return r.st.slog.filter(function(x){ return x[0]>=a&&x[0]<b; }).map(function(x){ return x[1]; }).join(''); }
+function lines(r,a,b){ return ser(r,a,b).split('\n').map(function(x){ return x.trim(); }).filter(Boolean); }
+function pinAt(r,p,t){ var v=0; r.st.log.forEach(function(e){ if(e[1]===p&&(e[3]==='d'||e[3]==='pwm')&&e[0]<=t) v=e[2]?1:0; }); return v; }
+function toneAt(r,p,t){ var v=0; r.st.log.forEach(function(e){ if(e[1]===p&&e[3]==='tone'&&e[0]<=t) v=e[2]; }); return v; }
+function beeps(r,p,a,b){ var n=0, prev=0; r.st.log.forEach(function(e){ if(e[1]!==p||e[3]!=='tone') return; if(e[2]>0&&!prev&&e[0]>=a&&e[0]<b) n++; prev=e[2]; }); return n; }
+function near(arr,x,tol){ return arr.some(function(v){ return Math.abs(v-x)<=tol; }); }
+function ph(list){ return function(ms,st,R,hh){ var cur=list[0][1]; list.forEach(function(p){ if(ms>=p[0]) cur=p[1]; }); hh.S.d=cur; }; }
+var M={
+  demo:[],
+  t1:[{n:'30 sm va 150 sm da masofa',ms:3000,scen:ph([[0,30],[1500,150]]),check:function(r){ var a=nums(ser(r,600,1500)), b=nums(ser(r,2100,3000)); if(!a.length&&!b.length) return {ok:false,m:'Serial’ga hech qanday son chiqmadi (Serial.begin? pinMode?)'}; if(!near(a,30,1.5)) return {ok:false,m:'30 sm da kutilgan son topilmadi. Chiqqan: '+a.slice(0,4).join(', ')}; if(!near(b,150,1.5)) return {ok:false,m:'150 sm da kutilgan son topilmadi. Chiqqan: '+b.slice(0,4).join(', ')}; return {ok:true,m:'30 → '+a[a.length-1]+', 150 → '+b[b.length-1]}; }}],
+  t2:[{n:'100 sm = 39,37 dyuym',ms:2000,scen:ph([[0,100]]),check:function(r){ var a=nums(ser(r,500,2000)); if(!near(a,100,1.5)) return {ok:false,m:'santimetr qiymati (≈100) topilmadi'}; if(!near(a,39.37,0.7)) return {ok:false,m:'dyuym qiymati (≈39,4) topilmadi — sm / 2.54'}; return {ok:true}; }}],
+  t3:[{n:'12 sm da qizil LED yonadi',ms:1500,scen:ph([[0,12]]),check:function(r){ return pinAt(r,LR,1400)?{ok:true}:{ok:false,m:'D5 HIGH bo‘lmadi (pinMode(5, OUTPUT)? shart sm < 20?)'}; }},
+      {n:'35 sm da qizil LED o‘chadi',ms:1500,scen:ph([[0,35]]),check:function(r){ return !pinAt(r,LR,1400)?{ok:true}:{ok:false,m:'35 sm da ham LED yonib turibdi'}; }},
+      {n:'yaqinlashib-uzoqlashganda almashadi',ms:3000,scen:ph([[0,50],[1000,8],[2000,60]]),check:function(r){ var a=pinAt(r,LR,900),b=pinAt(r,LR,1900),c=pinAt(r,LR,2900); return (!a&&b&&!c)?{ok:true}:{ok:false,m:'50 → '+a+', 8 → '+b+', 60 → '+c+' (kutilgan 0, 1, 0)'}; }}],
+  t4:[{n:'100 sm da son chiqadi',ms:1500,scen:ph([[0,100]]),check:function(r){ return near(nums(ser(r,300,1500)),100,1.5)?{ok:true}:{ok:false,m:'≈100 soni topilmadi'}; }},
+      {n:'430 sm da «Diapazondan tashqari»',ms:2500,scen:ph([[0,430]]),check:function(r){ var s=ser(r,300,2500), big=nums(s).filter(function(v){ return v>400; }); if(big.length) return {ok:false,m:'«uydirma» qiymat chiqdi: '+big[0]+' — timeout va sm > 400 shartini tekshiring'}; if(!/tashqari/i.test(s)) return {ok:false,m:'«Diapazondan tashqari» yozuvi chiqmadi'}; var tt=r.st.slog.filter(function(x){ return /tashqari/i.test(x[1]); }); if(tt.length<3) return {ok:false,m:'Juda kam o‘lchov — pulseIn timeout (30000) berilmagan, har safar 1 s kutyapti'}; return {ok:true}; }}],
+  t5:[{n:'shovqinda mediana 77–83 sm',ms:6000,scen:function(ms,st,R,hh){ hh.S.d=80; hh.S.noise='det'; },check:function(r){ var L=lines(r,500,6000).map(function(x){ var n=nums(x); return n.length?n[0]:null; }).filter(function(v){ return v!==null; }); if(L.length<4) return {ok:false,m:'Juda kam qiymat chiqdi ('+L.length+')'}; var bad=L.filter(function(v){ return v<77||v>83; }); return bad.length?{ok:false,m:bad.length+' ta qiymat oraliqdan tashqarida: '+bad.slice(0,3).join(', ')+' — saralash to‘g‘rimi, a[2] chiqyaptimi?'}:{ok:true,m:L.length+' ta qiymat, hammasi barqaror'}; }}],
+  t6:[{n:'35 °C da 200 sm',ms:2500,scen:function(ms,st,R,hh){ hh.S.d=200; hh.S.temp=35; },check:function(r){ var a=nums(ser(r,500,2500)); if(!a.length) return {ok:false,m:'son chiqmadi'}; var x=a[a.length-1]; return (x>=198.5&&x<=201.5)?{ok:true,m:'natija '+x}:{ok:false,m:'natija '+x+' sm — '+(x<197?'harorat hisobga olinmagan':'formulani tekshiring')}; }}],
+  bug:[{n:'50 sm',ms:1500,scen:ph([[0,50]]),check:function(r){ return near(nums(ser(r,300,1500)),50,1.5)?{ok:true}:{ok:false,m:'≈50 chiqmadi: '+nums(ser(r,300,1500)).slice(0,3).join(', ')}; }},{n:'120 sm',ms:1500,scen:ph([[0,120]]),check:function(r){ return near(nums(ser(r,300,1500)),120,1.5)?{ok:true}:{ok:false,m:'≈120 chiqmadi'}; }}],
+  boss:[
+    {n:'150 sm: yashil, jim',ms:2000,scen:ph([[0,150]]),check:function(r){ var g=pinAt(r,LG,1900),y=pinAt(r,LY,1900),q=pinAt(r,LR,1900),b=beeps(r,BUZ,500,2000)+(toneAt(r,BUZ,1900)?1:0); return (g&&!y&&!q&&!b)?{ok:true}:{ok:false,m:'LED: Y='+g+' S='+y+' Q='+q+', pip: '+b}; }},
+    {n:'60 sm: sariq, sekin pip',ms:3000,scen:ph([[0,60]]),check:function(r){ var g=pinAt(r,LG,2900),y=pinAt(r,LY,2900),q=pinAt(r,LR,2900),b=beeps(r,BUZ,500,2900); if(g||!y||q) return {ok:false,m:'LED: Y='+g+' S='+y+' Q='+q}; return (b>=2&&b<=5)?{ok:true,m:b+' ta pip / 2,4 s'}:{ok:false,m:'pip soni '+b+' (2,4 s da 3–4 ta kutilgan)'}; }},
+    {n:'20 sm: qizil, tez pip',ms:3000,scen:ph([[0,20]]),check:function(r){ var q=pinAt(r,LR,2900),y=pinAt(r,LY,2900),b=beeps(r,BUZ,500,2900); if(!q||y) return {ok:false,m:'qizil LED yonmadi yoki sariq ham yonib turibdi'}; return (b>=8&&b<=16)?{ok:true,m:b+' ta pip / 2,4 s'}:{ok:false,m:'pip soni '+b+' (~12 ta kutilgan)'}; }},
+    {n:'5 sm: uzluksiz tovush',ms:2000,scen:ph([[0,5]]),check:function(r){ var on=[800,1200,1600,1900].every(function(t){ return toneAt(r,BUZ,t)>0; }); return (on&&pinAt(r,LR,1900))?{ok:true}:{ok:false,m:'tovush to‘xtovsiz emas yoki qizil LED o‘chiq'}; }},
+    {n:'uzoqlashganda tovush o‘chadi',ms:3000,scen:ph([[0,5],[1500,150]]),check:function(r){ if(!pinAt(r,LG,2900)) return {ok:false,m:'150 sm ga qaytganda yashil LED yonmadi'}; return !toneAt(r,BUZ,2900)?{ok:true}:{ok:false,m:'150 sm ga qaytganda buzzer hali chalinyapti — noTone()'}; }}]
+};
+function init(){
+  document.querySelectorAll('.a10-host').forEach(function(h){ if(h.dataset.ok) return; h.dataset.ok=1;
+    var k=h.querySelector('.a10-kod'), y=h.querySelector('.a10-yechim'), cfg=h.dataset.cfg;
+    ARDUI(h,{code:k?k.textContent:'',sol:y?y.textContent:null,hwMake:function(el){ return makeHw(el); },missions:M[cfg]||[],rows:cfg==='demo'?22:16}); });
+}
+if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init); else init();
+})();
+</script>
+</section>

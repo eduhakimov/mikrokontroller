@@ -1,0 +1,1126 @@
+<!--meta
+{
+  "lead": "Dalaga o‘rnatilgan tuproq namligi datchigi elektr tarmog‘idan uzoqda — faqat batareya. Agar dastur «bekorga» ishlasa, batareya ikki kunda tugaydi; to‘g‘ri yozilsa — oylab ishlaydi. Farqni sxema emas, <b>kod</b> hal qiladi. Bu darsda mikrokontroller dasturini tezlik va xotira bo‘yicha optimallashtirishni, energiya byudjetini hisoblashni, ATmega328P va ESP32 ning uyqu rejimlarini hamda resurslardan samarali foydalanishni o‘rganasiz.",
+  "goals": [
+    "mikrokontroller dasturini tezlik, Flash va SRAM bo‘yicha optimallashtirish usullarini qo‘llay olasiz",
+    "delay() o‘rniga millis() asosidagi bloklamaydigan kod yozishning afzalligini asoslay olasiz",
+    "o‘rtacha tok, batareya umri va ish sikli (duty cycle) ni hisoblay olasiz",
+    "ATmega328P va ESP32 ning kam quvvatli rejimlarini va uyg‘otish manbalarini farqlay olasiz",
+    "ESP32 da deep sleep, taymer bilan uyg‘onish va RTC xotirasidan foydalanadigan sketch yoza olasiz",
+    "SRAM, Flash, CPU vaqti va periferiyadan tejamkor foydalanish bo‘yicha qaror qabul qila olasiz"
+  ],
+  "z": "Kamroq energiya — ko‘proq ish",
+  "pyto": "Bugun virtual ESP32 da «osiloskop» bor: u tok grafigini chizadi va batareya necha kun yashashini hisoblaydi. Avval sketchni o‘zgartirmasdan ishga tushiring, keyin chuqur uyquni qo‘shing — grafik va kunlar soni qanday o‘zgarishini ko‘ring."
+}
+-->
+<div class="hook"><b class="q">Nega televizor pulti batareyasi bir yil yetadi, telefon esa bir kunda «o‘ladi»?</b><p>Pult ichidagi mikrokontroller deyarli butun vaqt <b>uxlaydi</b>: tugma bosilganda bir necha millisekund uyg‘onib, infraqizil kodni yuboradi va yana uxlaydi. Telefon esa ekran, radio va protsessorni doim yoqib turadi. Mikrokontroller dasturchisining eng muhim mahoratlaridan biri — qurilmani kerakli paytda uyg‘otib, qolgan vaqtda «uxlatish».</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lug‘at">
+  <h2>Tayanch iboralar</h2>
+  <div class="w-flip" data-title="10 ta asosiy atama"><script type="application/json">
+  [
+   {"t":"Optimallashtirish","d":"Dasturni bir xil vazifani tezroq, kamroq xotira yoki kamroq energiya bilan bajaradigan qilib o‘zgartirish."},
+   {"t":"Bloklovchi kod","d":"delay() kabi — kutish paytida protsessor boshqa hech narsa qilmaydi. Tugma bosilishi «o‘tkazib yuboriladi»."},
+   {"t":"millis()","d":"Plata yoqilgandan beri o‘tgan millisekundlar. Bloklamaydigan vaqt hisobining asosi."},
+   {"t":"F() makrosi","d":"Matnni SRAM ga nusxalamasdan Flash’da qoldiradi: Serial.print(F(\"Salom\")). AVR da 2 KB SRAM ni tejaydi."},
+   {"t":"Ish sikli (duty cycle)","d":"Qurilma faol bo‘lgan vaqtning umumiy davrga nisbati. 1 s faol / 59 s uyqu ≈ 1,7%."},
+   {"t":"O‘rtacha tok","d":"I = (I_faol·t_faol + I_uyqu·t_uyqu) / T. Batareya umri = sig‘im / o‘rtacha tok."},
+   {"t":"mAh","d":"Milliamper-soat: batareya sig‘imi. 2000 mAh — nazariy jihatdan 2000 soat davomida 1 mA."},
+   {"t":"Power-down","d":"ATmega328P ning eng chuqur uyqu rejimi: taktlar to‘xtaydi, faqat tashqi uzilish, WDT yoki TWI manzil mosligi uyg‘otadi."},
+   {"t":"Deep sleep","d":"ESP32 ning chuqur uyqusi: protsessorlar va radio o‘chadi, faqat RTC qismi ishlaydi. Uyg‘ongach dastur setup() dan boshlanadi."},
+   {"t":"RTC_DATA_ATTR","d":"ESP32 da o‘zgaruvchini RTC xotirasiga joylaydi — deep sleep dan keyin ham qiymati saqlanadi."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Optimallashtirish usullari" data-sub="14.1-mavzu">
+  <h2>Mikrokontroller dasturlarini optimallashtirish usullari</h2>
+  <p class="lead-p">Kompyuterda 16 GB operativ xotira bor, Arduino Uno’da esa <b>2 KB</b> — taxminan 13 ta qisqa SMS (har biri ≈160 bayt) sig‘adigan hajm. Shuning uchun mikrokontrollerda har bir bayt va har bir mikrosekund hisobda.</p>
+  <div class="grid c3">
+    <div class="feature"><div class="ic">1</div><h4>Tezlik</h4><p>Bloklamaydigan kod (<code>millis()</code>), butun sonli hisob, jadval (lookup table), to‘g‘ridan-to‘g‘ri port registrlari.</p></div>
+    <div class="feature"><div class="ic">2</div><h4>SRAM</h4><p>Mos o‘lchamli turlar (<code>byte</code>, <code>int</code>), <code>F()</code> makrosi, <code>String</code> o‘rniga <code>char</code> massiv, global massivlarni kichraytirish.</p></div>
+    <div class="feature"><div class="ic">3</div><h4>Flash</h4><p>Keraksiz kutubxonalarni olib tashlash, takroriy kodni funksiyaga chiqarish, katta jadvallarni <code>PROGMEM</code> da saqlash.</p></div>
+  </div>
+  <div class="table-wrap"><div class="cap">14.1-jadval. Ma’lumot turlarining o‘lchami (baytlarda)</div>
+  <table><thead><tr><th>Tur</th><th>AVR (Uno)</th><th>ESP32</th><th>Qiymatlar oralig‘i (AVR)</th></tr></thead><tbody>
+    <tr><td><code>bool</code>, <code>byte</code>, <code>char</code></td><td>1</td><td>1</td><td>byte: 0…255</td></tr>
+    <tr><td><code>int</code></td><td>2</td><td>4</td><td>−32 768…32 767</td></tr>
+    <tr><td><code>long</code>, <code>unsigned long</code></td><td>4</td><td>4</td><td>millis() uchun <code>unsigned long</code></td></tr>
+    <tr><td><code>float</code></td><td>4</td><td>4</td><td>~6–7 xonali aniqlik</td></tr>
+    <tr><td><code>double</code></td><td>4 (float bilan bir xil)</td><td>8</td><td>AVR da qo‘shimcha aniqlik bermaydi</td></tr>
+  </tbody></table></div>
+
+  <h3>Laboratoriya: SRAM byudjeti (Arduino Uno, 2048 bayt)</h3>
+  <p>Issiqxona sketchining global o‘zgaruvchilari va <code>Serial.print("…")</code> matnlari ro‘yxati berilgan. Har birining turini o‘zgartiring va <code>F()</code> ni yoqib-o‘chiring — SRAM qanday to‘lishini kuzating. Eslatma: kompilyator, stek va kutubxonalar ham joy egallaydi, shuning uchun amalda SRAM ning to‘rtdan uch qismidan oshmaslik tavsiya etiladi.</p>
+  <div class="card" id="m14-ram">
+    <style>
+      #m14-ram .m14r-row{display:grid;grid-template-columns:1fr 150px 60px;gap:8px;align-items:center;padding:6px 8px;border-radius:8px;background:var(--surface-2);margin:4px 0;font-size:.9rem}
+      #m14-ram select{background:var(--surface);color:var(--text);border:1px solid var(--line-2);border-radius:8px;padding:4px}
+      #m14-ram .m14r-bar{height:28px;border-radius:9px;background:var(--surface-2);overflow:hidden;position:relative;margin-top:10px}
+      #m14-ram .m14r-bar i{display:block;height:100%;transition:width .3s}
+      #m14-ram .m14r-bar span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 .85rem var(--f-mono)}
+      #m14-ram b.m14r-b{font-family:var(--f-mono);text-align:right}
+    </style>
+    <h4 style="margin-top:0">:ik-kalkulyator: Global o‘zgaruvchilar va matnlar</h4>
+    <div class="m14r-list"></div>
+    <div class="m14r-bar"><i></i><span></span></div>
+    <p class="m14r-tip" style="margin:.5em 0 0;color:var(--text-2)"></p>
+  </div>
+  <script>
+  (function(){
+    var w = document.getElementById('m14-ram'); if (!w) return;
+    var SZ = {'byte': 1, 'bool': 1, 'int': 2, 'long': 4, 'float': 4};
+    var V = [['harorat[96] — 24 soatlik jurnal (har 15 daqiqa)', 'float', 96, ['float', 'int']], ['namlik[96]', 'float', 96, ['float', 'byte', 'int']], ['nasosHolati', 'int', 1, ['int', 'bool', 'byte']], ['sikllarSoni', 'long', 1, ['long', 'int']], ['xatoKodi', 'int', 1, ['int', 'byte']], ['sozlamalar[32]', 'long', 32, ['long', 'int', 'byte']]];
+    var S = [['"Issiqxona monitoringi v2.1 ishga tushdi"', 41], ['"Harorat (Selsiy bo‘yicha): "', 28], ['"Namlik (foizda): "', 18], ['"OGOHLANTIRISH: harorat chegaradan oshdi!"', 42], ['"Nasos yoqildi, tuproq quruq"', 28], ['"Xato: DHT22 datchigi javob bermayapti"', 39]];
+    var L = w.querySelector('.m14r-list'), hRow = '';
+    V.forEach(function(v, i){ hRow += '<div class="m14r-row"><span><code>' + v[0] + '</code></span><select data-v="' + i + '" aria-label="Tur">' + v[3].map(function(t){ return '<option' + (t === v[1] ? ' selected' : '') + '>' + t + '</option>'; }).join('') + '</select><b class="m14r-b" data-b="' + i + '"></b></div>'; });
+    S.forEach(function(s, i){ hRow += '<div class="m14r-row"><span>Serial.print(<code>' + s[0] + '</code>)</span><label><input type="checkbox" data-s="' + i + '"> F() ichida</label><b class="m14r-b" data-sb="' + i + '"></b></div>'; });
+    L.innerHTML = hRow;
+    function upd(){
+      var tot = 0;
+      V.forEach(function(v, i){ var t = L.querySelector('[data-v="' + i + '"]').value, b = SZ[t] * v[2]; tot += b; L.querySelector('[data-b="' + i + '"]').textContent = b + ' B'; });
+      S.forEach(function(s, i){ var f = L.querySelector('[data-s="' + i + '"]').checked, b = f ? 0 : s[1] + 1; tot += b; L.querySelector('[data-sb="' + i + '"]').textContent = b + ' B'; });
+      var base = 200 + 184, all = tot + base, p = all / 2048 * 100;
+      var bar = w.querySelector('.m14r-bar i'); bar.style.width = Math.min(100, p) + '%'; bar.style.background = p > 90 ? '#FB7185' : p > 75 ? '#FBBF24' : '#4ADE80';
+      w.querySelector('.m14r-bar span').textContent = all + ' / 2048 B (' + p.toFixed(0) + '%) · shu jumladan Serial bufer va kutubxonalar ≈ ' + base + ' B';
+      w.querySelector('.m14r-tip').innerHTML = p > 90 ? ':ik-ogoh: Xavfli! Stek bilan to‘qnashish — «tasodifiy» qayta yuklanish va g‘alati xatolar.' : p > 75 ? 'Chegarada. Turlarni kichraytiring yoki F() dan foydalaning.' : ':ik-ok: Yaxshi zaxira qoldi. Harorat uchun <code>int</code> (×10 saqlash: 26,4 → 264) va namlik uchun <code>byte</code> — eng tejamkor tanlov.';
+      if (p <= 60 && window.KG) window.KG.setScore('m14-ram', 1, 1, 'SRAM byudjeti');
+    }
+    L.addEventListener('change', upd); upd();
+  })();
+  </script>
+
+  <h3>Bloklovchi va bloklamaydigan kod</h3>
+  <p>Eng ko‘p uchraydigan «sekinlik» — <code>delay()</code>. U vaqtida protsessor hech narsa qilmaydi: tugma bosilsa ham sezmaydi. Quyidagi vizualizatorda bir xil vazifa (LED 1 Gs da miltillaydi va tugma tekshiriladi) ikki xil yozilgan. «Tugma bosishlarini yaratish» ni bosing: qisqa bosishlarning qaysilarini har bir kod «ko‘radi»?</p>
+  <div class="card" id="m14-blk">
+    <style>
+      #m14-blk svg{width:100%;height:auto;display:block;background:var(--code-bg);border-radius:12px}
+      #m14-blk .m14k-r{display:flex;gap:16px;flex-wrap:wrap;margin-top:8px;font-family:var(--f-mono)}
+    </style>
+    <h4 style="margin-top:0">:ik-vaqt: 5 soniyalik vaqt chizig‘i</h4>
+    <div class="grid c2"><pre class="code" style="margin:0"><span class="code-cap">A: delay() bilan</span>void loop() {
+  if (digitalRead(BTN) == LOW) sanoq++;
+  digitalWrite(LED, HIGH); delay(500);
+  digitalWrite(LED, LOW);  delay(500);
+}</pre><pre class="code" style="margin:0"><span class="code-cap">B: millis() bilan</span>void loop() {
+  if (digitalRead(BTN) == LOW) sanoq++; // + debouns
+  if (millis() - t0 &gt;= 500) {
+    t0 = millis(); led = !led;
+    digitalWrite(LED, led);
+  }
+}</pre></div>
+    <div class="row" style="margin:8px 0"><button type="button" class="btn sm primary m14k-gen">:ik-aralash: Tugma bosishlarini yaratish</button></div>
+    <svg viewBox="0 0 700 170" role="img" aria-label="Vaqt chizig‘i"></svg>
+    <div class="m14k-r"></div>
+  </div>
+  <script>
+  (function(){
+    var w = document.getElementById('m14-blk'); if (!w) return;
+    var svg = w.querySelector('svg'), runs = 0;
+    function draw(P){
+      var X = function(t){ return 60 + t / 5000 * 620; }, s = '<g font-family="Space Mono, monospace" font-size="11">';
+      for (var t = 0; t <= 5000; t += 1000) s += '<line x1="' + X(t) + '" y1="10" x2="' + X(t) + '" y2="160" stroke="#1B2440"/><text x="' + X(t) + '" y="168" fill="#6E8F78" text-anchor="middle">' + t / 1000 + 's</text>';
+      s += '<text x="6" y="36" fill="#A8C7B2">Tugma</text><text x="6" y="86" fill="#FBBF24">A</text><text x="6" y="136" fill="#4ADE80">B</text>';
+      var a = 0, b = 0;
+      P.forEach(function(p){
+        s += '<rect x="' + X(p[0]) + '" y="22" width="' + Math.max(3, X(p[0] + p[1]) - X(p[0])) + '" height="22" fill="#60A5FA"/>';
+        var hitA = false; for (var c = 0; c <= 5000; c += 1000) if (c >= p[0] && c <= p[0] + p[1]) hitA = true;
+        if (hitA) a++; b++;
+        s += '<circle cx="' + X(p[0] + p[1] / 2) + '" cy="82" r="7" fill="' + (hitA ? '#4ADE80' : '#FB7185') + '"/><circle cx="' + X(p[0] + p[1] / 2) + '" cy="132" r="7" fill="#4ADE80"/>';
+      });
+      for (var c = 0; c <= 5000; c += 1000) s += '<line x1="' + X(c) + '" y1="66" x2="' + X(c) + '" y2="98" stroke="#FBBF24" stroke-width="3"/>';
+      for (c = 0; c <= 5000; c += 50) s += '<line x1="' + X(c) + '" y1="120" x2="' + X(c) + '" y2="144" stroke="#4ADE80" stroke-opacity=".5"/>';
+      svg.innerHTML = s + '</g>';
+      w.querySelector('.m14k-r').innerHTML = '<span>Bosishlar: ' + P.length + '</span><span style="color:#FBBF24">A (delay) ko‘rdi: ' + a + '</span><span style="color:#4ADE80">B (millis) ko‘rdi: ' + b + '</span>';
+      if (++runs >= 2 && window.KG) window.KG.setScore('m14-blk', 1, 1, 'Bloklovchi kod vizualizatori');
+    }
+    w.querySelector('.m14k-gen').onclick = function(){ var P = [], t = 200; while (t < 4700){ var d = 120 + Math.random() * 200; P.push([t, d]); t += d + 300 + Math.random() * 600; } draw(P); };
+    draw([[300, 180], [1050, 150], [1900, 260], [2950, 200], [3500, 170], [4200, 300]]);
+  })();
+  </script>
+  <p>A kod tugmani faqat <b>sikl boshida</b> — soniyada bir marta (sariq chiziqlar) tekshiradi, shuning uchun qisqa bosishlar «yo‘qoladi». B kod esa <code>loop()</code> ni juda tez aylantiradi (rasmda shartli ravishda har 50 ms belgilangan, aslida ancha tezroq) va hech bir bosishni o‘tkazib yubormaydi.</p>
+  <div class="callout info"><span class="ct">Tezlik bo‘yicha yana uchta usul</span><p><b>1)</b> Uno’da <code>digitalWrite()</code> pin raqamini portga aylantirish uchun bir necha mikrosekund sarflaydi; to‘g‘ridan-to‘g‘ri registr (<code>PORTB |= (1 &lt;&lt; PB5);</code>) esa bir-ikki taktda bajariladi — o‘nlab marta tez, lekin kod platalar orasida ko‘chmaydi. <b>2)</b> AVR da apparat suzuvchi nuqta bloki yo‘q: <code>float</code> amallari dasturiy bajariladi va sekin, shuning uchun mumkin bo‘lsa butun sonlarda hisoblang (harorat × 10). <b>3)</b> Murakkab funksiyalarni (sinus, logarifm) oldindan hisoblangan jadval bilan almashtiring.</p></div>
+  <div class="w-tf" data-title="Tez tekshiruv: 14.1-mavzu"><script type="application/json">
+  [{"s":"Uno’da double float’dan aniqroq hisoblaydi.","a":false,"e":"AVR da double ham 4 bayt — float bilan bir xil."},
+   {"s":"Serial.print(F(\"Salom\")) matnni SRAM ga nusxalamaydi.","a":true,"e":"F() matnni Flash’da qoldiradi va to‘g‘ridan-to‘g‘ri o‘qiydi."},
+   {"s":"delay(1000) paytida Uno tugma bosilishini dastur orqali sezadi.","a":false,"e":"delay bloklaydi; faqat uzilish (interrupt) ishlaydi."},
+   {"s":"0…100 oralig‘idagi namlikni saqlash uchun byte yetarli.","a":true,"e":"byte: 0…255. int ga nisbatan 1 bayt tejaladi, massivda esa — yuzlab bayt."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Energiya samaradorligi" data-sub="14.2-mavzu">
+  <h2>Energiya samaradorligini oshirish tamoyillari</h2>
+  <p class="lead-p">Energiya — quvvatning vaqtga ko‘paytmasi: <b>E = U · I · t</b>. Kuchlanish odatda o‘zgarmas (3,3 V yoki 5 V), shuning uchun batareyali qurilmada asosiy savol: <b>o‘rtacha tok qancha va u qancha vaqt oqadi?</b></p>
+  <div class="callout def"><span class="ct">Asosiy formula</span><p>Qurilma davr (T) ning t<sub>f</sub> qismida faol (tok I<sub>f</sub>), qolgan t<sub>u</sub> qismida uyquda (tok I<sub>u</sub>) bo‘lsa: <b>I<sub>o‘rt</sub> = (I<sub>f</sub>·t<sub>f</sub> + I<sub>u</sub>·t<sub>u</sub>) / T</b>. Batareya umri (soat) ≈ <b>sig‘im (mAh) / I<sub>o‘rt</sub> (mA)</b>. Amalda o‘z-o‘zidan razryadlanish va harorat tufayli 20–30% zaxira qoldiring.</p></div>
+  <div class="table-wrap"><div class="cap">14.2-jadval. Energiyani tejashning asosiy tamoyillari</div>
+  <table><thead><tr><th>Tamoyil</th><th>Qanday?</th><th>Misol</th></tr></thead><tbody>
+    <tr><td>Iloji boricha ko‘p uxlash</td><td>ish sikli (duty cycle) ni kamaytirish</td><td>harorat har 10 daqiqada o‘lchansa yetadi</td></tr>
+    <tr><td>Tez ishlab, tez uxlash</td><td>faol vaqtni qisqartirish</td><td>Wi-Fi ga statik IP bilan tezroq ulanish</td></tr>
+    <tr><td>Keraksizni o‘chirish</td><td>ADC, Wi-Fi, Bluetooth, platadagi LED</td><td>quvvat LED ini kesib tashlash</td></tr>
+    <tr><td>Chastotani kamaytirish</td><td>past takt — kamroq tok</td><td>ESP32: <code>setCpuFrequencyMhz(80)</code></td></tr>
+    <tr><td>Datchikni GPIO dan quvvatlash</td><td>o‘lchash paytidagina yoqish</td><td>tuproq datchigi faqat 100 ms yoniq — korroziya ham kamayadi</td></tr>
+    <tr><td>Kam ma’lumot uzatish</td><td>radio — eng «ochko‘z» qism</td><td>10 ta o‘lchovni yig‘ib, bir marta yuborish</td></tr>
+    <tr><td>To‘g‘ri plata va stabilizator</td><td>kichik o‘z-o‘zidan iste’mol (quiescent current)</td><td>Uno platasining o‘zi (USB chip, LED, stabilizator) uyquda ham o‘nlab mA tortadi</td></tr>
+  </tbody></table></div>
+
+  <h3>Laboratoriya: energiya byudjeti kalkulyatori</h3>
+  <p>Parametrlarni o‘zgartiring. Standart qiymatlar — <b>taxminiy misol</b>: aniq toklarni chip datasheetidan oling yoki multimetr/USB-tester bilan o‘lchang. Grafik bir davrdagi tok shaklini ossillograf kabi ko‘rsatadi.</p>
+  <div class="card" id="m14-en">
+    <style>
+      #m14-en .m14e-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px 14px}
+      #m14-en label{display:flex;flex-direction:column;font-size:.85rem;color:var(--text-2)}
+      #m14-en input[type=number]{background:var(--code-bg);color:#D7F5DF;border:1px solid var(--code-line);border-radius:8px;padding:6px 8px;font:14px var(--f-mono);margin-top:3px}
+      #m14-en svg{width:100%;height:auto;display:block;background:#050A07;border-radius:12px;margin-top:10px}
+      #m14-en .m14e-o{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+      #m14-en .m14e-o div{padding:8px 12px;border-radius:10px;background:var(--surface-2);font-family:var(--f-mono)}
+      #m14-en .m14e-o b{color:var(--accent)}
+    </style>
+    <h4 style="margin-top:0">:ik-osish: Batareya necha kun yashaydi?</h4>
+    <div class="m14e-g">
+      <label>Batareya sig‘imi, mAh<input type="number" data-k="cap" value="2000" min="50" step="50"></label>
+      <label>Faol tok, mA<input type="number" data-k="ia" value="80" min="0.1" step="1"></label>
+      <label>Faol vaqt, s (har davrda)<input type="number" data-k="ta" value="2" min="0.01" step="0.1"></label>
+      <label>Uyqu toki, µA<input type="number" data-k="is" value="10" min="0" step="1"></label>
+      <label>Davr, s (o‘lchovlar oralig‘i)<input type="number" data-k="T" value="600" min="1" step="10"></label>
+    </div>
+    <svg viewBox="0 0 700 150" role="img" aria-label="Tok grafigi"></svg>
+    <div class="m14e-o"></div>
+    <div class="row" style="margin-top:8px"><button type="button" class="btn sm" data-p="a">Variant: uyqusiz (delay)</button><button type="button" class="btn sm" data-p="b">Variant: har 10 daqiqada uyg‘onish</button><button type="button" class="btn sm" data-p="c">Variant: har 1 soatda</button></div>
+  </div>
+  <script>
+  (function(){
+    var w = document.getElementById('m14-en'); if (!w) return;
+    var ins = w.querySelectorAll('input'), svg = w.querySelector('svg'), seen = {};
+    function g(k){ return +w.querySelector('[data-k=' + k + ']').value; }
+    function upd(){
+      var cap = g('cap'), ia = g('ia'), ta = g('ta'), is = g('is') / 1000, T = Math.max(g('T'), ta);
+      var avg = (ia * ta + is * (T - ta)) / T, h = cap / avg, duty = ta / T * 100;
+      var X0 = 40, W = 640, Y0 = 130, H = 110, logY = function(i){ var lo = Math.log10(0.001), hi = Math.log10(Math.max(ia, 1) * 1.2); return Y0 - (Math.log10(Math.max(i, 0.001)) - lo) / (hi - lo) * H; };
+      var s = '<g font-family="Space Mono, monospace" font-size="10"><line x1="' + X0 + '" y1="' + Y0 + '" x2="' + (X0 + W) + '" y2="' + Y0 + '" stroke="#1B2440"/>';
+      var per = 3, pw = W / per, path = '';
+      for (var p = 0; p < per; p++){ var x = X0 + p * pw, xa = x + Math.max(3, ta / T * pw); path += (p ? 'L' : 'M') + x + ' ' + logY(ia) + ' L' + xa + ' ' + logY(ia) + ' L' + xa + ' ' + logY(is) + ' L' + (x + pw) + ' ' + logY(is); }
+      s += '<path d="' + path + '" fill="none" stroke="#4ADE80" stroke-width="2"/><line x1="' + X0 + '" y1="' + logY(avg) + '" x2="' + (X0 + W) + '" y2="' + logY(avg) + '" stroke="#FBBF24" stroke-dasharray="5 4"/><text x="' + (X0 + W) + '" y="' + (logY(avg) - 4) + '" fill="#FBBF24" text-anchor="end">o‘rtacha ' + avg.toFixed(3) + ' mA</text><text x="4" y="' + (logY(ia) + 4) + '" fill="#A8C7B2">' + ia + 'mA</text><text x="4" y="' + (logY(is) + 4) + '" fill="#A8C7B2">' + (is * 1000).toFixed(0) + 'µA</text><text x="' + (X0 + W) + '" y="146" fill="#6E8F78" text-anchor="end">3 ta davr · tok o‘qi logarifmik</text></g>';
+      svg.innerHTML = s;
+      var d = h / 24;
+      w.querySelector('.m14e-o').innerHTML = '<div>Ish sikli: <b>' + duty.toFixed(duty < 1 ? 3 : 1) + '%</b></div><div>O‘rtacha tok: <b>' + avg.toFixed(3) + ' mA</b></div><div>Nazariy umr: <b>' + (d < 2 ? h.toFixed(1) + ' soat' : d.toFixed(0) + ' kun') + '</b></div><div>30% zaxira bilan: <b>' + (d * 0.7 < 2 ? (h * 0.7).toFixed(1) + ' soat' : (d * 0.7).toFixed(0) + ' kun') + '</b></div>';
+    }
+    ins.forEach(function(i){ i.oninput = upd; });
+    var PR = {a: {ta: 600, T: 600, is: 10}, b: {ta: 2, T: 600, is: 10}, c: {ta: 2, T: 3600, is: 10}};
+    w.querySelectorAll('[data-p]').forEach(function(b){ b.onclick = function(){ var p = PR[b.dataset.p]; for (var k in p) w.querySelector('[data-k=' + k + ']').value = p[k]; seen[b.dataset.p] = 1; upd(); if (Object.keys(seen).length === 3 && window.KG) window.KG.setScore('m14-en', 1, 1, 'Energiya byudjeti'); }; });
+    upd();
+  })();
+  </script>
+  <div class="w-py" data-title="Batareya umri hisoblagichi" data-desc="Kiritish (har biri alohida qatorda): sig‘im (mAh), faol tok (mA), faol vaqt (s), uyqu toki (µA), davr (s). Chiqarish: «O‘rtacha tok: X mA» (3 xona) va «Umr: Y kun» (1 xona, zaxirasiz)." data-stdin="2000\n80\n2\n10\n600">
+  <script type="text/plain" class="kod">
+sigim = float(input())
+i_faol = float(input())
+t_faol = float(input())
+i_uyqu = float(input()) / 1000   # µA -> mA
+davr = float(input())
+# o‘rtacha tok va kunlarni hisoblang
+  </script>
+  <script type="application/json" class="testlar">[{"in":"2000\n80\n2\n10\n600","out":"O‘rtacha tok: 0.277 mA\nUmr: 301.2 kun"},{"in":"2000\n80\n600\n10\n600","out":"O‘rtacha tok: 80.000 mA\nUmr: 1.0 kun","nom":"uyqusiz"},{"in":"1000\n50\n1\n5\n60","out":"O‘rtacha tok: 0.838 mA\nUmr: 49.7 kun"}]</script>
+  <script type="text/plain" class="yechim">
+sigim = float(input())
+i_faol = float(input())
+t_faol = float(input())
+i_uyqu = float(input()) / 1000
+davr = float(input())
+orta = (i_faol * t_faol + i_uyqu * (davr - t_faol)) / davr
+kun = sigim / orta / 24
+print(f"O‘rtacha tok: {orta:.3f} mA")
+print(f"Umr: {kun:.1f} kun")
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Kam quvvatli rejimlar" data-sub="14.3-mavzu">
+  <h2>Quvvat boshqaruvi va kam quvvatli ishlash rejimlari</h2>
+  <p class="lead-p">Har bir mikrokontrollerda bir nechta «uyqu chuqurligi» bor: qancha chuqur uxlasa, shuncha kam tok oladi, lekin shuncha kam qism ishlaydi va uyg‘onish manbalari ham kamayadi.</p>
+  <div class="tabs">
+    <div class="tab" data-label="ATmega328P (Uno)">
+      <div class="table-wrap"><div class="cap">14.3-jadval. ATmega328P uyqu rejimlari (datasheet bo‘yicha 6 ta)</div>
+      <table><thead><tr><th>Rejim</th><th>Nima ishlaydi</th><th>Uyg‘otadi</th></tr></thead><tbody>
+        <tr><td>Idle</td><td>CPU to‘xtaydi, periferiya (taymerlar, UART, SPI, ADC) ishlaydi</td><td>istalgan uzilish</td></tr>
+        <tr><td>ADC Noise Reduction</td><td>ADC va asinxron taymer — aniqroq o‘lchash uchun</td><td>ADC tugashi, tashqi uzilish</td></tr>
+        <tr><td>Power-save</td><td>faqat asinxron Timer2 (soat kvarsi bilan)</td><td>Timer2, tashqi uzilish, WDT</td></tr>
+        <tr><td>Standby / Extended Standby</td><td>kvars generatori yoniq — tez uyg‘onish</td><td>Power-down bilan bir xil manbalar</td></tr>
+        <tr><td><b>Power-down</b></td><td>deyarli hamma narsa to‘xtaydi</td><td>INT0/INT1, pin o‘zgarishi, WDT, TWI manzil mosligi</td></tr>
+      </tbody></table></div>
+      <pre class="code"><span class="code-cap">LowPower kutubxonasi bilan 8 soniyalik uyqu (AVR)</span><span class="tk">#include</span> <span class="ts">"LowPower.h"</span>
+
+<span class="tk">void</span> <span class="tb">loop</span>() {
+  oqishVaYuborish();
+  <span class="tc">// 8 s — WDT ning eng uzun intervali; ko‘proq kerak bo‘lsa siklda takrorlanadi</span>
+  LowPower.<span class="tb">powerDown</span>(SLEEP_8S, ADC_OFF, BOD_OFF);
+}</pre>
+    </div>
+    <div class="tab" data-label="ESP32">
+      <div class="table-wrap"><div class="cap">14.4-jadval. ESP32 quvvat rejimlari (Espressif hujjatlari bo‘yicha)</div>
+      <table><thead><tr><th>Rejim</th><th>Nima ishlaydi</th><th>Izoh</th></tr></thead><tbody>
+        <tr><td>Active</td><td>hamma narsa, radio uzatmoqda/qabul qilmoqda</td><td>eng ko‘p tok — Wi-Fi uzatishda yuzlab mA cho‘qqilar</td></tr>
+        <tr><td>Modem-sleep</td><td>CPU ishlaydi, radio vaqti-vaqti bilan o‘chadi</td><td>Wi-Fi ulanishi saqlanadi</td></tr>
+        <tr><td>Light-sleep</td><td>CPU to‘xtatiladi, RAM saqlanadi</td><td>uyg‘ongach dastur shu joydan davom etadi</td></tr>
+        <tr><td><b>Deep-sleep</b></td><td>faqat RTC qismi, RTC xotira va ULP</td><td>uyg‘ongach <code>setup()</code> dan boshlanadi; o‘nlab µA tartibida</td></tr>
+        <tr><td>Hibernation</td><td>faqat RTC taymeri</td><td>eng kam tok, RTC xotira ham o‘chadi</td></tr>
+      </tbody></table></div>
+      <p>Uyg‘otish manbalari: <b>taymer</b> (<code>esp_sleep_enable_timer_wakeup</code>, mikrosekundlarda), <b>tashqi pin</b> (<code>ext0</code> — bitta RTC pin, <code>ext1</code> — bir nechta), <b>sensorli pin</b> (touch) va <b>ULP</b> yordamchi protsessor.</p>
+    </div>
+  </div>
+  <div class="callout warn"><span class="ct">Plata ≠ chip</span><p>Datasheetdagi mikroamperlar — <b>chipning</b> toki. DevKit platasidagi USB-UART o‘zgartkich, quvvat LED i va stabilizator uyquda ham sezilarli tok oladi. Batareyali loyiha uchun kam iste’molli stabilizatorli plata yoki «yalang‘och» modul tanlanadi. Tokni albatta o‘lchang!</p></div>
+
+  <h3>Virtual ESP32: chuqur uyqu bilan issiqxona datchigi</h3>
+  <p>Hozirgi sketch har 10 soniyada haroratni yuboradi, lekin oradagi 10 soniyada <code>delay()</code> bilan kutadi — chip va radio to‘liq quvvatda. <b>Topshiriq:</b> sketchni deep sleep ga o‘tkazing: barcha ish <code>setup()</code> da bajarilsin, keyin <code>esp_sleep_enable_timer_wakeup()</code> bilan 10 soniyalik taymer qo‘yilib, <code>esp_deep_sleep_start()</code> chaqirilsin. Uyg‘onishlar sonini <code>RTC_DATA_ATTR int bootCount</code> da saqlang va <code>Uyg‘onish #N</code> deb chiqaring. Pastdagi tok grafigi va «batareya kunlari» ni kuzating.</p>
+  <div id="m14-ide1"></div>
+  <script type="text/plain" id="m14-c1">#include <WiFi.h>
+#include <DHT.h>
+
+#define DHTPIN 4
+DHT dht(DHTPIN, DHT22);
+
+const char* ssid = "Issiqxona_WiFi";
+const char* password = "pomidor2026";
+int sikl = 0;
+
+void yuborish(float t) {
+  WiFi.begin(ssid, password);
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(100);
+  }
+  Serial.print("Yuborildi: ");
+  Serial.println(t);
+  WiFi.disconnect();
+}
+
+void setup() {
+  Serial.begin(115200);
+  dht.begin();
+}
+
+void loop() {
+  sikl++;
+  Serial.print("Sikl #");
+  Serial.println(sikl);
+  float t = dht.readTemperature();
+  yuborish(t);
+  delay(10000);   // kutish — lekin chip to‘liq quvvatda!
+}
+</script>
+  <script type="text/plain" id="m14-y1">#include <WiFi.h>
+#include <DHT.h>
+
+#define DHTPIN 4
+#define uS_TO_S 1000000ULL
+DHT dht(DHTPIN, DHT22);
+
+const char* ssid = "Issiqxona_WiFi";
+const char* password = "pomidor2026";
+RTC_DATA_ATTR int bootCount = 0;
+
+void yuborish(float t) {
+  WiFi.begin(ssid, password);
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(100);
+  }
+  Serial.print("Yuborildi: ");
+  Serial.println(t);
+  WiFi.disconnect();
+}
+
+void setup() {
+  Serial.begin(115200);
+  dht.begin();
+  bootCount++;
+  Serial.print("Uyg‘onish #");
+  Serial.println(bootCount);
+  float t = dht.readTemperature();
+  yuborish(t);
+  esp_sleep_enable_timer_wakeup(10 * uS_TO_S);
+  Serial.println("Uyquga ketdim");
+  esp_deep_sleep_start();
+}
+
+void loop() {
+}
+</script>
+  <style>.m14-ide{border:1px solid var(--line-2);border-radius:18px;background:var(--surface);padding:14px;margin:18px 0}
+.m14-top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;font-family:var(--f-display)}
+.m14-st{font:700 .78rem var(--f-mono);padding:3px 10px;border-radius:99px;background:var(--surface-2);color:var(--text-2)}
+.m14-st.run{color:#0B0D14;background:var(--accent-2)}.m14-st.ok{color:#0B0D14;background:var(--ok)}.m14-st.bad{color:#fff;background:var(--bad)}.m14-st.warn{color:#0B0D14;background:var(--warn)}
+.m14-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:12px}
+@media (max-width:860px){.m14-grid{grid-template-columns:1fr}}
+.m14-ed textarea{width:100%;min-height:300px;resize:vertical;box-sizing:border-box;background:var(--code-bg);color:#D7F5DF;border:1px solid var(--code-line);border-radius:12px;padding:12px;font:13px/1.55 var(--f-mono);tab-size:2;white-space:pre;overflow:auto}
+.m14-bar{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}
+.m14-spd{font-size:.82rem;color:var(--text-2);margin-left:auto}
+.m14-spd select{background:var(--surface-2);color:var(--text);border:1px solid var(--line-2);border-radius:8px;padding:3px 6px}
+.m14-side{display:flex;flex-direction:column;gap:10px;min-width:0}
+.m14-board{border-radius:14px;background:#06100A;border:1px solid rgba(74,222,128,.25);padding:8px;min-height:120px;color:#D7F5DF;overflow:hidden}
+[data-theme="light"] .m14-board{background:#0B1A11}
+.m14-mon{border-radius:12px;background:#050A07;border:1px solid var(--code-line);overflow:hidden}
+.m14-mh{display:flex;align-items:center;gap:8px;padding:6px 10px;font:700 .75rem var(--f-mono);color:#9FD9B0;background:rgba(74,222,128,.08)}
+.m14-baud{color:#6E8F78;font-weight:400}
+.m14-clr{margin-left:auto;background:none;border:1px solid rgba(255,255,255,.15);color:#9FD9B0;border-radius:6px;font:.7rem var(--f-mono);cursor:pointer;padding:1px 6px}
+.m14-out{margin:0;height:150px;overflow:auto;padding:8px 10px;font:12px/1.45 var(--f-mono);color:#B8F7C8;white-space:pre-wrap;word-break:break-word;background:transparent}
+.m14-in{display:flex;gap:6px;padding:6px;border-top:1px solid var(--code-line)}
+.m14-in input{flex:1;min-width:0;background:#0B1510;color:#D7F5DF;border:1px solid var(--code-line);border-radius:8px;padding:5px 8px;font:12px var(--f-mono)}
+.m14-res{margin-top:8px}
+.m14-err{padding:9px 12px;border-radius:10px;border:1px solid var(--bad);background:rgba(251,113,133,.08);font-size:.92rem}
+.m14-t{padding:6px 10px;border-radius:9px;margin:4px 0;font-size:.9rem;border-left:4px solid}
+.m14-t.ok{border-color:var(--ok);background:rgba(52,211,153,.08)}.m14-t.bad{border-color:var(--bad);background:rgba(251,113,133,.08)}
+.m14-sum{font:700 .92rem var(--f-mono);margin-top:6px;color:var(--accent)}
+.m14-pnl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font:12px var(--f-mono);color:#B8F7C8;margin-top:6px}
+.m14-pnl input[type=range]{accent-color:#4ADE80;width:120px}
+.m14-pnl button{background:#12301F;color:#D7F5DF;border:1px solid rgba(74,222,128,.35);border-radius:8px;padding:4px 10px;font:12px var(--f-mono);cursor:pointer}
+.m14-pnl button:active,.m14-pnl button.on{background:#4ADE80;color:#06100A}
+.m14-svg{width:100%;height:auto;display:block}
+@keyframes m14spin{to{transform:rotate(360deg)}}
+.ord-list{grid-template-columns:minmax(0,1fr)}.ord-list li .t{min-width:0;overflow-wrap:anywhere}
+</style>
+  <script>
+window.m14Ard = (function(){
+var TYPES = 'unsigned\\s+long\\s+long|unsigned\\s+long|unsigned\\s+int|unsigned\\s+char|unsigned\\s+short|unsigned|long\\s+long|long\\s+int|long|int|short|float|double|bool|boolean|byte|char|uint8_t|uint16_t|uint32_t|uint64_t|int8_t|int16_t|int32_t|int64_t|String|size_t|word|void';
+var INTT = /^(unsigned|long|int|short|byte|uint|int\d|size_t|word)/;
+function Err(msg){ var e = new Error(msg); e.uz = true; return e; }
+function charCode(body){
+var map = {'n':10,'t':9,'r':13,'0':0,'\\':92,"'":39,'"':34};
+if (body.charAt(0) === '\\') return map[body.charAt(1)] != null ? map[body.charAt(1)] : body.charCodeAt(1);
+return body.charCodeAt(0);
+}
+function protect(src){
+var out = '', strs = [], i = 0, n = src.length;
+while (i < n){
+var c = src[i], d = src[i+1];
+if (c === '/' && d === '/'){ while (i < n && src[i] !== '\n') i++; continue; }
+if (c === '/' && d === '*'){ var j = src.indexOf('*/', i+2); if (j < 0) j = n; var chunk = src.slice(i, j+2); out += chunk.replace(/[^\n]/g, ''); i = j+2; continue; }
+if (c === 'R' && d === '"' && !/[\w]/.test(src[i-1] || '')){
+var k = src.indexOf('(', i); var delim = src.slice(i+2, k); var endTok = ')' + delim + '"'; var e2 = src.indexOf(endTok, k);
+if (k > 0 && e2 > 0){ var raw = src.slice(k+1, e2); strs.push(raw); out += '__S' + (strs.length-1) + '__' + raw.replace(/[^\n]/g, ''); i = e2 + endTok.length; continue; }
+}
+if (c === '"'){
+var s = '', j2 = i+1;
+while (j2 < n && src[j2] !== '"'){ if (src[j2] === '\\'){ s += src[j2] + src[j2+1]; j2 += 2; } else { if (src[j2] === '\n') throw Err('Qo‘shtirnoq yopilmagan: "' + s.slice(0, 20) + '…'); s += src[j2++]; } }
+if (j2 >= n) throw Err('Qo‘shtirnoq yopilmagan: "' + s.slice(0, 20) + '…');
+strs.push(JSON.parse('"' + s.replace(/\\'/g, "'") + '"')); out += '__S' + (strs.length-1) + '__'; i = j2+1; continue;
+}
+if (c === "'"){
+var j3 = src.indexOf("'", i + (src[i+1] === '\\' ? 3 : 2) - 1 + 1);
+var body = src.slice(i+1, j3);
+if (j3 < 0 || body.length > 2 || body.length === 0) throw Err("Belgi (char) yozuvi xato: bitta belgini '' ichida yozing, matn uchun \"\" ishlating.");
+out += String(charCode(body)); i = j3+1; continue;
+}
+out += c; i++;
+}
+return {code: out, strs: strs};
+}
+function restore(code, strs){ return code.replace(/__S(\d+)__/g, function(m, k){ return JSON.stringify(strs[+k]); }); }
+function exprEnd(code, i){
+var d = 0;
+for (; i < code.length; i++){
+var c = code[i];
+if (c === '(' || c === '[' || c === '{') d++;
+else if (c === ')' || c === ']' || c === '}'){ if (d === 0) return i; d--; }
+else if ((c === ';' || c === ',') && d === 0) return i;
+}
+return i;
+}
+function matchParen(code, i){ var d = 0; for (; i < code.length; i++){ if (code[i] === '(') d++; else if (code[i] === ')'){ d--; if (d === 0) return i; } } return -1; }
+function lint(code){
+var L = code.split('\n');
+var ob = (code.match(/\{/g) || []).length, cb = (code.match(/\}/g) || []).length;
+if (ob !== cb) throw Err('Figurali qavslar soni mos emas: «{» — ' + ob + ' ta, «}» — ' + cb + ' ta.');
+var op = (code.match(/\(/g) || []).length, cp = (code.match(/\)/g) || []).length;
+if (op !== cp) throw Err('Oddiy qavslar soni mos emas: «(» — ' + op + ' ta, «)» — ' + cp + ' ta.');
+for (var i = 0; i < L.length; i++){
+var t = L[i].trim(); if (!t || t[0] === '#') continue;
+if (/[;{}:,(]$/.test(t) || /(&&|\|\||[+\-*\/%=<>!?&|])$/.test(t)) continue;
+if (/^(if|else|for|while|switch|do)\b/.test(t) || /\belse$/.test(t) || /^\}\s*else\b/.test(t)) continue;
+var nx = ''; for (var j = i+1; j < L.length; j++){ if (L[j].trim()){ nx = L[j].trim(); break; } }
+if (/^(\{|&&|\|\||[+\-*\/?:.)]|__S\d)/.test(nx)) continue;
+if (/^(void|int|float|bool|String|long|byte|double|char|unsigned)\b.*\)$/.test(t) && nx[0] === '{') continue;
+throw Err((i+1) + '-qator: oxirida «;» tushib qolgan: ' + t.slice(0, 50));
+}
+}
+function translate(src, opt){
+opt = opt || {};
+if (opt.pre) src = opt.pre(src);
+var p = protect(src.replace(/\r/g, '')), code = p.code, strs = p.strs;
+lint(code);
+var info = {ints: {}, floats: {}, chars: {}, rtc: [], fns: []};
+code = code.replace(/^[ \t]*#[ \t]*define[ \t]+([A-Za-z_]\w*)[ \t]+(.+)$/gm, 'const $1 = $2;');
+code = code.replace(/^[ \t]*#.*$/gm, '');
+code = code.replace(/\b(volatile|IRAM_ATTR|PROGMEM|inline|register)\b\s*/g, '');
+code = code.replace(/->/g, '.').replace(/::/g, '.');
+code = code.replace(/\bF\(/g, '(');
+code = code.replace(/__S(\d+)__\s+(?=__S\d+__)/g, '__S$1__ + ');
+code = code.replace(/\b(\d+\.\d*|\.\d+)[fF]\b/g, '$1').replace(/\b(\d+)(ULL|ull|UL|ul|LL|ll|L|l|U|u)\b/g, '$1');
+code = code.replace(/\bsizeof\s*\(\s*(\w+)\s*\)\s*\/\s*sizeof\s*\(\s*\1\s*\[\s*0\s*\]\s*\)/g, '$1.length');
+code = code.replace(/\bboolean\b/g, 'bool').replace(/\bNULL\b|\bnullptr\b/g, 'null');
+code = code.replace(new RegExp('^[ \\t]*(?:' + TYPES + ')[ \\t]*[*&]?[ \\t]+[A-Za-z_]\\w*[ \\t]*\\([^(){};]*\\)[ \\t]*;', 'gm'), '');
+var fre = new RegExp('\\b(?:static\\s+)?(?:const\\s+)?(?:' + TYPES + ')\\b\\s*[*&]?\\s*([A-Za-z_]\\w*)\\s*\\(([^()]*)\\)\\s*\\{', 'g');
+code = code.replace(fre, function(m, name, params){
+info.fns.push(name);
+var ps = params.trim() === '' || params.trim() === 'void' ? [] : params.split(',').map(function(x){ x = x.replace(/=.*$/, '').replace(/\[\s*\d*\s*\]/g, '').replace(/[*&]/g, ' ').trim(); var w = x.split(/\s+/); return w[w.length-1]; });
+return 'async function ' + name + '(' + ps.join(', ') + ') {';
+});
+code = code.replace(/\[[^\[\]]*\]\s*\(([^()]*)\)\s*\{/g, function(m, params){
+var ps = params.trim() === '' ? [] : params.split(',').map(function(x){ x = x.replace(/[*&]/g, ' ').trim(); var w = x.split(/\s+/); return w[w.length-1]; });
+return 'async (' + ps.join(', ') + ') => {';
+});
+var cls = Object.keys(opt.classes || {});
+if (cls.length){
+var cre = new RegExp('\\b(' + cls.join('|') + ')\\s*\\*?\\s+([A-Za-z_]\\w*)\\s*(?:\\(([^;]*)\\))?\\s*;', 'g');
+code = code.replace(cre, function(m, c, name, args){ return 'let ' + name + ' = __new("' + c + '", [' + (args || '') + ']);'; });
+}
+code = code.replace(/\(\s*(unsigned\s+long|unsigned\s+int|long|int|byte|unsigned|uint8_t|uint16_t|uint32_t|int16_t|int32_t|float|double|char)\s*\)\s*/g, function(m, t){ return t === 'char' ? '@@C' : /float|double/.test(t) ? '@@F' : '@@I'; });
+code = code.replace(/@@([CFI])(\(|[A-Za-z_][\w.]*(?:\[[^\]]*\])?(?:\([^()]*\))?|\d+(?:\.\d+)?)/g, function(m, k, op){
+var fn = k === 'C' ? '__chr' : k === 'F' ? 'Number' : '__i';
+return op === '(' ? fn + '(' : fn + '(' + op + ')';
+});
+var dre = new RegExp('(^|[;{}(\\n])(\\s*)(static\\s+)?(RTC_DATA_ATTR\\s+)?(const\\s+)?(' + TYPES + ')\\b\\s*(\\*?)\\s*(?=[A-Za-z_])', 'g');
+var out = '', last = 0, m;
+var statics = [];
+while ((m = dre.exec(code))){
+var start = m.index + m[1].length + m[2].length;
+var type = m[6].replace(/\s+/g, ' ');
+if (type === 'void'){ continue; }
+var declStart = m.index + m[0].length;
+var end = declStart, depth = 0;
+for (; end < code.length; end++){ var ch = code[end]; if ('([{'.indexOf(ch) >= 0) depth++; else if (')]}'.indexOf(ch) >= 0){ if (depth === 0) break; depth--; } else if (ch === ';' && depth === 0) break; }
+var body = code.slice(declStart, end);
+var parts = [], d2 = 0, cur = '';
+for (var q = 0; q < body.length; q++){ var cc = body[q]; if ('([{'.indexOf(cc) >= 0) d2++; if (')]}'.indexOf(cc) >= 0) d2--; if (cc === ',' && d2 === 0){ parts.push(cur); cur = ''; } else cur += cc; }
+parts.push(cur);
+var isPtr = m[7] === '*';
+var res = parts.map(function(dcl){
+var mm = /^\s*([A-Za-z_]\w*)\s*((?:\[[^\]]*\])*)\s*(?:=([\s\S]*))?$/.exec(dcl);
+if (!mm) return dcl;
+var name = mm[1], arr = mm[2], init = mm[3];
+var isInt = INTT.test(type) && !isPtr && !arr, isStr = type === 'String' || (type === 'char' && (isPtr || arr));
+if (isInt) info.ints[name] = 1;
+if (/float|double/.test(type) && !arr) info.floats[name] = 1;
+if (type === 'char' && !isPtr && !arr) info.chars[name] = 1;
+if (init !== undefined){
+init = init.trim();
+if (init[0] === '{') init = init.replace(/\{/g, '[').replace(/\}/g, ']');
+else if (isInt) init = '__i(' + init + ')';
+} else {
+if (arr && !isStr){ var dims = arr.match(/\[([^\]]*)\]/g).map(function(x){ return x.slice(1, -1) || '0'; }); init = '__arr([' + dims.join(',') + '], ' + (type === 'bool' ? 'false' : '0') + ')'; }
+else init = isStr ? '""' : type === 'bool' ? 'false' : '0';
+}
+if (m[4]){ info.rtc.push(name); return name + ' = (__rtc.' + name + ' !== undefined ? __rtc.' + name + ' : ' + init + ')'; }
+return name + ' = ' + init;
+}).join(', ');
+var kw = m[5] ? 'const ' : 'let ';
+if (m[3] && /^[\s\S]*\{/.test(code.slice(0, start)) && depthAt(code, start) > 0){ statics.push('let ' + res + ';'); out += code.slice(last, start); last = end + 1; dre.lastIndex = end; continue; }
+out += code.slice(last, start) + kw + res; last = end; dre.lastIndex = end;
+}
+code = out + code.slice(last);
+function depthAt(c, idx){ var d = 0; for (var z = 0; z < idx; z++){ if (c[z] === '{') d++; else if (c[z] === '}') d--; } return d; }
+var ints = Object.keys(info.ints);
+if (ints.length){
+var are = new RegExp('(^|[^\\w.])(' + ints.join('|') + ')\\s*(\\/=|\\*=|=(?!=))', 'g'), o2 = '', l2 = 0, a;
+while ((a = are.exec(code))){
+var pre = code.slice(Math.max(0, a.index - 8), a.index + a[1].length);
+if (/(let|const)\s*$/.test(pre) && false) {}
+var vs = a.index + a[0].length, ve = exprEnd(code, vs), ex = code.slice(vs, ve);
+if (/^\s*__i\(/.test(ex) && a[3] === '=') continue;
+var rhs = a[3] === '=' ? ex : a[2] + ' ' + a[3][0] + ' (' + ex + ')';
+o2 += code.slice(l2, a.index) + a[1] + a[2] + ' = __i(' + rhs + ')'; l2 = ve; are.lastIndex = ve;
+}
+code = o2 + code.slice(l2);
+}
+code = code.replace(/\.length\(\)/g, '.length').replace(/\.c_str\(\)/g, '').replace(/\.toInt\(\)/g, '.__toInt()').replace(/\.toFloat\(\)/g, '.__toFloat()');
+code = code.replace(/(\b[A-Za-z_]\w*)\.(trim|toUpperCase|toLowerCase)\(\)\s*;/g, '$1 = $1.$2();');
+code = code.replace(/(\b[A-Za-z_][\w.]*)\.equals\(([^()]*)\)/g, '($1 == $2)');
+code = guardLoops(code);
+var asyncNames = ['delay', 'delayMicroseconds', 'yield', 'pulseIn'].concat(info.fns);
+code = code.replace(new RegExp('(^|[^\\w.])(' + asyncNames.join('|') + ')\\s*\\(', 'g'), function(m0, pre, nm, off, all){
+if (/function\s*$/.test(all.slice(Math.max(0, off - 12), off + pre.length))) return m0;
+return pre + 'await ' + nm + '(';
+});
+if (opt.asyncMethods && opt.asyncMethods.length){
+code = code.replace(new RegExp('(\\b[A-Za-z_]\\w*)\\.(' + opt.asyncMethods.join('|') + ')\\s*\\(', 'g'), 'await $1.$2(');
+}
+code = code.replace(/(\.print(?:ln)?\s*\(\s*)([A-Za-z_]\w*)\s*([,)])/g, function(m0, a1, nm, a3){
+if (info.floats[nm]) return a1 + '__F(' + nm + ')' + a3;
+if (info.chars[nm]) return a1 + '__chr(' + nm + ')' + a3;
+return m0;
+});
+if (statics.length) code = statics.join('\n') + '\n' + code;
+code = restore(code, strs);
+info.js = code;
+return info;
+}
+function guardLoops(code){
+var re = /\b(for|while)\s*\(/g, m, out = '', last = 0;
+while ((m = re.exec(code))){
+var po = code.indexOf('(', m.index), pc = matchParen(code, po);
+if (pc < 0) break;
+var k = pc + 1; while (/\s/.test(code[k])) k++;
+if (m[1] === 'while' && code[k] === ';'){
+var before = code.slice(0, m.index).replace(/\s+$/, '');
+if (before[before.length-1] === '}') continue; // do..while
+out += code.slice(last, k) + '{ await __g(); }'; last = k + 1; re.lastIndex = k + 1; continue;
+}
+if (code[k] === '{'){ out += code.slice(last, k+1) + ' await __g();'; last = k+1; }
+else { var e = exprEnd(code, k); out += code.slice(last, k) + '{ await __g(); ' + code.slice(k, e+1) + ' }'; last = e+1; }
+re.lastIndex = last;
+}
+code = out + code.slice(last);
+return code.replace(/\bdo\s*\{/g, 'do { await __g();');
+}
+function Runner(opt){
+this.opt = opt; this.running = false;
+}
+Runner.prototype.stop = function(){ this.stopReq = true; };
+Runner.prototype.run = function(src, ro){
+var self = this, opt = this.opt; ro = ro || {};
+if (this.running){ this.stop(); }
+var STOP = {stop: 1}, DONE = {done: 1}, SLEEP = {sleep: 1};
+var rt = self.rt = {vt: 0, fast: !!ro.fast, until: ro.until || Infinity, speed: ro.speed || 1, log: [], serial: '', inq: [], events: (ro.events || []).slice().sort(function(a, b){ return a.t - b.t; }),
+t0: performance.now(), calls: 0, pending: [], rtc: {}, wake: null, boots: 0, sleepMs: 0, activeMs: 0};
+self.stopReq = false; self.running = true;
+var info;
+try { info = translate(src, {classes: opt.classes, asyncMethods: opt.asyncMethods, pre: opt.pre}); }
+catch (e){ self.running = false; return Promise.resolve({ok: false, err: e.uz ? e.message : ('Tarjima xatosi: ' + e.message), rt: rt}); }
+function sleepReal(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+async function pace(){
+if (self.stopReq) throw STOP;
+while (rt.events.length && rt.events[0].t <= rt.vt){ var ev = rt.events.shift(); try { ev.fn(api, rt); } catch (e){} }
+while (rt.pending.length){ var f = rt.pending.shift(); await f(); }
+if (rt.vt > rt.until) throw DONE;
+rt.calls++;
+if (rt.fast){ if (rt.calls % 400 === 0) await sleepReal(0); return; }
+var target = rt.t0 + rt.vt / rt.speed, now = performance.now();
+if (target - now > 2) await sleepReal(Math.min(target - now, 1000));
+else if (rt.calls % 150 === 0) await sleepReal(0);
+if (self.stopReq) throw STOP;
+}
+rt.pace = pace;
+function fmt(v, d){
+if (v && v.__f !== undefined){ v = v.__f; return (typeof d === 'number' ? Number(v).toFixed(d) : Number(v).toFixed(2)); }
+if (d && d.base) return typeof v === 'number' ? Math.trunc(v).toString(d.base).toUpperCase() : String(v);
+if (typeof v === 'number'){ if (typeof d === 'number') return v.toFixed(d); return Number.isInteger(v) ? String(v) : v.toFixed(2); }
+if (typeof v === 'boolean') return v ? '1' : '0';
+return String(v);
+}
+function serialOut(s){ rt.serial += s; rt.slog.push({t: rt.vt, s: s}); if (opt.onSerial) opt.onSerial(s, rt); }
+function printf(f){ var a = Array.prototype.slice.call(arguments, 1), k = 0;
+return String(f).replace(/%(-?\d*)(?:\.(\d+))?l*([dfscuxX%])/g, function(m, w, pr, c){ if (c === '%') return '%'; var v = a[k++]; var r;
+if (c === 'd' || c === 'u') r = String(Math.trunc(v)); else if (c === 'f') r = Number(v).toFixed(pr == null ? 6 : +pr); else if (c === 'c') r = String.fromCharCode(v); else if (c === 'x') r = Math.trunc(v).toString(16); else if (c === 'X') r = Math.trunc(v).toString(16).toUpperCase(); else r = String(v);
+var wd = parseInt(w, 10); if (wd > 0 && r.length < wd) r = (/^0/.test(w) ? '0'.repeat(wd - r.length) : ' '.repeat(wd - r.length)) + r; return r; }); }
+var Serial = {
+begin: function(b){ rt.baud = b; rt.log.push({t: rt.vt, k: 'baud', v: b}); },
+print: function(v, d){ serialOut(fmt(v, d)); },
+println: function(v, d){ serialOut((v === undefined ? '' : fmt(v, d)) + '\n'); },
+printf: function(){ serialOut(printf.apply(null, arguments)); },
+write: function(v){ serialOut(typeof v === 'number' ? String.fromCharCode(v) : String(v)); },
+available: function(){ return rt.inq.length; },
+read: function(){ return rt.inq.length ? rt.inq.shift() : -1; },
+peek: function(){ return rt.inq.length ? rt.inq[0] : -1; },
+readString: function(){ var s = String.fromCharCode.apply(null, rt.inq); rt.inq = []; return s; },
+readStringUntil: function(ch){ var i = rt.inq.indexOf(ch); var take = i < 0 ? rt.inq.length : i; var s = String.fromCharCode.apply(null, rt.inq.slice(0, take)); rt.inq = rt.inq.slice(i < 0 ? take : take + 1); return s; },
+parseInt: function(){ var s = Serial.readString(); var v = parseInt(s, 10); return isNaN(v) ? 0 : v; },
+parseFloat: function(){ var s = Serial.readString(); var v = parseFloat(s); return isNaN(v) ? 0 : v; },
+flush: function(){}, setTimeout: function(){}, toString: function(){ return 'Serial'; }
+};
+var B = opt.board || {};
+var api = {
+HIGH: 1, LOW: 0, INPUT: 0, OUTPUT: 1, INPUT_PULLUP: 2, INPUT_PULLDOWN: 3, RISING: 'RISING', FALLING: 'FALLING', CHANGE: 'CHANGE',
+LED_BUILTIN: opt.ledBuiltin == null ? 13 : opt.ledBuiltin, A0: opt.a0 == null ? 14 : opt.a0, A1: (opt.a0 == null ? 14 : opt.a0) + 1, A2: (opt.a0 == null ? 14 : opt.a0) + 2, A3: (opt.a0 == null ? 14 : opt.a0) + 3, A4: (opt.a0 == null ? 14 : opt.a0) + 4, A5: (opt.a0 == null ? 14 : opt.a0) + 5,
+HEX: {base: 16}, BIN: {base: 2}, OCT: {base: 8}, DEC: {base: 10}, PI: Math.PI,
+Serial: Serial,
+pinMode: function(p, m){ rt.log.push({t: rt.vt, k: 'mode', p: p, v: m}); if (B.pinMode) B.pinMode(p, m, rt); },
+digitalWrite: function(p, v){ v = v ? 1 : 0; rt.log.push({t: rt.vt, k: 'dw', p: p, v: v}); if (B.digitalWrite) B.digitalWrite(p, v, rt); },
+digitalRead: function(p){ return B.digitalRead ? (B.digitalRead(p, rt) ? 1 : 0) : 0; },
+analogRead: function(p){ return B.analogRead ? Math.round(B.analogRead(p, rt)) : 0; },
+analogWrite: function(p, v){ v = Math.max(0, Math.min(255, Math.trunc(v))); rt.log.push({t: rt.vt, k: 'aw', p: p, v: v}); if (B.analogWrite) B.analogWrite(p, v, rt); },
+analogReadResolution: function(){}, analogSetAttenuation: function(){},
+tone: function(p, f, d){ rt.log.push({t: rt.vt, k: 'tone', p: p, v: f, d: d}); if (B.tone) B.tone(p, f, d, rt); },
+noTone: function(p){ rt.log.push({t: rt.vt, k: 'tone', p: p, v: 0}); if (B.noTone) B.noTone(p, rt); },
+delay: async function(ms){ ms = +ms || 0; if (ms < 0) ms = 0; rt.vt += ms; rt.activeMs += ms; await pace(); },
+delayMicroseconds: async function(us){ rt.vt += (+us || 0) / 1000; rt.activeMs += (+us || 0) / 1000; await pace(); },
+yield: async function(){ await pace(); },
+millis: function(){ return Math.floor(rt.vt); }, micros: function(){ return Math.floor(rt.vt * 1000); },
+map: function(x, a, b, c, d){ return Math.trunc((x - a) * (d - c) / (b - a) + c); },
+constrain: function(x, a, b){ return x < a ? a : x > b ? b : x; },
+min: Math.min, max: Math.max, abs: Math.abs, sqrt: Math.sqrt, pow: Math.pow, sq: function(x){ return x * x; }, round: Math.round, floor: Math.floor, ceil: Math.ceil, fabs: Math.abs, isnan: function(x){ return isNaN(x); }, isinf: function(x){ return !isFinite(x); },
+sin: Math.sin, cos: Math.cos, log: Math.log, exp: Math.exp,
+random: function(a, b){ if (b === undefined){ b = a; a = 0; } return a + Math.floor(Math.random() * (b - a)); }, randomSeed: function(){},
+bitRead: function(v, b){ return (v >> b) & 1; }, lowByte: function(v){ return v & 255; }, highByte: function(v){ return (v >> 8) & 255; },
+digitalPinToInterrupt: function(p){ return p; },
+attachInterrupt: function(p, fn, mode){ (rt.isr = rt.isr || {})[p] = {fn: fn, mode: mode}; rt.log.push({t: rt.vt, k: 'isr', p: p, v: mode}); },
+detachInterrupt: function(p){ if (rt.isr) delete rt.isr[p]; },
+noInterrupts: function(){}, interrupts: function(){},
+String: function(v, d){ if (v === undefined) return ''; if (typeof v === 'number'){ if (d && d.base) return Math.trunc(v).toString(d.base).toUpperCase(); if (typeof d === 'number') return v.toFixed(d); return Number.isInteger(v) ? '' + v : v.toFixed(2); } if (v && v.__f !== undefined) return Number(v.__f).toFixed(2); return '' + v; },
+__i: function(v){ if (typeof v === 'boolean') return v ? 1 : 0; if (typeof v !== 'number') { var n = Number(v); return isNaN(n) ? v : Math.trunc(n); } return Math.trunc(v); },
+__chr: function(v){ return typeof v === 'number' ? String.fromCharCode(v) : v; },
+__F: function(v){ return {__f: v, toString: function(){ return Number(v).toFixed(2); }}; },
+__arr: function arr(dims, def){ var n = +dims[0] || 0, a = []; for (var i = 0; i < n; i++) a.push(dims.length > 1 ? arr(dims.slice(1), def) : def); return a; },
+__g: async function(){ var dg = rt.fast ? 0.05 : 0.002; rt.vt += dg; rt.activeMs += dg; if (++rt.gc % 50 === 0) await pace(); else if (self.stopReq) throw STOP; },
+__rtc: rt.rtc,
+esp_sleep_enable_timer_wakeup: function(us){ rt.wake = {t: us / 1000}; },
+esp_sleep_enable_ext0_wakeup: function(pin, lvl){ rt.wake = {pin: pin, lvl: lvl}; },
+esp_deep_sleep_start: function(){ throw SLEEP; },
+esp_sleep_get_wakeup_cause: function(){ return rt.wakeCause || 0; },
+ESP_SLEEP_WAKEUP_TIMER: 4, ESP_SLEEP_WAKEUP_EXT0: 2, ESP_SLEEP_WAKEUP_UNDEFINED: 0, GPIO_NUM_33: 33, GPIO_NUM_27: 27, GPIO_NUM_4: 4,
+__new: function(c, args){ var f = opt.classes[c]; return f(args, api, rt); }
+};
+rt.gc = 0; rt.slog = [];
+String.prototype.__toInt = function(){ var v = parseInt(this, 10); return isNaN(v) ? 0 : v; };
+String.prototype.__toFloat = function(){ var v = parseFloat(this); return isNaN(v) ? 0 : v; };
+if (opt.api) { var ex = opt.api(api, rt, self); for (var k in ex) api[k] = ex[k]; }
+rt.api = api;
+rt.input = function(pin, v){ // tashqi o'zgarish: uzilishni chaqirish
+if (!rt.isr || !rt.isr[pin]) return;
+var r = rt.isr[pin]; if ((r.mode === 'RISING' && !v) || (r.mode === 'FALLING' && v)) return; rt.pending.push(r.fn);
+};
+rt.fmt = fmt;
+var fnNames = info.fns;
+var reserved = {};
+fnNames.forEach(function(n){ reserved[n] = 1; });
+var m2, dre = /\b(?:let|const)\s+([A-Za-z_]\w*)/g; while ((m2 = dre.exec(info.js))) reserved[m2[1]] = 1;
+var keys = Object.keys(api).filter(function(k){ return !reserved[k] && /^[A-Za-z_]\w*$/.test(k) ; });
+var rtcSave = info.rtc.map(function(n){ return '__rtc.' + n + ' = ' + n + ';'; }).join(' ');
+var body = 'const {' + keys.join(', ') + '} = __api;\n' + info.js + '\n;return {setup: (typeof setup === "function" ? setup : null), loop: (typeof loop === "function" ? loop : null), __save: function(){ ' + rtcSave + ' }, __fns: {' + fnNames.map(function(n){ return n + ': (typeof ' + n + ' === "function" ? ' + n + ' : null)'; }).join(', ') + '}};';
+var factory;
+try { factory = new Function('__api', 'return (async function(){\n' + body + '\n})();'); }
+catch (e){ self.running = false; return Promise.resolve({ok: false, err: 'Sintaksis xatosi: ' + e.message + '. Qavslar, «;» va operatorlarni tekshiring.', rt: rt, js: info.js}); }
+function uzErr(e){
+var s = String(e && e.message || e);
+var r = /^(\w+) is not defined/.exec(s); if (r) return '«' + r[1] + '» nomi topilmadi: e’lon qilinmagan, xato yozilgan yoki bu simulyatorda qo‘llab-quvvatlanmaydi.';
+r = /([\w.]+) is not a function/.exec(s); if (r) return '«' + r[1] + '» — funksiya emas yoki simulyatorda mavjud emas.';
+r = /Assignment to constant variable/.exec(s); if (r) return 'const (o‘zgarmas) qiymatni o‘zgartirib bo‘lmaydi.';
+r = /Cannot access '(\w+)' before initialization/.exec(s); if (r) return '«' + r[1] + '» e’lon qilinishidan oldin ishlatilgan.';
+r = /has already been declared/.exec(s); if (r) return 'Bir nom ikki marta e’lon qilingan: ' + s;
+return 'Bajarishda xato: ' + s;
+}
+async function main(){
+var maxLoops = ro.maxLoops || Infinity, loops = 0;
+while (true){
+var prog = await factory(api);
+if (!prog.setup || !prog.loop) throw Err('Sketchda ikkala funksiya ham bo‘lishi shart: void setup() { … } va void loop() { … }.');
+self.prog = prog; rt.boots++;
+if (opt.onBoot) opt.onBoot(rt);
+try {
+await prog.setup();
+while (true){
+var t0 = rt.vt; await prog.loop(); loops++;
+if (rt.vt === t0){ var di = rt.fast ? 1 : 0.01; rt.vt += di; rt.activeMs += di; }
+await pace();
+if (loops >= maxLoops) throw DONE;
+}
+} catch (e){
+if (e !== SLEEP) throw e;
+prog.__save(); rt.log.push({t: rt.vt, k: 'sleep'});
+if (opt.onSleep) opt.onSleep(true, rt);
+var w = rt.wake; rt.wake = null;
+if (!w) throw Err('Uyqu boshlandi, lekin uyg‘otish manbai sozlanmagan: qurilma «abadiy» uxlab qoldi.');
+if (w.t != null){ var tEnd = rt.vt + w.t; while (rt.vt < tEnd){ var st = Math.min(tEnd - rt.vt, rt.fast ? 1000 : 50); rt.vt += st; rt.sleepMs += st; await pace(); } rt.wakeCause = 4; }
+else { while ((B.digitalRead ? (B.digitalRead(w.pin, rt) ? 1 : 0) : 0) !== w.lvl){ rt.vt += rt.fast ? 100 : 20; rt.sleepMs += rt.fast ? 100 : 20; await pace(); } rt.wakeCause = 2; }
+if (opt.onSleep) opt.onSleep(false, rt);
+}
+}
+}
+return main().then(function(){ return {ok: true, rt: rt}; }, function(e){
+self.running = false;
+if (opt.onEnd) opt.onEnd(rt);
+if (e === STOP) return {ok: true, stopped: true, rt: rt};
+if (e === DONE) return {ok: true, done: true, rt: rt};
+return {ok: false, err: e && e.uz ? e.message : uzErr(e), rt: rt, js: info.js};
+}).then(function(r){ self.running = false; return r; });
+};
+function esc(s){ return String(s).replace(/[&<>]/g, function(c){ return {'&': '&amp;', '<': '&lt;', '>': '&gt;'}[c]; }); }
+function IDE(root, o){
+var self = this; this.o = o; this.root = root;
+var orig = o.code;
+root.classList.add('m14-ide');
+root.innerHTML = '<div class="m14-top"><b>' + (o.title || 'Sketch') + '</b><span class="m14-st">tayyor</span></div>' +
+'<div class="m14-grid"><div class="m14-ed"><textarea spellcheck="false" aria-label="Arduino kodi"></textarea>' +
+'<div class="m14-bar"><button type="button" class="btn sm primary m14-run">▶ Ishga tushirish</button><button type="button" class="btn sm m14-stop">:ik-toxta: To‘xtatish</button>' +
+'<button type="button" class="btn sm m14-rst">:ik-takror: Asl kod</button>' + (o.missions && o.missions.length ? '<button type="button" class="btn sm m14-chk">:ik-tekshir: Tekshirish</button>' : '') +
+(o.yechim ? '<button type="button" class="btn sm m14-sol">:ik-yechim: Yechim</button>' : '') +
+'<label class="m14-spd">tezlik <select><option value="1">1×</option><option value="4">4×</option><option value="20">20×</option></select></label></div></div>' +
+'<div class="m14-side"><div class="m14-board"></div><div class="m14-mon"><div class="m14-mh">Serial Monitor <span class="m14-baud"></span><button type="button" class="m14-clr" aria-label="Tozalash">tozalash</button></div><pre class="m14-out"></pre>' +
+(o.serialInput ? '<div class="m14-in"><input type="text" placeholder="Serial’ga yuborish (Enter)" aria-label="Serial kiritish"><button type="button" class="btn sm">Yuborish</button></div>' : '') + '</div></div></div>' +
+'<div class="m14-res"></div>';
+var ta = root.querySelector('textarea'); ta.value = orig; this.ta = ta;
+ta.addEventListener('keydown', function(e){ if (e.key === 'Tab'){ e.preventDefault(); var s = ta.selectionStart; ta.value = ta.value.slice(0, s) + '  ' + ta.value.slice(ta.selectionEnd); ta.selectionStart = ta.selectionEnd = s + 2; } if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)){ e.preventDefault(); self.start(); } });
+this.out = root.querySelector('.m14-out'); this.st = root.querySelector('.m14-st'); this.res = root.querySelector('.m14-res');
+this.boardEl = root.querySelector('.m14-board');
+this.board = o.board(this.boardEl, this);
+var ropt = {board: this.board.pins, classes: this.board.classes || {}, asyncMethods: this.board.asyncMethods || [], api: this.board.api, pre: this.board.pre, ledBuiltin: this.board.ledBuiltin, a0: this.board.a0,
+onSerial: function(s){ self.serialAdd(s); }, onSleep: this.board.onSleep, onBoot: this.board.onBoot, onEnd: this.board.onEnd};
+this.runner = new Runner(ropt);
+root.querySelector('.m14-run').onclick = function(){ self.start(); };
+root.querySelector('.m14-stop').onclick = function(){ self.runner.stop(); };
+root.querySelector('.m14-rst').onclick = function(){ ta.value = orig; };
+root.querySelector('.m14-clr').onclick = function(){ self.out.textContent = ''; };
+var sol = root.querySelector('.m14-sol'); if (sol) sol.onclick = function(){ if (confirm('Yechimni ko‘rsataymi? Avval o‘zingiz urinib ko‘ring.')) ta.value = o.yechim; };
+var chk = root.querySelector('.m14-chk'); if (chk) chk.onclick = function(){ self.check(); };
+var inp = root.querySelector('.m14-in input');
+if (inp){ var send = function(){ if (!self.runner.rt || !self.runner.running) { self.status('avval sketchni ishga tushiring', 'warn'); return; } var v = inp.value + '\n'; for (var i = 0; i < v.length; i++) self.runner.rt.inq.push(v.charCodeAt(i)); self.serialAdd(''); inp.value = ''; }; inp.addEventListener('keydown', function(e){ if (e.key === 'Enter') send(); }); root.querySelector('.m14-in button').onclick = send; }
+this.spd = root.querySelector('.m14-spd select');
+}
+IDE.prototype.serialAdd = function(s){ if (this.quiet) return; var o = this.out; o.textContent += s; if (o.textContent.length > 6000) o.textContent = o.textContent.slice(-5000); o.scrollTop = o.scrollHeight; };
+IDE.prototype.status = function(t, k){ this.st.textContent = t; this.st.className = 'm14-st ' + (k || ''); };
+IDE.prototype.start = function(){
+var self = this;
+if (self.runner.running){ self.runner.stop(); setTimeout(function(){ self.start(); }, 60); return; }
+self.out.textContent = ''; self.res.innerHTML = ''; if (self.board.reset) self.board.reset();
+self.status('ishlayapti…', 'run');
+var p = self.runner.run(self.ta.value, {speed: +self.spd.value});
+var bd = self.root.querySelector('.m14-baud');
+setTimeout(function(){ if (self.runner.rt && self.runner.rt.baud) bd.textContent = '· ' + self.runner.rt.baud + ' baud'; }, 300);
+p.then(function(r){
+if (!r.ok){ self.status('xato', 'bad'); self.res.innerHTML = '<div class="m14-err">:ik-xato: ' + esc(r.err) + '</div>'; }
+else self.status(r.stopped ? 'to‘xtatildi' : 'tugadi', '');
+});
+};
+IDE.prototype.check = async function(){
+var self = this, ms = self.o.missions, got = 0, html = '';
+if (self.runner.running){ self.runner.stop(); await new Promise(function(r){ setTimeout(r, 80); }); }
+self.status('tekshirilmoqda…', 'run'); self.res.innerHTML = '<div class="m14-err" style="border-color:var(--line)">Testlar virtual vaqtda tezkor rejimda ishlayapti…</div>';
+for (var i = 0; i < ms.length; i++){
+var M = ms[i];
+if (self.board.reset) self.board.reset(M.setup);
+self.out.textContent = '';
+var r = await self.runner.run(self.ta.value, {fast: true, until: M.until || 5000, events: M.events || []});
+var ok, msg;
+if (!r.ok){ ok = false; msg = r.err; }
+else { try { var c = M.check(r.rt, self.board); ok = c[0]; msg = c[1]; } catch (e){ ok = false; msg = 'Tekshiruvda xato: ' + e.message; } }
+if (ok) got++;
+html += '<div class="m14-t ' + (ok ? 'ok' : 'bad') + '">' + (ok ? ':ik-ok: ' : ':ik-yoq: ') + '<b>' + M.nom + '</b> — ' + esc(msg || '') + '</div>';
+if (!r.ok) break;
+}
+if (ms.some(function(m){ return m.setup; }) && self.board.reset) self.board.reset(ms[0].setup || {});
+self.res.innerHTML = html + '<div class="m14-sum">' + got + ' / ' + ms.length + ' test o‘tdi' + (got === ms.length ? ' — a’lo, topshiriq bajarildi!' : '') + '</div>';
+self.status(got === ms.length ? 'hammasi to‘g‘ri' : 'qayta urinib ko‘ring', got === ms.length ? 'ok' : 'bad');
+if (window.KG && window.KG.setScore) window.KG.setScore(self.o.id, got, ms.length, self.o.title || 'Sketch topshiriq');
+};
+function edges(rt, pin){ return rt.log.filter(function(x){ return x.k === 'dw' && x.p === pin; }); }
+function toggles(rt, pin){ var e = edges(rt, pin), out = [], last = null; e.forEach(function(x){ if (x.v !== last){ out.push(x); last = x.v; } }); return out; }
+function stime(rt, re){ var acc = '', i; for (i = 0; i < rt.slog.length; i++){ acc += rt.slog[i].s; if (re.test(acc)) return rt.slog[i].t; } return null; }
+return {translate: translate, Runner: Runner, IDE: IDE, edges: edges, toggles: toggles, esc: esc, stime: stime};
+})();
+window.m14Esp = (function(){
+var A = window.m14Ard, esc = A.esc;
+function h(tag, cls, html){ var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+function matchTopic(f, t){ var a = f.split('/'), b = t.split('/'); for (var i = 0; i < a.length; i++){ if (a[i] === '#') return true; if (i >= b.length) return false; if (a[i] !== '+' && a[i] !== b[i]) return false; } return a.length === b.length; }
+function boardSvg(cfg){
+var pins = (cfg.leds || []).map(function(l){ return l.pin; }).concat((cfg.buttons || []).map(function(b){ return b.pin; }), (cfg.pots || []).map(function(p){ return p.pin; }), cfg.dht ? [cfg.dht.pin] : []);
+var L = [3, 'EN', 36, 39, 34, 35, 32, 33, 25, 26, 27, 14, 12, 13], R = [23, 22, 'TX', 'RX', 21, 19, 18, 5, 17, 16, 4, 0, 2, 15];
+var s = '<svg class="m14-svg" viewBox="0 0 300 150" role="img" aria-label="ESP32 DevKit platasi">' +
+'<rect x="40" y="8" width="220" height="134" rx="8" fill="#10261A" stroke="#2E6B45"/>' +
+'<rect x="105" y="40" width="90" height="66" rx="4" fill="#1B1F24" stroke="#4B5563"/><text x="150" y="70" fill="#CBD5E1" font-size="10" text-anchor="middle" font-family="monospace">ESP32</text><text x="150" y="84" fill="#7C8BA0" font-size="7" text-anchor="middle" font-family="monospace">WROOM-32</text>' +
+'<path d="M112 16 h76 v18 h-8 v-10 h-12 v10 h-12 v-10 h-12 v10 h-12 v-10 h-12 v10 h-8 z" fill="none" stroke="#D4A84B" stroke-width="2"/>' +
+'<rect x="135" y="118" width="30" height="18" rx="3" fill="#9CA3AF"/><text x="150" y="130" font-size="6" text-anchor="middle" fill="#111">USB</text>' +
+'<circle class="m14-led2" cx="210" cy="122" r="5" fill="#1E3A8A" stroke="#93C5FD" stroke-width=".8"/><text x="222" y="125" font-size="6" fill="#93C5FD" font-family="monospace">IO2</text>' +
+'<circle class="m14-pwr" cx="84" cy="122" r="4" fill="#EF4444"/><text x="56" y="125" font-size="6" fill="#FCA5A5" font-family="monospace">PWR</text>' +
+'<g class="m14-wifi" opacity=".25"><path d="M228 30 q12 -12 24 0" fill="none" stroke="#4ADE80" stroke-width="2"/><path d="M232 35 q8 -8 16 0" fill="none" stroke="#4ADE80" stroke-width="2"/><circle cx="240" cy="39" r="2" fill="#4ADE80"/></g>';
+function col(arr, x, anchor, tx){ arr.forEach(function(p, i){ var y = 16 + i * 9.2, on = pins.indexOf(p) >= 0;
+s += '<rect x="' + (x - 3) + '" y="' + (y - 3) + '" width="6" height="6" fill="' + (on ? '#FBBF24' : '#9CA3AF') + '"/><text x="' + tx + '" y="' + (y + 2.5) + '" font-size="6.5" text-anchor="' + anchor + '" fill="' + (on ? '#FDE68A' : '#9FB7A6') + '" font-family="monospace">' + (typeof p === 'number' ? 'D' + p : p) + '</text>'; }); }
+col(L, 46, 'end', 37); col(R, 254, 'start', 263);
+return s + '</svg>';
+}
+function make(cfg){
+return function(el, ide){
+var st = {pins: {}, modes: {}, wifi: null, bt: null};
+el.innerHTML = '';
+var top = h('div', 'm14-btop'); top.style.cssText = 'display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:start';
+var sv = h('div', '', boardSvg(cfg)); top.appendChild(sv);
+var parts = h('div', ''); parts.style.cssText = 'display:flex;flex-direction:column;gap:6px;font:12px var(--f-mono)';
+top.appendChild(parts); el.appendChild(top);
+var ledEls = {};
+(cfg.leds || []).forEach(function(l){
+var d = h('div', '', '<span class="m14-dot" style="display:inline-block;width:14px;height:14px;border-radius:50%;background:#333;border:1px solid #555;vertical-align:middle;margin-right:6px;transition:.1s"></span>' + esc(l.name) + ' <small style="color:#6E8F78">GPIO' + l.pin + '</small>');
+parts.appendChild(d); ledEls[l.pin] = {el: d.querySelector('.m14-dot'), c: l.color || '#4ADE80', kind: l.kind};
+});
+(cfg.buttons || []).forEach(function(b){
+var d = h('div', 'm14-pnl'); d.innerHTML = '<button type="button">' + esc(b.name) + '</button><small>GPIO' + b.pin + (b.pullup ? ' (pull-up)' : '') + '</small>';
+var bt = d.querySelector('button'); st.pins[b.pin] = b.pullup ? 1 : 0;
+function set(v){ var nv = b.pullup ? (v ? 0 : 1) : (v ? 1 : 0); if (st.pins[b.pin] !== nv){ st.pins[b.pin] = nv; bt.classList.toggle('on', !!v); if (ide.runner.rt && ide.runner.running) ide.runner.rt.input(b.pin, nv); } }
+bt.addEventListener('pointerdown', function(){ set(1); }); bt.addEventListener('pointerup', function(){ set(0); }); bt.addEventListener('pointerleave', function(){ set(0); });
+parts.appendChild(d); b._set = set;
+});
+var potVals = {};
+(cfg.pots || []).forEach(function(p){
+var d = h('div', 'm14-pnl'); d.innerHTML = '<span>' + esc(p.name) + '</span><input type="range" min="0" max="4095" value="' + (p.v || 2048) + '" aria-label="' + esc(p.name) + '"><b>' + (p.v || 2048) + '</b>';
+var r = d.querySelector('input'); potVals[p.pin] = +r.value; r.oninput = function(){ potVals[p.pin] = +r.value; d.querySelector('b').textContent = r.value; };
+parts.appendChild(d); p._r = r;
+});
+var dht = null;
+if (cfg.dht){
+dht = {t: cfg.dht.t, h: cfg.dht.h, off: false};
+var d = h('div', 'm14-pnl'); d.innerHTML = '<span>DHT22 · GPIO' + cfg.dht.pin + '</span><span>T <input type="range" min="-10" max="50" step="0.1" value="' + dht.t + '" aria-label="Harorat"><b class="t">' + dht.t + '</b>°C</span><span>H <input type="range" min="0" max="100" step="0.1" value="' + dht.h + '" aria-label="Namlik"><b class="h">' + dht.h + '</b>%</span><label><input type="checkbox"> sensor uzildi</label>';
+var rs = d.querySelectorAll('input[type=range]');
+rs[0].oninput = function(){ dht.t = +rs[0].value; d.querySelector('b.t').textContent = rs[0].value; };
+rs[1].oninput = function(){ dht.h = +rs[1].value; d.querySelector('b.h').textContent = rs[1].value; };
+d.querySelector('input[type=checkbox]').onchange = function(e){ dht.off = e.target.checked; };
+parts.appendChild(d);
+}
+var ext = h('div', ''); ext.style.cssText = 'display:flex;flex-direction:column;gap:8px;margin-top:8px'; el.appendChild(ext);
+var led2 = sv.querySelector('.m14-led2'), wsv = sv.querySelector('.m14-wifi');
+function drawPin(p){
+var v = st.pins[p], pw = st.pwm && st.pwm[p];
+if (p === 2 && led2) led2.setAttribute('fill', v ? '#60A5FA' : '#1E3A8A');
+var L2 = ledEls[p]; if (!L2) return;
+var lvl = pw != null ? pw / 255 : (v ? 1 : 0);
+L2.el.style.background = lvl ? L2.c : '#333'; L2.el.style.opacity = lvl ? (0.35 + 0.65 * lvl) : 1; L2.el.style.boxShadow = lvl ? '0 0 ' + (4 + 10 * lvl) + 'px ' + L2.c : 'none';
+if (L2.kind === 'pump') L2.el.style.animation = lvl ? 'm14spin .6s linear infinite' : 'none';
+}
+var B = {
+ledBuiltin: 2, a0: 36,
+pins: {
+pinMode: function(p, m){ st.modes[p] = m; if (m === 2 && st.pins[p] === undefined) st.pins[p] = 1; },
+digitalWrite: function(p, v){ st.pins[p] = v; if (st.pwm) delete st.pwm[p]; drawPin(p); },
+digitalRead: function(p){ if (st.pins[p] === undefined) return st.modes[p] === 2 ? 1 : 0; return st.pins[p]; },
+analogRead: function(p){ if (potVals[p] != null){ var n = potVals[p] + Math.round((Math.random() - 0.5) * 8); return Math.max(0, Math.min(4095, n)); } return 0; },
+analogWrite: function(p, v){ (st.pwm = st.pwm || {})[p] = v; st.pins[p] = v > 0 ? 1 : 0; drawPin(p); }
+},
+classes: {}, asyncMethods: [], st: st, dht: dht, cfg: cfg,
+reset: function(setup){ st.pins = {}; st.modes = {}; st.pwm = {}; (cfg.buttons || []).forEach(function(b){ st.pins[b.pin] = b.pullup ? 1 : 0; }); Object.keys(ledEls).forEach(function(p){ drawPin(+p); }); drawPin(2); hooks.forEach(function(f){ f(setup); }); },
+onSleep: function(on){ sv.style.opacity = on ? .45 : 1; var pw = sv.querySelector('.m14-pwr'); if (pw) pw.setAttribute('fill', on ? '#7F1D1D' : '#EF4444'); }
+};
+var hooks = [], apis = [];
+B.api = function(api, rt){ var o = {}; apis.forEach(function(f){ var x = f(api, rt); for (var k in x) o[k] = x[k]; }); return o; };
+B.ext = ext; B.hooks = hooks; B.apis = apis; B.ide = ide; B.btn = cfg.buttons; B.pots = cfg.pots;
+B.setPot = function(pin, v){ potVals[pin] = v; (cfg.pots || []).forEach(function(p){ if (p.pin === pin && p._r){ p._r.value = v; } }); };
+B.press = function(pin, v){ (cfg.buttons || []).forEach(function(b){ if (b.pin === pin) b._set(v); }); };
+if (dht){
+B.classes.DHT = function(args){ return {begin: function(){}, readTemperature: function(f){ if (dht.off) return NaN; var t = Math.round((dht.t + (Math.random() - .5) * .2) * 10) / 10; return f ? t * 9 / 5 + 32 : t; }, readHumidity: function(){ return dht.off ? NaN : Math.round((dht.h + (Math.random() - .5) * .4) * 10) / 10; }}; };
+apis.push(function(){ return {DHT22: 22, DHT11: 11}; });
+}
+(cfg.feats || []).forEach(function(f){ FEAT[f] && FEAT[f](B, el, ide, cfg); });
+return B;
+};
+}
+var FEAT = {};
+//@@F:wifi
+FEAT.wifi = function(B, el, ide, cfg){
+var nets = cfg.nets || [{ssid: 'Issiqxona_WiFi', pass: 'pomidor2026', base: -42, enc: 'WPA2', band: 2.4}, {ssid: 'ADU_Talaba', pass: '', base: -63, enc: 'ochiq', band: 2.4}, {ssid: 'Uy_5G', pass: '12345678', base: -50, enc: 'WPA2', band: 5}, {ssid: 'Uzum_Market_Guest', pass: '', base: -79, enc: 'ochiq', band: 2.4}];
+var W = {router: true, dist: 3}; B.wifi = W;
+var p = h('div', 'm14-pnl'); p.style.cssText += ';padding:8px;border:1px dashed rgba(74,222,128,.35);border-radius:10px;flex-direction:column;align-items:stretch';
+p.innerHTML = '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>:ik-wifi: Router «' + esc(nets[0].ssid) + '»</b><button type="button" class="m14-rt on">yoqilgan</button><span>masofa <input type="range" min="1" max="60" value="3" aria-label="Routergacha masofa"> <b class="d">3</b> m</span></div><div class="m14-ws" style="color:#9FD9B0">ESP32: ulanmagan</div>';
+B.ext.appendChild(p);
+var rb = p.querySelector('.m14-rt'), ws = p.querySelector('.m14-ws'), dr = p.querySelector('input');
+rb.onclick = function(){ W.router = !W.router; rb.textContent = W.router ? 'yoqilgan' : 'o‘chirilgan'; rb.classList.toggle('on', W.router); };
+dr.oninput = function(){ W.dist = +dr.value; p.querySelector('b.d').textContent = dr.value; };
+B.setRouter = function(on){ W.router = on; rb.textContent = on ? 'yoqilgan' : 'o‘chirilgan'; rb.classList.toggle('on', on); };
+B.setDist = function(d){ W.dist = d; dr.value = d; p.querySelector('b.d').textContent = d; };
+function rssi(n){ var d = n === nets[0] ? W.dist : 1; return Math.round(n.base - 30 * Math.log10(Math.max(1, d)) + (Math.random() - .5) * 3); }
+function visible(n){ if (n.band !== 2.4) return false; if (n === nets[0] && !W.router) return false; return rssi(n) > -92; }
+B.hooks.push(function(su){ ws.textContent = 'ESP32: ulanmagan'; if (su){ B.setRouter(su.router !== false); B.setDist(su.dist || 3); } });
+B.apis.push(function(api, rt){
+var S = {s: 6, ssid: null, pass: null, at: 0, ip: null, auto: true, scan: [], mode: 1, ap: null};
+rt.wifi = S;
+function ui(){ var w = B.ide.boardEl.querySelector('.m14-wifi'); if (w) w.setAttribute('opacity', S.s === 3 ? 1 : .25); }
+function upd(){
+var n = nets.filter(function(x){ return x.ssid === S.ssid; })[0];
+if (S.s === 3){ if (!n || !visible(n)){ S.s = 5; S.ip = null; rt.log.push({t: rt.vt, k: 'wifi', v: 'lost'}); ws.textContent = 'ESP32: aloqa uzildi (WL_CONNECTION_LOST)'; S.at = rt.vt + 2500; ui(); } return; }
+if (S.ssid == null) return;
+if (S.s === 5 || S.s === 6 || S.s === 1 || S.s === 4){
+if (rt.vt < S.at) return;
+if (S.s === 5 && !S.auto) return;
+if (!n || !visible(n)){ if (S.s !== 5){ S.s = 1; } S.at = rt.vt + 2000; ws.textContent = S.s === 5 ? 'ESP32: aloqa uzildi, qayta urinmoqda…' : 'ESP32: «' + S.ssid + '» topilmadi (WL_NO_SSID_AVAIL)'; return; }
+if ((n.pass || '') !== (S.pass || '')){ S.s = 4; S.at = Infinity; ws.textContent = 'ESP32: parol noto‘g‘ri (WL_CONNECT_FAILED)'; rt.log.push({t: rt.vt, k: 'wifi', v: 'fail'}); return; }
+if (S.s !== 6 || !S.pend){ S.pend = true; S.s = 6; S.at = rt.vt + 1400 + Math.random() * 900; ws.textContent = 'ESP32: «' + S.ssid + '» ga ulanmoqda…'; return; }
+S.pend = false; S.s = 3; S.ip = '192.168.1.' + (100 + (S.ipn = S.ipn || (2 + Math.floor(Math.random() * 90)))); rt.log.push({t: rt.vt, k: 'wifi', v: 'connected'});
+ws.textContent = 'ESP32: ulandi · IP ' + S.ip + ' · RSSI ' + rssi(n) + ' dBm'; ui();
+}
+}
+rt.wifiUpd = upd;
+function ipObj(ip){ return {toString: function(){ return ip || '0.0.0.0'; }}; }
+var WiFi = {
+mode: function(m){ S.mode = m; }, setHostname: function(){}, setAutoReconnect: function(v){ S.auto = !!v; }, persistent: function(){}, setSleep: function(v){ rt.wifiSleep = v; },
+begin: function(ssid, pass){ S.ssid = String(ssid); S.pass = pass == null ? '' : String(pass); S.s = 6; S.pend = false; S.at = rt.vt + 300; rt.log.push({t: rt.vt, k: 'wifi', v: 'begin', ssid: S.ssid}); rt.wifiOn = true; ws.textContent = 'ESP32: WiFi.begin("' + S.ssid + '")…'; return S.s; },
+status: function(){ upd(); return S.s; },
+isConnected: function(){ upd(); return S.s === 3; },
+localIP: function(){ upd(); return ipObj(S.s === 3 ? S.ip : null); },
+gatewayIP: function(){ return ipObj(S.s === 3 ? '192.168.1.1' : null); },
+macAddress: function(){ return '24:0A:C4:3F:9B:1C'; },
+RSSI: function(i){ if (i !== undefined) return S.scan[i] ? S.scan[i].r : 0; upd(); var n = nets.filter(function(x){ return x.ssid === S.ssid; })[0]; return S.s === 3 && n ? rssi(n) : 0; },
+SSID: function(i){ if (i !== undefined) return S.scan[i] ? S.scan[i].ssid : ''; return S.s === 3 ? S.ssid : ''; },
+encryptionType: function(i){ return S.scan[i] && S.scan[i].enc === 'ochiq' ? 0 : 3; },
+channel: function(){ return 6; },
+scanNetworks: function(){ rt.vt += 2200; S.scan = nets.filter(visible).map(function(n){ return {ssid: n.ssid, r: rssi(n), enc: n.enc}; }).sort(function(a, b){ return b.r - a.r; }); rt.log.push({t: rt.vt, k: 'scan', v: S.scan.length}); return S.scan.length; },
+scanDelete: function(){ S.scan = []; },
+disconnect: function(){ S.s = 6; S.ssid = null; S.ip = null; ui(); ws.textContent = 'ESP32: uzildi (disconnect)'; rt.log.push({t: rt.vt, k: 'wifi', v: 'disconnect'}); return true; },
+reconnect: function(){ if (S.ssid){ S.s = 6; S.pend = false; S.at = rt.vt + 300; } return true; },
+softAP: function(ssid, pass){ if (pass && String(pass).length < 8){ ws.textContent = 'softAP xato: WPA2 paroli kamida 8 belgi bo‘lishi kerak'; rt.log.push({t: rt.vt, k: 'apfail'}); return false; } S.ap = String(ssid); ws.textContent = 'ESP32 kirish nuqtasi: «' + S.ap + '» · 192.168.4.1'; rt.log.push({t: rt.vt, k: 'ap', v: S.ap}); return true; },
+softAPIP: function(){ return ipObj('192.168.4.1'); },
+toString: function(){ return 'WiFi'; }
+};
+return {WiFi: WiFi, WL_IDLE_STATUS: 0, WL_NO_SSID_AVAIL: 1, WL_SCAN_COMPLETED: 2, WL_CONNECTED: 3, WL_CONNECT_FAILED: 4, WL_CONNECTION_LOST: 5, WL_DISCONNECTED: 6,
+WIFI_STA: 1, WIFI_AP: 2, WIFI_AP_STA: 3, WIFI_OFF: 0, WIFI_AUTH_OPEN: 0};
+});
+B.classes.WiFiClient = function(){ return {connected: function(){ return true; }, stop: function(){}}; };
+};
+//@@E:wifi
+return {make: make, matchTopic: matchTopic, boardSvg: boardSvg};
+})();
+  (function(){
+    var A = window.m14Ard, E = window.m14Esp; if (!A || !E) return;
+    var IA = 80, IS = 0.01;
+    function avg(rt){ var t = rt.activeMs + rt.sleepMs; return t ? (IA * rt.activeMs + IS * rt.sleepMs) / t : IA; }
+    function sleeps(rt){ return rt.log.filter(function(x){ return x.k === 'sleep'; }); }
+    var mk = E.make({feats: ['wifi'], dht: {pin: 4, t: 24.8, h: 60}});
+    var ide = new A.IDE(document.getElementById('m14-ide1'), {id: 'm14-ide1', title: 'Deep sleep · energiya tejovchi datchik', code: document.getElementById('m14-c1').textContent, yechim: document.getElementById('m14-y1').textContent,
+      board: function(el, ide){
+        var B = mk(el, ide);
+        var box = document.createElement('div'); box.style.cssText = 'margin-top:8px;font:12px var(--f-mono);color:#B8F7C8';
+        box.innerHTML = '<div>:ik-tez: Tok ossillogrammasi (taxminiy: faol ' + IA + ' mA, uyqu ' + (IS * 1000) + ' µA)</div><svg viewBox="0 0 300 70" style="width:100%;height:auto;background:#050A07;border-radius:8px"><path class="m14-ow" fill="none" stroke="#4ADE80" stroke-width="1.5"/></svg><div class="m14-en"></div>';
+        B.ext.appendChild(box);
+        var pts = [], st = {sleep: false};
+        var os = B.onSleep; B.onSleep = function(on, rt){ os(on, rt); st.sleep = on; };
+        B.hooks.push(function(){ pts = []; st.sleep = false; });
+        setInterval(function(){
+          var r = ide.runner; if (!r.running || !r.rt || r.rt.fast) return;
+          pts.push(st.sleep ? 0 : 1); if (pts.length > 120) pts.shift();
+          box.querySelector('.m14-ow').setAttribute('d', pts.map(function(v, i){ return (i ? 'L' : 'M') + (i * 2.5).toFixed(1) + ' ' + (v ? 12 : 62); }).join(' '));
+          var a = avg(r.rt), d = 2000 / a / 24;
+          box.querySelector('.m14-en').innerHTML = 'faol: ' + (r.rt.activeMs / 1000).toFixed(1) + ' s · uyqu: ' + (r.rt.sleepMs / 1000).toFixed(1) + ' s · o‘rtacha: ' + a.toFixed(2) + ' mA · 2000 mAh: ~' + (d < 2 ? (d * 24).toFixed(0) + ' soat' : d.toFixed(1) + ' kun');
+        }, 250);
+        return B;
+      },
+      missions: [
+        {nom: 'Chuqur uyqu ishlatiladi', until: 45000, check: function(rt){ var n = sleeps(rt).length; return n >= 3 ? [true, n + ' marta uyquga ketdi'] : [false, 'esp_deep_sleep_start() chaqirilmadi yoki juda kam (' + n + ')']; }},
+        {nom: 'Uyg‘onishlar soni RTC xotirada saqlanadi', until: 45000, check: function(rt){ return /Uyg‘onish #3/.test(rt.serial) ? [true, '«Uyg‘onish #3» topildi'] : [false, '«Uyg‘onish #1», «#2», «#3» ketma-ket chiqishi kerak (RTC_DATA_ATTR)']; }},
+        {nom: 'Uyqu taxminan 10 soniya', until: 45000, check: function(rt){ var s = sleeps(rt); if (s.length < 2) return [false, 'uyqular yetarli emas']; var d = s[1].t - s[0].t; return d >= 10000 && d <= 14000 ? [true, 'davr ≈ ' + (d / 1000).toFixed(1) + ' s'] : [false, 'davr ' + (d / 1000).toFixed(1) + ' s — taymerni 10 s (10 000 000 µs) qiling']; }},
+        {nom: 'O‘rtacha tok kamida 4 marta kamaydi', until: 45000, check: function(rt){ var a = avg(rt); return IA / a >= 4 ? [true, 'o‘rtacha ' + a.toFixed(2) + ' mA (' + (IA / a).toFixed(1) + ' marta kam)'] : [false, 'o‘rtacha ' + a.toFixed(1) + ' mA — chip deyarli doim faol']; }}
+      ]});
+  })();
+  </script>
+  <div class="callout info"><span class="ct">Haqiqiy platada</span><p>Deep sleep dan keyin Serial Monitor’da har safar yuklanish (boot) xabarlari chiqadi — bu normal, chip qaytadan ishga tushyapti. Uyg‘onish sababini <code>esp_sleep_get_wakeup_cause()</code> bilan bilish mumkin. Wokwi’da ham ESP32 deep sleep simulyatsiya qilinadi: sketchni <i>New Project → ESP32</i> ga ko‘chirib, natijani solishtiring.</p></div>
+  <div class="w-order" data-title="Deep sleep sikli tartibi"><script type="application/json">
+  ["Uyg‘onish: chip setup() dan boshlaydi","bootCount++ (RTC xotirada saqlanadi)","Datchikni yoqish va o‘lchash","Wi-Fi ga ulanib, ma’lumotni yuborish","Wi-Fi va datchikni o‘chirish","esp_sleep_enable_timer_wakeup(...) — keyingi uyg‘onishni rejalash","esp_deep_sleep_start() — uyquga ketish"]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Resurslardan samarali foydalanish" data-sub="14.4-mavzu">
+  <h2>Resurslardan samarali foydalanish usullari</h2>
+  <p class="lead-p">Mikrokontroller resurslari — CPU vaqti, SRAM, Flash, periferiya va aloqa kanali. Ularning har birini tejash usuli bor, lekin ba’zan bir resursni tejash boshqasini ko‘proq sarflaydi: masalan, jadval tezlikni oshiradi, ammo Flash egallaydi. Muhandislik — muvozanatni topish.</p>
+  <div class="table-wrap"><div class="cap">14.5-jadval. Resurs → tejash usuli → narxi</div>
+  <table><thead><tr><th>Resurs</th><th>Usul</th><th>Nima evaziga</th></tr></thead><tbody>
+    <tr><td>CPU vaqti</td><td><code>millis()</code> asosidagi holatlar mashinasi, uzilishlar</td><td>kod murakkabroq</td></tr>
+    <tr><td>SRAM</td><td><code>F()</code>, <code>PROGMEM</code>, <code>char</code> buferlar, kichik turlar</td><td>o‘qish biroz sekinroq (Flash’dan)</td></tr>
+    <tr><td>Flash</td><td>kerakmas kutubxonalarni olib tashlash, takrorni funksiyaga chiqarish</td><td>—</td></tr>
+    <tr><td>Periferiya</td><td>ishlatilmaganini o‘chirish (ADC, BLE, Wi-Fi)</td><td>qayta yoqishga vaqt ketadi</td></tr>
+    <tr><td>Aloqa kanali</td><td>ma’lumotni yig‘ib yuborish, ixcham format, faqat o‘zgarganda yuborish</td><td>kechikish ortadi</td></tr>
+    <tr><td>ESP32 ning 2 yadrosi</td><td>FreeRTOS vazifalari: <code>xTaskCreatePinnedToCore()</code></td><td>sinxronlash muammolari</td></tr>
+  </tbody></table></div>
+  <div class="callout tip"><span class="ct">String va xotira bo‘linishi</span><p>AVR da <code>String</code> ob’ektlari dinamik xotira (heap) dan joy oladi. Siklda ularni qayta-qayta yaratish xotirani «parchalaydi» (fragmentation): bo‘sh joy bor-u, lekin bir butun bo‘lak yo‘q — bir necha soatdan so‘ng qurilma «tushunarsiz» qotadi. Uzoq ishlaydigan qurilmada qat’iy o‘lchamli <code>char buf[32]</code> va <code>snprintf()</code> ishonchliroq.</p></div>
+  <pre class="code"><span class="code-cap">Faqat o‘zgarganda yuborish (report by exception)</span><span class="tk">int</span> oxirgiYuborilgan = <span class="tn">-1000</span>;        <span class="tc">// harorat × 10</span>
+
+<span class="tk">void</span> <span class="tb">tekshir</span>(<span class="tk">int</span> t10) {
+  <span class="tk">if</span> (<span class="tb">abs</span>(t10 - oxirgiYuborilgan) &gt;= <span class="tn">5</span>) {   <span class="tc">// 0,5 °C dan ko‘p o‘zgardi</span>
+    <span class="tb">yuborish</span>(t10);
+    oxirgiYuborilgan = t10;
+  }
+}</pre>
+  <div class="w-trials" data-title="Bashorat qiling: optimallashtirish qarorlari"><script type="application/json">
+  [{"t":"Harorat har soniyada yuboriladi","task":"<p>Issiqxona harorati odatda daqiqalar davomida sekin o‘zgaradi. ESP32 uni har soniyada Wi-Fi orqali yuboradi.</p>","predict":{"q":"Eng to‘g‘ri optimallashtirish?","o":["Har 1–10 daqiqada yoki 0,5 °C o‘zgarganda yuborish","Takt chastotasini 240 MGs ga oshirish","Float o‘rniga double","Serial tezligini oshirish"],"a":0},"result":"Yuborishlar soni o‘nlab–yuzlab marta kamayadi","why":"Radio — eng ko‘p energiya iste’molchisi. Jismoniy jarayon tezligidan tez o‘lchash foydasiz.","more":"Tanlash qoidasi: o‘lchash chastotasi jarayon o‘zgarish tezligiga mos bo‘lsin."},
+   {"t":"Uno platasi + LowPower","task":"<p>Talaba Arduino Uno platasini <code>LowPower.powerDown()</code> bilan uxlatdi va multimetrda tokni o‘lchadi.</p>","predict":{"q":"Nima ko‘radi?","o":["Bir necha µA","Hali ham o‘nlab mA atrofida","0 mA","Plata yonib ketadi"],"a":1},"result":"Tok sezilarli darajada qoladi","why":"Chip uxladi, lekin platadagi USB-UART chipi, quvvat LED i va stabilizator ishlashda davom etadi.","more":"Batareyali loyiha uchun Pro Mini kabi plata (LED va stabilizatorni olib tashlab) yoki yalang‘och ATmega328P ishlatiladi."},
+   {"t":"Deep sleep va o‘zgaruvchi","task":"<pre class=\"code\">int n = 0;\nvoid setup() {\n  n++;\n  Serial.println(n);\n  esp_sleep_enable_timer_wakeup(5000000);\n  esp_deep_sleep_start();\n}</pre>","predict":{"q":"Uchinchi uyg‘onishda nima chiqadi?","o":["3","1","0","Xato"],"a":1},"result":"<code>1</code> (har safar)","why":"Deep sleep dan keyin oddiy SRAM o‘chadi, global o‘zgaruvchilar qayta 0 dan boshlanadi.","more":"<code>RTC_DATA_ATTR int n = 0;</code> qilib yozing — qiymat RTC xotirada saqlanadi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td><code>int t = millis();</code></td><td>Uno’da 32 soniyadan keyin manfiy son, taqqoslashlar buziladi</td><td><code>unsigned long t = millis();</code></td></tr>
+    <tr><td><code>if (millis() &gt; oxirgi + 1000)</code></td><td>~49,7 kundan keyin millis() to‘lib qaytadi va mantiq buziladi</td><td><code>if (millis() - oxirgi &gt;= 1000)</code></td></tr>
+    <tr><td>Uyqudan oldin Wi-Fi/datchik o‘chirilmagan</td><td>uyquda ham tok oqadi</td><td>uyqudan oldin hammasini o‘chiring</td></tr>
+    <tr><td>Deep sleep dan keyin qiymat «yo‘qoladi»</td><td>oddiy SRAM tozalanadi</td><td><code>RTC_DATA_ATTR</code> yoki Preferences/NVS</td></tr>
+    <tr><td>Uyg‘otish manbasi qo‘yilmagan</td><td>qurilma «abadiy» uxlaydi</td><td>avval <code>esp_sleep_enable_…</code>, keyin <code>esp_deep_sleep_start()</code></td></tr>
+    <tr><td>Siklda <code>String</code> birlashtirish</td><td>heap parchalanishi, kunlar o‘tib qotish</td><td><code>char</code> bufer va <code>snprintf()</code></td></tr>
+    <tr><td>Tokni o‘lchamasdan «datasheetdagidek» deb hisoblash</td><td>batareya kutilganidan ancha tez tugaydi</td><td>plata tokini multimetr bilan o‘lchang</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li>Optimallashtirish: tezlik (millis, butun son, registr), SRAM (F(), kichik tur, char bufer), Flash (PROGMEM).</li>
+    <li>I<sub>o‘rt</sub> = (I<sub>f</sub>·t<sub>f</sub> + I<sub>u</sub>·t<sub>u</sub>) / T; umr = mAh / I<sub>o‘rt</sub>.</li>
+    <li>Ko‘proq uxlang, tez ishlang, keraksizni o‘chiring, kamroq yuboring.</li>
+    <li>ATmega328P: Idle … Power-down; uyg‘otish — INT0/1, pin o‘zgarishi, WDT.</li>
+    <li>ESP32: Active, Modem-, Light-, Deep-sleep, Hibernation; deep sleep → setup() dan, RTC_DATA_ATTR saqlanadi.</li>
+    <li>Plata toki ≠ chip toki — o‘lchang!</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">:ik-daraxt:</span><b>Dala datchigi</b>Har 15 daqiqada uyg‘onib, namlikni yuboradi — bir quyosh panelli batareya bilan yil bo‘yi.</div>
+    <div><span class="e">:ik-qulf:</span><b>Aqlli qulf</b>Kartani yaqinlashtirguncha power-down’da, uzilish bilan uyg‘onadi.</div>
+    <div><span class="e">:ik-soat:</span><b>Fitnes soat</b>Ekran va BLE ni kerakli paytdagina yoqadi — shuning uchun bir necha kun ishlaydi.</div>
+  </div>
+  <div class="w-tf" data-title="To‘g‘rimi yoki noto‘g‘rimi?"><script type="application/json">
+  [{"s":"ESP32 light-sleep dan uyg‘ongach dastur setup() dan qayta boshlanadi.","a":false,"e":"Light-sleep da RAM saqlanadi va dastur to‘xtagan joyidan davom etadi. setup() dan boshlanish — deep sleep xususiyati."},
+   {"s":"Ish siklini 10 marta kamaytirish o‘rtacha tokni deyarli 10 marta kamaytiradi (uyqu toki juda kichik bo‘lsa).","a":true,"e":"O‘rtacha tokda faol qism ustunlik qiladi."},
+   {"s":"millis() - oxirgi &gt;= interval yozuvi millis() to‘lib qaytganda ham to‘g‘ri ishlaydi.","a":true,"e":"unsigned arifmetika tufayli ayirma to‘g‘ri chiqadi."},
+   {"s":"Takt chastotasini oshirish har doim energiyani tejaydi.","a":false,"e":"Yuqori chastota — yuqori tok. Ba’zan «tez ishlab, tez uxlash» foyda beradi, lekin buni o‘lchab tekshirish kerak."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Yakuniy test" data-sub="Nazorat">
+  <h2>Yakuniy test</h2>
+  <div class="w-quiz" data-title="14-ma’ruza bo‘yicha yakuniy test"><script type="application/json">
+  [{"q":"Arduino Uno’da (ATmega328P) SRAM hajmi qancha?","o":["2 KB","32 KB","1 KB","520 KB"],"a":0,"e":"32 KB — Flash, 1 KB — EEPROM, 520 KB — ESP32 SRAM."},
+   {"q":"<code>Serial.print(F(\"Matn\"))</code> nimani tejaydi?","o":["SRAM","Flash","EEPROM","CPU chastotasini"],"a":0,"e":"Matn Flash’da qoladi va SRAM ga nusxalanmaydi."},
+   {"q":"Faol 100 mA × 1 s, uyqu 0,01 mA × 99 s. O‘rtacha tok taxminan?","o":["≈ 1,01 mA","≈ 50 mA","≈ 100 mA","≈ 0,01 mA"],"a":0,"e":"(100·1 + 0,01·99) / 100 ≈ 1,01 mA."},
+   {"q":"2000 mAh batareya o‘rtacha 1 mA tokda nazariy jihatdan qancha ishlaydi?","o":["≈ 83 kun","≈ 2 kun","≈ 20 soat","≈ 2 yil"],"a":0,"e":"2000 soat / 24 ≈ 83 kun."},
+   {"q":"ESP32 deep sleep dan uyg‘ongach dastur qayerdan boshlanadi?","o":["setup() dan","loop() ning to‘xtagan joyidan","esp_deep_sleep_start() dan keyingi qatordan","Bootloader menyusidan"],"a":0,"e":"Chip qayta ishga tushadi, setup() dan boshlanadi."},
+   {"q":"Deep sleep dan keyin ham qiymati saqlanadigan o‘zgaruvchi qanday e’lon qilinadi?","o":["RTC_DATA_ATTR int n;","static int n;","volatile int n;","const int n;"],"a":0,"e":"RTC_DATA_ATTR — RTC xotirasiga joylaydi."},
+   {"q":"ATmega328P ning eng chuqur uyqu rejimi qaysi?","o":["Power-down","Idle","ADC Noise Reduction","Modem-sleep"],"a":0,"e":"Power-down da deyarli barcha taktlar to‘xtaydi."},
+   {"q":"Nega <code>millis()</code> qiymati <code>int</code> da saqlanmasligi kerak?","o":["Uno’da int 2 bayt — tez to‘lib, manfiy bo‘ladi","int sekin ishlaydi","millis() float qaytaradi","int Flash’da saqlanadi"],"a":0,"e":"unsigned long (4 bayt) ishlating."},
+   {"q":"Batareyali datchikda eng ko‘p energiya odatda nimaga sarflanadi?","o":["Radio uzatishga (Wi-Fi)","Serial.print ga","if operatorlariga","digitalRead ga"],"a":0,"e":"Radio — eng katta iste’molchi; uni qisqa yoqish va kam yuborish kerak."},
+   {"q":"Uno platasi chip uxlaganda ham sezilarli tok tortishining sababi?","o":["Platadagi USB-UART chipi, LED va stabilizator","ATmega328P uxlay olmaydi","Flash xotira","Bootloader"],"a":0,"e":"Chip toki kichik, lekin plata qismlari ishlashda davom etadi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>Mikrokontroller dasturini qaysi yo‘nalishlarda optimallashtirish mumkin?</summary><p>Tezlik (bloklamaydigan kod, butun sonli hisob, jadval, registrlar), SRAM (kichik turlar, F(), char bufer), Flash (PROGMEM, ortiqcha kutubxonalarni olib tashlash) va energiya (uyqu, periferiyani o‘chirish).</p></details>
+    <details class="qa"><summary>delay() ning kamchiligi nimada va uning o‘rniga nima ishlatiladi?</summary><p>delay() protsessorni bloklaydi — kutish paytida tugma, datchik, aloqa e’tiborsiz qoladi. O‘rniga millis() bilan vaqtni tekshiruvchi bloklamaydigan kod yoziladi.</p></details>
+    <details class="qa"><summary>F() makrosi va PROGMEM qanday foyda beradi?</summary><p>O‘zgarmas matn va jadvallarni Flash’da qoldirib, cheklangan SRAM ni tejaydi.</p></details>
+    <details class="qa"><summary>O‘rtacha tok va batareya umri qanday hisoblanadi?</summary><p>I_o‘rt = (I_f·t_f + I_u·t_u)/T; umr (soat) ≈ sig‘im (mAh) / I_o‘rt (mA), amalda 20–30% zaxira bilan.</p></details>
+    <details class="qa"><summary>Energiyani tejashning 5 ta tamoyilini ayting.</summary><p>Ko‘proq uxlash, faol vaqtni qisqartirish, keraksiz periferiyani o‘chirish, chastotani kamaytirish, kamroq va yig‘ib yuborish (shuningdek, kam iste’molli plata va stabilizator).</p></details>
+    <details class="qa"><summary>ATmega328P ning uyqu rejimlarini sanang. Power-down dan nima uyg‘otadi?</summary><p>Idle, ADC Noise Reduction, Power-save, Power-down, Standby, Extended Standby. Power-down dan: tashqi uzilish INT0/INT1, pin o‘zgarishi uzilishi, WDT, TWI manzil mosligi.</p></details>
+    <details class="qa"><summary>ESP32 ning light-sleep va deep-sleep rejimlari farqi nimada?</summary><p>Light-sleep: CPU to‘xtatiladi, RAM saqlanadi, dastur davom etadi. Deep-sleep: faqat RTC qismi ishlaydi, uyg‘ongach setup() dan boshlanadi, faqat RTC xotira saqlanadi.</p></details>
+    <details class="qa"><summary>ESP32 ni deep sleep dan qanday manbalar uyg‘otadi?</summary><p>Taymer, ext0/ext1 tashqi pinlar, sensorli (touch) pinlar va ULP yordamchi protsessor.</p></details>
+    <details class="qa"><summary>String bilan ishlashda xotira bo‘linishi nima va uning oldini olish qanday?</summary><p>Dinamik xotirani ko‘p ajratib-bo‘shatish natijasida bo‘sh joy mayda bo‘laklarga bo‘linadi. Oldini olish: qat’iy o‘lchamli char buferlar, snprintf, String’ni siklda yaratmaslik.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«PIR sensori yordamida harakatni aniqlash tizimini qilish.»</b> (6 soat). Ushbu ma’ruza nuqtai nazaridan tizim <b>energiya tejovchi</b> bo‘lsin: mikrokontroller harakat bo‘lmaganda uxlaydi va PIR signali (tashqi uzilish yoki ESP32 da <code>ext0</code> uyg‘otish) bilan uyg‘onadi. Wokwi’da (PIR datchigi mavjud) yoki haqiqiy platada bajaring.</p>
+  <ol class="num-list">
+    <li>Sxema va pin jadvali; PIR chiqishi qaysi uzilish/RTC piniga ulangani asoslansin.</li>
+    <li>Sketch: uyqu → PIR bilan uyg‘onish → amal (LED/buzzer/xabar) → yana uyqu; uyg‘onishlar soni saqlanadi.</li>
+    <li>Energiya byudjeti: sutkada taxminiy harakatlar soni bilan o‘rtacha tok va batareya umri hisobi (kalkulyator yoki w-py).</li>
+  </ol>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Koridor chirog‘i: harakatda LED 30 s yonadi, so‘ng mikrokontroller uxlaydi (Uno, INT0).","Ombor qo‘riqchisi: harakatda buzzer 3 marta signal beradi, harakatlar soni EEPROM da (Uno).","Issiqxona eshigi: ESP32 ext0 bilan uyg‘onib, Wi-Fi orqali «Eshik oldida harakat» xabarini yuboradi.","Maktab koridori: harakat bo‘lmasa 5 daqiqadan keyin yoritish o‘chadi va ESP32 deep sleep ga ketadi.","Uzum pochtomati: mijoz yaqinlashganda ekran (LED) yonadi, aks holda uyqu.","Hovli kamerasi modeli: harakatda ESP32 uyg‘onib, Serial’ga vaqt tamg‘asi yozadi, RTC_DATA_ATTR da hisoblagich.","Avtoturargoh: kirish yo‘lagida harakat — shlagbaum (servo) ochiladi, keyin uyqu.","Qushlar uyasi kuzatuvchisi: kuniga harakatlar soni, har 6 soatda taymer bilan ham uyg‘onib hisobot.","Lift oldi yoritgichi: harakat + yorug‘lik datchigi (kunduzi yonmaydi).","Ofis xonasi: 10 daqiqa harakat bo‘lmasa konditsioner relesi o‘chadi.","Chorva fermasi darvozasi: harakatda LED va buzzer, batareya umri hisobi 2 ta AA uchun.","Garaj: harakatda ESP32 BLE orqali telefonga bildirishnoma yuboradi, so‘ng uyqu."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Harakat ishonchli aniqlanadi va amal bajariladi</td><td>2</td></tr>
+    <tr><td>Uyqu rejimi va uyg‘otish manbasi to‘g‘ri ishlatilgan</td><td>1</td></tr>
+    <tr><td>Energiya byudjeti hisobi (formula va natija)</td><td>1</td></tr>
+    <tr><td>Kod izohlangan, sinov natijalari va ekran rasmlari</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Har bayt hisobda</b>Uno: 2 KB SRAM — mos turlar, F(), char bufer.</div>
+    <div><b>delay() — dushman</b>millis() bilan bloklamaydigan kod hech narsani o‘tkazib yubormaydi.</div>
+    <div><b>Formula</b>I_o‘rt = (I_f·t_f + I_u·t_u)/T; umr = mAh / I_o‘rt.</div>
+    <div><b>Uxla, uyg‘on, ishlab, uxla</b>Ish siklini kamaytirish — eng katta tejash.</div>
+    <div><b>AVR uyqulari</b>Idle … Power-down; INT0/1, pin o‘zgarishi, WDT uyg‘otadi.</div>
+    <div><b>ESP32 uyqulari</b>Modem-, Light-, Deep-sleep; deep sleep → setup(); RTC_DATA_ATTR.</div>
+    <div><b>Radio — ochko‘z</b>Kamroq, yig‘ib, faqat o‘zgarganda yuboring.</div>
+    <div><b>O‘lchang</b>Plata toki datasheetdagi chip tokidan ancha katta bo‘lishi mumkin.</div>
+  </div>
+</section>

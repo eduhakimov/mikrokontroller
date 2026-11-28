@@ -1,0 +1,1428 @@
+<!--meta
+{
+  "lead": "Issiqxona harorati endi faqat Serial Monitor’da emas — u bulutda: grafik chiziladi, telefon ilovasida ko‘rsatkichlar yonadi, chegaradan oshsa ogohlantirish keladi. Bugun bitta virtual ESP32 dan uchta yo‘l bilan ma’lumot yuborasiz: <b>ThingSpeak</b> (HTTP), <b>MQTT broker</b> va <b>Blynk</b>. Har birining qoidalari — so‘rovlar oralig‘i, mavzular, virtual pinlar — avtomatik testlar bilan tekshiriladi.",
+  "goals": [
+    "ThingSpeak kanaliga HTTP GET orqali bir va bir nechta maydon (field) yubora olasiz",
+    "bulut xizmatining so‘rovlar oralig‘i cheklovini hisobga olib, millis() bilan yuborishni rejalay olasiz",
+    "MQTT orqali JSON telemetriya yuborib, buyruqqa obuna bo‘lib, holatni qayta e’lon qila olasiz",
+    "Blynk da virtual pinlar, BlynkTimer va BLYNK_WRITE bilan ikki tomonlama aloqa qura olasiz",
+    "chegara va gisterezis asosida ortiqcha xabarlarsiz ogohlantirish tizimini yarata olasiz"
+  ],
+  "z": "Issiqxona bulutda",
+  "pyto": "Bulut xizmatlari «sabrli» emas: ThingSpeak bepul hisobda bitta kanalga 15 soniyadan tez-tez yozishni qabul qilmaydi. Virtual kanal ham shunday ishlaydi — rad etilgan so‘rovga javob «0» bo‘ladi. Grafikka qarab, qaysi so‘rovlar o‘tganini ko‘ring."
+}
+-->
+<div class="hook"><b class="q">Har soniyada yuborish — yaxshimi yoki yomonmi?</b><p>Yangi boshlovchi ko‘pincha «ma’lumot qancha ko‘p bo‘lsa, shuncha yaxshi» deb o‘ylaydi va <code>loop()</code> ga <code>delay(1000)</code> bilan yuborishni qo‘yadi. Natijada bulut so‘rovlarni rad etadi, batareya tez tugaydi, grafik esa shovqinga to‘ladi. Issiqxona harorati daqiqalar davomida sekin o‘zgaradi — demak, to‘g‘ri tanlangan oraliq ham muhandislik qarori.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lug‘at">
+  <h2>Tayanch iboralar</h2>
+  <div class="w-flip" data-title="8 ta atama"><script type="application/json">
+  [
+   {"t":"ThingSpeak kanali","d":"Bulutdagi ma’lumot jadvali: 8 tagacha maydon (field1…field8), har bir yozuvga vaqt tamg‘asi qo‘yiladi va grafik chiziladi."},
+   {"t":"Write API Key","d":"Kanalga yozish uchun maxfiy kalit. Kodda bor, lekin GitHub’ga yuklanmaydi."},
+   {"t":"So‘rovlar oralig‘i (rate limit)","d":"Xizmat qabul qiladigan eng tez yozish chastotasi. ThingSpeak bepul hisobda — kamida 15 s."},
+   {"t":"Telemetriya","d":"Qurilmadan bulutga muntazam yuboriladigan o‘lchovlar oqimi."},
+   {"t":"Blynk virtual pin","d":"Ilova va qurilma orasidagi «mantiqiy kanal» (V0, V1…): fizik pinga bog‘liq emas."},
+   {"t":"BlynkTimer","d":"delay() siz davriy vazifalar: timer.setInterval(2000L, funksiya); loop() da timer.run()."},
+   {"t":"BLYNK_WRITE(Vn)","d":"Ilovada vidjet qiymati o‘zgarganda qurilmada chaqiriladigan funksiya; qiymat — param.asInt()."},
+   {"t":"Gisterezis","d":"Yoqish va o‘chirish uchun ikki xil chegara (35 °C / 33 °C): qiymat chegara atrofida «sakrasa» ham xabarlar takrorlanmaydi."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazariy eslatma" data-sub="Takrorlash">
+  <h2>Nazariy eslatma</h2>
+  <div class="table-wrap"><div class="cap">20.1-jadval. Uchta yo‘l — uchta qoida</div>
+  <table><thead><tr><th></th><th>ThingSpeak (HTTP)</th><th>MQTT broker</th><th>Blynk</th></tr></thead><tbody>
+    <tr><td>Qanday yuboriladi</td><td><code>GET /update?api_key=…&amp;field1=…</code></td><td><code>client.publish(mavzu, matn)</code></td><td><code>Blynk.virtualWrite(V0, t)</code></td></tr>
+    <tr><td>Buyruq qabul qilish</td><td>alohida (TalkBack yoki kanalni o‘qish)</td><td><code>subscribe</code> + callback</td><td><code>BLYNK_WRITE(Vn)</code></td></tr>
+    <tr><td>Asosiy qoida</td><td>bepul hisobda ≥ 15 s oraliq; javob «0» — yozilmadi</td><td><code>client.loop()</code> doim chaqiriladi</td><td><code>Blynk.run()</code> ni bloklamang — <code>delay</code> o‘rniga BlynkTimer</td></tr>
+    <tr><td>Qachon qulay</td><td>tarix va grafiklar, tahlil</td><td>ko‘p qurilma, tezkor buyruqlar</td><td>tayyor telefon ilovasi, tez prototip</td></tr>
+  </tbody></table></div>
+  <div class="callout info"><span class="ct">Blynk sketchining boshi</span><p>Blynk IoT da qurilma shablon (template) asosida yaratiladi va sketch eng boshida uchta qator bo‘ladi: <code>#define BLYNK_TEMPLATE_ID "…"</code>, <code>#define BLYNK_TEMPLATE_NAME "…"</code>, <code>#define BLYNK_AUTH_TOKEN "…"</code> — ularni Blynk konsolidagi qurilma sahifasidan nusxa olasiz. So‘ng <code>#include &lt;BlynkSimpleEsp32.h&gt;</code>.</p></div>
+  <div class="w-tf" data-title="Isinish"><script type="application/json">
+  [{"s":"ThingSpeak kanaliga 5 soniyada bir yozish (bepul hisob) muvaffaqiyatli bo‘ladi.","a":false,"e":"Bepul hisobda oraliq kamida 15 s; erta so‘rovga «0» qaytadi."},
+   {"s":"Blynk sketchida loop() ichida delay(5000) yozish tavsiya etiladi.","a":false,"e":"Blynk.run() bloklanadi, ilova bilan aloqa uziladi. BlynkTimer ishlating."},
+   {"s":"MQTT da buyruqqa javoban qurilma o‘z holatini boshqa mavzuga e’lon qilishi foydali.","a":true,"e":"Ilova buyruq bajarilganini ko‘radi (tasdiq)."},
+   {"s":"Write API Key ni ommaviy GitHub omboriga yuklash xavfsiz.","a":false,"e":"Istalgan odam kanalingizga soxta ma’lumot yoza oladi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="IoT platformasiga yuborish" data-sub="20-laboratoriya">
+  <h2>IoT platformasiga sensor ma’lumotlarini yuborish (MQTT/Blynk/ThingSpeak)</h2>
+  <div class="grid c2">
+    <div class="card"><h4 style="margin-top:0">:ik-maqsad: Ish maqsadi</h4><p>ESP32 yordamida DHT22 o‘lchovlarini ThingSpeak, MQTT broker va Blynk bulut platformalariga yuborish, ulardan buyruq qabul qilish hamda xizmat cheklovlari va ogohlantirish mantiqini to‘g‘ri tashkil etish.</p></div>
+    <div class="card"><h4 style="margin-top:0">:ik-asbob: Jihozlar va dasturlar</h4><ul class="clean">
+      <li>ESP32 DevKit, DHT22, rele (yoki LED) — GPIO4 va GPIO26</li>
+      <li>Arduino IDE + kutubxonalar: <code>DHT sensor library</code>, <code>PubSubClient</code>, <code>Blynk</code></li>
+      <li>thingspeak.com hisobi (kanal + Write API Key)</li>
+      <li>MQTT mijoz: MQTT Explorer (kompyuter) yoki telefon ilovasi</li>
+      <li>Blynk IoT hisobi va telefon ilovasi; Wokwi (ESP32 + DHT22)</li>
+    </ul></div>
+  </div>
+  <h3>Bajarish tartibi</h3>
+  <ol class="steps">
+    <li><div class="st-title">ThingSpeak kanali</div><p>thingspeak.com → <i>Channels → New Channel</i>: Field 1 «Harorat», Field 2 «Namlik». <i>API Keys</i> sahifasidan Write API Key ni oling.</p></li>
+    <li><div class="st-title">HTTP bilan yozish</div><p>1–3-topshiriqlar: brauzerda ham sinab ko‘ring — manzil satriga <code>https://api.thingspeak.com/update?api_key=KALIT&amp;field1=25</code> yozsangiz, javobda yozuv raqami chiqadi.</p></li>
+    <li><div class="st-title">MQTT</div><p>4–5-topshiriqlar: MQTT Explorer’da <code>broker.hivemq.com:1883</code> ga ulanib, <code>andijon/#</code> ga obuna bo‘ling va ESP32 xabarlarini kuzating.</p></li>
+    <li><div class="st-title">Blynk</div><p>6-topshiriq: Blynk konsolida shablon yarating, Datastreams: V0 (harorat), V1 (namlik), V2 (nasos, 0/1). Ilovada Gauge va Switch vidjetlarini qo‘shing.</p></li>
+    <li><div class="st-title">Hisobot</div><p>Har bir platformadan ekran rasmi va grafiklarni hisobotga qo‘shing.</p></li>
+  </ol>
+
+  <h3>Namunaviy topshiriq: ThingSpeak’ka birinchi yozuv</h3>
+  <p>Sketch Wi-Fi ga ulanib, haroratni o‘lchaydi, lekin URL to‘liq emas: <code>field1</code> qismi yetishmaydi. To‘ldiring — virtual kanal grafigida nuqta paydo bo‘ladi va javob yozuv raqami bo‘ladi.</p>
+  <div id="a20-ide1"></div>
+  <script type="text/plain" id="a20-c1">#include <WiFi.h>
+#include <HTTPClient.h>
+#include <DHT.h>
+
+const char* ssid = "Issiqxona_WiFi";
+const char* password = "pomidor2026";
+const char* apiKey = "ABCD1234EFGH5678";
+DHT dht(4, DHT22);
+
+void setup() {
+  Serial.begin(115200);
+  dht.begin();
+  WiFi.begin(ssid, password);
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(300);
+  }
+  float t = dht.readTemperature();
+  HTTPClient http;
+  String url = "http://api.thingspeak.com/update?api_key=" + String(apiKey);
+  // TODO: url ga "&field1=" va haroratni qo‘shing
+  http.begin(url);
+  int kod = http.GET();
+  Serial.print("Kod: ");
+  Serial.print(kod);
+  Serial.print(", javob: ");
+  Serial.println(http.getString());
+  http.end();
+}
+
+void loop() {
+}
+</script>
+  <script type="text/plain" id="a20-y1">#include <WiFi.h>
+#include <HTTPClient.h>
+#include <DHT.h>
+
+const char* ssid = "Issiqxona_WiFi";
+const char* password = "pomidor2026";
+const char* apiKey = "ABCD1234EFGH5678";
+DHT dht(4, DHT22);
+
+void setup() {
+  Serial.begin(115200);
+  dht.begin();
+  WiFi.begin(ssid, password);
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(300);
+  }
+  float t = dht.readTemperature();
+  HTTPClient http;
+  String url = "http://api.thingspeak.com/update?api_key=" + String(apiKey);
+  url += "&field1=" + String(t, 1);
+  http.begin(url);
+  int kod = http.GET();
+  Serial.print("Kod: ");
+  Serial.print(kod);
+  Serial.print(", javob: ");
+  Serial.println(http.getString());
+  http.end();
+}
+
+void loop() {
+}
+</script>
+  <div class="w-trials" data-title="Sinov ishlari: avval bashorat"><script type="application/json">
+  [{"t":"Ketma-ket ikki so‘rov","task":"<p>Sketch ikki yozuvni orasida <code>delay(3000)</code> bilan yuboradi.</p>","predict":{"q":"Ikkinchi so‘rov javobi?","o":["Keyingi yozuv raqami","«0» — yozilmadi","404","-1"],"a":1},"result":"<code>0</code>","why":"Bepul hisobda 15 s dan oldin kelgan yozuv qabul qilinmaydi. HTTP kodi esa baribir 200 bo‘lishi mumkin — shuning uchun javob matnini ham tekshiring.","more":"Yuborish oralig‘ini 20 s yoki undan ko‘p qiling."},
+   {"t":"Wi-Fi yo‘q paytda GET","task":"<p>Router o‘chiq, sketch <code>http.GET()</code> ni chaqiradi.</p>","predict":{"q":"Qaytgan kod?","o":["200","Manfiy son (masalan, −1)","0","404"],"a":1},"result":"Manfiy kod (aloqa xatosi)","why":"HTTPClient manfiy kodlar bilan ulanish xatolarini bildiradi (−1 — ulanish rad etildi).","more":"Yuborishdan oldin WiFi.status() ni tekshiring."},
+   {"t":"API kalitsiz","task":"<p>URL dan <code>api_key</code> qismi tushib qoldi.</p>","predict":{"q":"Javob?","o":["Yozuv raqami","«0»","Kanal o‘chadi","ESP32 qayta yuklanadi"],"a":1},"result":"<code>0</code>","why":"Kalitsiz yozuv rad etiladi.","more":""}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Mustaqil topshiriqlar" data-sub="Amaliyot">
+  <h2>Mustaqil topshiriqlar</h2>
+
+  <h3>2-topshiriq. So‘rovlar oralig‘i cheklovini hurmat qiling</h3>
+  <p>Sketch har 5 soniyada yuboradi — ko‘p so‘rovlar rad etiladi. Uni <code>millis()</code> bilan har <b>20 soniyada</b> yuboradigan qiling va javob «0» bo‘lsa <code>Rad etildi</code>, aks holda <code>Yozuv #N</code> deb chiqaring. Tekshiruv 65 virtual soniyani o‘ynaydi.</p>
+  <div id="a20-ide2"></div>
+  <script type="text/plain" id="a20-c2">#include <WiFi.h>
+#include <HTTPClient.h>
+#include <DHT.h>
+
+const char* ssid = "Issiqxona_WiFi";
+const char* password = "pomidor2026";
+const char* apiKey = "ABCD1234EFGH5678";
+DHT dht(4, DHT22);
+
+void yuborish() {
+  HTTPClient http;
+  String url = "http://api.thingspeak.com/update?api_key=" + String(apiKey);
+  url += "&field1=" + String(dht.readTemperature(), 1);
+  http.begin(url);
+  http.GET();
+  String javob = http.getString();
+  http.end();
+  Serial.println(javob);
+}
+
+void setup() {
+  Serial.begin(115200);
+  dht.begin();
+  WiFi.begin(ssid, password);
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(300);
+  }
+}
+
+void loop() {
+  yuborish();
+  delay(5000);
+}
+</script>
+  <script type="text/plain" id="a20-y2">#include <WiFi.h>
+#include <HTTPClient.h>
+#include <DHT.h>
+
+const char* ssid = "Issiqxona_WiFi";
+const char* password = "pomidor2026";
+const char* apiKey = "ABCD1234EFGH5678";
+DHT dht(4, DHT22);
+unsigned long oxirgi = 0;
+bool birinchi = true;
+
+void yuborish() {
+  HTTPClient http;
+  String url = "http://api.thingspeak.com/update?api_key=" + String(apiKey);
+  url += "&field1=" + String(dht.readTemperature(), 1);
+  http.begin(url);
+  http.GET();
+  String javob = http.getString();
+  http.end();
+  if (javob == "0") {
+    Serial.println("Rad etildi");
+  } else {
+    Serial.print("Yozuv #");
+    Serial.println(javob);
+  }
+}
+
+void setup() {
+  Serial.begin(115200);
+  dht.begin();
+  WiFi.begin(ssid, password);
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(300);
+  }
+}
+
+void loop() {
+  if (birinchi || millis() - oxirgi >= 20000) {
+    birinchi = false;
+    oxirgi = millis();
+    yuborish();
+  }
+}
+</script>
+
+  <h3>3-topshiriq. Ikki maydon: harorat va namlik</h3>
+  <p>Bitta so‘rovda <code>field1</code> (harorat) va <code>field2</code> (namlik) yuboring. Datchik uzilgan bo‘lsa (<code>isnan()</code>) — yubormang va <code>DHT xatosi</code> deb yozing.</p>
+  <div id="a20-ide3"></div>
+  <script type="text/plain" id="a20-c3">#include <WiFi.h>
+#include <HTTPClient.h>
+#include <DHT.h>
+
+const char* ssid = "Issiqxona_WiFi";
+const char* password = "pomidor2026";
+const char* apiKey = "ABCD1234EFGH5678";
+DHT dht(4, DHT22);
+
+void setup() {
+  Serial.begin(115200);
+  dht.begin();
+  WiFi.begin(ssid, password);
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(300);
+  }
+  float t = dht.readTemperature();
+  float h = dht.readHumidity();
+  // TODO: isnan tekshiruvi; field1 va field2 bilan bitta so‘rov
+}
+
+void loop() {
+}
+</script>
+  <script type="text/plain" id="a20-y3">#include <WiFi.h>
+#include <HTTPClient.h>
+#include <DHT.h>
+
+const char* ssid = "Issiqxona_WiFi";
+const char* password = "pomidor2026";
+const char* apiKey = "ABCD1234EFGH5678";
+DHT dht(4, DHT22);
+
+void setup() {
+  Serial.begin(115200);
+  dht.begin();
+  WiFi.begin(ssid, password);
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(300);
+  }
+  float t = dht.readTemperature();
+  float h = dht.readHumidity();
+  if (isnan(t) || isnan(h)) {
+    Serial.println("DHT xatosi");
+    return;
+  }
+  HTTPClient http;
+  String url = "http://api.thingspeak.com/update?api_key=" + String(apiKey);
+  url += "&field1=" + String(t, 1) + "&field2=" + String(h, 1);
+  http.begin(url);
+  int kod = http.GET();
+  Serial.print("Kod: ");
+  Serial.println(kod);
+  http.end();
+}
+
+void loop() {
+}
+</script>
+
+  <h3>4-topshiriq. MQTT: JSON telemetriya</h3>
+  <p>Har 10 soniyada <code>andijon/issiqxona1/telemetriya</code> mavzusiga <code>{"t":26.4,"h":55.0}</code> ko‘rinishidagi JSON yuboring.</p>
+  <div id="a20-ide4"></div>
+  <script type="text/plain" id="a20-c4">#include <WiFi.h>
+#include <PubSubClient.h>
+#include <DHT.h>
+
+const char* ssid = "Issiqxona_WiFi";
+const char* password = "pomidor2026";
+WiFiClient espClient;
+PubSubClient client(espClient);
+DHT dht(4, DHT22);
+unsigned long oxirgi = 0;
+
+void setup() {
+  Serial.begin(115200);
+  dht.begin();
+  WiFi.begin(ssid, password);
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(300);
+  }
+  client.setServer("broker.hivemq.com", 1883);
+}
+
+void loop() {
+  if (!client.connected()) {
+    client.connect("issiqxona1-a20");
+  }
+  client.loop();
+  // TODO: har 10 s da JSON yuborish
+}
+</script>
+  <script type="text/plain" id="a20-y4">#include <WiFi.h>
+#include <PubSubClient.h>
+#include <DHT.h>
+
+const char* ssid = "Issiqxona_WiFi";
+const char* password = "pomidor2026";
+WiFiClient espClient;
+PubSubClient client(espClient);
+DHT dht(4, DHT22);
+unsigned long oxirgi = 0;
+
+void setup() {
+  Serial.begin(115200);
+  dht.begin();
+  WiFi.begin(ssid, password);
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(300);
+  }
+  client.setServer("broker.hivemq.com", 1883);
+}
+
+void loop() {
+  if (!client.connected()) {
+    client.connect("issiqxona1-a20");
+  }
+  client.loop();
+  if (millis() - oxirgi >= 10000) {
+    oxirgi = millis();
+    float t = dht.readTemperature();
+    float h = dht.readHumidity();
+    String json = "{\"t\":" + String(t, 1) + ",\"h\":" + String(h, 1) + "}";
+    client.publish("andijon/issiqxona1/telemetriya", json.c_str());
+  }
+}
+</script>
+
+  <h3>5-topshiriq. MQTT: buyruq va tasdiq</h3>
+  <p><code>andijon/issiqxona1/nasos</code> mavzusiga obuna bo‘ling: <code>ON</code> — GPIO26 HIGH, <code>OFF</code> — LOW. Har buyruqdan keyin holatni <code>andijon/issiqxona1/nasos/holat</code> ga <code>YONIQ</code> yoki <code>O‘CHIQ</code> deb e’lon qiling (tasdiq). Noma’lum buyruqqa javob bermang.</p>
+  <div id="a20-ide5"></div>
+  <script type="text/plain" id="a20-c5">#include <WiFi.h>
+#include <PubSubClient.h>
+
+const char* ssid = "Issiqxona_WiFi";
+const char* password = "pomidor2026";
+const int NASOS = 26;
+WiFiClient espClient;
+PubSubClient client(espClient);
+
+void callback(char* topic, byte* payload, unsigned int length) {
+  String m = "";
+  for (int i = 0; i < length; i++) {
+    m += (char)payload[i];
+  }
+  // TODO: ON/OFF va tasdiq xabari
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(NASOS, OUTPUT);
+  WiFi.begin(ssid, password);
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(300);
+  }
+  client.setServer("broker.hivemq.com", 1883);
+  client.setCallback(callback);
+}
+
+void loop() {
+  if (!client.connected()) {
+    if (client.connect("issiqxona1-nasos")) {
+      client.subscribe("andijon/issiqxona1/nasos");
+    }
+  }
+  client.loop();
+}
+</script>
+  <script type="text/plain" id="a20-y5">#include <WiFi.h>
+#include <PubSubClient.h>
+
+const char* ssid = "Issiqxona_WiFi";
+const char* password = "pomidor2026";
+const int NASOS = 26;
+WiFiClient espClient;
+PubSubClient client(espClient);
+
+void callback(char* topic, byte* payload, unsigned int length) {
+  String m = "";
+  for (int i = 0; i < length; i++) {
+    m += (char)payload[i];
+  }
+  if (m == "ON") {
+    digitalWrite(NASOS, HIGH);
+    client.publish("andijon/issiqxona1/nasos/holat", "YONIQ");
+  } else if (m == "OFF") {
+    digitalWrite(NASOS, LOW);
+    client.publish("andijon/issiqxona1/nasos/holat", "O‘CHIQ");
+  }
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(NASOS, OUTPUT);
+  WiFi.begin(ssid, password);
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(300);
+  }
+  client.setServer("broker.hivemq.com", 1883);
+  client.setCallback(callback);
+}
+
+void loop() {
+  if (!client.connected()) {
+    if (client.connect("issiqxona1-nasos")) {
+      client.subscribe("andijon/issiqxona1/nasos");
+    }
+  }
+  client.loop();
+}
+</script>
+
+  <h3>6-topshiriq. Blynk: ko‘rsatkichlar va nasos tugmasi</h3>
+  <p>BlynkTimer bilan har 2 soniyada <code>V0</code> ga harorat, <code>V1</code> ga namlik yozing. Ilovadagi <code>V2</code> tugmasi (0/1) nasosni (GPIO26) boshqarsin: <code>BLYNK_WRITE(V2)</code> va <code>param.asInt()</code>. <code>loop()</code> da faqat <code>Blynk.run()</code> va <code>timer.run()</code> bo‘lsin. Virtual Blynk panelidagi V2 tugmasini bosib ko‘ring.</p>
+  <div id="a20-ide6"></div>
+  <script type="text/plain" id="a20-c6">#define BLYNK_TEMPLATE_ID "TMPL6xxxxxx"
+#define BLYNK_TEMPLATE_NAME "Issiqxona"
+#define BLYNK_AUTH_TOKEN "token-shu-yerga"
+#include <WiFi.h>
+#include <BlynkSimpleEsp32.h>
+#include <DHT.h>
+
+char ssid[] = "Issiqxona_WiFi";
+char pass[] = "pomidor2026";
+const int NASOS = 26;
+DHT dht(4, DHT22);
+BlynkTimer timer;
+
+void sendSensor() {
+  // TODO: V0 va V1 ga yozish
+}
+
+// TODO: BLYNK_WRITE(V2) { ... }
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(NASOS, OUTPUT);
+  dht.begin();
+  Blynk.begin(BLYNK_AUTH_TOKEN, ssid, pass);
+  timer.setInterval(2000L, sendSensor);
+}
+
+void loop() {
+  Blynk.run();
+  timer.run();
+}
+</script>
+  <script type="text/plain" id="a20-y6">#define BLYNK_TEMPLATE_ID "TMPL6xxxxxx"
+#define BLYNK_TEMPLATE_NAME "Issiqxona"
+#define BLYNK_AUTH_TOKEN "token-shu-yerga"
+#include <WiFi.h>
+#include <BlynkSimpleEsp32.h>
+#include <DHT.h>
+
+char ssid[] = "Issiqxona_WiFi";
+char pass[] = "pomidor2026";
+const int NASOS = 26;
+DHT dht(4, DHT22);
+BlynkTimer timer;
+
+void sendSensor() {
+  float t = dht.readTemperature();
+  float h = dht.readHumidity();
+  if (isnan(t) || isnan(h)) {
+    return;
+  }
+  Blynk.virtualWrite(V0, t);
+  Blynk.virtualWrite(V1, h);
+}
+
+BLYNK_WRITE(V2) {
+  int v = param.asInt();
+  digitalWrite(NASOS, v);
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(NASOS, OUTPUT);
+  dht.begin();
+  Blynk.begin(BLYNK_AUTH_TOKEN, ssid, pass);
+  timer.setInterval(2000L, sendSensor);
+}
+
+void loop() {
+  Blynk.run();
+  timer.run();
+}
+</script>
+
+  <h3>Hisobot shakli</h3>
+  <ul class="checklist">
+    <li data-pts="2">Maqsad, jihozlar, sxema; uchta platformaning qisqa tavsifi</li>
+    <li data-pts="2">ThingSpeak kanali grafigi (kamida 10 ta nuqta) ekran rasmi</li>
+    <li data-pts="2">MQTT Explorer’da telemetriya va buyruq/tasdiq xabarlari</li>
+    <li data-pts="2">Blynk ilovasi: Gauge va Switch ishlayotgani (ekran rasmi yoki video)</li>
+    <li data-pts="1">1–6-topshiriqlar va Boss kodi, testlar natijasi</li>
+    <li data-pts="1">Xulosa: qaysi platforma qaysi vazifaga mos va nima uchun</li>
+  </ul>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td>ThingSpeak’ka <code>delay(1000)</code> bilan yozish</td><td>ko‘p yozuvlar «0» — yo‘qoladi</td><td>≥ 15 s (bepul hisob), <code>millis()</code></td></tr>
+    <tr><td>Faqat HTTP kodini tekshirish</td><td>200 ham «yozilmadi» bo‘lishi mumkin</td><td>javob matnini ham tekshiring</td></tr>
+    <tr><td>Blynk sketchida <code>delay()</code></td><td>qurilma «oflayn» bo‘lib qoladi</td><td>BlynkTimer</td></tr>
+    <tr><td><code>BLYNK_TEMPLATE_ID</code> include’dan keyin</td><td>kompilyatsiya ogohlantirishi/xatosi</td><td>#define lar eng boshida</td></tr>
+    <tr><td><code>isnan()</code> tekshiruvisiz yuborish</td><td>grafikda «nan» yoki bo‘sh nuqtalar</td><td>datchik xatosini ushlang</td></tr>
+    <tr><td>Har o‘lchovda ogohlantirish</td><td>telefon «spam» bilan to‘ladi</td><td>holat o‘zgarganda bir marta, gisterezis bilan</td></tr>
+    <tr><td>API kalit va token GitHub’da</td><td>begona odam kanalni boshqaradi</td><td><code>secrets.h</code> + <code>.gitignore</code></td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Boss level" data-sub="Loyiha">
+  <h2>Boss level</h2>
+  <div class="boss">
+    <h3>Boss level: «spam»siz ogohlantirish</h3>
+    <p>Har soniyada haroratni o‘lchang. Harorat <b>35 °C dan oshganda</b> <code>andijon/issiqxona1/ogohlantirish</code> mavzusiga <b>bir marta</b> <code>ISSIQ: 36.2</code> ko‘rinishidagi xabar yuboring. Keyingi ogohlantirish faqat harorat <b>33 °C dan pastga</b> tushib, yana 35 dan oshgandagina yuborilsin (gisterezis). Tekshiruv: 5-soniyada harorat 36 °C ga ko‘tariladi va 10 soniya turadi, 15-soniyada 30 °C ga tushadi, 20-soniyada 37 °C ga chiqadi. Kutilgan natija — aynan 2 ta ogohlantirish. <span class="xp">+60 XP</span></p>
+    <div id="a20-ide7"></div>
+  </div>
+  <script type="text/plain" id="a20-c7">#include <WiFi.h>
+#include <PubSubClient.h>
+#include <DHT.h>
+
+const char* ssid = "Issiqxona_WiFi";
+const char* password = "pomidor2026";
+WiFiClient espClient;
+PubSubClient client(espClient);
+DHT dht(4, DHT22);
+
+void setup() {
+  Serial.begin(115200);
+  dht.begin();
+  WiFi.begin(ssid, password);
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(300);
+  }
+  client.setServer("broker.hivemq.com", 1883);
+}
+
+void loop() {
+  if (!client.connected()) {
+    client.connect("issiqxona1-alarm");
+  }
+  client.loop();
+  // har soniyada o‘lchash va gisterezisli ogohlantirish
+}
+</script>
+  <script type="text/plain" id="a20-y7">#include <WiFi.h>
+#include <PubSubClient.h>
+#include <DHT.h>
+
+const char* ssid = "Issiqxona_WiFi";
+const char* password = "pomidor2026";
+WiFiClient espClient;
+PubSubClient client(espClient);
+DHT dht(4, DHT22);
+unsigned long oxirgi = 0;
+bool signal = false;
+
+void setup() {
+  Serial.begin(115200);
+  dht.begin();
+  WiFi.begin(ssid, password);
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(300);
+  }
+  client.setServer("broker.hivemq.com", 1883);
+}
+
+void loop() {
+  if (!client.connected()) {
+    client.connect("issiqxona1-alarm");
+  }
+  client.loop();
+  if (millis() - oxirgi >= 1000) {
+    oxirgi = millis();
+    float t = dht.readTemperature();
+    if (!signal && t > 35) {
+      signal = true;
+      String m = "ISSIQ: " + String(t, 1);
+      client.publish("andijon/issiqxona1/ogohlantirish", m.c_str());
+    } else if (signal && t < 33) {
+      signal = false;
+    }
+  }
+}
+</script>
+  <style>.a20-ide{border:1px solid var(--line-2);border-radius:18px;background:var(--surface);padding:14px;margin:18px 0}
+.a20-top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;font-family:var(--f-display)}
+.a20-st{font:700 .78rem var(--f-mono);padding:3px 10px;border-radius:99px;background:var(--surface-2);color:var(--text-2)}
+.a20-st.run{color:#0B0D14;background:var(--accent-2)}.a20-st.ok{color:#0B0D14;background:var(--ok)}.a20-st.bad{color:#fff;background:var(--bad)}.a20-st.warn{color:#0B0D14;background:var(--warn)}
+.a20-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:12px}
+@media (max-width:860px){.a20-grid{grid-template-columns:1fr}}
+.a20-ed textarea{width:100%;min-height:300px;resize:vertical;box-sizing:border-box;background:var(--code-bg);color:#D7F5DF;border:1px solid var(--code-line);border-radius:12px;padding:12px;font:13px/1.55 var(--f-mono);tab-size:2;white-space:pre;overflow:auto}
+.a20-bar{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}
+.a20-spd{font-size:.82rem;color:var(--text-2);margin-left:auto}
+.a20-spd select{background:var(--surface-2);color:var(--text);border:1px solid var(--line-2);border-radius:8px;padding:3px 6px}
+.a20-side{display:flex;flex-direction:column;gap:10px;min-width:0}
+.a20-board{border-radius:14px;background:#06100A;border:1px solid rgba(74,222,128,.25);padding:8px;min-height:120px;color:#D7F5DF;overflow:hidden}
+[data-theme="light"] .a20-board{background:#0B1A11}
+.a20-mon{border-radius:12px;background:#050A07;border:1px solid var(--code-line);overflow:hidden}
+.a20-mh{display:flex;align-items:center;gap:8px;padding:6px 10px;font:700 .75rem var(--f-mono);color:#9FD9B0;background:rgba(74,222,128,.08)}
+.a20-baud{color:#6E8F78;font-weight:400}
+.a20-clr{margin-left:auto;background:none;border:1px solid rgba(255,255,255,.15);color:#9FD9B0;border-radius:6px;font:.7rem var(--f-mono);cursor:pointer;padding:1px 6px}
+.a20-out{margin:0;height:150px;overflow:auto;padding:8px 10px;font:12px/1.45 var(--f-mono);color:#B8F7C8;white-space:pre-wrap;word-break:break-word;background:transparent}
+.a20-in{display:flex;gap:6px;padding:6px;border-top:1px solid var(--code-line)}
+.a20-in input{flex:1;min-width:0;background:#0B1510;color:#D7F5DF;border:1px solid var(--code-line);border-radius:8px;padding:5px 8px;font:12px var(--f-mono)}
+.a20-res{margin-top:8px}
+.a20-err{padding:9px 12px;border-radius:10px;border:1px solid var(--bad);background:rgba(251,113,133,.08);font-size:.92rem}
+.a20-t{padding:6px 10px;border-radius:9px;margin:4px 0;font-size:.9rem;border-left:4px solid}
+.a20-t.ok{border-color:var(--ok);background:rgba(52,211,153,.08)}.a20-t.bad{border-color:var(--bad);background:rgba(251,113,133,.08)}
+.a20-sum{font:700 .92rem var(--f-mono);margin-top:6px;color:var(--accent)}
+.a20-pnl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font:12px var(--f-mono);color:#B8F7C8;margin-top:6px}
+.a20-pnl input[type=range]{accent-color:#4ADE80;width:120px}
+.a20-pnl button{background:#12301F;color:#D7F5DF;border:1px solid rgba(74,222,128,.35);border-radius:8px;padding:4px 10px;font:12px var(--f-mono);cursor:pointer}
+.a20-pnl button:active,.a20-pnl button.on{background:#4ADE80;color:#06100A}
+.a20-svg{width:100%;height:auto;display:block}
+@keyframes a20spin{to{transform:rotate(360deg)}}
+</style>
+  <script>
+window.a20Ard = (function(){
+var TYPES = 'unsigned\\s+long\\s+long|unsigned\\s+long|unsigned\\s+int|unsigned\\s+char|unsigned\\s+short|unsigned|long\\s+long|long\\s+int|long|int|short|float|double|bool|boolean|byte|char|uint8_t|uint16_t|uint32_t|uint64_t|int8_t|int16_t|int32_t|int64_t|String|size_t|word|void';
+var INTT = /^(unsigned|long|int|short|byte|uint|int\d|size_t|word)/;
+function Err(msg){ var e = new Error(msg); e.uz = true; return e; }
+function charCode(body){
+var map = {'n':10,'t':9,'r':13,'0':0,'\\':92,"'":39,'"':34};
+if (body.charAt(0) === '\\') return map[body.charAt(1)] != null ? map[body.charAt(1)] : body.charCodeAt(1);
+return body.charCodeAt(0);
+}
+function protect(src){
+var out = '', strs = [], i = 0, n = src.length;
+while (i < n){
+var c = src[i], d = src[i+1];
+if (c === '/' && d === '/'){ while (i < n && src[i] !== '\n') i++; continue; }
+if (c === '/' && d === '*'){ var j = src.indexOf('*/', i+2); if (j < 0) j = n; var chunk = src.slice(i, j+2); out += chunk.replace(/[^\n]/g, ''); i = j+2; continue; }
+if (c === 'R' && d === '"' && !/[\w]/.test(src[i-1] || '')){
+var k = src.indexOf('(', i); var delim = src.slice(i+2, k); var endTok = ')' + delim + '"'; var e2 = src.indexOf(endTok, k);
+if (k > 0 && e2 > 0){ var raw = src.slice(k+1, e2); strs.push(raw); out += '__S' + (strs.length-1) + '__' + raw.replace(/[^\n]/g, ''); i = e2 + endTok.length; continue; }
+}
+if (c === '"'){
+var s = '', j2 = i+1;
+while (j2 < n && src[j2] !== '"'){ if (src[j2] === '\\'){ s += src[j2] + src[j2+1]; j2 += 2; } else { if (src[j2] === '\n') throw Err('Qo‘shtirnoq yopilmagan: "' + s.slice(0, 20) + '…'); s += src[j2++]; } }
+if (j2 >= n) throw Err('Qo‘shtirnoq yopilmagan: "' + s.slice(0, 20) + '…');
+strs.push(JSON.parse('"' + s.replace(/\\'/g, "'") + '"')); out += '__S' + (strs.length-1) + '__'; i = j2+1; continue;
+}
+if (c === "'"){
+var j3 = src.indexOf("'", i + (src[i+1] === '\\' ? 3 : 2) - 1 + 1);
+var body = src.slice(i+1, j3);
+if (j3 < 0 || body.length > 2 || body.length === 0) throw Err("Belgi (char) yozuvi xato: bitta belgini '' ichida yozing, matn uchun \"\" ishlating.");
+out += String(charCode(body)); i = j3+1; continue;
+}
+out += c; i++;
+}
+return {code: out, strs: strs};
+}
+function restore(code, strs){ return code.replace(/__S(\d+)__/g, function(m, k){ return JSON.stringify(strs[+k]); }); }
+function exprEnd(code, i){
+var d = 0;
+for (; i < code.length; i++){
+var c = code[i];
+if (c === '(' || c === '[' || c === '{') d++;
+else if (c === ')' || c === ']' || c === '}'){ if (d === 0) return i; d--; }
+else if ((c === ';' || c === ',') && d === 0) return i;
+}
+return i;
+}
+function matchParen(code, i){ var d = 0; for (; i < code.length; i++){ if (code[i] === '(') d++; else if (code[i] === ')'){ d--; if (d === 0) return i; } } return -1; }
+function lint(code){
+var L = code.split('\n');
+var ob = (code.match(/\{/g) || []).length, cb = (code.match(/\}/g) || []).length;
+if (ob !== cb) throw Err('Figurali qavslar soni mos emas: «{» — ' + ob + ' ta, «}» — ' + cb + ' ta.');
+var op = (code.match(/\(/g) || []).length, cp = (code.match(/\)/g) || []).length;
+if (op !== cp) throw Err('Oddiy qavslar soni mos emas: «(» — ' + op + ' ta, «)» — ' + cp + ' ta.');
+for (var i = 0; i < L.length; i++){
+var t = L[i].trim(); if (!t || t[0] === '#') continue;
+if (/[;{}:,(]$/.test(t) || /(&&|\|\||[+\-*\/%=<>!?&|])$/.test(t)) continue;
+if (/^(if|else|for|while|switch|do)\b/.test(t) || /\belse$/.test(t) || /^\}\s*else\b/.test(t)) continue;
+var nx = ''; for (var j = i+1; j < L.length; j++){ if (L[j].trim()){ nx = L[j].trim(); break; } }
+if (/^(\{|&&|\|\||[+\-*\/?:.)]|__S\d)/.test(nx)) continue;
+if (/^(void|int|float|bool|String|long|byte|double|char|unsigned)\b.*\)$/.test(t) && nx[0] === '{') continue;
+throw Err((i+1) + '-qator: oxirida «;» tushib qolgan: ' + t.slice(0, 50));
+}
+}
+function translate(src, opt){
+opt = opt || {};
+if (opt.pre) src = opt.pre(src);
+var p = protect(src.replace(/\r/g, '')), code = p.code, strs = p.strs;
+lint(code);
+var info = {ints: {}, floats: {}, chars: {}, rtc: [], fns: []};
+code = code.replace(/^[ \t]*#[ \t]*define[ \t]+([A-Za-z_]\w*)[ \t]+(.+)$/gm, 'const $1 = $2;');
+code = code.replace(/^[ \t]*#.*$/gm, '');
+code = code.replace(/\b(volatile|IRAM_ATTR|PROGMEM|inline|register)\b\s*/g, '');
+code = code.replace(/->/g, '.').replace(/::/g, '.');
+code = code.replace(/\bF\(/g, '(');
+code = code.replace(/__S(\d+)__\s+(?=__S\d+__)/g, '__S$1__ + ');
+code = code.replace(/\b(\d+\.\d*|\.\d+)[fF]\b/g, '$1').replace(/\b(\d+)(ULL|ull|UL|ul|LL|ll|L|l|U|u)\b/g, '$1');
+code = code.replace(/\bsizeof\s*\(\s*(\w+)\s*\)\s*\/\s*sizeof\s*\(\s*\1\s*\[\s*0\s*\]\s*\)/g, '$1.length');
+code = code.replace(/\bboolean\b/g, 'bool').replace(/\bNULL\b|\bnullptr\b/g, 'null');
+code = code.replace(new RegExp('^[ \\t]*(?:' + TYPES + ')[ \\t]*[*&]?[ \\t]+[A-Za-z_]\\w*[ \\t]*\\([^(){};]*\\)[ \\t]*;', 'gm'), '');
+var fre = new RegExp('\\b(?:static\\s+)?(?:const\\s+)?(?:' + TYPES + ')\\b\\s*[*&]?\\s*([A-Za-z_]\\w*)\\s*\\(([^()]*)\\)\\s*\\{', 'g');
+code = code.replace(fre, function(m, name, params){
+info.fns.push(name);
+var ps = params.trim() === '' || params.trim() === 'void' ? [] : params.split(',').map(function(x){ x = x.replace(/=.*$/, '').replace(/\[\s*\d*\s*\]/g, '').replace(/[*&]/g, ' ').trim(); var w = x.split(/\s+/); return w[w.length-1]; });
+return 'async function ' + name + '(' + ps.join(', ') + ') {';
+});
+code = code.replace(/\[[^\[\]]*\]\s*\(([^()]*)\)\s*\{/g, function(m, params){
+var ps = params.trim() === '' ? [] : params.split(',').map(function(x){ x = x.replace(/[*&]/g, ' ').trim(); var w = x.split(/\s+/); return w[w.length-1]; });
+return 'async (' + ps.join(', ') + ') => {';
+});
+var cls = Object.keys(opt.classes || {});
+if (cls.length){
+var cre = new RegExp('\\b(' + cls.join('|') + ')\\s*\\*?\\s+([A-Za-z_]\\w*)\\s*(?:\\(([^;]*)\\))?\\s*;', 'g');
+code = code.replace(cre, function(m, c, name, args){ return 'let ' + name + ' = __new("' + c + '", [' + (args || '') + ']);'; });
+}
+code = code.replace(/\(\s*(unsigned\s+long|unsigned\s+int|long|int|byte|unsigned|uint8_t|uint16_t|uint32_t|int16_t|int32_t|float|double|char)\s*\)\s*/g, function(m, t){ return t === 'char' ? '@@C' : /float|double/.test(t) ? '@@F' : '@@I'; });
+code = code.replace(/@@([CFI])(\(|[A-Za-z_][\w.]*(?:\[[^\]]*\])?(?:\([^()]*\))?|\d+(?:\.\d+)?)/g, function(m, k, op){
+var fn = k === 'C' ? '__chr' : k === 'F' ? 'Number' : '__i';
+return op === '(' ? fn + '(' : fn + '(' + op + ')';
+});
+var dre = new RegExp('(^|[;{}(\\n])(\\s*)(static\\s+)?(RTC_DATA_ATTR\\s+)?(const\\s+)?(' + TYPES + ')\\b\\s*(\\*?)\\s*(?=[A-Za-z_])', 'g');
+var out = '', last = 0, m;
+var statics = [];
+while ((m = dre.exec(code))){
+var start = m.index + m[1].length + m[2].length;
+var type = m[6].replace(/\s+/g, ' ');
+if (type === 'void'){ continue; }
+var declStart = m.index + m[0].length;
+var end = declStart, depth = 0;
+for (; end < code.length; end++){ var ch = code[end]; if ('([{'.indexOf(ch) >= 0) depth++; else if (')]}'.indexOf(ch) >= 0){ if (depth === 0) break; depth--; } else if (ch === ';' && depth === 0) break; }
+var body = code.slice(declStart, end);
+var parts = [], d2 = 0, cur = '';
+for (var q = 0; q < body.length; q++){ var cc = body[q]; if ('([{'.indexOf(cc) >= 0) d2++; if (')]}'.indexOf(cc) >= 0) d2--; if (cc === ',' && d2 === 0){ parts.push(cur); cur = ''; } else cur += cc; }
+parts.push(cur);
+var isPtr = m[7] === '*';
+var res = parts.map(function(dcl){
+var mm = /^\s*([A-Za-z_]\w*)\s*((?:\[[^\]]*\])*)\s*(?:=([\s\S]*))?$/.exec(dcl);
+if (!mm) return dcl;
+var name = mm[1], arr = mm[2], init = mm[3];
+var isInt = INTT.test(type) && !isPtr && !arr, isStr = type === 'String' || (type === 'char' && (isPtr || arr));
+if (isInt) info.ints[name] = 1;
+if (/float|double/.test(type) && !arr) info.floats[name] = 1;
+if (type === 'char' && !isPtr && !arr) info.chars[name] = 1;
+if (init !== undefined){
+init = init.trim();
+if (init[0] === '{') init = init.replace(/\{/g, '[').replace(/\}/g, ']');
+else if (isInt) init = '__i(' + init + ')';
+} else {
+if (arr && !isStr){ var dims = arr.match(/\[([^\]]*)\]/g).map(function(x){ return x.slice(1, -1) || '0'; }); init = '__arr([' + dims.join(',') + '], ' + (type === 'bool' ? 'false' : '0') + ')'; }
+else init = isStr ? '""' : type === 'bool' ? 'false' : '0';
+}
+if (m[4]){ info.rtc.push(name); return name + ' = (__rtc.' + name + ' !== undefined ? __rtc.' + name + ' : ' + init + ')'; }
+return name + ' = ' + init;
+}).join(', ');
+var kw = m[5] ? 'const ' : 'let ';
+if (m[3] && /^[\s\S]*\{/.test(code.slice(0, start)) && depthAt(code, start) > 0){ statics.push('let ' + res + ';'); out += code.slice(last, start); last = end + 1; dre.lastIndex = end; continue; }
+out += code.slice(last, start) + kw + res; last = end; dre.lastIndex = end;
+}
+code = out + code.slice(last);
+function depthAt(c, idx){ var d = 0; for (var z = 0; z < idx; z++){ if (c[z] === '{') d++; else if (c[z] === '}') d--; } return d; }
+var ints = Object.keys(info.ints);
+if (ints.length){
+var are = new RegExp('(^|[^\\w.])(' + ints.join('|') + ')\\s*(\\/=|\\*=|=(?!=))', 'g'), o2 = '', l2 = 0, a;
+while ((a = are.exec(code))){
+var pre = code.slice(Math.max(0, a.index - 8), a.index + a[1].length);
+if (/(let|const)\s*$/.test(pre) && false) {}
+var vs = a.index + a[0].length, ve = exprEnd(code, vs), ex = code.slice(vs, ve);
+if (/^\s*__i\(/.test(ex) && a[3] === '=') continue;
+var rhs = a[3] === '=' ? ex : a[2] + ' ' + a[3][0] + ' (' + ex + ')';
+o2 += code.slice(l2, a.index) + a[1] + a[2] + ' = __i(' + rhs + ')'; l2 = ve; are.lastIndex = ve;
+}
+code = o2 + code.slice(l2);
+}
+code = code.replace(/\.length\(\)/g, '.length').replace(/\.c_str\(\)/g, '').replace(/\.toInt\(\)/g, '.__toInt()').replace(/\.toFloat\(\)/g, '.__toFloat()');
+code = code.replace(/(\b[A-Za-z_]\w*)\.(trim|toUpperCase|toLowerCase)\(\)\s*;/g, '$1 = $1.$2();');
+code = code.replace(/(\b[A-Za-z_][\w.]*)\.equals\(([^()]*)\)/g, '($1 == $2)');
+code = guardLoops(code);
+var asyncNames = ['delay', 'delayMicroseconds', 'yield', 'pulseIn'].concat(info.fns);
+code = code.replace(new RegExp('(^|[^\\w.])(' + asyncNames.join('|') + ')\\s*\\(', 'g'), function(m0, pre, nm, off, all){
+if (/function\s*$/.test(all.slice(Math.max(0, off - 12), off + pre.length))) return m0;
+return pre + 'await ' + nm + '(';
+});
+if (opt.asyncMethods && opt.asyncMethods.length){
+code = code.replace(new RegExp('(\\b[A-Za-z_]\\w*)\\.(' + opt.asyncMethods.join('|') + ')\\s*\\(', 'g'), 'await $1.$2(');
+}
+code = code.replace(/(\.print(?:ln)?\s*\(\s*)([A-Za-z_]\w*)\s*([,)])/g, function(m0, a1, nm, a3){
+if (info.floats[nm]) return a1 + '__F(' + nm + ')' + a3;
+if (info.chars[nm]) return a1 + '__chr(' + nm + ')' + a3;
+return m0;
+});
+if (statics.length) code = statics.join('\n') + '\n' + code;
+code = restore(code, strs);
+info.js = code;
+return info;
+}
+function guardLoops(code){
+var re = /\b(for|while)\s*\(/g, m, out = '', last = 0;
+while ((m = re.exec(code))){
+var po = code.indexOf('(', m.index), pc = matchParen(code, po);
+if (pc < 0) break;
+var k = pc + 1; while (/\s/.test(code[k])) k++;
+if (m[1] === 'while' && code[k] === ';'){
+var before = code.slice(0, m.index).replace(/\s+$/, '');
+if (before[before.length-1] === '}') continue; // do..while
+out += code.slice(last, k) + '{ await __g(); }'; last = k + 1; re.lastIndex = k + 1; continue;
+}
+if (code[k] === '{'){ out += code.slice(last, k+1) + ' await __g();'; last = k+1; }
+else { var e = exprEnd(code, k); out += code.slice(last, k) + '{ await __g(); ' + code.slice(k, e+1) + ' }'; last = e+1; }
+re.lastIndex = last;
+}
+code = out + code.slice(last);
+return code.replace(/\bdo\s*\{/g, 'do { await __g();');
+}
+function Runner(opt){
+this.opt = opt; this.running = false;
+}
+Runner.prototype.stop = function(){ this.stopReq = true; };
+Runner.prototype.run = function(src, ro){
+var self = this, opt = this.opt; ro = ro || {};
+if (this.running){ this.stop(); }
+var STOP = {stop: 1}, DONE = {done: 1}, SLEEP = {sleep: 1};
+var rt = self.rt = {vt: 0, fast: !!ro.fast, until: ro.until || Infinity, speed: ro.speed || 1, log: [], serial: '', inq: [], events: (ro.events || []).slice().sort(function(a, b){ return a.t - b.t; }),
+t0: performance.now(), calls: 0, pending: [], rtc: {}, wake: null, boots: 0, sleepMs: 0, activeMs: 0};
+self.stopReq = false; self.running = true;
+var info;
+try { info = translate(src, {classes: opt.classes, asyncMethods: opt.asyncMethods, pre: opt.pre}); }
+catch (e){ self.running = false; return Promise.resolve({ok: false, err: e.uz ? e.message : ('Tarjima xatosi: ' + e.message), rt: rt}); }
+function sleepReal(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+async function pace(){
+if (self.stopReq) throw STOP;
+while (rt.events.length && rt.events[0].t <= rt.vt){ var ev = rt.events.shift(); try { ev.fn(api, rt); } catch (e){} }
+while (rt.pending.length){ var f = rt.pending.shift(); await f(); }
+if (rt.vt > rt.until) throw DONE;
+rt.calls++;
+if (rt.fast){ if (rt.calls % 400 === 0) await sleepReal(0); return; }
+var target = rt.t0 + rt.vt / rt.speed, now = performance.now();
+if (target - now > 2) await sleepReal(Math.min(target - now, 1000));
+else if (rt.calls % 150 === 0) await sleepReal(0);
+if (self.stopReq) throw STOP;
+}
+rt.pace = pace;
+function fmt(v, d){
+if (v && v.__f !== undefined){ v = v.__f; return (typeof d === 'number' ? Number(v).toFixed(d) : Number(v).toFixed(2)); }
+if (d && d.base) return typeof v === 'number' ? Math.trunc(v).toString(d.base).toUpperCase() : String(v);
+if (typeof v === 'number'){ if (typeof d === 'number') return v.toFixed(d); return Number.isInteger(v) ? String(v) : v.toFixed(2); }
+if (typeof v === 'boolean') return v ? '1' : '0';
+return String(v);
+}
+function serialOut(s){ rt.serial += s; rt.slog.push({t: rt.vt, s: s}); if (opt.onSerial) opt.onSerial(s, rt); }
+function printf(f){ var a = Array.prototype.slice.call(arguments, 1), k = 0;
+return String(f).replace(/%(-?\d*)(?:\.(\d+))?l*([dfscuxX%])/g, function(m, w, pr, c){ if (c === '%') return '%'; var v = a[k++]; var r;
+if (c === 'd' || c === 'u') r = String(Math.trunc(v)); else if (c === 'f') r = Number(v).toFixed(pr == null ? 6 : +pr); else if (c === 'c') r = String.fromCharCode(v); else if (c === 'x') r = Math.trunc(v).toString(16); else if (c === 'X') r = Math.trunc(v).toString(16).toUpperCase(); else r = String(v);
+var wd = parseInt(w, 10); if (wd > 0 && r.length < wd) r = (/^0/.test(w) ? '0'.repeat(wd - r.length) : ' '.repeat(wd - r.length)) + r; return r; }); }
+var Serial = {
+begin: function(b){ rt.baud = b; rt.log.push({t: rt.vt, k: 'baud', v: b}); },
+print: function(v, d){ serialOut(fmt(v, d)); },
+println: function(v, d){ serialOut((v === undefined ? '' : fmt(v, d)) + '\n'); },
+printf: function(){ serialOut(printf.apply(null, arguments)); },
+write: function(v){ serialOut(typeof v === 'number' ? String.fromCharCode(v) : String(v)); },
+available: function(){ return rt.inq.length; },
+read: function(){ return rt.inq.length ? rt.inq.shift() : -1; },
+peek: function(){ return rt.inq.length ? rt.inq[0] : -1; },
+readString: function(){ var s = String.fromCharCode.apply(null, rt.inq); rt.inq = []; return s; },
+readStringUntil: function(ch){ var i = rt.inq.indexOf(ch); var take = i < 0 ? rt.inq.length : i; var s = String.fromCharCode.apply(null, rt.inq.slice(0, take)); rt.inq = rt.inq.slice(i < 0 ? take : take + 1); return s; },
+parseInt: function(){ var s = Serial.readString(); var v = parseInt(s, 10); return isNaN(v) ? 0 : v; },
+parseFloat: function(){ var s = Serial.readString(); var v = parseFloat(s); return isNaN(v) ? 0 : v; },
+flush: function(){}, setTimeout: function(){}, toString: function(){ return 'Serial'; }
+};
+var B = opt.board || {};
+var api = {
+HIGH: 1, LOW: 0, INPUT: 0, OUTPUT: 1, INPUT_PULLUP: 2, INPUT_PULLDOWN: 3, RISING: 'RISING', FALLING: 'FALLING', CHANGE: 'CHANGE',
+LED_BUILTIN: opt.ledBuiltin == null ? 13 : opt.ledBuiltin, A0: opt.a0 == null ? 14 : opt.a0, A1: (opt.a0 == null ? 14 : opt.a0) + 1, A2: (opt.a0 == null ? 14 : opt.a0) + 2, A3: (opt.a0 == null ? 14 : opt.a0) + 3, A4: (opt.a0 == null ? 14 : opt.a0) + 4, A5: (opt.a0 == null ? 14 : opt.a0) + 5,
+HEX: {base: 16}, BIN: {base: 2}, OCT: {base: 8}, DEC: {base: 10}, PI: Math.PI,
+Serial: Serial,
+pinMode: function(p, m){ rt.log.push({t: rt.vt, k: 'mode', p: p, v: m}); if (B.pinMode) B.pinMode(p, m, rt); },
+digitalWrite: function(p, v){ v = v ? 1 : 0; rt.log.push({t: rt.vt, k: 'dw', p: p, v: v}); if (B.digitalWrite) B.digitalWrite(p, v, rt); },
+digitalRead: function(p){ return B.digitalRead ? (B.digitalRead(p, rt) ? 1 : 0) : 0; },
+analogRead: function(p){ return B.analogRead ? Math.round(B.analogRead(p, rt)) : 0; },
+analogWrite: function(p, v){ v = Math.max(0, Math.min(255, Math.trunc(v))); rt.log.push({t: rt.vt, k: 'aw', p: p, v: v}); if (B.analogWrite) B.analogWrite(p, v, rt); },
+analogReadResolution: function(){}, analogSetAttenuation: function(){},
+tone: function(p, f, d){ rt.log.push({t: rt.vt, k: 'tone', p: p, v: f, d: d}); if (B.tone) B.tone(p, f, d, rt); },
+noTone: function(p){ rt.log.push({t: rt.vt, k: 'tone', p: p, v: 0}); if (B.noTone) B.noTone(p, rt); },
+delay: async function(ms){ ms = +ms || 0; if (ms < 0) ms = 0; rt.vt += ms; rt.activeMs += ms; await pace(); },
+delayMicroseconds: async function(us){ rt.vt += (+us || 0) / 1000; rt.activeMs += (+us || 0) / 1000; await pace(); },
+yield: async function(){ await pace(); },
+millis: function(){ return Math.floor(rt.vt); }, micros: function(){ return Math.floor(rt.vt * 1000); },
+map: function(x, a, b, c, d){ return Math.trunc((x - a) * (d - c) / (b - a) + c); },
+constrain: function(x, a, b){ return x < a ? a : x > b ? b : x; },
+min: Math.min, max: Math.max, abs: Math.abs, sqrt: Math.sqrt, pow: Math.pow, sq: function(x){ return x * x; }, round: Math.round, floor: Math.floor, ceil: Math.ceil, fabs: Math.abs, isnan: function(x){ return isNaN(x); }, isinf: function(x){ return !isFinite(x); },
+sin: Math.sin, cos: Math.cos, log: Math.log, exp: Math.exp,
+random: function(a, b){ if (b === undefined){ b = a; a = 0; } return a + Math.floor(Math.random() * (b - a)); }, randomSeed: function(){},
+bitRead: function(v, b){ return (v >> b) & 1; }, lowByte: function(v){ return v & 255; }, highByte: function(v){ return (v >> 8) & 255; },
+digitalPinToInterrupt: function(p){ return p; },
+attachInterrupt: function(p, fn, mode){ (rt.isr = rt.isr || {})[p] = {fn: fn, mode: mode}; rt.log.push({t: rt.vt, k: 'isr', p: p, v: mode}); },
+detachInterrupt: function(p){ if (rt.isr) delete rt.isr[p]; },
+noInterrupts: function(){}, interrupts: function(){},
+String: function(v, d){ if (v === undefined) return ''; if (typeof v === 'number'){ if (d && d.base) return Math.trunc(v).toString(d.base).toUpperCase(); if (typeof d === 'number') return v.toFixed(d); return Number.isInteger(v) ? '' + v : v.toFixed(2); } if (v && v.__f !== undefined) return Number(v.__f).toFixed(2); return '' + v; },
+__i: function(v){ if (typeof v === 'boolean') return v ? 1 : 0; if (typeof v !== 'number') { var n = Number(v); return isNaN(n) ? v : Math.trunc(n); } return Math.trunc(v); },
+__chr: function(v){ return typeof v === 'number' ? String.fromCharCode(v) : v; },
+__F: function(v){ return {__f: v, toString: function(){ return Number(v).toFixed(2); }}; },
+__arr: function arr(dims, def){ var n = +dims[0] || 0, a = []; for (var i = 0; i < n; i++) a.push(dims.length > 1 ? arr(dims.slice(1), def) : def); return a; },
+__g: async function(){ var dg = rt.fast ? 0.05 : 0.002; rt.vt += dg; rt.activeMs += dg; if (++rt.gc % 50 === 0) await pace(); else if (self.stopReq) throw STOP; },
+__rtc: rt.rtc,
+esp_sleep_enable_timer_wakeup: function(us){ rt.wake = {t: us / 1000}; },
+esp_sleep_enable_ext0_wakeup: function(pin, lvl){ rt.wake = {pin: pin, lvl: lvl}; },
+esp_deep_sleep_start: function(){ throw SLEEP; },
+esp_sleep_get_wakeup_cause: function(){ return rt.wakeCause || 0; },
+ESP_SLEEP_WAKEUP_TIMER: 4, ESP_SLEEP_WAKEUP_EXT0: 2, ESP_SLEEP_WAKEUP_UNDEFINED: 0, GPIO_NUM_33: 33, GPIO_NUM_27: 27, GPIO_NUM_4: 4,
+__new: function(c, args){ var f = opt.classes[c]; return f(args, api, rt); }
+};
+rt.gc = 0; rt.slog = [];
+String.prototype.__toInt = function(){ var v = parseInt(this, 10); return isNaN(v) ? 0 : v; };
+String.prototype.__toFloat = function(){ var v = parseFloat(this); return isNaN(v) ? 0 : v; };
+if (opt.api) { var ex = opt.api(api, rt, self); for (var k in ex) api[k] = ex[k]; }
+rt.api = api;
+rt.input = function(pin, v){ // tashqi o'zgarish: uzilishni chaqirish
+if (!rt.isr || !rt.isr[pin]) return;
+var r = rt.isr[pin]; if ((r.mode === 'RISING' && !v) || (r.mode === 'FALLING' && v)) return; rt.pending.push(r.fn);
+};
+rt.fmt = fmt;
+var fnNames = info.fns;
+var reserved = {};
+fnNames.forEach(function(n){ reserved[n] = 1; });
+var m2, dre = /\b(?:let|const)\s+([A-Za-z_]\w*)/g; while ((m2 = dre.exec(info.js))) reserved[m2[1]] = 1;
+var keys = Object.keys(api).filter(function(k){ return !reserved[k] && /^[A-Za-z_]\w*$/.test(k) ; });
+var rtcSave = info.rtc.map(function(n){ return '__rtc.' + n + ' = ' + n + ';'; }).join(' ');
+var body = 'const {' + keys.join(', ') + '} = __api;\n' + info.js + '\n;return {setup: (typeof setup === "function" ? setup : null), loop: (typeof loop === "function" ? loop : null), __save: function(){ ' + rtcSave + ' }, __fns: {' + fnNames.map(function(n){ return n + ': (typeof ' + n + ' === "function" ? ' + n + ' : null)'; }).join(', ') + '}};';
+var factory;
+try { factory = new Function('__api', 'return (async function(){\n' + body + '\n})();'); }
+catch (e){ self.running = false; return Promise.resolve({ok: false, err: 'Sintaksis xatosi: ' + e.message + '. Qavslar, «;» va operatorlarni tekshiring.', rt: rt, js: info.js}); }
+function uzErr(e){
+var s = String(e && e.message || e);
+var r = /^(\w+) is not defined/.exec(s); if (r) return '«' + r[1] + '» nomi topilmadi: e’lon qilinmagan, xato yozilgan yoki bu simulyatorda qo‘llab-quvvatlanmaydi.';
+r = /([\w.]+) is not a function/.exec(s); if (r) return '«' + r[1] + '» — funksiya emas yoki simulyatorda mavjud emas.';
+r = /Assignment to constant variable/.exec(s); if (r) return 'const (o‘zgarmas) qiymatni o‘zgartirib bo‘lmaydi.';
+r = /Cannot access '(\w+)' before initialization/.exec(s); if (r) return '«' + r[1] + '» e’lon qilinishidan oldin ishlatilgan.';
+r = /has already been declared/.exec(s); if (r) return 'Bir nom ikki marta e’lon qilingan: ' + s;
+return 'Bajarishda xato: ' + s;
+}
+async function main(){
+var maxLoops = ro.maxLoops || Infinity, loops = 0;
+while (true){
+var prog = await factory(api);
+if (!prog.setup || !prog.loop) throw Err('Sketchda ikkala funksiya ham bo‘lishi shart: void setup() { … } va void loop() { … }.');
+self.prog = prog; rt.boots++;
+if (opt.onBoot) opt.onBoot(rt);
+try {
+await prog.setup();
+while (true){
+var t0 = rt.vt; await prog.loop(); loops++;
+if (rt.vt === t0){ var di = rt.fast ? 1 : 0.01; rt.vt += di; rt.activeMs += di; }
+await pace();
+if (loops >= maxLoops) throw DONE;
+}
+} catch (e){
+if (e !== SLEEP) throw e;
+prog.__save(); rt.log.push({t: rt.vt, k: 'sleep'});
+if (opt.onSleep) opt.onSleep(true, rt);
+var w = rt.wake; rt.wake = null;
+if (!w) throw Err('Uyqu boshlandi, lekin uyg‘otish manbai sozlanmagan: qurilma «abadiy» uxlab qoldi.');
+if (w.t != null){ var tEnd = rt.vt + w.t; while (rt.vt < tEnd){ var st = Math.min(tEnd - rt.vt, rt.fast ? 1000 : 50); rt.vt += st; rt.sleepMs += st; await pace(); } rt.wakeCause = 4; }
+else { while ((B.digitalRead ? (B.digitalRead(w.pin, rt) ? 1 : 0) : 0) !== w.lvl){ rt.vt += rt.fast ? 100 : 20; rt.sleepMs += rt.fast ? 100 : 20; await pace(); } rt.wakeCause = 2; }
+if (opt.onSleep) opt.onSleep(false, rt);
+}
+}
+}
+return main().then(function(){ return {ok: true, rt: rt}; }, function(e){
+self.running = false;
+if (opt.onEnd) opt.onEnd(rt);
+if (e === STOP) return {ok: true, stopped: true, rt: rt};
+if (e === DONE) return {ok: true, done: true, rt: rt};
+return {ok: false, err: e && e.uz ? e.message : uzErr(e), rt: rt, js: info.js};
+}).then(function(r){ self.running = false; return r; });
+};
+function esc(s){ return String(s).replace(/[&<>]/g, function(c){ return {'&': '&amp;', '<': '&lt;', '>': '&gt;'}[c]; }); }
+function IDE(root, o){
+var self = this; this.o = o; this.root = root;
+var orig = o.code;
+root.classList.add('a20-ide');
+root.innerHTML = '<div class="a20-top"><b>' + (o.title || 'Sketch') + '</b><span class="a20-st">tayyor</span></div>' +
+'<div class="a20-grid"><div class="a20-ed"><textarea spellcheck="false" aria-label="Arduino kodi"></textarea>' +
+'<div class="a20-bar"><button type="button" class="btn sm primary a20-run">▶ Ishga tushirish</button><button type="button" class="btn sm a20-stop">:ik-toxta: To‘xtatish</button>' +
+'<button type="button" class="btn sm a20-rst">:ik-takror: Asl kod</button>' + (o.missions && o.missions.length ? '<button type="button" class="btn sm a20-chk">:ik-tekshir: Tekshirish</button>' : '') +
+(o.yechim ? '<button type="button" class="btn sm a20-sol">:ik-yechim: Yechim</button>' : '') +
+'<label class="a20-spd">tezlik <select><option value="1">1×</option><option value="4">4×</option><option value="20">20×</option></select></label></div></div>' +
+'<div class="a20-side"><div class="a20-board"></div><div class="a20-mon"><div class="a20-mh">Serial Monitor <span class="a20-baud"></span><button type="button" class="a20-clr" aria-label="Tozalash">tozalash</button></div><pre class="a20-out"></pre>' +
+(o.serialInput ? '<div class="a20-in"><input type="text" placeholder="Serial’ga yuborish (Enter)" aria-label="Serial kiritish"><button type="button" class="btn sm">Yuborish</button></div>' : '') + '</div></div></div>' +
+'<div class="a20-res"></div>';
+var ta = root.querySelector('textarea'); ta.value = orig; this.ta = ta;
+ta.addEventListener('keydown', function(e){ if (e.key === 'Tab'){ e.preventDefault(); var s = ta.selectionStart; ta.value = ta.value.slice(0, s) + '  ' + ta.value.slice(ta.selectionEnd); ta.selectionStart = ta.selectionEnd = s + 2; } if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)){ e.preventDefault(); self.start(); } });
+this.out = root.querySelector('.a20-out'); this.st = root.querySelector('.a20-st'); this.res = root.querySelector('.a20-res');
+this.boardEl = root.querySelector('.a20-board');
+this.board = o.board(this.boardEl, this);
+var ropt = {board: this.board.pins, classes: this.board.classes || {}, asyncMethods: this.board.asyncMethods || [], api: this.board.api, pre: this.board.pre, ledBuiltin: this.board.ledBuiltin, a0: this.board.a0,
+onSerial: function(s){ self.serialAdd(s); }, onSleep: this.board.onSleep, onBoot: this.board.onBoot, onEnd: this.board.onEnd};
+this.runner = new Runner(ropt);
+root.querySelector('.a20-run').onclick = function(){ self.start(); };
+root.querySelector('.a20-stop').onclick = function(){ self.runner.stop(); };
+root.querySelector('.a20-rst').onclick = function(){ ta.value = orig; };
+root.querySelector('.a20-clr').onclick = function(){ self.out.textContent = ''; };
+var sol = root.querySelector('.a20-sol'); if (sol) sol.onclick = function(){ if (confirm('Yechimni ko‘rsataymi? Avval o‘zingiz urinib ko‘ring.')) ta.value = o.yechim; };
+var chk = root.querySelector('.a20-chk'); if (chk) chk.onclick = function(){ self.check(); };
+var inp = root.querySelector('.a20-in input');
+if (inp){ var send = function(){ if (!self.runner.rt || !self.runner.running) { self.status('avval sketchni ishga tushiring', 'warn'); return; } var v = inp.value + '\n'; for (var i = 0; i < v.length; i++) self.runner.rt.inq.push(v.charCodeAt(i)); self.serialAdd(''); inp.value = ''; }; inp.addEventListener('keydown', function(e){ if (e.key === 'Enter') send(); }); root.querySelector('.a20-in button').onclick = send; }
+this.spd = root.querySelector('.a20-spd select');
+}
+IDE.prototype.serialAdd = function(s){ if (this.quiet) return; var o = this.out; o.textContent += s; if (o.textContent.length > 6000) o.textContent = o.textContent.slice(-5000); o.scrollTop = o.scrollHeight; };
+IDE.prototype.status = function(t, k){ this.st.textContent = t; this.st.className = 'a20-st ' + (k || ''); };
+IDE.prototype.start = function(){
+var self = this;
+if (self.runner.running){ self.runner.stop(); setTimeout(function(){ self.start(); }, 60); return; }
+self.out.textContent = ''; self.res.innerHTML = ''; if (self.board.reset) self.board.reset();
+self.status('ishlayapti…', 'run');
+var p = self.runner.run(self.ta.value, {speed: +self.spd.value});
+var bd = self.root.querySelector('.a20-baud');
+setTimeout(function(){ if (self.runner.rt && self.runner.rt.baud) bd.textContent = '· ' + self.runner.rt.baud + ' baud'; }, 300);
+p.then(function(r){
+if (!r.ok){ self.status('xato', 'bad'); self.res.innerHTML = '<div class="a20-err">:ik-xato: ' + esc(r.err) + '</div>'; }
+else self.status(r.stopped ? 'to‘xtatildi' : 'tugadi', '');
+});
+};
+IDE.prototype.check = async function(){
+var self = this, ms = self.o.missions, got = 0, html = '';
+if (self.runner.running){ self.runner.stop(); await new Promise(function(r){ setTimeout(r, 80); }); }
+self.status('tekshirilmoqda…', 'run'); self.res.innerHTML = '<div class="a20-err" style="border-color:var(--line)">Testlar virtual vaqtda tezkor rejimda ishlayapti…</div>';
+for (var i = 0; i < ms.length; i++){
+var M = ms[i];
+if (self.board.reset) self.board.reset(M.setup);
+self.out.textContent = '';
+var r = await self.runner.run(self.ta.value, {fast: true, until: M.until || 5000, events: M.events || []});
+var ok, msg;
+if (!r.ok){ ok = false; msg = r.err; }
+else { try { var c = M.check(r.rt, self.board); ok = c[0]; msg = c[1]; } catch (e){ ok = false; msg = 'Tekshiruvda xato: ' + e.message; } }
+if (ok) got++;
+html += '<div class="a20-t ' + (ok ? 'ok' : 'bad') + '">' + (ok ? ':ik-ok: ' : ':ik-yoq: ') + '<b>' + M.nom + '</b> — ' + esc(msg || '') + '</div>';
+if (!r.ok) break;
+}
+if (ms.some(function(m){ return m.setup; }) && self.board.reset) self.board.reset(ms[0].setup || {});
+self.res.innerHTML = html + '<div class="a20-sum">' + got + ' / ' + ms.length + ' test o‘tdi' + (got === ms.length ? ' — a’lo, topshiriq bajarildi!' : '') + '</div>';
+self.status(got === ms.length ? 'hammasi to‘g‘ri' : 'qayta urinib ko‘ring', got === ms.length ? 'ok' : 'bad');
+if (window.KG && window.KG.setScore) window.KG.setScore(self.o.id, got, ms.length, self.o.title || 'Sketch topshiriq');
+};
+function edges(rt, pin){ return rt.log.filter(function(x){ return x.k === 'dw' && x.p === pin; }); }
+function toggles(rt, pin){ var e = edges(rt, pin), out = [], last = null; e.forEach(function(x){ if (x.v !== last){ out.push(x); last = x.v; } }); return out; }
+function stime(rt, re){ var acc = '', i; for (i = 0; i < rt.slog.length; i++){ acc += rt.slog[i].s; if (re.test(acc)) return rt.slog[i].t; } return null; }
+return {translate: translate, Runner: Runner, IDE: IDE, edges: edges, toggles: toggles, esc: esc, stime: stime};
+})();
+window.a20Esp = (function(){
+var A = window.a20Ard, esc = A.esc;
+function h(tag, cls, html){ var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+function matchTopic(f, t){ var a = f.split('/'), b = t.split('/'); for (var i = 0; i < a.length; i++){ if (a[i] === '#') return true; if (i >= b.length) return false; if (a[i] !== '+' && a[i] !== b[i]) return false; } return a.length === b.length; }
+function boardSvg(cfg){
+var pins = (cfg.leds || []).map(function(l){ return l.pin; }).concat((cfg.buttons || []).map(function(b){ return b.pin; }), (cfg.pots || []).map(function(p){ return p.pin; }), cfg.dht ? [cfg.dht.pin] : []);
+var L = [3, 'EN', 36, 39, 34, 35, 32, 33, 25, 26, 27, 14, 12, 13], R = [23, 22, 'TX', 'RX', 21, 19, 18, 5, 17, 16, 4, 0, 2, 15];
+var s = '<svg class="a20-svg" viewBox="0 0 300 150" role="img" aria-label="ESP32 DevKit platasi">' +
+'<rect x="40" y="8" width="220" height="134" rx="8" fill="#10261A" stroke="#2E6B45"/>' +
+'<rect x="105" y="40" width="90" height="66" rx="4" fill="#1B1F24" stroke="#4B5563"/><text x="150" y="70" fill="#CBD5E1" font-size="10" text-anchor="middle" font-family="monospace">ESP32</text><text x="150" y="84" fill="#7C8BA0" font-size="7" text-anchor="middle" font-family="monospace">WROOM-32</text>' +
+'<path d="M112 16 h76 v18 h-8 v-10 h-12 v10 h-12 v-10 h-12 v10 h-12 v-10 h-12 v10 h-8 z" fill="none" stroke="#D4A84B" stroke-width="2"/>' +
+'<rect x="135" y="118" width="30" height="18" rx="3" fill="#9CA3AF"/><text x="150" y="130" font-size="6" text-anchor="middle" fill="#111">USB</text>' +
+'<circle class="a20-led2" cx="210" cy="122" r="5" fill="#1E3A8A" stroke="#93C5FD" stroke-width=".8"/><text x="222" y="125" font-size="6" fill="#93C5FD" font-family="monospace">IO2</text>' +
+'<circle class="a20-pwr" cx="84" cy="122" r="4" fill="#EF4444"/><text x="56" y="125" font-size="6" fill="#FCA5A5" font-family="monospace">PWR</text>' +
+'<g class="a20-wifi" opacity=".25"><path d="M228 30 q12 -12 24 0" fill="none" stroke="#4ADE80" stroke-width="2"/><path d="M232 35 q8 -8 16 0" fill="none" stroke="#4ADE80" stroke-width="2"/><circle cx="240" cy="39" r="2" fill="#4ADE80"/></g>';
+function col(arr, x, anchor, tx){ arr.forEach(function(p, i){ var y = 16 + i * 9.2, on = pins.indexOf(p) >= 0;
+s += '<rect x="' + (x - 3) + '" y="' + (y - 3) + '" width="6" height="6" fill="' + (on ? '#FBBF24' : '#9CA3AF') + '"/><text x="' + tx + '" y="' + (y + 2.5) + '" font-size="6.5" text-anchor="' + anchor + '" fill="' + (on ? '#FDE68A' : '#9FB7A6') + '" font-family="monospace">' + (typeof p === 'number' ? 'D' + p : p) + '</text>'; }); }
+col(L, 46, 'end', 37); col(R, 254, 'start', 263);
+return s + '</svg>';
+}
+function make(cfg){
+return function(el, ide){
+var st = {pins: {}, modes: {}, wifi: null, bt: null};
+el.innerHTML = '';
+var top = h('div', 'a20-btop'); top.style.cssText = 'display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:start';
+var sv = h('div', '', boardSvg(cfg)); top.appendChild(sv);
+var parts = h('div', ''); parts.style.cssText = 'display:flex;flex-direction:column;gap:6px;font:12px var(--f-mono)';
+top.appendChild(parts); el.appendChild(top);
+var ledEls = {};
+(cfg.leds || []).forEach(function(l){
+var d = h('div', '', '<span class="a20-dot" style="display:inline-block;width:14px;height:14px;border-radius:50%;background:#333;border:1px solid #555;vertical-align:middle;margin-right:6px;transition:.1s"></span>' + esc(l.name) + ' <small style="color:#6E8F78">GPIO' + l.pin + '</small>');
+parts.appendChild(d); ledEls[l.pin] = {el: d.querySelector('.a20-dot'), c: l.color || '#4ADE80', kind: l.kind};
+});
+(cfg.buttons || []).forEach(function(b){
+var d = h('div', 'a20-pnl'); d.innerHTML = '<button type="button">' + esc(b.name) + '</button><small>GPIO' + b.pin + (b.pullup ? ' (pull-up)' : '') + '</small>';
+var bt = d.querySelector('button'); st.pins[b.pin] = b.pullup ? 1 : 0;
+function set(v){ var nv = b.pullup ? (v ? 0 : 1) : (v ? 1 : 0); if (st.pins[b.pin] !== nv){ st.pins[b.pin] = nv; bt.classList.toggle('on', !!v); if (ide.runner.rt && ide.runner.running) ide.runner.rt.input(b.pin, nv); } }
+bt.addEventListener('pointerdown', function(){ set(1); }); bt.addEventListener('pointerup', function(){ set(0); }); bt.addEventListener('pointerleave', function(){ set(0); });
+parts.appendChild(d); b._set = set;
+});
+var potVals = {};
+(cfg.pots || []).forEach(function(p){
+var d = h('div', 'a20-pnl'); d.innerHTML = '<span>' + esc(p.name) + '</span><input type="range" min="0" max="4095" value="' + (p.v || 2048) + '" aria-label="' + esc(p.name) + '"><b>' + (p.v || 2048) + '</b>';
+var r = d.querySelector('input'); potVals[p.pin] = +r.value; r.oninput = function(){ potVals[p.pin] = +r.value; d.querySelector('b').textContent = r.value; };
+parts.appendChild(d); p._r = r;
+});
+var dht = null;
+if (cfg.dht){
+dht = {t: cfg.dht.t, h: cfg.dht.h, off: false};
+var d = h('div', 'a20-pnl'); d.innerHTML = '<span>DHT22 · GPIO' + cfg.dht.pin + '</span><span>T <input type="range" min="-10" max="50" step="0.1" value="' + dht.t + '" aria-label="Harorat"><b class="t">' + dht.t + '</b>°C</span><span>H <input type="range" min="0" max="100" step="0.1" value="' + dht.h + '" aria-label="Namlik"><b class="h">' + dht.h + '</b>%</span><label><input type="checkbox"> sensor uzildi</label>';
+var rs = d.querySelectorAll('input[type=range]');
+rs[0].oninput = function(){ dht.t = +rs[0].value; d.querySelector('b.t').textContent = rs[0].value; };
+rs[1].oninput = function(){ dht.h = +rs[1].value; d.querySelector('b.h').textContent = rs[1].value; };
+d.querySelector('input[type=checkbox]').onchange = function(e){ dht.off = e.target.checked; };
+parts.appendChild(d);
+}
+var ext = h('div', ''); ext.style.cssText = 'display:flex;flex-direction:column;gap:8px;margin-top:8px'; el.appendChild(ext);
+var led2 = sv.querySelector('.a20-led2'), wsv = sv.querySelector('.a20-wifi');
+function drawPin(p){
+var v = st.pins[p], pw = st.pwm && st.pwm[p];
+if (p === 2 && led2) led2.setAttribute('fill', v ? '#60A5FA' : '#1E3A8A');
+var L2 = ledEls[p]; if (!L2) return;
+var lvl = pw != null ? pw / 255 : (v ? 1 : 0);
+L2.el.style.background = lvl ? L2.c : '#333'; L2.el.style.opacity = lvl ? (0.35 + 0.65 * lvl) : 1; L2.el.style.boxShadow = lvl ? '0 0 ' + (4 + 10 * lvl) + 'px ' + L2.c : 'none';
+if (L2.kind === 'pump') L2.el.style.animation = lvl ? 'a20spin .6s linear infinite' : 'none';
+}
+var B = {
+ledBuiltin: 2, a0: 36,
+pins: {
+pinMode: function(p, m){ st.modes[p] = m; if (m === 2 && st.pins[p] === undefined) st.pins[p] = 1; },
+digitalWrite: function(p, v){ st.pins[p] = v; if (st.pwm) delete st.pwm[p]; drawPin(p); },
+digitalRead: function(p){ if (st.pins[p] === undefined) return st.modes[p] === 2 ? 1 : 0; return st.pins[p]; },
+analogRead: function(p){ if (potVals[p] != null){ var n = potVals[p] + Math.round((Math.random() - 0.5) * 8); return Math.max(0, Math.min(4095, n)); } return 0; },
+analogWrite: function(p, v){ (st.pwm = st.pwm || {})[p] = v; st.pins[p] = v > 0 ? 1 : 0; drawPin(p); }
+},
+classes: {}, asyncMethods: [], st: st, dht: dht, cfg: cfg,
+reset: function(setup){ st.pins = {}; st.modes = {}; st.pwm = {}; (cfg.buttons || []).forEach(function(b){ st.pins[b.pin] = b.pullup ? 1 : 0; }); Object.keys(ledEls).forEach(function(p){ drawPin(+p); }); drawPin(2); hooks.forEach(function(f){ f(setup); }); },
+onSleep: function(on){ sv.style.opacity = on ? .45 : 1; var pw = sv.querySelector('.a20-pwr'); if (pw) pw.setAttribute('fill', on ? '#7F1D1D' : '#EF4444'); }
+};
+var hooks = [], apis = [];
+B.api = function(api, rt){ var o = {}; apis.forEach(function(f){ var x = f(api, rt); for (var k in x) o[k] = x[k]; }); return o; };
+B.ext = ext; B.hooks = hooks; B.apis = apis; B.ide = ide; B.btn = cfg.buttons; B.pots = cfg.pots;
+B.setPot = function(pin, v){ potVals[pin] = v; (cfg.pots || []).forEach(function(p){ if (p.pin === pin && p._r){ p._r.value = v; } }); };
+B.press = function(pin, v){ (cfg.buttons || []).forEach(function(b){ if (b.pin === pin) b._set(v); }); };
+if (dht){
+B.classes.DHT = function(args){ return {begin: function(){}, readTemperature: function(f){ if (dht.off) return NaN; var t = Math.round((dht.t + (Math.random() - .5) * .2) * 10) / 10; return f ? t * 9 / 5 + 32 : t; }, readHumidity: function(){ return dht.off ? NaN : Math.round((dht.h + (Math.random() - .5) * .4) * 10) / 10; }}; };
+apis.push(function(){ return {DHT22: 22, DHT11: 11}; });
+}
+(cfg.feats || []).forEach(function(f){ FEAT[f] && FEAT[f](B, el, ide, cfg); });
+return B;
+};
+}
+var FEAT = {};
+//@@F:wifi
+FEAT.wifi = function(B, el, ide, cfg){
+var nets = cfg.nets || [{ssid: 'Issiqxona_WiFi', pass: 'pomidor2026', base: -42, enc: 'WPA2', band: 2.4}, {ssid: 'ADU_Talaba', pass: '', base: -63, enc: 'ochiq', band: 2.4}, {ssid: 'Uy_5G', pass: '12345678', base: -50, enc: 'WPA2', band: 5}, {ssid: 'Uzum_Market_Guest', pass: '', base: -79, enc: 'ochiq', band: 2.4}];
+var W = {router: true, dist: 3}; B.wifi = W;
+var p = h('div', 'a20-pnl'); p.style.cssText += ';padding:8px;border:1px dashed rgba(74,222,128,.35);border-radius:10px;flex-direction:column;align-items:stretch';
+p.innerHTML = '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>:ik-wifi: Router «' + esc(nets[0].ssid) + '»</b><button type="button" class="a20-rt on">yoqilgan</button><span>masofa <input type="range" min="1" max="60" value="3" aria-label="Routergacha masofa"> <b class="d">3</b> m</span></div><div class="a20-ws" style="color:#9FD9B0">ESP32: ulanmagan</div>';
+B.ext.appendChild(p);
+var rb = p.querySelector('.a20-rt'), ws = p.querySelector('.a20-ws'), dr = p.querySelector('input');
+rb.onclick = function(){ W.router = !W.router; rb.textContent = W.router ? 'yoqilgan' : 'o‘chirilgan'; rb.classList.toggle('on', W.router); };
+dr.oninput = function(){ W.dist = +dr.value; p.querySelector('b.d').textContent = dr.value; };
+B.setRouter = function(on){ W.router = on; rb.textContent = on ? 'yoqilgan' : 'o‘chirilgan'; rb.classList.toggle('on', on); };
+B.setDist = function(d){ W.dist = d; dr.value = d; p.querySelector('b.d').textContent = d; };
+function rssi(n){ var d = n === nets[0] ? W.dist : 1; return Math.round(n.base - 30 * Math.log10(Math.max(1, d)) + (Math.random() - .5) * 3); }
+function visible(n){ if (n.band !== 2.4) return false; if (n === nets[0] && !W.router) return false; return rssi(n) > -92; }
+B.hooks.push(function(su){ ws.textContent = 'ESP32: ulanmagan'; if (su){ B.setRouter(su.router !== false); B.setDist(su.dist || 3); } });
+B.apis.push(function(api, rt){
+var S = {s: 6, ssid: null, pass: null, at: 0, ip: null, auto: true, scan: [], mode: 1, ap: null};
+rt.wifi = S;
+function ui(){ var w = B.ide.boardEl.querySelector('.a20-wifi'); if (w) w.setAttribute('opacity', S.s === 3 ? 1 : .25); }
+function upd(){
+var n = nets.filter(function(x){ return x.ssid === S.ssid; })[0];
+if (S.s === 3){ if (!n || !visible(n)){ S.s = 5; S.ip = null; rt.log.push({t: rt.vt, k: 'wifi', v: 'lost'}); ws.textContent = 'ESP32: aloqa uzildi (WL_CONNECTION_LOST)'; S.at = rt.vt + 2500; ui(); } return; }
+if (S.ssid == null) return;
+if (S.s === 5 || S.s === 6 || S.s === 1 || S.s === 4){
+if (rt.vt < S.at) return;
+if (S.s === 5 && !S.auto) return;
+if (!n || !visible(n)){ if (S.s !== 5){ S.s = 1; } S.at = rt.vt + 2000; ws.textContent = S.s === 5 ? 'ESP32: aloqa uzildi, qayta urinmoqda…' : 'ESP32: «' + S.ssid + '» topilmadi (WL_NO_SSID_AVAIL)'; return; }
+if ((n.pass || '') !== (S.pass || '')){ S.s = 4; S.at = Infinity; ws.textContent = 'ESP32: parol noto‘g‘ri (WL_CONNECT_FAILED)'; rt.log.push({t: rt.vt, k: 'wifi', v: 'fail'}); return; }
+if (S.s !== 6 || !S.pend){ S.pend = true; S.s = 6; S.at = rt.vt + 1400 + Math.random() * 900; ws.textContent = 'ESP32: «' + S.ssid + '» ga ulanmoqda…'; return; }
+S.pend = false; S.s = 3; S.ip = '192.168.1.' + (100 + (S.ipn = S.ipn || (2 + Math.floor(Math.random() * 90)))); rt.log.push({t: rt.vt, k: 'wifi', v: 'connected'});
+ws.textContent = 'ESP32: ulandi · IP ' + S.ip + ' · RSSI ' + rssi(n) + ' dBm'; ui();
+}
+}
+rt.wifiUpd = upd;
+function ipObj(ip){ return {toString: function(){ return ip || '0.0.0.0'; }}; }
+var WiFi = {
+mode: function(m){ S.mode = m; }, setHostname: function(){}, setAutoReconnect: function(v){ S.auto = !!v; }, persistent: function(){}, setSleep: function(v){ rt.wifiSleep = v; },
+begin: function(ssid, pass){ S.ssid = String(ssid); S.pass = pass == null ? '' : String(pass); S.s = 6; S.pend = false; S.at = rt.vt + 300; rt.log.push({t: rt.vt, k: 'wifi', v: 'begin', ssid: S.ssid}); rt.wifiOn = true; ws.textContent = 'ESP32: WiFi.begin("' + S.ssid + '")…'; return S.s; },
+status: function(){ upd(); return S.s; },
+isConnected: function(){ upd(); return S.s === 3; },
+localIP: function(){ upd(); return ipObj(S.s === 3 ? S.ip : null); },
+gatewayIP: function(){ return ipObj(S.s === 3 ? '192.168.1.1' : null); },
+macAddress: function(){ return '24:0A:C4:3F:9B:1C'; },
+RSSI: function(i){ if (i !== undefined) return S.scan[i] ? S.scan[i].r : 0; upd(); var n = nets.filter(function(x){ return x.ssid === S.ssid; })[0]; return S.s === 3 && n ? rssi(n) : 0; },
+SSID: function(i){ if (i !== undefined) return S.scan[i] ? S.scan[i].ssid : ''; return S.s === 3 ? S.ssid : ''; },
+encryptionType: function(i){ return S.scan[i] && S.scan[i].enc === 'ochiq' ? 0 : 3; },
+channel: function(){ return 6; },
+scanNetworks: function(){ rt.vt += 2200; S.scan = nets.filter(visible).map(function(n){ return {ssid: n.ssid, r: rssi(n), enc: n.enc}; }).sort(function(a, b){ return b.r - a.r; }); rt.log.push({t: rt.vt, k: 'scan', v: S.scan.length}); return S.scan.length; },
+scanDelete: function(){ S.scan = []; },
+disconnect: function(){ S.s = 6; S.ssid = null; S.ip = null; ui(); ws.textContent = 'ESP32: uzildi (disconnect)'; rt.log.push({t: rt.vt, k: 'wifi', v: 'disconnect'}); return true; },
+reconnect: function(){ if (S.ssid){ S.s = 6; S.pend = false; S.at = rt.vt + 300; } return true; },
+softAP: function(ssid, pass){ if (pass && String(pass).length < 8){ ws.textContent = 'softAP xato: WPA2 paroli kamida 8 belgi bo‘lishi kerak'; rt.log.push({t: rt.vt, k: 'apfail'}); return false; } S.ap = String(ssid); ws.textContent = 'ESP32 kirish nuqtasi: «' + S.ap + '» · 192.168.4.1'; rt.log.push({t: rt.vt, k: 'ap', v: S.ap}); return true; },
+softAPIP: function(){ return ipObj('192.168.4.1'); },
+toString: function(){ return 'WiFi'; }
+};
+return {WiFi: WiFi, WL_IDLE_STATUS: 0, WL_NO_SSID_AVAIL: 1, WL_SCAN_COMPLETED: 2, WL_CONNECTED: 3, WL_CONNECT_FAILED: 4, WL_CONNECTION_LOST: 5, WL_DISCONNECTED: 6,
+WIFI_STA: 1, WIFI_AP: 2, WIFI_AP_STA: 3, WIFI_OFF: 0, WIFI_AUTH_OPEN: 0};
+});
+B.classes.WiFiClient = function(){ return {connected: function(){ return true; }, stop: function(){}}; };
+};
+//@@E:wifi
+//@@F:mqtt
+FEAT.mqtt = function(B, el, ide, cfg){
+var p = h('div', 'a20-pnl'); p.style.cssText += ';padding:8px;border:1px dashed rgba(251,191,36,.45);border-radius:10px;flex-direction:column;align-items:stretch';
+p.innerHTML = '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>:ik-bulut: MQTT broker · ' + esc(cfg.broker || 'broker.hivemq.com') + '</b><span class="a20-mc" style="color:#FDE68A">mijoz ulanmagan</span></div>' +
+'<pre class="a20-mo" style="margin:0;height:90px;overflow:auto;background:#050A07;border-radius:8px;padding:6px;color:#FDE68A;font:11px var(--f-mono)"></pre>' +
+'<div style="display:flex;gap:6px;flex-wrap:wrap"><input class="a20-mt" type="text" value="' + esc(cfg.pubTopic || 'andijon/issiqxona1/nasos') + '" style="flex:2;min-width:90px;background:#0B1510;color:#D7F5DF;border:1px solid #1B2440;border-radius:8px;padding:3px 6px;font:11px var(--f-mono)" aria-label="Mavzu (topic)"><input class="a20-mp" type="text" value="ON" style="flex:1;min-width:40px;background:#0B1510;color:#D7F5DF;border:1px solid #1B2440;border-radius:8px;padding:3px 6px;font:11px var(--f-mono)" aria-label="Xabar"><button type="button" class="a20-mb">telefondan publish</button></div>';
+B.ext.appendChild(p);
+var mo = p.querySelector('.a20-mo'), mc = p.querySelector('.a20-mc');
+var BR = {retained: {}, subs: []}; B.broker = BR;
+function log(s){ mo.textContent += s + '\n'; mo.scrollTop = mo.scrollHeight; }
+B.mqttPub = function(topic, msg, from){ log((from || 'telefon') + ' → ' + topic + ' : ' + msg); BR.subs.forEach(function(s){ if (matchTopic(s.f, topic)) s.q.push([topic, String(msg)]); }); };
+p.querySelector('.a20-mb').onclick = function(){ B.mqttPub(p.querySelector('.a20-mt').value, p.querySelector('.a20-mp').value); };
+B.hooks.push(function(){ BR.subs = []; mo.textContent = ''; mc.textContent = 'mijoz ulanmagan'; });
+B.asyncMethods.push('loop', 'connect');
+B.classes.PubSubClient = function(args, api, rt){
+var C = {conn: false, q: [], cb: null, id: null, host: null};
+rt.mqtt = C; rt.pubs = [];
+return {
+setServer: function(host, port){ C.host = String(host); C.port = port || 1883; }, setCallback: function(fn){ C.cb = fn; }, setKeepAlive: function(){}, setBufferSize: function(){ return true; },
+connect: async function(id){ rt.vt += 300; await rt.pace(); if (!rt.wifi || rt.wifi.s !== 3 || !C.host){ C.st = -2; return false; } C.conn = true; C.id = String(id); C.st = 0; mc.textContent = 'ulangan: ' + C.id; rt.log.push({t: rt.vt, k: 'mqtt', v: 'connect', id: C.id}); return true; },
+connected: function(){ if (C.conn && (!rt.wifi || rt.wifi.s !== 3)){ C.conn = false; C.st = -3; mc.textContent = 'aloqa uzildi'; } return C.conn; },
+state: function(){ return C.st == null ? -1 : C.st; },
+publish: function(topic, msg, ret){ if (!C.conn) return false; topic = String(topic); msg = String(msg); rt.pubs.push({t: rt.vt, topic: topic, msg: msg}); rt.log.push({t: rt.vt, k: 'pub', topic: topic, msg: msg}); B.mqttPub(topic, msg, 'ESP32'); return true; },
+subscribe: function(f){ if (!C.conn) return false; BR.subs.push({f: String(f), q: C.q}); rt.log.push({t: rt.vt, k: 'sub', v: String(f)}); log('ESP32 obuna: ' + f); return true; },
+loop: async function(){ while (C.conn && C.q.length){ var m = C.q.shift(); if (C.cb){ var bytes = []; for (var i = 0; i < m[1].length; i++) bytes.push(m[1].charCodeAt(i)); await C.cb(m[0], bytes, bytes.length); } } return C.conn; },
+disconnect: function(){ C.conn = false; }
+};
+};
+};
+//@@E:mqtt
+//@@F:http
+FEAT.http = function(B, el, ide, cfg){
+var p = h('div', 'a20-pnl'); p.style.cssText += ';padding:8px;border:1px dashed rgba(167,139,250,.5);border-radius:10px;flex-direction:column;align-items:stretch';
+p.innerHTML = '<b>:ik-grafik: Bulut kanali (ThingSpeak ko‘rinishi)</b><svg class="a20-ch" viewBox="0 0 300 90" style="width:100%;height:auto;background:#050A07;border-radius:8px"></svg><div class="a20-hl" style="color:#C4B5FD;white-space:pre-wrap;max-height:60px;overflow:auto"></div>';
+B.ext.appendChild(p);
+var ch = p.querySelector('.a20-ch'), hl = p.querySelector('.a20-hl');
+var CH = {pts: [], last: -1e9, id: 0}; B.chan = CH;
+function draw(){ var pts = CH.pts.slice(-30), s = '<line x1="0" y1="80" x2="300" y2="80" stroke="#1B2440"/>';
+if (pts.length){ var mx = Math.max.apply(null, pts.map(function(x){ return x.v; })), mn = Math.min.apply(null, pts.map(function(x){ return x.v; })); if (mx === mn){ mx += 1; mn -= 1; }
+var path = pts.map(function(q, i){ var x = 10 + i * (280 / Math.max(1, 29)), y = 75 - (q.v - mn) / (mx - mn) * 60; return (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1); }).join(' ');
+s += '<path d="' + path + '" fill="none" stroke="#A78BFA" stroke-width="2"/>' + pts.map(function(q, i){ var x = 10 + i * (280 / Math.max(1, 29)), y = 75 - (q.v - mn) / (mx - mn) * 60; return '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="2.5" fill="#DDD6FE"/>'; }).join('') + '<text x="296" y="12" text-anchor="end" fill="#C4B5FD" font-size="10" font-family="monospace">field1: ' + pts[pts.length - 1].v + '</text>'; }
+ch.innerHTML = s; }
+B.hooks.push(function(){ CH.pts = []; CH.last = -1e9; CH.id = 0; hl.textContent = ''; draw(); });
+function accept(rt, vals){ if (rt.vt - CH.last < 15000) return 0; CH.last = rt.vt; CH.id++; if (vals.field1 != null && !isNaN(+vals.field1)) CH.pts.push({t: rt.vt, v: +vals.field1}); draw(); return CH.id; }
+B.asyncMethods.push('GET', 'POST', 'writeField', 'writeFields');
+B.classes.HTTPClient = function(args, api, rt){
+var U = null, body = '';
+rt.http = rt.http || [];
+return {
+begin: function(u){ U = String(u); return true; }, addHeader: function(){}, end: function(){ U = null; }, setTimeout: function(){},
+GET: async function(){ rt.vt += 350; await rt.pace(); return this._req('GET'); }, POST: async function(b){ rt.vt += 350; await rt.pace(); return this._req('POST', b); },
+_req: function(m, b){
+if (!rt.wifi || rt.wifi.s !== 3){ rt.http.push({t: rt.vt, url: U, code: -1}); hl.textContent += m + ' ' + U + ' → -1 (aloqa yo‘q)\n'; return -1; }
+var u = U || '', q = {}, qi = u.indexOf('?'); var qs = qi >= 0 ? u.slice(qi + 1) : (b || '');
+String(qs).split('&').forEach(function(kv){ var a = kv.split('='); if (a[0]) q[a[0]] = decodeURIComponent(a[1] || ''); });
+var code = 200;
+if (/thingspeak\.com\/update/.test(u)){ if (!q.api_key){ body = '0'; } else { body = String(accept(rt, q)); } }
+else body = 'OK';
+rt.http.push({t: rt.vt, url: u, code: code, body: body, q: q}); rt.log.push({t: rt.vt, k: 'httpc', url: u, body: body});
+hl.textContent += m + ' ' + u.replace(/api_key=\w+/, 'api_key=***') + ' → ' + code + ' «' + body + '»\n'; hl.scrollTop = hl.scrollHeight; return code;
+},
+getString: function(){ return body; }
+};
+};
+B.apis.push(function(api, rt){
+return {ThingSpeak: {begin: function(){}, writeField: async function(chn, f, v, key){ rt.vt += 350; await rt.pace(); if (!rt.wifi || rt.wifi.s !== 3) return -301; var o = {}; o['field' + f] = v; var id = accept(rt, o); rt.http = rt.http || []; rt.http.push({t: rt.vt, ts: true, code: id ? 200 : -401, q: o}); hl.textContent += 'ThingSpeak.writeField(' + chn + ', ' + f + ', ' + v + ') → ' + (id ? 200 : -401) + '\n'; return id ? 200 : -401; }}};
+});
+};
+//@@E:http
+//@@F:blynk
+FEAT.blynk = function(B, el, ide, cfg){
+var p = h('div', 'a20-pnl'); p.style.cssText += ';padding:8px;border:1px dashed rgba(52,211,153,.5);border-radius:10px;flex-direction:column;align-items:stretch';
+p.innerHTML = '<b>:ik-telefon: Blynk ilovasi (dashboard)</b><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><span>V0 harorat: <b class="v0">—</b></span><span>V1 namlik: <b class="v1">—</b></span><span>V2 nasos: <button type="button" class="a20-v2">OFF</button></span><span class="a20-bs2" style="color:#6EE7B7">oflayn</span></div>';
+B.ext.appendChild(p);
+var V = {on: false, vals: {}}; B.blynk = V;
+var sw = p.querySelector('.a20-v2');
+sw.onclick = function(){ B.blynkWrite(2, sw.textContent === 'OFF' ? 1 : 0); };
+B.blynkWrite = function(pin, v){ sw.textContent = v ? 'ON' : 'OFF'; sw.classList.toggle('on', !!v); if (B.rt && B.rt.blynkQ) B.rt.blynkQ.push([pin, v]); };
+B.hooks.push(function(){ p.querySelector('.v0').textContent = '—'; p.querySelector('.v1').textContent = '—'; p.querySelector('.a20-bs2').textContent = 'oflayn'; sw.textContent = 'OFF'; sw.classList.remove('on'); });
+B.pre = function(src){ return src.replace(/BLYNK_WRITE\s*\(\s*V(\d+)\s*\)/g, 'void __bw_$1()').replace(/BLYNK_CONNECTED\s*\(\s*\)/g, 'void __bconn()'); };
+B.asyncMethods.push('run', 'begin');
+B.classes.BlynkTimer = function(args, api, rt){ var T = []; return {setInterval: function(ms, fn){ T.push({ms: ms, fn: fn, next: rt.vt + ms}); return T.length - 1; }, run: async function(){ for (var i = 0; i < T.length; i++){ if (rt.vt >= T[i].next){ T[i].next = rt.vt + T[i].ms; await T[i].fn(); } } }}; };
+B.apis.push(function(api, rt){
+B.rt = rt; rt.blynkQ = []; rt.blynk = [];
+var param = {v: 0, asInt: function(){ return Math.trunc(+this.v); }, asFloat: function(){ return +this.v; }, asStr: function(){ return String(this.v); }};
+var o = {param: param, Blynk: {
+begin: async function(auth, ssid, pass){ if (!auth) throw new Error('Blynk auth token yo‘q'); rt.api.WiFi.begin(ssid, pass); rt.blynkAuth = String(auth); var t0 = rt.vt; while (rt.api.WiFi.status() !== 3 && rt.vt - t0 < 15000){ rt.vt += 100; await rt.pace(); } },
+config: function(auth){ rt.blynkAuth = String(auth); },
+connected: function(){ return !!(rt.wifi && rt.wifi.s === 3); },
+run: async function(){ rt.vt += 0.5; if (!rt.wifi || rt.wifi.s !== 3){ p.querySelector('.a20-bs2').textContent = 'oflayn'; return; } if (!V.on){ V.on = true; } p.querySelector('.a20-bs2').textContent = 'onlayn'; while (rt.blynkQ.length){ var q = rt.blynkQ.shift(); var f = ide.runner.prog && ide.runner.prog.__fns['__bw_' + q[0]]; param.v = q[1]; rt.log.push({t: rt.vt, k: 'bw', p: q[0], v: q[1]}); if (f) await f(); } },
+virtualWrite: function(pin, v){ if (!rt.wifi || rt.wifi.s !== 3) return; rt.blynk.push({t: rt.vt, p: pin, v: v}); rt.log.push({t: rt.vt, k: 'vw', p: pin, v: v}); var e = p.querySelector('.v' + pin); if (e) e.textContent = typeof v === 'number' && !Number.isInteger(v) ? v.toFixed(1) : String(v); if (pin === 2) { sw.textContent = v ? 'ON' : 'OFF'; } },
+syncVirtual: function(){}, logEvent: function(){} }};
+for (var i = 0; i < 10; i++) o['V' + i] = i;
+return o;
+});
+};
+//@@E:blynk
+return {make: make, matchTopic: matchTopic, boardSvg: boardSvg};
+})();
+  (function(){
+    var A = window.a20Ard, E = window.a20Esp; if (!A || !E) return;
+    function g(id){ var e = document.getElementById(id); return e ? e.textContent : ''; }
+    var I = {};
+    function mk(n, title, bcfg, missions){ var el = document.getElementById('a20-ide' + n); if (!el) return; I[n] = new A.IDE(el, {id: 'a20-ide' + n, title: title, code: g('a20-c' + n), yechim: g('a20-y' + n), board: E.make(bcfg), missions: missions}); }
+    function H(rt){ return rt.http || []; }
+    function P(rt, tp){ return (rt.pubs || []).filter(function(x){ return x.topic === tp; }); }
+    var BH = {feats: ['wifi', 'http'], dht: {pin: 4, t: 26.4, h: 55}};
+    var BM = {feats: ['wifi', 'mqtt'], dht: {pin: 4, t: 26.4, h: 55}, leds: [{pin: 26, name: 'Nasos (rele)', color: '#4ADE80', kind: 'pump'}], pubTopic: 'andijon/issiqxona1/nasos'};
+    var BB = {feats: ['wifi', 'blynk'], dht: {pin: 4, t: 26.4, h: 55}, leds: [{pin: 26, name: 'Nasos (rele)', color: '#4ADE80', kind: 'pump'}]};
+    mk(1, '1. ThingSpeak: birinchi yozuv', BH, [
+      {nom: 'So‘rov yuborildi va qabul qilindi', until: 6000, check: function(rt){ var h = H(rt); if (!h.length) return [false, 'HTTP so‘rov yo‘q']; var x = h[0]; if (!x.q || x.q.field1 == null) return [false, 'URL da field1 yo‘q']; return x.code === 200 && x.body !== '0' ? [true, 'yozuv #' + x.body + ', field1 = ' + x.q.field1] : [false, 'javob «' + x.body + '»']; }},
+      {nom: 'Natija Serial’ga chiqdi', until: 6000, check: function(rt){ return /Kod: 200, javob: [1-9]/.test(rt.serial) ? [true, 'kod va javob chiqdi'] : [false, '«Kod: 200, javob: 1» ko‘rinishidagi qator yo‘q']; }}]);
+    mk(2, '2. So‘rovlar oralig‘i', BH, [
+      {nom: 'Rad etilgan so‘rov yo‘q', until: 65000, check: function(rt){ var h = H(rt); if (h.length < 2) return [false, 'so‘rovlar juda kam (' + h.length + ')']; var r = h.filter(function(x){ return x.body === '0'; }).length; return r === 0 ? [true, h.length + ' ta so‘rov, hammasi qabul qilindi'] : [false, h.length + ' ta so‘rovdan ' + r + ' tasi rad etildi']; }},
+      {nom: 'Kamida 3 ta yozuv (≈20 s oraliq)', until: 65000, check: function(rt){ var ok = H(rt).filter(function(x){ return x.body !== '0'; }).length; return ok >= 3 ? [true, ok + ' ta yozuv'] : [false, 'yozuvlar ' + ok + ' ta — oraliq juda katta yoki yuborish yo‘q']; }},
+      {nom: 'Natija matni («Yozuv #N» / «Rad etildi»)', until: 65000, check: function(rt){ return /Yozuv #\d+/.test(rt.serial) ? [true, 'bor'] : [false, '«Yozuv #N» ko‘rinishidagi qator yo‘q']; }}]);
+    mk(3, '3. Ikki maydon', BH, [
+      {nom: 'field1 va field2 bitta so‘rovda', until: 6000, setup: {router: true, dist: 3}, check: function(rt){ var h = H(rt); return h.length === 1 && h[0].q && Math.abs(+h[0].q.field1 - 26.4) < 1 && Math.abs(+h[0].q.field2 - 55) < 1 ? [true, 'field1=' + h[0].q.field1 + ', field2=' + h[0].q.field2] : [false, 'bitta so‘rovda field1 (harorat) va field2 (namlik) kutilgan']; }},
+      {nom: 'Datchik uzilganda yuborilmaydi', until: 6000, events: [{t: 0, fn: function(){ I[3].board.dht.off = true; }}, {t: 5900, fn: function(){ I[3].board.dht.off = false; }}], check: function(rt){ return H(rt).length === 0 && /DHT xatosi/.test(rt.serial) ? [true, '«DHT xatosi», so‘rov yo‘q'] : [false, 'isnan() bo‘lsa yubormay, «DHT xatosi» deb yozish kerak']; }}]);
+    mk(4, '4. MQTT JSON telemetriya', BM, [
+      {nom: 'Telemetriya har ~10 s da', until: 35000, check: function(rt){ var p = P(rt, 'andijon/issiqxona1/telemetriya'); if (p.length < 3) return [false, p.length + ' ta xabar (kamida 3 ta kutilgan)']; var d = p[1].t - p[0].t; return d >= 9500 && d <= 11000 ? [true, p.length + ' ta xabar, oraliq ≈ ' + (d / 1000).toFixed(1) + ' s'] : [false, 'oraliq ' + (d / 1000).toFixed(1) + ' s']; }},
+      {nom: 'Xabar — to‘g‘ri JSON (t, h)', until: 15000, check: function(rt){ var p = P(rt, 'andijon/issiqxona1/telemetriya'); if (!p.length) return [false, 'xabar yo‘q']; try { var j = JSON.parse(p[0].msg); return typeof j.t === 'number' && typeof j.h === 'number' ? [true, p[0].msg] : [false, 't va h sonlar bo‘lsin: ' + p[0].msg]; } catch (e){ return [false, 'JSON emas: ' + p[0].msg]; } }}]);
+    function mq(n, t, m){ return {t: t, fn: function(){ I[n].board.mqttPub('andijon/issiqxona1/nasos', m); }}; }
+    function sn(n, t, k){ return {t: t, fn: function(api, rt){ rt[k] = I[n].board.st.pins[26]; }}; }
+    var ev5 = [mq(5, 5000, 'ON'), sn(5, 5500, 's1'), mq(5, 7000, 'OFF'), sn(5, 7500, 's2'), mq(5, 9000, 'SALOM'), sn(5, 9500, 's3')];
+    mk(5, '5. MQTT buyruq va tasdiq', BM, [
+      {nom: 'ON / OFF nasosni boshqaradi', until: 10500, events: ev5, check: function(rt){ return rt.s1 === 1 && rt.s2 === 0 ? [true, 'HIGH → LOW'] : [false, 'ON dan keyin HIGH, OFF dan keyin LOW kutilgan']; }},
+      {nom: 'Tasdiq xabarlari', until: 10500, events: ev5, check: function(rt){ var p = P(rt, 'andijon/issiqxona1/nasos/holat').map(function(x){ return x.msg; }); return p.join(',') === 'YONIQ,O‘CHIQ' ? [true, p.join(' → ')] : [false, 'holat mavzusiga «YONIQ», keyin «O‘CHIQ» kutilgan; olingan: ' + (p.join(', ') || 'hech narsa')]; }},
+      {nom: 'Noma’lum buyruq e’tiborsiz qoldiriladi', until: 10500, events: ev5, check: function(rt){ return rt.s3 === 0 && P(rt, 'andijon/issiqxona1/nasos/holat').length === 2 ? [true, 'holat o‘zgarmadi'] : [false, '«SALOM» buyrug‘i holatni o‘zgartirmasligi va tasdiq yubormasligi kerak']; }}]);
+    function bw(n, t, v){ return {t: t, fn: function(){ I[n].board.blynkWrite(2, v); }}; }
+    var ev6 = [bw(6, 6000, 1), sn(6, 6500, 's1'), bw(6, 8000, 0), sn(6, 8500, 's2')];
+    mk(6, '6. Blynk', BB, [
+      {nom: 'V0 va V1 har ~2 s da yangilanadi', until: 10000, events: ev6, check: function(rt){ var v0 = (rt.blynk || []).filter(function(x){ return x.p === 0; }), v1 = (rt.blynk || []).filter(function(x){ return x.p === 1; }); if (v0.length < 3 || v1.length < 3) return [false, 'V0: ' + v0.length + ', V1: ' + v1.length + ' ta yozuv (kamida 3 tadan)']; var d = v0[1].t - v0[0].t; return d >= 1900 && d <= 2100 && Math.abs(v0[0].v - 26.4) < 1 ? [true, 'V0 = ' + v0[0].v + ', oraliq ' + (d / 1000).toFixed(1) + ' s'] : [false, 'oraliq yoki qiymat noto‘g‘ri']; }},
+      {nom: 'V2 tugmasi nasosni boshqaradi', until: 10000, events: ev6, check: function(rt){ return rt.s1 === 1 && rt.s2 === 0 ? [true, 'V2=1 → HIGH, V2=0 → LOW'] : [false, 'BLYNK_WRITE(V2) da param.asInt() ni GPIO26 ga yozing']; }},
+      {nom: 'loop() bloklanmagan', until: 10000, events: ev6, check: function(rt){ var w = rt.log.filter(function(x){ return x.k === 'bw'; }); return w.length === 2 && w[0].t - 6000 < 300 ? [true, 'buyruq ' + Math.round(w[0].t - 6000) + ' ms da bajarildi'] : [false, 'buyruq kech qayta ishlandi — loop() da delay() bormi?']; }}]);
+    function dt(n, t, v){ return {t: t, fn: function(){ I[n].board.dht.t = v; }}; }
+    var ev7 = [dt(7, 0, 26.4), dt(7, 5000, 36), dt(7, 15000, 30), dt(7, 20000, 37), dt(7, 24900, 26.4)];
+    mk(7, 'Boss: spamsiz ogohlantirish', BM, [
+      {nom: 'Aynan 2 ta ogohlantirish', until: 25000, events: ev7, check: function(rt){ var p = P(rt, 'andijon/issiqxona1/ogohlantirish'); return p.length === 2 ? [true, p.map(function(x){ return x.msg; }).join(' · ')] : [false, p.length + ' ta ogohlantirish (2 ta kutilgan)']; }},
+      {nom: 'Format va vaqt', until: 25000, events: ev7, check: function(rt){ var p = P(rt, 'andijon/issiqxona1/ogohlantirish'); if (p.length < 2) return [false, 'ogohlantirishlar yetarli emas']; var f = p.every(function(x){ return /^ISSIQ: 3\d\.\d$/.test(x.msg); }); return f && p[0].t >= 5000 && p[0].t < 6500 && p[1].t >= 20000 && p[1].t < 21500 ? [true, 'format «ISSIQ: 36.0», vaqtlar to‘g‘ri'] : [false, '«ISSIQ: 36.0» formati va 5–6 s hamda 20–21 s dagi xabarlar kutilgan']; }}]);
+  })();
+  </script>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="w-quiz" data-title="5 ta savol"><script type="application/json">
+  [{"q":"ThingSpeak bepul hisobida kanalga yozishning eng kichik oralig‘i?","o":["15 soniya","1 soniya","1 daqiqa","Cheklov yo‘q"],"a":0,"e":"Bepul hisobda 15 s; undan tez so‘rov «0» oladi."},
+   {"q":"Bitta ThingSpeak kanalida nechta maydon (field) bo‘lishi mumkin?","o":["8 tagacha","2 ta","16 ta","Cheksiz"],"a":0,"e":"field1…field8."},
+   {"q":"Blynk sketchida davriy vazifa uchun nima ishlatiladi?","o":["BlynkTimer va timer.run()","delay()","while(true)","Blynk.sleep()"],"a":0,"e":"Blynk.run() bloklanmasligi kerak."},
+   {"q":"Ilovadagi V2 tugmasi qiymatini qurilmada qayerda olasiz?","o":["BLYNK_WRITE(V2) ichida param.asInt()","Blynk.virtualWrite(V2)","digitalRead(V2)","timer.setInterval(V2)"],"a":0,"e":"BLYNK_WRITE — ilovadan kelgan qiymat uchun."},
+   {"q":"Gisterezis ogohlantirish tizimida nimaga kerak?","o":["Chegara atrofidagi tebranishda xabarlar takrorlanmasligi uchun","Tezroq yuborish uchun","Xotirani tejash uchun","Wi-Fi ni tezlashtirish uchun"],"a":0,"e":"Yoqish va qayta tiklash uchun turli chegaralar (35/33)."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>ThingSpeak kanaliga HTTP orqali ma’lumot qanday yoziladi?</summary><p>GET so‘rov: <code>http://api.thingspeak.com/update?api_key=KALIT&amp;field1=…&amp;field2=…</code>. Javob — yozuv raqami, «0» bo‘lsa yozilmagan.</p></details>
+    <details class="qa"><summary>Nega HTTP kodi 200 bo‘lsa ham yozuv saqlanmagan bo‘lishi mumkin?</summary><p>Server so‘rovni qabul qilgan, lekin qoidaga ko‘ra (oraliq, kalit) yozmagan va buni javob matni «0» bilan bildiradi.</p></details>
+    <details class="qa"><summary>MQTT da buyruq va tasdiq (acknowledgement) qanday tashkil qilinadi?</summary><p>Qurilma buyruq mavzusiga obuna bo‘ladi, bajarib bo‘lgach holatni alohida «…/holat» mavzusiga e’lon qiladi; ilova shu mavzuni kuzatadi.</p></details>
+    <details class="qa"><summary>Blynk da virtual pin nima va u fizik pindan qanday farq qiladi?</summary><p>Virtual pin — ilova va qurilma orasidagi mantiqiy kanal (V0, V1…); u istalgan ma’lumotni tashiydi va kodda qanday ishlatilishi siz belgilaysiz.</p></details>
+    <details class="qa"><summary>Nega Blynk sketchida delay() ishlatilmaydi?</summary><p>Blynk.run() server bilan aloqani saqlaydi; delay paytida u chaqirilmaydi va qurilma oflayn bo‘lib, buyruqlar kechikadi.</p></details>
+    <details class="qa"><summary>Ogohlantirish «spam»ining oldini olish usullarini ayting.</summary><p>Faqat holat o‘zgarganda yuborish, gisterezis, minimal takrorlash oralig‘i, kunlik limit.</p></details>
+    <details class="qa"><summary>Uchta platformadan qaysi biri qaysi vazifa uchun mos?</summary><p>ThingSpeak — tarix va grafiklar; MQTT — ko‘p qurilma va tezkor ikki tomonlama aloqa; Blynk — tayyor mobil interfeys bilan tez prototip.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Blynk yoki ThingSpeak platformasida IoT monitoring tizimini tayyorlash.»</b> (6 soat). Variantingiz bo‘yicha monitoring tizimini yarating: kamida 2 ta o‘lchov bulutga yuborilsin, grafik/dashboard sozlansin va bitta ogohlantirish qoidasi (gisterezis bilan) ishlasin.</p>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Issiqxona: harorat va namlik ThingSpeak’ka (20 s), 35 °C ogohlantirishi.","Ombor: harorat Blynk Gauge’da, 8 °C dan oshsa Blynk ogohlantirishi.","Suv minorasi: sath (potensiometr) va nasos holati ThingSpeak’ka, sath 10% dan pastda xabar.","Sinfxona havosi: harorat va «CO2» (potensiometr) Blynk’da, deraza servosi V3 tugmasi bilan.","Tuproq namligi: 3 ta datchik ThingSpeak field1–3, quruqlik ogohlantirishi.","Parranda fermasi: harorat Blynk’da, isitgich relesi avtomatik va qo‘lda (V2).","Quyosh paneli stansiyasi modeli: kuchlanish va tok (potensiometrlar) ThingSpeak’ka.","Akvarium: suv harorati va yoritish holati Blynk’da, kunlik jadval.","Server xonasi: harorat, namlik va eshik holati (tugma) MQTT orqali, 30 °C ogohlantirishi.","Avtoturargoh: bo‘sh joylar soni Blynk’da, to‘lganda xabar.","Uzum pochtomati modeli: shkafcha eshiklari ochilishlari soni ThingSpeak’ka.","Uy elektr hisoblagichi modeli: «quvvat» (potensiometr) va kunlik iste’mol grafigi."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Ma’lumotlar bulutga muntazam va qoidaga mos (oraliq) yetib boradi</td><td>2</td></tr>
+    <tr><td>Dashboard/grafik sozlangan, ogohlantirish gisterezis bilan</td><td>1</td></tr>
+    <tr><td>Kod: millis()/BlynkTimer, isnan tekshiruvi, maxfiy kalitlar alohida</td><td>1</td></tr>
+    <tr><td>Ekran rasmlari va qisqa video, xulosa</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>ThingSpeak</b>GET /update, field1…8, javob «0» — yozilmadi, bepul hisobda ≥ 15 s.</div>
+    <div><b>Javobni tekshiring</b>HTTP 200 ≠ muvaffaqiyat; matnga ham qarang.</div>
+    <div><b>MQTT</b>JSON telemetriya + buyruq + tasdiq mavzusi.</div>
+    <div><b>Blynk</b>Virtual pinlar, BlynkTimer, BLYNK_WRITE; delay yo‘q.</div>
+    <div><b>Gisterezis</b>Ogohlantirish bir marta, qaytish chegarasi bilan.</div>
+    <div><b>Xavfsizlik</b>API kalit va tokenlar koddan tashqarida.</div>
+  </div>
+</section>

@@ -1,0 +1,1182 @@
+<!--meta
+{
+  "lead": "Yakuniy laboratoriya — barcha bilimlar bitta qurilmada: <b>aqlli issiqxona</b>. Arduino Uno DHT22 bilan havoni, tuproq datchigi bilan yerni, fotorezistor bilan yorug‘likni o‘lchaydi; rele nasosni, servo derazani, PWM yoritgichni, buzzer signalni boshqaradi, LCD 16×2 esa hammasini ko‘rsatadi. Asosiy qiyinchilik — hammasini <b>bir vaqtda</b>, bir-biriga xalaqit bermasdan ishlatish. Har bir modulni alohida qurib, testdan o‘tkazasiz, so‘ng Boss level’da yagona tizimga birlashtirasiz.",
+  "goals": [
+    "bir nechta datchik, aktuator va displeyni bitta mikrokontrollerga elektr va dasturiy jihatdan to‘g‘ri ulay olasiz",
+    "datchik qiymatlarini kalibrlash (map) va foizga aylantira olasiz",
+    "nasos va deraza boshqaruvida gisterezisli avtomatik mantiqni qo‘llay olasiz",
+    "LCD 16×2 (I2C) da ma’lumotlarni sahifalar bo‘yicha ko‘rsata olasiz",
+    "millis() asosidagi bloklamaydigan, modulli dastur arxitekturasini qura olasiz",
+    "tizimni bosqichma-bosqich (modul → integratsiya) sinovdan o‘tkaza olasiz"
+  ],
+  "z": "Hammasi bitta tizimda",
+  "pyto": "Bugungi virtual stendda Uno, LCD, servo, rele, buzzer va to‘rtta datchik slayderi bor. Slayderlarni surib, «ob-havoni» o‘zingiz boshqarasiz. Har bir topshiriq bitta modulni sinaydi; Boss level esa hammasini birga — xuddi haqiqiy issiqxonadagidek."
+}
+-->
+<div class="hook"><b class="q">Nega alohida ishlagan modullar birlashtirilganda «buziladi»?</b><p>Talaba nasos sketchini yozdi — ishlaydi. Deraza sketchini yozdi — ishlaydi. Ikkalasini bitta faylga qo‘shdi va… nasos tugmani sezmay qoldi, servo titrab ketdi, LCD da g‘alati belgilar chiqdi. Sabablari tanish: har bir modulda <code>delay()</code>, umumiy pinlar, umumiy quvvat manbai. Integratsiya — bu kodlarni «yopishtirish» emas, ularni bitta <b>tizim</b> sifatida loyihalash.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lug‘at">
+  <h2>Tayanch iboralar</h2>
+  <div class="w-flip" data-title="8 ta atama"><script type="application/json">
+  [
+   {"t":"Integratsiya","d":"Alohida modullarni (datchik, aktuator, displey) yagona, kelishilgan ishlaydigan tizimga birlashtirish."},
+   {"t":"Kalibrlash","d":"Datchikning xom qiymatini (0…1023) fizik kattalikka aylantirish: quruq tuproq = 800, ho‘l = 350 → 0…100%."},
+   {"t":"Gisterezis","d":"Yoqish va o‘chirish uchun turli chegaralar: nasos 30% da yonadi, 60% da o‘chadi — rele «chiqillamaydi»."},
+   {"t":"Rele moduli","d":"Kichik signal bilan katta yukni (nasos) yoqib-o‘chiruvchi kalit. Modulda tranzistor va himoya diodi bo‘ladi."},
+   {"t":"LCD 16×2 (I2C)","d":"2 qator × 16 belgili displey; I2C adapter (PCF8574) bilan faqat 4 sim: VCC, GND, SDA (A4), SCL (A5). Manzil odatda 0x27 yoki 0x3F."},
+   {"t":"Servo","d":"0…180° burchakka buriladigan motor; PWM impuls kengligi bilan boshqariladi (Servo.write(90))."},
+   {"t":"Holatlar mashinasi","d":"Tizim holatlari va o‘tish shartlari: nasos O‘CHIQ ↔ YONIQ, deraza YOPIQ ↔ OCHIQ."},
+   {"t":"Bloklamaydigan sikl","d":"loop() ichida har vazifa o‘z vaqti kelganini millis() bilan tekshiradi va darhol qaytadi."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazariy eslatma" data-sub="Takrorlash">
+  <h2>Nazariy eslatma</h2>
+  <figure class="fig">
+    <svg viewBox="0 0 700 250" role="img" aria-label="Aqlli issiqxona tizimining blok-sxemasi">
+      <g font-family="Space Mono, monospace" font-size="12">
+        <rect x="270" y="80" width="160" height="90" rx="14" fill="#123A5C" stroke="#60A5FA" stroke-width="2"/><text x="350" y="118" fill="#E8F6EC" text-anchor="middle">Arduino Uno</text><text x="350" y="140" fill="#93C5FD" text-anchor="middle" font-size="10">ATmega328P · 16 MGs</text>
+        <g fill="#12301F" stroke="#4ADE80"><rect x="10" y="10" width="190" height="40" rx="10"/><rect x="10" y="70" width="190" height="40" rx="10"/><rect x="10" y="130" width="190" height="40" rx="10"/><rect x="10" y="190" width="190" height="40" rx="10"/></g>
+        <g fill="#E8F6EC"><text x="20" y="35">DHT22 → D4</text><text x="20" y="95">Tuproq → A0</text><text x="20" y="155">LDR (10k) → A1</text><text x="20" y="215">Tugma → D2</text></g>
+        <g fill="#2A2410" stroke="#FBBF24"><rect x="500" y="10" width="190" height="40" rx="10"/><rect x="500" y="70" width="190" height="40" rx="10"/><rect x="500" y="130" width="190" height="40" rx="10"/><rect x="500" y="190" width="190" height="40" rx="10"/></g>
+        <g fill="#E8F6EC"><text x="510" y="35">D7 → rele (nasos)</text><text x="510" y="95">D9 → servo (deraza)</text><text x="510" y="155">D6 → LED (PWM)</text><text x="510" y="215">D8 → buzzer</text></g>
+        <rect x="270" y="200" width="160" height="40" rx="10" fill="#1F2937" stroke="#A78BFA"/><text x="350" y="225" fill="#C4B5FD" text-anchor="middle">LCD 16×2 · I2C A4/A5</text>
+        <g stroke="#6E8F78"><path d="M200 30 L270 100"/><path d="M200 90 L270 110"/><path d="M200 150 L270 140"/><path d="M200 210 L270 160"/><path d="M430 100 L500 30"/><path d="M430 110 L500 90"/><path d="M430 140 L500 150"/><path d="M430 160 L500 210"/><path d="M350 170 V200"/></g>
+      </g>
+    </svg>
+    <figcaption><b>21.1-rasm.</b> Aqlli issiqxona: 4 ta kirish, 4 ta chiqish va displey bitta Uno atrofida</figcaption>
+  </figure>
+  <div class="table-wrap"><div class="cap">21.1-jadval. To‘liq pin xaritasi va elektr talablari</div>
+  <table><thead><tr><th>Pin</th><th>Komponent</th><th>Turi</th><th>Elektr izohi</th></tr></thead><tbody>
+    <tr><td>D4</td><td>DHT22 (DATA)</td><td>raqamli, 1 simli protokol</td><td>DATA → 5V orasida 10 kOm pull-up (modulda ko‘pincha bor)</td></tr>
+    <tr><td>A0</td><td>tuproq namligi datchigi</td><td>analog 0…1023</td><td>sig‘imli datchik korroziyaga chidamliroq; quruq/ho‘l qiymatni kalibrlang</td></tr>
+    <tr><td>A1</td><td>fotorezistor (LDR)</td><td>analog</td><td>LDR + 10 kOm kuchlanish bo‘luvchi: yorug‘ — katta qiymat</td></tr>
+    <tr><td>D2</td><td>tugma «ovozni o‘chirish»</td><td>raqamli, INPUT_PULLUP</td><td>bosilganda LOW; tashqi rezistor kerak emas</td></tr>
+    <tr><td>D7</td><td>rele moduli (nasos)</td><td>raqamli chiqish</td><td>nasos alohida manbadan; umumiy GND</td></tr>
+    <tr><td>D9</td><td>servo (deraza)</td><td>PWM (Servo kutubxonasi)</td><td>servo tok cho‘qqilari katta — alohida 5 V manba tavsiya etiladi</td></tr>
+    <tr><td>D6</td><td>yoritish LED i</td><td>PWM (analogWrite)</td><td>R = (5 − 2) / 0,015 = 200 Om → 220 Om</td></tr>
+    <tr><td>D8</td><td>passiv buzzer</td><td>tone()</td><td>tone() Timer2 dan foydalanadi: D3 va D11 dagi PWM ga ta’sir qiladi</td></tr>
+    <tr><td>A4 / A5</td><td>LCD I2C (SDA / SCL)</td><td>I2C</td><td>manzilni bilmasangiz — I2C skaner sketchi</td></tr>
+  </tbody></table></div>
+  <div class="callout warn"><span class="ct">Quvvat — integratsiyaning yashirin dushmani</span><p>Servo va rele bir vaqtda ishga tushganda tok cho‘qqisi Uno’ning 5 V liniyasini «cho‘ktiradi»: LCD xira tortadi yoki Uno qayta yuklanadi. Yechim: servo va nasos uchun alohida manba, barcha GND larni birlashtirish, servo yoniga 100–470 µF kondensator.</p></div>
+  <div class="w-tf" data-title="Isinish"><script type="application/json">
+  [{"s":"Uno da D3 va D11 PWM tone() ishlayotganda ta’sirlanishi mumkin.","a":true,"e":"tone() Timer2 ni egallaydi, D3 va D11 PWM i shu taymerdan."},
+   {"s":"LCD I2C moduli Uno’da A4 (SDA) va A5 (SCL) ga ulanadi.","a":true,"e":"Uno’da I2C — A4/A5 (shuningdek, AREF yonidagi SDA/SCL pinlar)."},
+   {"s":"Servo kutubxonasi Uno’da D9 va D10 dagi analogWrite() ni o‘chiradi.","a":true,"e":"Servo kutubxonasi Timer1 dan foydalanadi, shuning uchun D9/D10 da PWM ishlamaydi (servoning o‘zi bundan mustasno)."},
+   {"s":"Gisterezis bo‘lmasa, namlik 30% atrofida tebranganda rele tez-tez chiqillaydi.","a":true,"e":"Bitta chegara atrofida shovqin har o‘lchovda holatni almashtiradi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Kompleks laboratoriya" data-sub="21-laboratoriya">
+  <h2>Kompleks laboratoriya ishi: sensorlar, aktuatorlar va displeylarni integratsiyalash</h2>
+  <div class="grid c2">
+    <div class="card"><h4 style="margin-top:0">:ik-maqsad: Ish maqsadi</h4><p>Bir nechta datchik, aktuator va displeyni bitta mikrokontroller tizimiga integratsiyalash; kalibrlash, gisterezisli avtomatik boshqaruv va bloklamaydigan dastur arxitekturasi asosida «aqlli issiqxona» modelini yaratish va bosqichma-bosqich sinash.</p></div>
+    <div class="card"><h4 style="margin-top:0">:ik-asbob: Jihozlar va dasturlar</h4><ul class="clean">
+      <li>Arduino Uno, maket plata, simlar, alohida 5 V manba (servo/rele uchun)</li>
+      <li>DHT22, tuproq namligi datchigi, LDR + 10 kOm, tugma</li>
+      <li>Rele moduli (yoki LED), SG90 servo, LED + 220 Om, passiv buzzer</li>
+      <li>LCD 16×2 + I2C adapter (0x27)</li>
+      <li>Arduino IDE: <code>DHT sensor library</code>, <code>LiquidCrystal I2C</code>, <code>Servo</code>; wokwi.com</li>
+    </ul></div>
+  </div>
+  <h3>Bajarish tartibi</h3>
+  <ol class="steps">
+    <li><div class="st-title">Har modulni alohida</div><p>Avval faqat datchiklarni ulang va 1-topshiriqni bajaring. Ishlasa — keyingi modul. Muammo chiqsa, aybdor aniq: oxirgi qo‘shilgan modul.</p></li>
+    <li><div class="st-title">Kalibrlash</div><p>Tuproq datchigini quruq havoda va bir stakan suvda o‘lchang; ikki qiymatni yozib oling (bu darsda 800 va 350 deb olingan) va <code>map()</code> ga qo‘ying.</p></li>
+    <li><div class="st-title">Displey va aktuatorlar</div><p>2–6-topshiriqlar: LCD, nasos (gisterezis), deraza, yoritish, signal.</p></li>
+    <li><div class="st-title">Integratsiya</div><p>Boss level: barcha modullar bitta <code>loop()</code> da, har biri o‘z <code>millis()</code> taymeri bilan.</p></li>
+    <li><div class="st-title">Wokwi va haqiqiy stend</div><p>Wokwi’da Uno, DHT22, potensiometr (tuproq o‘rniga), photoresistor, relay module, servo, LED, buzzer, pushbutton va LCD1602 (I2C) bilan yig‘ing. Ekran rasmlari hisobot uchun.</p></li>
+  </ol>
+
+  <h3>Namunaviy topshiriq: datchiklarni o‘qish va kalibrlash</h3>
+  <p>Har 2 soniyada barcha datchiklarni o‘qib, Serial’ga <code>T=26.4 H=55.0 Tuproq=45% Yorug=612</code> ko‘rinishida chiqaring. Tuproq: xom qiymat 800 (quruq) … 350 (ho‘l) → 0…100% (<code>map</code> va <code>constrain</code>). Stenddagi slayderlarni surib, qiymatlar o‘zgarishini kuzating.</p>
+  <div id="a21-ide1"></div>
+  <script type="text/plain" id="a21-c1">#include <DHT.h>
+
+#define DHTPIN 4
+const int TUPROQ = A0;
+const int LDR = A1;
+DHT dht(DHTPIN, DHT22);
+
+void setup() {
+  Serial.begin(9600);
+  dht.begin();
+}
+
+void loop() {
+  float t = dht.readTemperature();
+  float h = dht.readHumidity();
+  int xom = analogRead(TUPROQ);
+  int tuproq = 0;   // TODO: map + constrain bilan foizga aylantiring
+  int yorug = 0;    // TODO: LDR qiymatini o‘qing
+  Serial.print("T=");
+  Serial.print(t, 1);
+  Serial.print(" H=");
+  Serial.print(h, 1);
+  Serial.print(" Tuproq=");
+  Serial.print(tuproq);
+  Serial.print("% Yorug=");
+  Serial.println(yorug);
+  delay(2000);
+}
+</script>
+  <script type="text/plain" id="a21-y1">#include <DHT.h>
+
+#define DHTPIN 4
+const int TUPROQ = A0;
+const int LDR = A1;
+DHT dht(DHTPIN, DHT22);
+
+void setup() {
+  Serial.begin(9600);
+  dht.begin();
+}
+
+void loop() {
+  float t = dht.readTemperature();
+  float h = dht.readHumidity();
+  int xom = analogRead(TUPROQ);
+  int tuproq = constrain(map(xom, 800, 350, 0, 100), 0, 100);
+  int yorug = analogRead(LDR);
+  Serial.print("T=");
+  Serial.print(t, 1);
+  Serial.print(" H=");
+  Serial.print(h, 1);
+  Serial.print(" Tuproq=");
+  Serial.print(tuproq);
+  Serial.print("% Yorug=");
+  Serial.println(yorug);
+  delay(2000);
+}
+</script>
+  <div class="w-trials" data-title="Sinov ishlari: avval bashorat"><script type="application/json">
+  [{"t":"Teskari kalibrlash","task":"<p>Talaba <code>map(xom, 350, 800, 0, 100)</code> yozdi (chegaralarni almashtirib).</p>","predict":{"q":"Quruq tuproqda (xom = 800) nima ko‘rinadi?","o":["0%","100%","50%","Xato"],"a":1},"result":"<code>100%</code> — quruq tuproq «ho‘l» ko‘rinadi","why":"Sig‘imli datchikda quruq tuproq katta qiymat beradi. map() ning kirish chegaralari tartibi foiz yo‘nalishini belgilaydi.","more":"To‘g‘risi: map(xom, 800, 350, 0, 100)."},
+   {"t":"constrain siz","task":"<p>Datchik suv ichida 300 ko‘rsatdi (kalibrlashdagi 350 dan past). <code>constrain</code> yo‘q.</p>","predict":{"q":"Foiz qanday chiqadi?","o":["100%","111%","0%","−11%"],"a":1},"result":"<code>111%</code>","why":"map() chegaradan tashqari qiymatlarni ham chiziqli davom ettiradi.","more":"constrain(…, 0, 100) bilan cheklang."},
+   {"t":"Ikkita delay","task":"<p>Integratsiyada nasos modulida <code>delay(2000)</code>, deraza modulida <code>delay(1000)</code> qoldi. Foydalanuvchi tugmani 0,3 s bosdi.</p>","predict":{"q":"Tugma sezilish ehtimoli?","o":["Har doim seziladi","Ko‘pincha o‘tkazib yuboriladi","Hech qachon","Uno qayta yuklanadi"],"a":1},"result":"Ko‘pincha sezilmaydi","why":"Sikl ~3 s davom etadi; tugma faqat sikl boshida tekshiriladi.","more":"Barcha modullarni millis() ga o‘tkazing yoki tugmani uzilish bilan ushlang."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Mustaqil topshiriqlar" data-sub="Amaliyot">
+  <h2>Mustaqil topshiriqlar</h2>
+  <p class="lead-p">Har bir topshiriq bitta modulni qo‘shadi. Tekshiruv slayderlarni (harorat, tuproq, yorug‘lik) va tugmani belgilangan vaqtlarda o‘zgartirib, natijani o‘lchaydi.</p>
+
+  <h3>2-topshiriq. LCD 16×2 da ko‘rsatish</h3>
+  <p>1-qator: <code>T:26.4C H:55%</code>, 2-qator: <code>Tuproq: 45%</code>. Har soniyada yangilang; qator oxirida eski belgilar qolmasligi uchun bo‘sh joy bilan to‘ldiring (yoki avval <code>lcd.clear()</code>, lekin u miltillashga olib keladi).</p>
+  <div class="callout warn"><span class="ct">LCD faqat ASCII</span><p>HD44780 displey xotirasida o‘zbekcha <code>‘</code> va <code>’</code> belgilari yo‘q — ular o‘rnida g‘alati belgi chiqadi. LCD matnlarida oddiy apostrof ishlating: <code>O'CHIQ</code>. Serial Monitor esa UTF-8 ni to‘g‘ri ko‘rsatadi.</p></div>
+  <div id="a21-ide2"></div>
+  <script type="text/plain" id="a21-c2">#include <DHT.h>
+#include <Wire.h>
+#include <LiquidCrystal_I2C.h>
+
+DHT dht(4, DHT22);
+LiquidCrystal_I2C lcd(0x27, 16, 2);
+
+void setup() {
+  dht.begin();
+  lcd.init();
+  lcd.backlight();
+  lcd.setCursor(0, 0);
+  lcd.print("Issiqxona v1");
+  delay(1000);
+}
+
+void loop() {
+  float t = dht.readTemperature();
+  float h = dht.readHumidity();
+  int tuproq = constrain(map(analogRead(A0), 800, 350, 0, 100), 0, 100);
+  // TODO: ikki qatorni chiqaring
+  delay(1000);
+}
+</script>
+  <script type="text/plain" id="a21-y2">#include <DHT.h>
+#include <Wire.h>
+#include <LiquidCrystal_I2C.h>
+
+DHT dht(4, DHT22);
+LiquidCrystal_I2C lcd(0x27, 16, 2);
+
+void setup() {
+  dht.begin();
+  lcd.init();
+  lcd.backlight();
+  lcd.setCursor(0, 0);
+  lcd.print("Issiqxona v1");
+  delay(1000);
+}
+
+void loop() {
+  float t = dht.readTemperature();
+  float h = dht.readHumidity();
+  int tuproq = constrain(map(analogRead(A0), 800, 350, 0, 100), 0, 100);
+  lcd.setCursor(0, 0);
+  lcd.print("T:");
+  lcd.print(t, 1);
+  lcd.print("C H:");
+  lcd.print((int)h);
+  lcd.print("%   ");
+  lcd.setCursor(0, 1);
+  lcd.print("Tuproq: ");
+  lcd.print(tuproq);
+  lcd.print("%     ");
+  delay(1000);
+}
+</script>
+
+  <h3>3-topshiriq. Nasos: gisterezisli avtomatika</h3>
+  <p>Tuproq namligi <b>30% dan past</b> bo‘lsa nasos (D7) yonsin, <b>60% dan yuqori</b> bo‘lsa o‘chsin, oraliqda esa oldingi holat saqlansin. Har o‘zgarishda Serial’ga <code>Nasos: YONIQ</code> / <code>Nasos: O‘CHIQ</code>. Tekshiruv: 45% → 20% → 45% → 70%.</p>
+  <div id="a21-ide3"></div>
+  <script type="text/plain" id="a21-c3">const int RELE = 7;
+bool nasos = false;
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(RELE, OUTPUT);
+}
+
+void loop() {
+  int tuproq = constrain(map(analogRead(A0), 800, 350, 0, 100), 0, 100);
+  // TODO: 30% / 60% gisterezis
+  delay(200);
+}
+</script>
+  <script type="text/plain" id="a21-y3">const int RELE = 7;
+bool nasos = false;
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(RELE, OUTPUT);
+}
+
+void loop() {
+  int tuproq = constrain(map(analogRead(A0), 800, 350, 0, 100), 0, 100);
+  if (!nasos && tuproq < 30) {
+    nasos = true;
+    digitalWrite(RELE, HIGH);
+    Serial.println("Nasos: YONIQ");
+  } else if (nasos && tuproq > 60) {
+    nasos = false;
+    digitalWrite(RELE, LOW);
+    Serial.println("Nasos: O‘CHIQ");
+  }
+  delay(200);
+}
+</script>
+
+  <h3>4-topshiriq. Deraza servosi</h3>
+  <p>Harorat <b>30 °C dan oshsa</b> deraza ochilsin (servo 90°), <b>27 °C dan tushsa</b> yopilsin (0°). Servoni har siklda emas, faqat holat o‘zgarganda <code>write()</code> qiling. Tekshiruv: 26 → 31 → 28 → 25 °C.</p>
+  <div id="a21-ide4"></div>
+  <script type="text/plain" id="a21-c4">#include <DHT.h>
+#include <Servo.h>
+
+DHT dht(4, DHT22);
+Servo deraza;
+bool ochiq = false;
+
+void setup() {
+  dht.begin();
+  deraza.attach(9);
+  deraza.write(0);
+}
+
+void loop() {
+  float t = dht.readTemperature();
+  // TODO: 30 / 27 gisterezis bilan deraza
+  delay(500);
+}
+</script>
+  <script type="text/plain" id="a21-y4">#include <DHT.h>
+#include <Servo.h>
+
+DHT dht(4, DHT22);
+Servo deraza;
+bool ochiq = false;
+
+void setup() {
+  dht.begin();
+  deraza.attach(9);
+  deraza.write(0);
+}
+
+void loop() {
+  float t = dht.readTemperature();
+  if (!ochiq && t > 30) {
+    ochiq = true;
+    deraza.write(90);
+  } else if (ochiq && t < 27) {
+    ochiq = false;
+    deraza.write(0);
+  }
+  delay(500);
+}
+</script>
+
+  <h3>5-topshiriq. Qo‘shimcha yoritish (PWM)</h3>
+  <p>Qorong‘ida o‘simliklarga qo‘shimcha yorug‘lik kerak. LDR qiymati (A1) qancha kichik bo‘lsa, D6 dagi LED shuncha yorqin bo‘lsin: <code>analogWrite(6, map(ldr, 0, 1023, 255, 0))</code>. Tekshiruv: yorug‘lik 10% va 90%.</p>
+  <div id="a21-ide5"></div>
+  <script type="text/plain" id="a21-c5">const int LED = 6;
+
+void setup() {
+  pinMode(LED, OUTPUT);
+}
+
+void loop() {
+  int ldr = analogRead(A1);
+  // TODO: teskari proporsional PWM
+  delay(100);
+}
+</script>
+  <script type="text/plain" id="a21-y5">const int LED = 6;
+
+void setup() {
+  pinMode(LED, OUTPUT);
+}
+
+void loop() {
+  int ldr = analogRead(A1);
+  int pwm = map(ldr, 0, 1023, 255, 0);
+  analogWrite(LED, pwm);
+  delay(100);
+}
+</script>
+
+  <h3>6-topshiriq. Signalizatsiya va «ovozni o‘chirish» tugmasi</h3>
+  <p>Harorat <b>38 °C dan oshsa</b> yoki DHT22 xato bersa (<code>isnan</code>) buzzer (D8) <code>tone(8, 1000)</code> bilan chalinsin. D2 dagi tugma (INPUT_PULLUP) bosilsa ovoz o‘chsin va xavf tugaguncha qayta chalinmasin. Xavf tugagach (harorat ≤ 38) ovoz o‘chiriladi va «o‘chirish» belgisi bekor qilinadi. Tekshiruv: 40 °C → tugma → 30 °C → 40 °C.</p>
+  <div id="a21-ide6"></div>
+  <script type="text/plain" id="a21-c6">#include <DHT.h>
+
+DHT dht(4, DHT22);
+const int BUZZER = 8;
+const int TUGMA = 2;
+bool jim = false;
+
+void setup() {
+  dht.begin();
+  pinMode(TUGMA, INPUT_PULLUP);
+}
+
+void loop() {
+  float t = dht.readTemperature();
+  bool xavf = isnan(t) || t > 38;
+  // TODO: tugma, jim rejimi va buzzer
+  delay(50);
+}
+</script>
+  <script type="text/plain" id="a21-y6">#include <DHT.h>
+
+DHT dht(4, DHT22);
+const int BUZZER = 8;
+const int TUGMA = 2;
+bool jim = false;
+
+void setup() {
+  dht.begin();
+  pinMode(TUGMA, INPUT_PULLUP);
+}
+
+void loop() {
+  float t = dht.readTemperature();
+  bool xavf = isnan(t) || t > 38;
+  if (digitalRead(TUGMA) == LOW && xavf) {
+    jim = true;
+  }
+  if (!xavf) {
+    jim = false;
+  }
+  if (xavf && !jim) {
+    tone(BUZZER, 1000);
+  } else {
+    noTone(BUZZER);
+  }
+  delay(50);
+}
+</script>
+
+  <h3>Hisobot shakli</h3>
+  <ul class="checklist">
+    <li data-pts="2">Tizim blok-sxemasi, to‘liq pin xaritasi va quvvat sxemasi (alohida manba, umumiy GND)</li>
+    <li data-pts="2">Kalibrlash jadvali: tuproq (quruq/ho‘l), LDR (qorong‘i/yorug‘) qiymatlari</li>
+    <li data-pts="2">1–6-topshiriqlar: kod, testlar natijasi, stend yoki Wokwi ekran rasmlari</li>
+    <li data-pts="2">Boss level: integratsiyalashgan sketch va ishlash videosi (30–60 s)</li>
+    <li data-pts="1">Sinov jadvali: har bir ssenariy (quruq tuproq, issiq kun, tun, sensor uzilishi) va natija</li>
+    <li data-pts="1">Xulosa: integratsiyada duch kelingan muammolar va yechimlar</li>
+  </ul>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Belgisi</th><th>Sababi</th><th>Yechim</th></tr></thead><tbody>
+    <tr><td>Servo ishga tushganda LCD xiralashadi, Uno qayta yuklanadi</td><td>5 V liniya cho‘kadi</td><td>servo/rele uchun alohida manba, umumiy GND, kondensator</td></tr>
+    <tr><td>LCD da faqat to‘rtburchaklar</td><td>kontrast yoki manzil noto‘g‘ri</td><td>adapterdagi potensiometrni buring; I2C skaner (0x27/0x3F)</td></tr>
+    <tr><td>Qator oxirida eski raqamlar qoladi («45%%»)</td><td>yangi matn qisqaroq</td><td>bo‘sh joy bilan to‘ldiring</td></tr>
+    <tr><td>Rele chiqillaydi</td><td>bitta chegara, gisterezis yo‘q</td><td>ikki chegara (30/60)</td></tr>
+    <tr><td>Servo titraydi</td><td>har siklda write(), shovqinli manba</td><td>faqat holat o‘zgarganda write(); alohida manba</td></tr>
+    <tr><td>D9/D10 da analogWrite ishlamaydi</td><td>Servo kutubxonasi Timer1 ni band qilgan</td><td>yoritishni D5/D6 ga ulang</td></tr>
+    <tr><td>Tugma sezilmaydi</td><td>modullarda delay()</td><td>millis() arxitekturasi</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Boss level" data-sub="Loyiha">
+  <h2>Boss level</h2>
+  <div class="boss">
+    <h3>Boss level: to‘liq integratsiyalashgan aqlli issiqxona</h3>
+    <p>1–6-topshiriqlarni <b>bitta</b> sketchga birlashtiring. Talablar: (1) <code>loop()</code> da <code>delay()</code> yo‘q (ko‘pi bilan <code>delay(10)</code>); (2) datchiklar har 1 s da o‘qiladi; (3) nasos — 30/60% gisterezis, deraza — 30/27 °C, yoritish — LDR bo‘yicha PWM, signal — 38 °C va tugma; (4) LCD har 3 s da sahifa almashtiradi: 1-sahifa <code>T:26.4C H:55%</code> / <code>Tuproq: 45%</code>, 2-sahifa <code>Nasos: YONIQ</code> (yoki <code>O'CHIQ</code>) / <code>Deraza: OCHIQ</code> (yoki YOPIQ). Tekshiruv barcha ssenariylarni bir vaqtda o‘ynaydi. <span class="xp">+100 XP</span></p>
+    <div id="a21-ide7"></div>
+  </div>
+  <script type="text/plain" id="a21-c7">#include <DHT.h>
+#include <Wire.h>
+#include <LiquidCrystal_I2C.h>
+#include <Servo.h>
+
+DHT dht(4, DHT22);
+LiquidCrystal_I2C lcd(0x27, 16, 2);
+Servo deraza;
+
+const int RELE = 7;
+const int LED = 6;
+const int BUZZER = 8;
+const int TUGMA = 2;
+
+void setup() {
+  dht.begin();
+  lcd.init();
+  lcd.backlight();
+  pinMode(RELE, OUTPUT);
+  pinMode(LED, OUTPUT);
+  pinMode(TUGMA, INPUT_PULLUP);
+  deraza.attach(9);
+  deraza.write(0);
+}
+
+void loop() {
+  // integratsiya: har vazifa o‘z millis() taymeri bilan
+  delay(10);
+}
+</script>
+  <script type="text/plain" id="a21-y7">#include <DHT.h>
+#include <Wire.h>
+#include <LiquidCrystal_I2C.h>
+#include <Servo.h>
+
+DHT dht(4, DHT22);
+LiquidCrystal_I2C lcd(0x27, 16, 2);
+Servo deraza;
+
+const int RELE = 7;
+const int LED = 6;
+const int BUZZER = 8;
+const int TUGMA = 2;
+
+float t = 0;
+float h = 0;
+int tuproq = 50;
+bool nasos = false;
+bool ochiq = false;
+bool jim = false;
+int sahifa = 0;
+unsigned long tOlchov = 0;
+unsigned long tSahifa = 0;
+
+void olchash() {
+  t = dht.readTemperature();
+  h = dht.readHumidity();
+  tuproq = constrain(map(analogRead(A0), 800, 350, 0, 100), 0, 100);
+  if (!nasos && tuproq < 30) { nasos = true; digitalWrite(RELE, HIGH); }
+  else if (nasos && tuproq > 60) { nasos = false; digitalWrite(RELE, LOW); }
+  if (!ochiq && t > 30) { ochiq = true; deraza.write(90); }
+  else if (ochiq && t < 27) { ochiq = false; deraza.write(0); }
+  analogWrite(LED, map(analogRead(A1), 0, 1023, 255, 0));
+}
+
+void ekran() {
+  lcd.setCursor(0, 0);
+  if (sahifa == 0) {
+    lcd.print("T:");
+    lcd.print(t, 1);
+    lcd.print("C H:");
+    lcd.print((int)h);
+    lcd.print("%   ");
+    lcd.setCursor(0, 1);
+    lcd.print("Tuproq: ");
+    lcd.print(tuproq);
+    lcd.print("%     ");
+  } else {
+    lcd.print(nasos ? "Nasos: YONIQ    " : "Nasos: O'CHIQ   ");
+    lcd.setCursor(0, 1);
+    lcd.print(ochiq ? "Deraza: OCHIQ   " : "Deraza: YOPIQ   ");
+  }
+}
+
+void signal() {
+  bool xavf = isnan(t) || t > 38;
+  if (digitalRead(TUGMA) == LOW && xavf) jim = true;
+  if (!xavf) jim = false;
+  if (xavf && !jim) tone(BUZZER, 1000);
+  else noTone(BUZZER);
+}
+
+void setup() {
+  dht.begin();
+  lcd.init();
+  lcd.backlight();
+  pinMode(RELE, OUTPUT);
+  pinMode(LED, OUTPUT);
+  pinMode(TUGMA, INPUT_PULLUP);
+  deraza.attach(9);
+  deraza.write(0);
+  olchash();
+  ekran();
+}
+
+void loop() {
+  unsigned long hozir = millis();
+  if (hozir - tOlchov >= 1000) {
+    tOlchov = hozir;
+    olchash();
+    ekran();
+  }
+  if (hozir - tSahifa >= 3000) {
+    tSahifa = hozir;
+    sahifa = 1 - sahifa;
+    ekran();
+  }
+  signal();
+  delay(10);
+}
+</script>
+  <style>.a21-ide{border:1px solid var(--line-2);border-radius:18px;background:var(--surface);padding:14px;margin:18px 0}
+.a21-top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;font-family:var(--f-display)}
+.a21-st{font:700 .78rem var(--f-mono);padding:3px 10px;border-radius:99px;background:var(--surface-2);color:var(--text-2)}
+.a21-st.run{color:#0B0D14;background:var(--accent-2)}.a21-st.ok{color:#0B0D14;background:var(--ok)}.a21-st.bad{color:#fff;background:var(--bad)}.a21-st.warn{color:#0B0D14;background:var(--warn)}
+.a21-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:12px}
+@media (max-width:860px){.a21-grid{grid-template-columns:1fr}}
+.a21-ed textarea{width:100%;min-height:300px;resize:vertical;box-sizing:border-box;background:var(--code-bg);color:#D7F5DF;border:1px solid var(--code-line);border-radius:12px;padding:12px;font:13px/1.55 var(--f-mono);tab-size:2;white-space:pre;overflow:auto}
+.a21-bar{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}
+.a21-spd{font-size:.82rem;color:var(--text-2);margin-left:auto}
+.a21-spd select{background:var(--surface-2);color:var(--text);border:1px solid var(--line-2);border-radius:8px;padding:3px 6px}
+.a21-side{display:flex;flex-direction:column;gap:10px;min-width:0}
+.a21-board{border-radius:14px;background:#06100A;border:1px solid rgba(74,222,128,.25);padding:8px;min-height:120px;color:#D7F5DF;overflow:hidden}
+[data-theme="light"] .a21-board{background:#0B1A11}
+.a21-mon{border-radius:12px;background:#050A07;border:1px solid var(--code-line);overflow:hidden}
+.a21-mh{display:flex;align-items:center;gap:8px;padding:6px 10px;font:700 .75rem var(--f-mono);color:#9FD9B0;background:rgba(74,222,128,.08)}
+.a21-baud{color:#6E8F78;font-weight:400}
+.a21-clr{margin-left:auto;background:none;border:1px solid rgba(255,255,255,.15);color:#9FD9B0;border-radius:6px;font:.7rem var(--f-mono);cursor:pointer;padding:1px 6px}
+.a21-out{margin:0;height:150px;overflow:auto;padding:8px 10px;font:12px/1.45 var(--f-mono);color:#B8F7C8;white-space:pre-wrap;word-break:break-word;background:transparent}
+.a21-in{display:flex;gap:6px;padding:6px;border-top:1px solid var(--code-line)}
+.a21-in input{flex:1;min-width:0;background:#0B1510;color:#D7F5DF;border:1px solid var(--code-line);border-radius:8px;padding:5px 8px;font:12px var(--f-mono)}
+.a21-res{margin-top:8px}
+.a21-err{padding:9px 12px;border-radius:10px;border:1px solid var(--bad);background:rgba(251,113,133,.08);font-size:.92rem}
+.a21-t{padding:6px 10px;border-radius:9px;margin:4px 0;font-size:.9rem;border-left:4px solid}
+.a21-t.ok{border-color:var(--ok);background:rgba(52,211,153,.08)}.a21-t.bad{border-color:var(--bad);background:rgba(251,113,133,.08)}
+.a21-sum{font:700 .92rem var(--f-mono);margin-top:6px;color:var(--accent)}
+.a21-pnl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font:12px var(--f-mono);color:#B8F7C8;margin-top:6px}
+.a21-pnl input[type=range]{accent-color:#4ADE80;width:120px}
+.a21-pnl button{background:#12301F;color:#D7F5DF;border:1px solid rgba(74,222,128,.35);border-radius:8px;padding:4px 10px;font:12px var(--f-mono);cursor:pointer}
+.a21-pnl button:active,.a21-pnl button.on{background:#4ADE80;color:#06100A}
+.a21-svg{width:100%;height:auto;display:block}
+@keyframes a21spin{to{transform:rotate(360deg)}}
+
+    .a21-lcd{display:inline-grid;grid-template-columns:repeat(16,1fr);gap:2px;padding:8px;border-radius:6px;background:#2F5A12;border:6px solid #1E3A8A;font:700 14px/1 var(--f-mono);max-width:100%;box-sizing:border-box}
+    .a21-lcd span{display:block;width:13px;height:19px;line-height:19px;text-align:center;background:rgba(0,0,0,.08);color:#0B2A05}
+    .a21-lcd.off{background:#203A0C}
+    .a21-lcd.off span{color:#18300a}
+    .a21-pnl{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;font:12px var(--f-mono);color:#B8F7C8;margin-top:6px}
+    .a21-pnl input[type=range]{accent-color:#4ADE80;width:110px}
+    .a21-pnl button{background:#12301F;color:#D7F5DF;border:1px solid rgba(74,222,128,.35);border-radius:8px;padding:4px 10px;font:12px var(--f-mono);cursor:pointer}
+    .a21-pnl button.on{background:#4ADE80;color:#06100A}
+    .a21-act{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}
+    .a21-act>div{border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:6px;text-align:center;font:11px var(--f-mono);color:#B8F7C8}
+    .a21-act svg{width:100%;height:46px;display:block}
+  </style>
+  <script>
+window.a21Ard = (function(){
+var TYPES = 'unsigned\\s+long\\s+long|unsigned\\s+long|unsigned\\s+int|unsigned\\s+char|unsigned\\s+short|unsigned|long\\s+long|long\\s+int|long|int|short|float|double|bool|boolean|byte|char|uint8_t|uint16_t|uint32_t|uint64_t|int8_t|int16_t|int32_t|int64_t|String|size_t|word|void';
+var INTT = /^(unsigned|long|int|short|byte|uint|int\d|size_t|word)/;
+function Err(msg){ var e = new Error(msg); e.uz = true; return e; }
+function charCode(body){
+var map = {'n':10,'t':9,'r':13,'0':0,'\\':92,"'":39,'"':34};
+if (body.charAt(0) === '\\') return map[body.charAt(1)] != null ? map[body.charAt(1)] : body.charCodeAt(1);
+return body.charCodeAt(0);
+}
+function protect(src){
+var out = '', strs = [], i = 0, n = src.length;
+while (i < n){
+var c = src[i], d = src[i+1];
+if (c === '/' && d === '/'){ while (i < n && src[i] !== '\n') i++; continue; }
+if (c === '/' && d === '*'){ var j = src.indexOf('*/', i+2); if (j < 0) j = n; var chunk = src.slice(i, j+2); out += chunk.replace(/[^\n]/g, ''); i = j+2; continue; }
+if (c === 'R' && d === '"' && !/[\w]/.test(src[i-1] || '')){
+var k = src.indexOf('(', i); var delim = src.slice(i+2, k); var endTok = ')' + delim + '"'; var e2 = src.indexOf(endTok, k);
+if (k > 0 && e2 > 0){ var raw = src.slice(k+1, e2); strs.push(raw); out += '__S' + (strs.length-1) + '__' + raw.replace(/[^\n]/g, ''); i = e2 + endTok.length; continue; }
+}
+if (c === '"'){
+var s = '', j2 = i+1;
+while (j2 < n && src[j2] !== '"'){ if (src[j2] === '\\'){ s += src[j2] + src[j2+1]; j2 += 2; } else { if (src[j2] === '\n') throw Err('Qo‘shtirnoq yopilmagan: "' + s.slice(0, 20) + '…'); s += src[j2++]; } }
+if (j2 >= n) throw Err('Qo‘shtirnoq yopilmagan: "' + s.slice(0, 20) + '…');
+strs.push(JSON.parse('"' + s.replace(/\\'/g, "'") + '"')); out += '__S' + (strs.length-1) + '__'; i = j2+1; continue;
+}
+if (c === "'"){
+var j3 = src.indexOf("'", i + (src[i+1] === '\\' ? 3 : 2) - 1 + 1);
+var body = src.slice(i+1, j3);
+if (j3 < 0 || body.length > 2 || body.length === 0) throw Err("Belgi (char) yozuvi xato: bitta belgini '' ichida yozing, matn uchun \"\" ishlating.");
+out += String(charCode(body)); i = j3+1; continue;
+}
+out += c; i++;
+}
+return {code: out, strs: strs};
+}
+function restore(code, strs){ return code.replace(/__S(\d+)__/g, function(m, k){ return JSON.stringify(strs[+k]); }); }
+function exprEnd(code, i){
+var d = 0;
+for (; i < code.length; i++){
+var c = code[i];
+if (c === '(' || c === '[' || c === '{') d++;
+else if (c === ')' || c === ']' || c === '}'){ if (d === 0) return i; d--; }
+else if ((c === ';' || c === ',') && d === 0) return i;
+}
+return i;
+}
+function matchParen(code, i){ var d = 0; for (; i < code.length; i++){ if (code[i] === '(') d++; else if (code[i] === ')'){ d--; if (d === 0) return i; } } return -1; }
+function lint(code){
+var L = code.split('\n');
+var ob = (code.match(/\{/g) || []).length, cb = (code.match(/\}/g) || []).length;
+if (ob !== cb) throw Err('Figurali qavslar soni mos emas: «{» — ' + ob + ' ta, «}» — ' + cb + ' ta.');
+var op = (code.match(/\(/g) || []).length, cp = (code.match(/\)/g) || []).length;
+if (op !== cp) throw Err('Oddiy qavslar soni mos emas: «(» — ' + op + ' ta, «)» — ' + cp + ' ta.');
+for (var i = 0; i < L.length; i++){
+var t = L[i].trim(); if (!t || t[0] === '#') continue;
+if (/[;{}:,(]$/.test(t) || /(&&|\|\||[+\-*\/%=<>!?&|])$/.test(t)) continue;
+if (/^(if|else|for|while|switch|do)\b/.test(t) || /\belse$/.test(t) || /^\}\s*else\b/.test(t)) continue;
+var nx = ''; for (var j = i+1; j < L.length; j++){ if (L[j].trim()){ nx = L[j].trim(); break; } }
+if (/^(\{|&&|\|\||[+\-*\/?:.)]|__S\d)/.test(nx)) continue;
+if (/^(void|int|float|bool|String|long|byte|double|char|unsigned)\b.*\)$/.test(t) && nx[0] === '{') continue;
+throw Err((i+1) + '-qator: oxirida «;» tushib qolgan: ' + t.slice(0, 50));
+}
+}
+function translate(src, opt){
+opt = opt || {};
+if (opt.pre) src = opt.pre(src);
+var p = protect(src.replace(/\r/g, '')), code = p.code, strs = p.strs;
+lint(code);
+var info = {ints: {}, floats: {}, chars: {}, rtc: [], fns: []};
+code = code.replace(/^[ \t]*#[ \t]*define[ \t]+([A-Za-z_]\w*)[ \t]+(.+)$/gm, 'const $1 = $2;');
+code = code.replace(/^[ \t]*#.*$/gm, '');
+code = code.replace(/\b(volatile|IRAM_ATTR|PROGMEM|inline|register)\b\s*/g, '');
+code = code.replace(/->/g, '.').replace(/::/g, '.');
+code = code.replace(/\bF\(/g, '(');
+code = code.replace(/__S(\d+)__\s+(?=__S\d+__)/g, '__S$1__ + ');
+code = code.replace(/\b(\d+\.\d*|\.\d+)[fF]\b/g, '$1').replace(/\b(\d+)(ULL|ull|UL|ul|LL|ll|L|l|U|u)\b/g, '$1');
+code = code.replace(/\bsizeof\s*\(\s*(\w+)\s*\)\s*\/\s*sizeof\s*\(\s*\1\s*\[\s*0\s*\]\s*\)/g, '$1.length');
+code = code.replace(/\bboolean\b/g, 'bool').replace(/\bNULL\b|\bnullptr\b/g, 'null');
+code = code.replace(new RegExp('^[ \\t]*(?:' + TYPES + ')[ \\t]*[*&]?[ \\t]+[A-Za-z_]\\w*[ \\t]*\\([^(){};]*\\)[ \\t]*;', 'gm'), '');
+var fre = new RegExp('\\b(?:static\\s+)?(?:const\\s+)?(?:' + TYPES + ')\\b\\s*[*&]?\\s*([A-Za-z_]\\w*)\\s*\\(([^()]*)\\)\\s*\\{', 'g');
+code = code.replace(fre, function(m, name, params){
+info.fns.push(name);
+var ps = params.trim() === '' || params.trim() === 'void' ? [] : params.split(',').map(function(x){ x = x.replace(/=.*$/, '').replace(/\[\s*\d*\s*\]/g, '').replace(/[*&]/g, ' ').trim(); var w = x.split(/\s+/); return w[w.length-1]; });
+return 'async function ' + name + '(' + ps.join(', ') + ') {';
+});
+code = code.replace(/\[[^\[\]]*\]\s*\(([^()]*)\)\s*\{/g, function(m, params){
+var ps = params.trim() === '' ? [] : params.split(',').map(function(x){ x = x.replace(/[*&]/g, ' ').trim(); var w = x.split(/\s+/); return w[w.length-1]; });
+return 'async (' + ps.join(', ') + ') => {';
+});
+var cls = Object.keys(opt.classes || {});
+if (cls.length){
+var cre = new RegExp('\\b(' + cls.join('|') + ')\\s*\\*?\\s+([A-Za-z_]\\w*)\\s*(?:\\(([^;]*)\\))?\\s*;', 'g');
+code = code.replace(cre, function(m, c, name, args){ return 'let ' + name + ' = __new("' + c + '", [' + (args || '') + ']);'; });
+}
+code = code.replace(/\(\s*(unsigned\s+long|unsigned\s+int|long|int|byte|unsigned|uint8_t|uint16_t|uint32_t|int16_t|int32_t|float|double|char)\s*\)\s*/g, function(m, t){ return t === 'char' ? '@@C' : /float|double/.test(t) ? '@@F' : '@@I'; });
+code = code.replace(/@@([CFI])(\(|[A-Za-z_][\w.]*(?:\[[^\]]*\])?(?:\([^()]*\))?|\d+(?:\.\d+)?)/g, function(m, k, op){
+var fn = k === 'C' ? '__chr' : k === 'F' ? 'Number' : '__i';
+return op === '(' ? fn + '(' : fn + '(' + op + ')';
+});
+var dre = new RegExp('(^|[;{}(\\n])(\\s*)(static\\s+)?(RTC_DATA_ATTR\\s+)?(const\\s+)?(' + TYPES + ')\\b\\s*(\\*?)\\s*(?=[A-Za-z_])', 'g');
+var out = '', last = 0, m;
+var statics = [];
+while ((m = dre.exec(code))){
+var start = m.index + m[1].length + m[2].length;
+var type = m[6].replace(/\s+/g, ' ');
+if (type === 'void'){ continue; }
+var declStart = m.index + m[0].length;
+var end = declStart, depth = 0;
+for (; end < code.length; end++){ var ch = code[end]; if ('([{'.indexOf(ch) >= 0) depth++; else if (')]}'.indexOf(ch) >= 0){ if (depth === 0) break; depth--; } else if (ch === ';' && depth === 0) break; }
+var body = code.slice(declStart, end);
+var parts = [], d2 = 0, cur = '';
+for (var q = 0; q < body.length; q++){ var cc = body[q]; if ('([{'.indexOf(cc) >= 0) d2++; if (')]}'.indexOf(cc) >= 0) d2--; if (cc === ',' && d2 === 0){ parts.push(cur); cur = ''; } else cur += cc; }
+parts.push(cur);
+var isPtr = m[7] === '*';
+var res = parts.map(function(dcl){
+var mm = /^\s*([A-Za-z_]\w*)\s*((?:\[[^\]]*\])*)\s*(?:=([\s\S]*))?$/.exec(dcl);
+if (!mm) return dcl;
+var name = mm[1], arr = mm[2], init = mm[3];
+var isInt = INTT.test(type) && !isPtr && !arr, isStr = type === 'String' || (type === 'char' && (isPtr || arr));
+if (isInt) info.ints[name] = 1;
+if (/float|double/.test(type) && !arr) info.floats[name] = 1;
+if (type === 'char' && !isPtr && !arr) info.chars[name] = 1;
+if (init !== undefined){
+init = init.trim();
+if (init[0] === '{') init = init.replace(/\{/g, '[').replace(/\}/g, ']');
+else if (isInt) init = '__i(' + init + ')';
+} else {
+if (arr && !isStr){ var dims = arr.match(/\[([^\]]*)\]/g).map(function(x){ return x.slice(1, -1) || '0'; }); init = '__arr([' + dims.join(',') + '], ' + (type === 'bool' ? 'false' : '0') + ')'; }
+else init = isStr ? '""' : type === 'bool' ? 'false' : '0';
+}
+if (m[4]){ info.rtc.push(name); return name + ' = (__rtc.' + name + ' !== undefined ? __rtc.' + name + ' : ' + init + ')'; }
+return name + ' = ' + init;
+}).join(', ');
+var kw = m[5] ? 'const ' : 'let ';
+if (m[3] && /^[\s\S]*\{/.test(code.slice(0, start)) && depthAt(code, start) > 0){ statics.push('let ' + res + ';'); out += code.slice(last, start); last = end + 1; dre.lastIndex = end; continue; }
+out += code.slice(last, start) + kw + res; last = end; dre.lastIndex = end;
+}
+code = out + code.slice(last);
+function depthAt(c, idx){ var d = 0; for (var z = 0; z < idx; z++){ if (c[z] === '{') d++; else if (c[z] === '}') d--; } return d; }
+var ints = Object.keys(info.ints);
+if (ints.length){
+var are = new RegExp('(^|[^\\w.])(' + ints.join('|') + ')\\s*(\\/=|\\*=|=(?!=))', 'g'), o2 = '', l2 = 0, a;
+while ((a = are.exec(code))){
+var pre = code.slice(Math.max(0, a.index - 8), a.index + a[1].length);
+if (/(let|const)\s*$/.test(pre) && false) {}
+var vs = a.index + a[0].length, ve = exprEnd(code, vs), ex = code.slice(vs, ve);
+if (/^\s*__i\(/.test(ex) && a[3] === '=') continue;
+var rhs = a[3] === '=' ? ex : a[2] + ' ' + a[3][0] + ' (' + ex + ')';
+o2 += code.slice(l2, a.index) + a[1] + a[2] + ' = __i(' + rhs + ')'; l2 = ve; are.lastIndex = ve;
+}
+code = o2 + code.slice(l2);
+}
+code = code.replace(/\.length\(\)/g, '.length').replace(/\.c_str\(\)/g, '').replace(/\.toInt\(\)/g, '.__toInt()').replace(/\.toFloat\(\)/g, '.__toFloat()');
+code = code.replace(/(\b[A-Za-z_]\w*)\.(trim|toUpperCase|toLowerCase)\(\)\s*;/g, '$1 = $1.$2();');
+code = code.replace(/(\b[A-Za-z_][\w.]*)\.equals\(([^()]*)\)/g, '($1 == $2)');
+code = guardLoops(code);
+var asyncNames = ['delay', 'delayMicroseconds', 'yield', 'pulseIn'].concat(info.fns);
+code = code.replace(new RegExp('(^|[^\\w.])(' + asyncNames.join('|') + ')\\s*\\(', 'g'), function(m0, pre, nm, off, all){
+if (/function\s*$/.test(all.slice(Math.max(0, off - 12), off + pre.length))) return m0;
+return pre + 'await ' + nm + '(';
+});
+if (opt.asyncMethods && opt.asyncMethods.length){
+code = code.replace(new RegExp('(\\b[A-Za-z_]\\w*)\\.(' + opt.asyncMethods.join('|') + ')\\s*\\(', 'g'), 'await $1.$2(');
+}
+code = code.replace(/(\.print(?:ln)?\s*\(\s*)([A-Za-z_]\w*)\s*([,)])/g, function(m0, a1, nm, a3){
+if (info.floats[nm]) return a1 + '__F(' + nm + ')' + a3;
+if (info.chars[nm]) return a1 + '__chr(' + nm + ')' + a3;
+return m0;
+});
+if (statics.length) code = statics.join('\n') + '\n' + code;
+code = restore(code, strs);
+info.js = code;
+return info;
+}
+function guardLoops(code){
+var re = /\b(for|while)\s*\(/g, m, out = '', last = 0;
+while ((m = re.exec(code))){
+var po = code.indexOf('(', m.index), pc = matchParen(code, po);
+if (pc < 0) break;
+var k = pc + 1; while (/\s/.test(code[k])) k++;
+if (m[1] === 'while' && code[k] === ';'){
+var before = code.slice(0, m.index).replace(/\s+$/, '');
+if (before[before.length-1] === '}') continue; // do..while
+out += code.slice(last, k) + '{ await __g(); }'; last = k + 1; re.lastIndex = k + 1; continue;
+}
+if (code[k] === '{'){ out += code.slice(last, k+1) + ' await __g();'; last = k+1; }
+else { var e = exprEnd(code, k); out += code.slice(last, k) + '{ await __g(); ' + code.slice(k, e+1) + ' }'; last = e+1; }
+re.lastIndex = last;
+}
+code = out + code.slice(last);
+return code.replace(/\bdo\s*\{/g, 'do { await __g();');
+}
+function Runner(opt){
+this.opt = opt; this.running = false;
+}
+Runner.prototype.stop = function(){ this.stopReq = true; };
+Runner.prototype.run = function(src, ro){
+var self = this, opt = this.opt; ro = ro || {};
+if (this.running){ this.stop(); }
+var STOP = {stop: 1}, DONE = {done: 1}, SLEEP = {sleep: 1};
+var rt = self.rt = {vt: 0, fast: !!ro.fast, until: ro.until || Infinity, speed: ro.speed || 1, log: [], serial: '', inq: [], events: (ro.events || []).slice().sort(function(a, b){ return a.t - b.t; }),
+t0: performance.now(), calls: 0, pending: [], rtc: {}, wake: null, boots: 0, sleepMs: 0, activeMs: 0};
+self.stopReq = false; self.running = true;
+var info;
+try { info = translate(src, {classes: opt.classes, asyncMethods: opt.asyncMethods, pre: opt.pre}); }
+catch (e){ self.running = false; return Promise.resolve({ok: false, err: e.uz ? e.message : ('Tarjima xatosi: ' + e.message), rt: rt}); }
+function sleepReal(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+async function pace(){
+if (self.stopReq) throw STOP;
+while (rt.events.length && rt.events[0].t <= rt.vt){ var ev = rt.events.shift(); try { ev.fn(api, rt); } catch (e){} }
+while (rt.pending.length){ var f = rt.pending.shift(); await f(); }
+if (rt.vt > rt.until) throw DONE;
+rt.calls++;
+if (rt.fast){ if (rt.calls % 400 === 0) await sleepReal(0); return; }
+var target = rt.t0 + rt.vt / rt.speed, now = performance.now();
+if (target - now > 2) await sleepReal(Math.min(target - now, 1000));
+else if (rt.calls % 150 === 0) await sleepReal(0);
+if (self.stopReq) throw STOP;
+}
+rt.pace = pace;
+function fmt(v, d){
+if (v && v.__f !== undefined){ v = v.__f; return (typeof d === 'number' ? Number(v).toFixed(d) : Number(v).toFixed(2)); }
+if (d && d.base) return typeof v === 'number' ? Math.trunc(v).toString(d.base).toUpperCase() : String(v);
+if (typeof v === 'number'){ if (typeof d === 'number') return v.toFixed(d); return Number.isInteger(v) ? String(v) : v.toFixed(2); }
+if (typeof v === 'boolean') return v ? '1' : '0';
+return String(v);
+}
+function serialOut(s){ rt.serial += s; rt.slog.push({t: rt.vt, s: s}); if (opt.onSerial) opt.onSerial(s, rt); }
+function printf(f){ var a = Array.prototype.slice.call(arguments, 1), k = 0;
+return String(f).replace(/%(-?\d*)(?:\.(\d+))?l*([dfscuxX%])/g, function(m, w, pr, c){ if (c === '%') return '%'; var v = a[k++]; var r;
+if (c === 'd' || c === 'u') r = String(Math.trunc(v)); else if (c === 'f') r = Number(v).toFixed(pr == null ? 6 : +pr); else if (c === 'c') r = String.fromCharCode(v); else if (c === 'x') r = Math.trunc(v).toString(16); else if (c === 'X') r = Math.trunc(v).toString(16).toUpperCase(); else r = String(v);
+var wd = parseInt(w, 10); if (wd > 0 && r.length < wd) r = (/^0/.test(w) ? '0'.repeat(wd - r.length) : ' '.repeat(wd - r.length)) + r; return r; }); }
+var Serial = {
+begin: function(b){ rt.baud = b; rt.log.push({t: rt.vt, k: 'baud', v: b}); },
+print: function(v, d){ serialOut(fmt(v, d)); },
+println: function(v, d){ serialOut((v === undefined ? '' : fmt(v, d)) + '\n'); },
+printf: function(){ serialOut(printf.apply(null, arguments)); },
+write: function(v){ serialOut(typeof v === 'number' ? String.fromCharCode(v) : String(v)); },
+available: function(){ return rt.inq.length; },
+read: function(){ return rt.inq.length ? rt.inq.shift() : -1; },
+peek: function(){ return rt.inq.length ? rt.inq[0] : -1; },
+readString: function(){ var s = String.fromCharCode.apply(null, rt.inq); rt.inq = []; return s; },
+readStringUntil: function(ch){ var i = rt.inq.indexOf(ch); var take = i < 0 ? rt.inq.length : i; var s = String.fromCharCode.apply(null, rt.inq.slice(0, take)); rt.inq = rt.inq.slice(i < 0 ? take : take + 1); return s; },
+parseInt: function(){ var s = Serial.readString(); var v = parseInt(s, 10); return isNaN(v) ? 0 : v; },
+parseFloat: function(){ var s = Serial.readString(); var v = parseFloat(s); return isNaN(v) ? 0 : v; },
+flush: function(){}, setTimeout: function(){}, toString: function(){ return 'Serial'; }
+};
+var B = opt.board || {};
+var api = {
+HIGH: 1, LOW: 0, INPUT: 0, OUTPUT: 1, INPUT_PULLUP: 2, INPUT_PULLDOWN: 3, RISING: 'RISING', FALLING: 'FALLING', CHANGE: 'CHANGE',
+LED_BUILTIN: opt.ledBuiltin == null ? 13 : opt.ledBuiltin, A0: opt.a0 == null ? 14 : opt.a0, A1: (opt.a0 == null ? 14 : opt.a0) + 1, A2: (opt.a0 == null ? 14 : opt.a0) + 2, A3: (opt.a0 == null ? 14 : opt.a0) + 3, A4: (opt.a0 == null ? 14 : opt.a0) + 4, A5: (opt.a0 == null ? 14 : opt.a0) + 5,
+HEX: {base: 16}, BIN: {base: 2}, OCT: {base: 8}, DEC: {base: 10}, PI: Math.PI,
+Serial: Serial,
+pinMode: function(p, m){ rt.log.push({t: rt.vt, k: 'mode', p: p, v: m}); if (B.pinMode) B.pinMode(p, m, rt); },
+digitalWrite: function(p, v){ v = v ? 1 : 0; rt.log.push({t: rt.vt, k: 'dw', p: p, v: v}); if (B.digitalWrite) B.digitalWrite(p, v, rt); },
+digitalRead: function(p){ return B.digitalRead ? (B.digitalRead(p, rt) ? 1 : 0) : 0; },
+analogRead: function(p){ return B.analogRead ? Math.round(B.analogRead(p, rt)) : 0; },
+analogWrite: function(p, v){ v = Math.max(0, Math.min(255, Math.trunc(v))); rt.log.push({t: rt.vt, k: 'aw', p: p, v: v}); if (B.analogWrite) B.analogWrite(p, v, rt); },
+analogReadResolution: function(){}, analogSetAttenuation: function(){},
+tone: function(p, f, d){ rt.log.push({t: rt.vt, k: 'tone', p: p, v: f, d: d}); if (B.tone) B.tone(p, f, d, rt); },
+noTone: function(p){ rt.log.push({t: rt.vt, k: 'tone', p: p, v: 0}); if (B.noTone) B.noTone(p, rt); },
+delay: async function(ms){ ms = +ms || 0; if (ms < 0) ms = 0; rt.vt += ms; rt.activeMs += ms; await pace(); },
+delayMicroseconds: async function(us){ rt.vt += (+us || 0) / 1000; rt.activeMs += (+us || 0) / 1000; await pace(); },
+yield: async function(){ await pace(); },
+millis: function(){ return Math.floor(rt.vt); }, micros: function(){ return Math.floor(rt.vt * 1000); },
+map: function(x, a, b, c, d){ return Math.trunc((x - a) * (d - c) / (b - a) + c); },
+constrain: function(x, a, b){ return x < a ? a : x > b ? b : x; },
+min: Math.min, max: Math.max, abs: Math.abs, sqrt: Math.sqrt, pow: Math.pow, sq: function(x){ return x * x; }, round: Math.round, floor: Math.floor, ceil: Math.ceil, fabs: Math.abs, isnan: function(x){ return isNaN(x); }, isinf: function(x){ return !isFinite(x); },
+sin: Math.sin, cos: Math.cos, log: Math.log, exp: Math.exp,
+random: function(a, b){ if (b === undefined){ b = a; a = 0; } return a + Math.floor(Math.random() * (b - a)); }, randomSeed: function(){},
+bitRead: function(v, b){ return (v >> b) & 1; }, lowByte: function(v){ return v & 255; }, highByte: function(v){ return (v >> 8) & 255; },
+digitalPinToInterrupt: function(p){ return p; },
+attachInterrupt: function(p, fn, mode){ (rt.isr = rt.isr || {})[p] = {fn: fn, mode: mode}; rt.log.push({t: rt.vt, k: 'isr', p: p, v: mode}); },
+detachInterrupt: function(p){ if (rt.isr) delete rt.isr[p]; },
+noInterrupts: function(){}, interrupts: function(){},
+String: function(v, d){ if (v === undefined) return ''; if (typeof v === 'number'){ if (d && d.base) return Math.trunc(v).toString(d.base).toUpperCase(); if (typeof d === 'number') return v.toFixed(d); return Number.isInteger(v) ? '' + v : v.toFixed(2); } if (v && v.__f !== undefined) return Number(v.__f).toFixed(2); return '' + v; },
+__i: function(v){ if (typeof v === 'boolean') return v ? 1 : 0; if (typeof v !== 'number') { var n = Number(v); return isNaN(n) ? v : Math.trunc(n); } return Math.trunc(v); },
+__chr: function(v){ return typeof v === 'number' ? String.fromCharCode(v) : v; },
+__F: function(v){ return {__f: v, toString: function(){ return Number(v).toFixed(2); }}; },
+__arr: function arr(dims, def){ var n = +dims[0] || 0, a = []; for (var i = 0; i < n; i++) a.push(dims.length > 1 ? arr(dims.slice(1), def) : def); return a; },
+__g: async function(){ var dg = rt.fast ? 0.05 : 0.002; rt.vt += dg; rt.activeMs += dg; if (++rt.gc % 50 === 0) await pace(); else if (self.stopReq) throw STOP; },
+__rtc: rt.rtc,
+esp_sleep_enable_timer_wakeup: function(us){ rt.wake = {t: us / 1000}; },
+esp_sleep_enable_ext0_wakeup: function(pin, lvl){ rt.wake = {pin: pin, lvl: lvl}; },
+esp_deep_sleep_start: function(){ throw SLEEP; },
+esp_sleep_get_wakeup_cause: function(){ return rt.wakeCause || 0; },
+ESP_SLEEP_WAKEUP_TIMER: 4, ESP_SLEEP_WAKEUP_EXT0: 2, ESP_SLEEP_WAKEUP_UNDEFINED: 0, GPIO_NUM_33: 33, GPIO_NUM_27: 27, GPIO_NUM_4: 4,
+__new: function(c, args){ var f = opt.classes[c]; return f(args, api, rt); }
+};
+rt.gc = 0; rt.slog = [];
+String.prototype.__toInt = function(){ var v = parseInt(this, 10); return isNaN(v) ? 0 : v; };
+String.prototype.__toFloat = function(){ var v = parseFloat(this); return isNaN(v) ? 0 : v; };
+if (opt.api) { var ex = opt.api(api, rt, self); for (var k in ex) api[k] = ex[k]; }
+rt.api = api;
+rt.input = function(pin, v){ // tashqi o'zgarish: uzilishni chaqirish
+if (!rt.isr || !rt.isr[pin]) return;
+var r = rt.isr[pin]; if ((r.mode === 'RISING' && !v) || (r.mode === 'FALLING' && v)) return; rt.pending.push(r.fn);
+};
+rt.fmt = fmt;
+var fnNames = info.fns;
+var reserved = {};
+fnNames.forEach(function(n){ reserved[n] = 1; });
+var m2, dre = /\b(?:let|const)\s+([A-Za-z_]\w*)/g; while ((m2 = dre.exec(info.js))) reserved[m2[1]] = 1;
+var keys = Object.keys(api).filter(function(k){ return !reserved[k] && /^[A-Za-z_]\w*$/.test(k) ; });
+var rtcSave = info.rtc.map(function(n){ return '__rtc.' + n + ' = ' + n + ';'; }).join(' ');
+var body = 'const {' + keys.join(', ') + '} = __api;\n' + info.js + '\n;return {setup: (typeof setup === "function" ? setup : null), loop: (typeof loop === "function" ? loop : null), __save: function(){ ' + rtcSave + ' }, __fns: {' + fnNames.map(function(n){ return n + ': (typeof ' + n + ' === "function" ? ' + n + ' : null)'; }).join(', ') + '}};';
+var factory;
+try { factory = new Function('__api', 'return (async function(){\n' + body + '\n})();'); }
+catch (e){ self.running = false; return Promise.resolve({ok: false, err: 'Sintaksis xatosi: ' + e.message + '. Qavslar, «;» va operatorlarni tekshiring.', rt: rt, js: info.js}); }
+function uzErr(e){
+var s = String(e && e.message || e);
+var r = /^(\w+) is not defined/.exec(s); if (r) return '«' + r[1] + '» nomi topilmadi: e’lon qilinmagan, xato yozilgan yoki bu simulyatorda qo‘llab-quvvatlanmaydi.';
+r = /([\w.]+) is not a function/.exec(s); if (r) return '«' + r[1] + '» — funksiya emas yoki simulyatorda mavjud emas.';
+r = /Assignment to constant variable/.exec(s); if (r) return 'const (o‘zgarmas) qiymatni o‘zgartirib bo‘lmaydi.';
+r = /Cannot access '(\w+)' before initialization/.exec(s); if (r) return '«' + r[1] + '» e’lon qilinishidan oldin ishlatilgan.';
+r = /has already been declared/.exec(s); if (r) return 'Bir nom ikki marta e’lon qilingan: ' + s;
+return 'Bajarishda xato: ' + s;
+}
+async function main(){
+var maxLoops = ro.maxLoops || Infinity, loops = 0;
+while (true){
+var prog = await factory(api);
+if (!prog.setup || !prog.loop) throw Err('Sketchda ikkala funksiya ham bo‘lishi shart: void setup() { … } va void loop() { … }.');
+self.prog = prog; rt.boots++;
+if (opt.onBoot) opt.onBoot(rt);
+try {
+await prog.setup();
+while (true){
+var t0 = rt.vt; await prog.loop(); loops++;
+if (rt.vt === t0){ var di = rt.fast ? 1 : 0.01; rt.vt += di; rt.activeMs += di; }
+await pace();
+if (loops >= maxLoops) throw DONE;
+}
+} catch (e){
+if (e !== SLEEP) throw e;
+prog.__save(); rt.log.push({t: rt.vt, k: 'sleep'});
+if (opt.onSleep) opt.onSleep(true, rt);
+var w = rt.wake; rt.wake = null;
+if (!w) throw Err('Uyqu boshlandi, lekin uyg‘otish manbai sozlanmagan: qurilma «abadiy» uxlab qoldi.');
+if (w.t != null){ var tEnd = rt.vt + w.t; while (rt.vt < tEnd){ var st = Math.min(tEnd - rt.vt, rt.fast ? 1000 : 50); rt.vt += st; rt.sleepMs += st; await pace(); } rt.wakeCause = 4; }
+else { while ((B.digitalRead ? (B.digitalRead(w.pin, rt) ? 1 : 0) : 0) !== w.lvl){ rt.vt += rt.fast ? 100 : 20; rt.sleepMs += rt.fast ? 100 : 20; await pace(); } rt.wakeCause = 2; }
+if (opt.onSleep) opt.onSleep(false, rt);
+}
+}
+}
+return main().then(function(){ return {ok: true, rt: rt}; }, function(e){
+self.running = false;
+if (opt.onEnd) opt.onEnd(rt);
+if (e === STOP) return {ok: true, stopped: true, rt: rt};
+if (e === DONE) return {ok: true, done: true, rt: rt};
+return {ok: false, err: e && e.uz ? e.message : uzErr(e), rt: rt, js: info.js};
+}).then(function(r){ self.running = false; return r; });
+};
+function esc(s){ return String(s).replace(/[&<>]/g, function(c){ return {'&': '&amp;', '<': '&lt;', '>': '&gt;'}[c]; }); }
+function IDE(root, o){
+var self = this; this.o = o; this.root = root;
+var orig = o.code;
+root.classList.add('a21-ide');
+root.innerHTML = '<div class="a21-top"><b>' + (o.title || 'Sketch') + '</b><span class="a21-st">tayyor</span></div>' +
+'<div class="a21-grid"><div class="a21-ed"><textarea spellcheck="false" aria-label="Arduino kodi"></textarea>' +
+'<div class="a21-bar"><button type="button" class="btn sm primary a21-run">▶ Ishga tushirish</button><button type="button" class="btn sm a21-stop">:ik-toxta: To‘xtatish</button>' +
+'<button type="button" class="btn sm a21-rst">:ik-takror: Asl kod</button>' + (o.missions && o.missions.length ? '<button type="button" class="btn sm a21-chk">:ik-tekshir: Tekshirish</button>' : '') +
+(o.yechim ? '<button type="button" class="btn sm a21-sol">:ik-yechim: Yechim</button>' : '') +
+'<label class="a21-spd">tezlik <select><option value="1">1×</option><option value="4">4×</option><option value="20">20×</option></select></label></div></div>' +
+'<div class="a21-side"><div class="a21-board"></div><div class="a21-mon"><div class="a21-mh">Serial Monitor <span class="a21-baud"></span><button type="button" class="a21-clr" aria-label="Tozalash">tozalash</button></div><pre class="a21-out"></pre>' +
+(o.serialInput ? '<div class="a21-in"><input type="text" placeholder="Serial’ga yuborish (Enter)" aria-label="Serial kiritish"><button type="button" class="btn sm">Yuborish</button></div>' : '') + '</div></div></div>' +
+'<div class="a21-res"></div>';
+var ta = root.querySelector('textarea'); ta.value = orig; this.ta = ta;
+ta.addEventListener('keydown', function(e){ if (e.key === 'Tab'){ e.preventDefault(); var s = ta.selectionStart; ta.value = ta.value.slice(0, s) + '  ' + ta.value.slice(ta.selectionEnd); ta.selectionStart = ta.selectionEnd = s + 2; } if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)){ e.preventDefault(); self.start(); } });
+this.out = root.querySelector('.a21-out'); this.st = root.querySelector('.a21-st'); this.res = root.querySelector('.a21-res');
+this.boardEl = root.querySelector('.a21-board');
+this.board = o.board(this.boardEl, this);
+var ropt = {board: this.board.pins, classes: this.board.classes || {}, asyncMethods: this.board.asyncMethods || [], api: this.board.api, pre: this.board.pre, ledBuiltin: this.board.ledBuiltin, a0: this.board.a0,
+onSerial: function(s){ self.serialAdd(s); }, onSleep: this.board.onSleep, onBoot: this.board.onBoot, onEnd: this.board.onEnd};
+this.runner = new Runner(ropt);
+root.querySelector('.a21-run').onclick = function(){ self.start(); };
+root.querySelector('.a21-stop').onclick = function(){ self.runner.stop(); };
+root.querySelector('.a21-rst').onclick = function(){ ta.value = orig; };
+root.querySelector('.a21-clr').onclick = function(){ self.out.textContent = ''; };
+var sol = root.querySelector('.a21-sol'); if (sol) sol.onclick = function(){ if (confirm('Yechimni ko‘rsataymi? Avval o‘zingiz urinib ko‘ring.')) ta.value = o.yechim; };
+var chk = root.querySelector('.a21-chk'); if (chk) chk.onclick = function(){ self.check(); };
+var inp = root.querySelector('.a21-in input');
+if (inp){ var send = function(){ if (!self.runner.rt || !self.runner.running) { self.status('avval sketchni ishga tushiring', 'warn'); return; } var v = inp.value + '\n'; for (var i = 0; i < v.length; i++) self.runner.rt.inq.push(v.charCodeAt(i)); self.serialAdd(''); inp.value = ''; }; inp.addEventListener('keydown', function(e){ if (e.key === 'Enter') send(); }); root.querySelector('.a21-in button').onclick = send; }
+this.spd = root.querySelector('.a21-spd select');
+}
+IDE.prototype.serialAdd = function(s){ if (this.quiet) return; var o = this.out; o.textContent += s; if (o.textContent.length > 6000) o.textContent = o.textContent.slice(-5000); o.scrollTop = o.scrollHeight; };
+IDE.prototype.status = function(t, k){ this.st.textContent = t; this.st.className = 'a21-st ' + (k || ''); };
+IDE.prototype.start = function(){
+var self = this;
+if (self.runner.running){ self.runner.stop(); setTimeout(function(){ self.start(); }, 60); return; }
+self.out.textContent = ''; self.res.innerHTML = ''; if (self.board.reset) self.board.reset();
+self.status('ishlayapti…', 'run');
+var p = self.runner.run(self.ta.value, {speed: +self.spd.value});
+var bd = self.root.querySelector('.a21-baud');
+setTimeout(function(){ if (self.runner.rt && self.runner.rt.baud) bd.textContent = '· ' + self.runner.rt.baud + ' baud'; }, 300);
+p.then(function(r){
+if (!r.ok){ self.status('xato', 'bad'); self.res.innerHTML = '<div class="a21-err">:ik-xato: ' + esc(r.err) + '</div>'; }
+else self.status(r.stopped ? 'to‘xtatildi' : 'tugadi', '');
+});
+};
+IDE.prototype.check = async function(){
+var self = this, ms = self.o.missions, got = 0, html = '';
+if (self.runner.running){ self.runner.stop(); await new Promise(function(r){ setTimeout(r, 80); }); }
+self.status('tekshirilmoqda…', 'run'); self.res.innerHTML = '<div class="a21-err" style="border-color:var(--line)">Testlar virtual vaqtda tezkor rejimda ishlayapti…</div>';
+for (var i = 0; i < ms.length; i++){
+var M = ms[i];
+if (self.board.reset) self.board.reset(M.setup);
+self.out.textContent = '';
+var r = await self.runner.run(self.ta.value, {fast: true, until: M.until || 5000, events: M.events || []});
+var ok, msg;
+if (!r.ok){ ok = false; msg = r.err; }
+else { try { var c = M.check(r.rt, self.board); ok = c[0]; msg = c[1]; } catch (e){ ok = false; msg = 'Tekshiruvda xato: ' + e.message; } }
+if (ok) got++;
+html += '<div class="a21-t ' + (ok ? 'ok' : 'bad') + '">' + (ok ? ':ik-ok: ' : ':ik-yoq: ') + '<b>' + M.nom + '</b> — ' + esc(msg || '') + '</div>';
+if (!r.ok) break;
+}
+if (ms.some(function(m){ return m.setup; }) && self.board.reset) self.board.reset(ms[0].setup || {});
+self.res.innerHTML = html + '<div class="a21-sum">' + got + ' / ' + ms.length + ' test o‘tdi' + (got === ms.length ? ' — a’lo, topshiriq bajarildi!' : '') + '</div>';
+self.status(got === ms.length ? 'hammasi to‘g‘ri' : 'qayta urinib ko‘ring', got === ms.length ? 'ok' : 'bad');
+if (window.KG && window.KG.setScore) window.KG.setScore(self.o.id, got, ms.length, self.o.title || 'Sketch topshiriq');
+};
+function edges(rt, pin){ return rt.log.filter(function(x){ return x.k === 'dw' && x.p === pin; }); }
+function toggles(rt, pin){ var e = edges(rt, pin), out = [], last = null; e.forEach(function(x){ if (x.v !== last){ out.push(x); last = x.v; } }); return out; }
+function stime(rt, re){ var acc = '', i; for (i = 0; i < rt.slog.length; i++){ acc += rt.slog[i].s; if (re.test(acc)) return rt.slog[i].t; } return null; }
+return {translate: translate, Runner: Runner, IDE: IDE, edges: edges, toggles: toggles, esc: esc, stime: stime};
+})();
+  (function(){
+    var A = window.a21Ard; if (!A) return;
+    function el(t, c, h){ var e = document.createElement(t); if (c) e.className = c; if (h != null) e.innerHTML = h; return e; }
+    var AC = null;
+    function unoBoard(root, ide){
+      var st = {pins: {}, modes: {}, pwm: {}, servo: 0, tone: 0, lcd: [[], []], bl: true, cx: 0, cy: 0};
+      var env = {t: 26.4, h: 55, soil: 45, light: 60, off: false};
+      root.innerHTML = '';
+      var lcdEl = el('div', 'a21-lcd'); for (var i = 0; i < 32; i++) lcdEl.appendChild(el('span'));
+      var top = el('div'); top.style.cssText = 'display:flex;gap:10px;align-items:center;flex-wrap:wrap';
+      top.appendChild(el('div', '', '<svg viewBox="0 0 120 80" style="width:110px;height:auto" role="img" aria-label="Arduino Uno"><rect x="2" y="2" width="116" height="76" rx="6" fill="#0E5C8F" stroke="#60A5FA"/><rect x="40" y="28" width="44" height="22" rx="2" fill="#1F2937"/><text x="62" y="43" fill="#CBD5E1" font-size="7" text-anchor="middle" font-family="monospace">ATmega328P</text><rect x="4" y="10" width="18" height="14" fill="#9CA3AF"/><text x="60" y="72" fill="#BFDBFE" font-size="8" text-anchor="middle" font-family="monospace">UNO</text><circle class="a21-l13" cx="100" cy="16" r="3" fill="#7C2D12"/></svg>'));
+      top.appendChild(lcdEl); root.appendChild(top);
+      var act = el('div', 'a21-act');
+      act.innerHTML = '<div>Nasos D7<svg viewBox="0 0 60 46"><circle class="a21-pump" cx="30" cy="22" r="16" fill="none" stroke="#335" stroke-width="5" stroke-dasharray="12 6"/></svg><b class="a21-ps">O‘CHIQ</b></div>' +
+        '<div>Deraza D9<svg viewBox="0 0 60 46"><rect x="6" y="38" width="48" height="4" fill="#475569"/><line class="a21-arm" x1="10" y1="38" x2="52" y2="38" stroke="#FBBF24" stroke-width="5" stroke-linecap="round"/></svg><b class="a21-sv">0°</b></div>' +
+        '<div>Yoritish D6<svg viewBox="0 0 60 46"><circle class="a21-led" cx="30" cy="22" r="13" fill="#3F3F46"/></svg><b class="a21-lv">0</b></div>' +
+        '<div>Buzzer D8<svg viewBox="0 0 60 46"><circle cx="24" cy="23" r="12" fill="#111827" stroke="#6B7280"/><path class="a21-wv" d="M40 13 q8 10 0 20 M46 8 q12 15 0 30" fill="none" stroke="#FB7185" stroke-width="2" opacity="0"/></svg><b class="a21-bz">jim</b></div>';
+      root.appendChild(act);
+      var pn = el('div', 'a21-pnl');
+      pn.innerHTML = '<span>T <input type="range" min="-5" max="50" step="0.1" value="26.4" data-k="t" aria-label="Harorat"><b data-o="t">26.4</b>°C</span><span>H <input type="range" min="0" max="100" value="55" data-k="h" aria-label="Namlik"><b data-o="h">55</b>%</span>' +
+        '<span>Tuproq <input type="range" min="0" max="100" value="45" data-k="soil" aria-label="Tuproq namligi"><b data-o="soil">45</b>%</span><span>Yorug‘lik <input type="range" min="0" max="100" value="60" data-k="light" aria-label="Yorug‘lik"><b data-o="light">60</b>%</span>' +
+        '<label><input type="checkbox" data-k="off"> DHT uzildi</label><button type="button" class="a21-btn">Tugma D2</button><label><input type="checkbox" class="a21-snd"> ovoz</label>';
+      root.appendChild(pn);
+      pn.querySelectorAll('input[type=range]').forEach(function(r){ r.oninput = function(){ env[r.dataset.k] = +r.value; pn.querySelector('[data-o=' + r.dataset.k + ']').textContent = r.value; }; });
+      pn.querySelector('[data-k=off]').onchange = function(e){ env.off = e.target.checked; };
+      var btn = pn.querySelector('.a21-btn'); st.pins[2] = 1;
+      function press(v){ var nv = v ? 0 : 1; if (st.pins[2] !== nv){ st.pins[2] = nv; btn.classList.toggle('on', !!v); var rt = ide.runner.rt; if (rt && ide.runner.running) rt.input(2, nv); } }
+      btn.addEventListener('pointerdown', function(){ press(1); }); btn.addEventListener('pointerup', function(){ press(0); }); btn.addEventListener('pointerleave', function(){ press(0); });
+      function setEnv(k, v){ env[k] = v; var r = pn.querySelector('[data-k=' + k + ']'); if (r && r.type === 'range'){ r.value = v; pn.querySelector('[data-o=' + k + ']').textContent = v; } }
+      function drawLcd(){ var s = lcdEl.children; for (var r = 0; r < 2; r++) for (var c = 0; c < 16; c++) s[r * 16 + c].textContent = st.lcd[r][c] || ' '; lcdEl.classList.toggle('off', !st.bl); }
+      function lcdRow(r){ var o = ''; for (var c = 0; c < 16; c++) o += st.lcd[r][c] || ' '; return o; }
+      function draw(p){
+        if (p === 13) root.querySelector('.a21-l13').setAttribute('fill', st.pins[13] ? '#FB923C' : '#7C2D12');
+        if (p === 7){ var on = !!st.pins[7]; root.querySelector('.a21-pump').setAttribute('stroke', on ? '#4ADE80' : '#335'); root.querySelector('.a21-pump').style.animation = on ? 'a21spin 1s linear infinite' : 'none'; root.querySelector('.a21-ps').textContent = on ? 'YONIQ' : 'O‘CHIQ'; }
+        if (p === 6){ var v = st.pwm[6] != null ? st.pwm[6] : (st.pins[6] ? 255 : 0); var L = root.querySelector('.a21-led'); L.setAttribute('fill', v ? 'rgb(253,' + (200 + Math.round(v / 5)) + ',' + Math.round(v / 3) + ')' : '#3F3F46'); L.setAttribute('opacity', v ? .35 + .65 * v / 255 : 1); root.querySelector('.a21-lv').textContent = v; }
+      }
+      function servoDraw(){ var a = st.servo * Math.PI / 180, x = 10 + 42 * Math.cos(a), y = 38 - 42 * Math.sin(a); var arm = root.querySelector('.a21-arm'); arm.setAttribute('x2', x.toFixed(1)); arm.setAttribute('y2', y.toFixed(1)); root.querySelector('.a21-sv').textContent = Math.round(st.servo) + '°'; }
+      function toneDraw(){ root.querySelector('.a21-wv').setAttribute('opacity', st.tone ? 1 : 0); root.querySelector('.a21-bz').textContent = st.tone ? st.tone + ' Gs' : 'jim'; }
+      var osc = null;
+      function sound(f, rt){ var want = pn.querySelector('.a21-snd').checked && f && rt && !rt.fast; try { if (want){ if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (!osc){ osc = AC.createOscillator(); var g = AC.createGain(); g.gain.value = 0.04; osc.connect(g); g.connect(AC.destination); osc.start(); } osc.frequency.value = f; } else if (osc){ osc.stop(); osc = null; } } catch (e){ osc = null; } }
+      var B = {
+        ledBuiltin: 13, a0: 14, st: st, env: env, setEnv: setEnv, press: press, lcdRow: lcdRow,
+        pins: {
+          pinMode: function(p, m){ st.modes[p] = m; if (m === 2 && p !== 2) st.pins[p] = 1; },
+          digitalWrite: function(p, v){ st.pins[p] = v; delete st.pwm[p]; draw(p); },
+          digitalRead: function(p){ return st.pins[p] == null ? 0 : st.pins[p]; },
+          analogRead: function(p){ var n = (Math.random() - 0.5) * 6; if (p === 14) return Math.max(0, Math.min(1023, 820 - env.soil * 4.9 + n)); if (p === 15) return Math.max(0, Math.min(1023, 50 + env.light * 9 + n)); return 0; },
+          analogWrite: function(p, v){ st.pwm[p] = v; st.pins[p] = v > 0 ? 1 : 0; draw(p); },
+          tone: function(p, f, d, rt){ st.tone = Math.round(f); toneDraw(); sound(f, rt); }, noTone: function(p, rt){ if (st.tone){ st.tone = 0; toneDraw(); } sound(0, rt); }
+        },
+        classes: {
+          DHT: function(){ return {begin: function(){}, readTemperature: function(){ return env.off ? NaN : Math.round((env.t + (Math.random() - .5) * .2) * 10) / 10; }, readHumidity: function(){ return env.off ? NaN : Math.round((env.h + (Math.random() - .5) * .4) * 10) / 10; }}; },
+          LiquidCrystal_I2C: function(args, api, rt){ return {init: function(){ st.lcd = [[], []]; drawLcd(); }, begin: function(){ st.lcd = [[], []]; drawLcd(); }, backlight: function(){ st.bl = true; drawLcd(); }, noBacklight: function(){ st.bl = false; drawLcd(); },
+            clear: function(){ st.lcd = [[], []]; st.cx = 0; st.cy = 0; rt.lcdClears = (rt.lcdClears || 0) + 1; drawLcd(); }, home: function(){ st.cx = 0; st.cy = 0; }, setCursor: function(c, r){ st.cx = c; st.cy = r ? 1 : 0; },
+            print: function(v, d){ var s = rt.fmt(v, d); for (var i = 0; i < s.length; i++){ if (st.cx < 40){ st.lcd[st.cy][st.cx] = s[i]; } st.cx++; } drawLcd(); rt.lcdLog = rt.lcdLog || []; rt.lcdLog.push({t: rt.vt, r0: lcdRow(0), r1: lcdRow(1)}); }}; },
+          Servo: function(args, api, rt){ return {attach: function(){}, detach: function(){}, write: function(a){ a = Math.max(0, Math.min(180, +a)); st.servo = a; rt.log.push({t: rt.vt, k: 'servo', v: a}); servoDraw(); }, read: function(){ return Math.round(st.servo); }}; }
+        },
+        api: function(){ return {DHT22: 22, DHT11: 11, Wire: {begin: function(){}}}; },
+        reset: function(){ st.pins = {2: 1}; st.modes = {}; st.pwm = {}; st.servo = 0; st.tone = 0; st.lcd = [[], []]; st.bl = true; [6, 7, 13].forEach(draw); servoDraw(); toneDraw(); drawLcd(); sound(0); },
+        onEnd: function(){ sound(0); }
+      };
+      B.reset();
+      return B;
+    }
+    var css = document.createElement('style'); css.textContent = '@keyframes a21spin{to{transform:rotate(360deg)}}.a21-pump{transform-origin:30px 22px}'; document.head.appendChild(css);
+    function g(id){ var e = document.getElementById(id); return e ? e.textContent : ''; }
+    var I = {};
+    function mk(n, title, missions){ var e = document.getElementById('a21-ide' + n); if (!e) return; I[n] = new A.IDE(e, {id: 'a21-ide' + n, title: title, code: g('a21-c' + n), yechim: g('a21-y' + n), board: unoBoard, missions: missions}); }
+    function S(n, t, k, v){ return {t: t, fn: function(){ I[n].board.setEnv(k, v); }}; }
+    function snap(n, t, key, f){ return {t: t, fn: function(api, rt){ rt[key] = f(I[n].board); }}; }
+    function base(n){ return [S(n, 0, 't', 26.4), S(n, 0, 'h', 55), S(n, 0, 'soil', 45), S(n, 0, 'light', 60), {t: 0, fn: function(){ I[n].board.env.off = false; }}]; }
+    mk(1, '1. Datchiklarni o‘qish va kalibrlash', [
+      {nom: 'Format va harorat/namlik', until: 7000, events: base(1), check: function(rt){ var L = rt.serial.split('\n').filter(function(l){ return /^T=/.test(l); }); if (L.length < 3) return [false, 'qatorlar yetarli emas']; return /^T=2\d\.\d H=5\d\.\d Tuproq=\d+% Yorug=\d+$/.test(L[0].trim()) ? [true, L[0].trim()] : [false, 'format: «T=26.4 H=55.0 Tuproq=45% Yorug=612»; olingan: «' + L[0].trim() + '»']; }},
+      {nom: 'Tuproq to‘g‘ri kalibrlangan (45% → ~45%)', until: 7000, events: base(1), check: function(rt){ var m = /Tuproq=(\d+)%/.exec(rt.serial); return m && Math.abs(+m[1] - 45) <= 3 ? [true, 'Tuproq=' + m[1] + '%'] : [false, 'kutilgan ~45%, olingan ' + (m ? m[1] : '—')]; }},
+      {nom: 'Quruq va ho‘l chegaralar (0% va 100%)', until: 7000, events: base(1).concat([S(1, 1000, 'soil', 0), S(1, 3000, 'soil', 100)]), check: function(rt){ var v = (rt.serial.match(/Tuproq=(\d+)%/g) || []).map(function(x){ return +x.replace(/\D/g, ''); }); return v.indexOf(0) >= 0 && v.indexOf(100) >= 0 ? [true, '0% va 100% chiqdi (constrain ishlayapti)'] : [false, 'quruqda 0%, ho‘lda 100% kutilgan; olingan: ' + v.join(', ')]; }},
+      {nom: 'Yorug‘lik datchigi o‘qiladi', until: 7000, events: base(1), check: function(rt){ var m = /Yorug=(\d+)/.exec(rt.serial); return m && +m[1] > 500 && +m[1] < 700 ? [true, 'Yorug=' + m[1]] : [false, 'A1 dan analogRead kutilgan (60% → ~590)']; }}]);
+    mk(2, '2. LCD 16×2', [
+      {nom: '1-qator: T va H', until: 4000, events: base(2), check: function(rt, b){ var r = b.lcdRow(0); return /^T:2\d\.\dC H:5\d% *$/.test(r) ? [true, '«' + r.trim() + '»'] : [false, '«T:26.4C H:55%» kutilgan; LCD: «' + r + '»']; }},
+      {nom: '2-qator: tuproq', until: 4000, events: base(2), check: function(rt, b){ var r = b.lcdRow(1); return /^Tuproq: 4\d% *$/.test(r) ? [true, '«' + r.trim() + '»'] : [false, '«Tuproq: 45%» kutilgan; LCD: «' + r + '»']; }},
+      {nom: 'Eski belgilar qolmaydi', until: 6000, events: base(2).concat([S(2, 2500, 'soil', 100), S(2, 4000, 'soil', 5)]), check: function(rt, b){ var r = b.lcdRow(1); return /^Tuproq: \d% *$/.test(r) ? [true, '100% → 5%: «' + r.trim() + '»'] : [false, '100% dan 5% ga o‘tganda qatorda eski raqam qoldi: «' + r + '»']; }}]);
+    var ev3 = base(3).concat([snap(3, 1500, 'a', function(b){ return b.st.pins[7] || 0; }), S(3, 2000, 'soil', 20), snap(3, 3000, 'b', function(b){ return b.st.pins[7] || 0; }), S(3, 3500, 'soil', 45), snap(3, 4500, 'c', function(b){ return b.st.pins[7] || 0; }), S(3, 5000, 'soil', 70), snap(3, 6000, 'd', function(b){ return b.st.pins[7] || 0; })]);
+    mk(3, '3. Nasos gisterezisi', [
+      {nom: '45% — o‘chiq, 20% — yonadi', until: 6500, events: ev3, check: function(rt){ return rt.a === 0 && rt.b === 1 ? [true, 'to‘g‘ri'] : [false, '45% da LOW, 20% da HIGH kutilgan']; }},
+      {nom: '45% — yoniq qoladi (gisterezis)', until: 6500, events: ev3, check: function(rt){ return rt.b === 1 && rt.c === 1 ? [true, 'holat saqlandi'] : [false, '30–60% oralig‘ida nasos o‘z holatini saqlashi kerak']; }},
+      {nom: '70% — o‘chadi, xabarlar', until: 6500, events: ev3, check: function(rt){ return rt.d === 0 && /Nasos: YONIQ[\s\S]*Nasos: O‘CHIQ/.test(rt.serial) && (rt.serial.match(/Nasos:/g) || []).length === 2 ? [true, 'aynan 2 ta xabar'] : [false, '70% da LOW va faqat o‘zgarishda 2 ta xabar kutilgan']; }}]);
+    var ev4 = base(4).concat([S(4, 0, 't', 26), snap(4, 1800, 'a', function(b){ return b.st.servo; }), S(4, 2000, 't', 31), snap(4, 3500, 'b', function(b){ return b.st.servo; }), S(4, 4000, 't', 28), snap(4, 5500, 'c', function(b){ return b.st.servo; }), S(4, 6000, 't', 25), snap(4, 7500, 'd', function(b){ return b.st.servo; })]);
+    mk(4, '4. Deraza servosi', [
+      {nom: '26 °C yopiq, 31 °C ochiladi', until: 8000, events: ev4, check: function(rt){ return rt.a === 0 && rt.b === 90 ? [true, '0° → 90°'] : [false, '26 °C da 0°, 31 °C da 90° kutilgan (' + rt.a + '°, ' + rt.b + '°)']; }},
+      {nom: '28 °C ochiq qoladi, 25 °C yopiladi', until: 8000, events: ev4, check: function(rt){ return rt.c === 90 && rt.d === 0 ? [true, 'gisterezis ishlayapti'] : [false, '28 °C da 90°, 25 °C da 0° kutilgan (' + rt.c + '°, ' + rt.d + '°)']; }},
+      {nom: 'write() faqat holat o‘zgarganda', until: 8000, events: ev4, check: function(rt){ var n = rt.log.filter(function(x){ return x.k === 'servo'; }).length; return n <= 4 ? [true, n + ' marta write()'] : [false, n + ' marta write() — har siklda yozmang']; }}]);
+    var ev5 = base(5).concat([S(5, 0, 'light', 10), snap(5, 900, 'a', function(b){ return b.st.pwm[6]; }), S(5, 1000, 'light', 90), snap(5, 1900, 'b', function(b){ return b.st.pwm[6]; })]);
+    mk(5, '5. PWM yoritish', [
+      {nom: 'Qorong‘ida yorqin', until: 2200, events: ev5, check: function(rt){ return rt.a > 190 ? [true, 'PWM = ' + rt.a] : [false, 'yorug‘lik 10% da PWM > 190 kutilgan (' + rt.a + ')']; }},
+      {nom: 'Yorug‘da xira', until: 2200, events: ev5, check: function(rt){ return rt.b != null && rt.b < 60 ? [true, 'PWM = ' + rt.b] : [false, 'yorug‘lik 90% da PWM < 60 kutilgan (' + rt.b + ')']; }}]);
+    var ev6 = base(6).concat([S(6, 1000, 't', 40), snap(6, 2000, 'a', function(b){ return b.st.tone; }), {t: 3000, fn: function(){ I[6].board.press(1); }}, {t: 3200, fn: function(){ I[6].board.press(0); }}, snap(6, 3600, 'b', function(b){ return b.st.tone; }), snap(6, 5000, 'c', function(b){ return b.st.tone; }), S(6, 5500, 't', 30), S(6, 7000, 't', 40), snap(6, 8000, 'd', function(b){ return b.st.tone; }), {t: 8500, fn: function(){ I[6].board.env.off = true; }}, S(6, 8500, 't', 30), snap(6, 9500, 'e', function(b){ return b.st.tone; })]);
+    mk(6, '6. Signalizatsiya', [
+      {nom: '40 °C — buzzer chaladi', until: 10000, events: ev6, check: function(rt){ return rt.a === 1000 ? [true, '1000 Gs'] : [false, 'tone(8, 1000) kutilgan']; }},
+      {nom: 'Tugma — jim rejim, xavf davomida qayta chalmaydi', until: 10000, events: ev6, check: function(rt){ return rt.b === 0 && rt.c === 0 ? [true, 'jim'] : [false, 'tugmadan keyin buzzer o‘chiq qolishi kerak']; }},
+      {nom: 'Yangi xavf va DHT xatosida qayta chaladi', until: 10000, events: ev6, check: function(rt){ return rt.d === 1000 && rt.e === 1000 ? [true, 'jim rejim bekor qilindi, isnan ham ushlandi'] : [false, '30 °C dan keyin yana 40 °C da va DHT uzilganda signal kutilgan']; }}]);
+    var ev7 = base(7).concat([
+      S(7, 2000, 'soil', 20), snap(7, 3500, 'p1', function(b){ return b.st.pins[7] || 0; }), S(7, 4000, 'soil', 45), snap(7, 5500, 'p2', function(b){ return b.st.pins[7] || 0; }),
+      S(7, 4500, 't', 31), snap(7, 6000, 's1', function(b){ return b.st.servo; }), S(7, 6500, 't', 28), snap(7, 8000, 's2', function(b){ return b.st.servo; }),
+      S(7, 8500, 't', 40), snap(7, 10000, 'z1', function(b){ return b.st.tone; }), {t: 10200, fn: function(){ I[7].board.press(1); }}, {t: 10400, fn: function(){ I[7].board.press(0); }}, snap(7, 10700, 'z2', function(b){ return b.st.tone; }),
+      S(7, 11000, 'light', 10), snap(7, 12500, 'l1', function(b){ return b.st.pwm[6]; }),
+      snap(7, 1500, 'r0', function(b){ return b.lcdRow(0) + '|' + b.lcdRow(1); }), snap(7, 4500, 'r1', function(b){ return b.lcdRow(0) + '|' + b.lcdRow(1); })]);
+    mk(7, 'Boss: aqlli issiqxona', [
+      {nom: 'Nasos va deraza gisterezisi bir vaqtda', until: 13000, events: ev7, check: function(rt){ return rt.p1 === 1 && rt.p2 === 1 && rt.s1 === 90 && rt.s2 === 90 ? [true, 'nasos yoniq qoldi (45%), deraza ochiq qoldi (28 °C)'] : [false, 'nasos: ' + rt.p1 + '/' + rt.p2 + ', deraza: ' + rt.s1 + '°/' + rt.s2 + '°']; }},
+      {nom: 'Signal va tugma tez javob beradi', until: 13000, events: ev7, check: function(rt){ return rt.z1 === 1000 && rt.z2 === 0 ? [true, 'tugma 0,3 s ichida sezildi'] : [false, 'signal yoki tugma ishlamadi (delay bormi?)']; }},
+      {nom: 'Yoritish PWM', until: 13000, events: ev7, check: function(rt){ return rt.l1 > 190 ? [true, 'PWM = ' + rt.l1] : [false, 'qorong‘ida PWM > 190 kutilgan']; }},
+      {nom: 'LCD sahifalari almashadi', until: 13000, events: ev7, check: function(rt){ var a = rt.r0 || '', b = rt.r1 || ''; var p1 = /T:\d+\.\dC/.test(a) || /T:\d+\.\dC/.test(b), p2 = /Nasos: (YONIQ|O'CHIQ)/.test(a + b) && /Deraza: (OCHIQ|YOPIQ)/.test(a + b); return p1 && p2 ? [true, '1- va 2-sahifa ko‘rindi'] : [false, '1,5 s da: «' + a.replace('|', ' / ') + '», 4,5 s da: «' + b.replace('|', ' / ') + '»']; }}]);
+  })();
+  </script>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="w-quiz" data-title="5 ta savol"><script type="application/json">
+  [{"q":"Sig‘imli tuproq datchigi quruqda 800, ho‘lda 350 beradi. Foizga aylantirish to‘g‘ri yozuvi?","o":["constrain(map(x, 800, 350, 0, 100), 0, 100)","map(x, 0, 1023, 0, 100)","map(x, 350, 800, 0, 100)","x / 10"],"a":0,"e":"Quruq → 0%, ho‘l → 100%, chegaradan tashqarisi cheklanadi."},
+   {"q":"Nasos 30% da yonib, 60% da o‘chadi. Namlik 45% bo‘lsa nasos qanday holatda?","o":["Oldingi holatida qoladi","Albatta yonadi","Albatta o‘chadi","Tasodifiy"],"a":0,"e":"Gisterezis oralig‘ida holat o‘zgarmaydi."},
+   {"q":"Uno’da Servo kutubxonasi ishlatilganda qaysi pinlarda analogWrite ishlamaydi?","o":["D9 va D10","D5 va D6","D3 va D11","A4 va A5"],"a":0,"e":"Servo Timer1 ni band qiladi."},
+   {"q":"LCD da «45%» dan keyin «5%» yozilganda «5%%» ko‘rinishining sababi?","o":["Qator bo‘sh joy bilan to‘ldirilmagan","LCD buzilgan","I2C manzil xato","Kontrast past"],"a":0,"e":"Eski belgilar o‘chirilmaydi — bo‘sh joy bilan yozing."},
+   {"q":"Servo harakatlanganda Uno qayta yuklanadi. Eng to‘g‘ri yechim?","o":["Servo uchun alohida 5 V manba va umumiy GND","delay() ni oshirish","Servo’ni A0 ga ulash","LCD ni o‘chirish"],"a":0,"e":"Tok cho‘qqisi 5 V liniyani cho‘ktiradi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>Integratsiyani nima uchun bosqichma-bosqich (modul → modul) bajarish kerak?</summary><p>Har bosqichda faqat bitta yangi qism qo‘shiladi; xato chiqsa, uning manbai aniq bo‘ladi va sinash osonlashadi.</p></details>
+    <details class="qa"><summary>Datchikni kalibrlash qanday bajariladi?</summary><p>Ikki ma’lum holatda (quruq/ho‘l, qorong‘i/yorug‘) xom qiymat yozib olinadi, map() bilan fizik birlikka o‘tkaziladi va constrain() bilan cheklanadi.</p></details>
+    <details class="qa"><summary>Gisterezis nima va u qaysi modullarda ishlatildi?</summary><p>Yoqish va o‘chirish uchun alohida chegaralar: nasos (30/60%), deraza (30/27 °C), signal (jim rejimi xavf tugagach bekor bo‘ladi).</p></details>
+    <details class="qa"><summary>Bloklamaydigan arxitektura qanday quriladi?</summary><p>Har vazifa uchun alohida <code>unsigned long</code> taymer; loop() da <code>millis() - t &gt;= oraliq</code> tekshiriladi; delay() ishlatilmaydi yoki juda qisqa.</p></details>
+    <details class="qa"><summary>Uno taymerlari bo‘yicha qanday ziddiyatlar bor?</summary><p>Servo — Timer1 (D9/D10 PWM yo‘qoladi), tone() — Timer2 (D3/D11 PWM ga ta’sir), millis()/delay() — Timer0.</p></details>
+    <details class="qa"><summary>Kompleks tizimda quvvat manbaini qanday tashkil qilasiz?</summary><p>Mantiq (Uno, datchiklar, LCD) va kuchli yuklar (servo, nasos) alohida manbalardan, barcha GND umumiy, servo yonida kondensator, rele moduli himoya diodli.</p></details>
+    <details class="qa"><summary>Tizimni IoT ga qanday kengaytirish mumkin?</summary><p>Uno o‘rniga ESP32 (yoki Uno + ESP modul) qo‘yib, ma’lumotlarni MQTT/ThingSpeak/Blynk ga yuborish va chegaralarni masofadan o‘zgartirish (18–20-laboratoriyalar).</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Sensor va IoT texnologiyalari asosida yakuniy integratsion loyiha bajarish.»</b> (6 soat). Ushbu laboratoriyadagi tizimni variantingiz bo‘yicha qayta loyihalang va IoT qismini qo‘shing (ESP32 + MQTT/Blynk/ThingSpeak yoki veb-server). Loyiha himoyasida 3 daqiqalik taqdimot va jonli namoyish.</p>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Aqlli issiqxona: ushbu laboratoriya tizimi + ThingSpeak grafiklari va Telegram/Blynk ogohlantirishi.","Aqlli uy: harorat, harakat (PIR), yoritish, konditsioner relesi, LCD va veb-panel.","Avtoturargoh: 2 ta HC-SR04, shlagbaum servosi, bo‘sh joylar LCD da va Blynk’da.","Maktab qo‘ng‘irog‘i va sinf monitori: jadval bo‘yicha buzzer, sinf harorati, LCD va MQTT.","Ferma suv nasosi: suv sathi, tuproq namligi, nasos, LCD va masofadan boshqaruv.","Parranda fermasi: harorat/namlik, isitgich, ventilyator, avariya signali va bulutga yuborish.","Ombor monitoringi: harorat, eshik datchigi, sirena, LCD va kunlik hisobot.","Uzum pochtomati modeli: klaviatura o‘rniga Serial/veb kod, servo qulf, LCD, ochilishlar jurnali.","Metro turniketi modeli: karta o‘rniga tugma, servo, svetofor LED lari, o‘tishlar soni bulutda.","Chorraha svetofori: piyoda tugmasi, avtomobillar sanagichi (HC-SR04), tungi rejim, MQTT boshqaruvi.","Akvarium: suv harorati, yoritish jadvali (PWM), oziqlantirish servosi, veb-panel.","Server xonasi: harorat, namlik, ventilyator, sirena, eshik datchigi va MQTT ogohlantirishi."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Barcha modullar birga, ishonchli ishlaydi (jonli namoyish)</td><td>2</td></tr>
+    <tr><td>IoT qismi: bulut yoki veb orqali monitoring va boshqaruv</td><td>1</td></tr>
+    <tr><td>Sxema, pin xaritasi, quvvat sxemasi, kalibrlash jadvali</td><td>1</td></tr>
+    <tr><td>Kod arxitekturasi (millis, gisterezis, modullar) va taqdimot</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Bosqichma-bosqich</b>Har modul alohida sinaladi, keyin birlashtiriladi.</div>
+    <div><b>Kalibrlash</b>Ikki nuqta + map() + constrain().</div>
+    <div><b>Gisterezis</b>Nasos 30/60%, deraza 30/27 °C — rele va servo tinch.</div>
+    <div><b>LCD</b>setCursor + bo‘sh joy bilan to‘ldirish; sahifalar millis() bilan.</div>
+    <div><b>Taymerlar</b>Servo — Timer1, tone — Timer2: pin ziddiyatlarini biling.</div>
+    <div><b>Quvvat</b>Kuchli yuklar alohida manbadan, umumiy GND.</div>
+    <div><b>Arxitektura</b>delay() yo‘q — har vazifaning o‘z taymeri.</div>
+  </div>
+</section>

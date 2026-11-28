@@ -1,0 +1,1086 @@
+<!--meta
+{
+  "lead": "Kod kompilyatsiya bo‘ldi, plata yuklandi — lekin parkovka datchigi ba’zan «jinni bo‘lib» chinqiradi, issiqxona ventilyatori esa 33 soniyadan keyin to‘xtovsiz yonib-o‘chadi. Ekran yo‘q, debugger yo‘q, xato esa bor. Bu darsda mikrokontroller dasturlarini <b>tizimli testlash</b>, dasturiy va apparat xatolarini <b>ajratish</b>, multimetr, ossillograf, mantiq analizatori va Serial «izlari» bilan <b>tashxis qo‘yish</b> va xatoni ildizidan bartaraf etishni o‘rganasiz — virtual platada haqiqiy «bug»larni ovlab.",
+  "goals": [
+    "o‘rnatilgan dasturlarni testlashning maqsadi va usullarini (unit, integratsion, HIL, simulyatsiya) farqlay olasiz",
+    "chegaraviy qiymatlar va stsenariylar asosida test rejasini tuza olasiz",
+    "dasturiy (to‘lib ketish, butun bo‘lish, vaqt) va apparat (ulanish, quvvat, «suzuvchi» kirish, dirilash) xatolarini belgilari bo‘yicha ajrata olasiz",
+    "Serial debug, DEBUG makroslari, multimetr, ossillograf, mantiq analizatori va debuggerlardan maqsadli foydalana olasiz",
+    "qayta yuklanish sababini (MCUSR, watchdog, brown-out, ESP32 xabarlari) tahlil qila olasiz",
+    "«takrorlash → ajratish → gipoteza → tuzatish → regressiya testi» usulida xatoni bartaraf eta olasiz"
+  ],
+  "z": "Taxmin emas — dalil",
+  "pyto": "Debugging qoidasi: <b>bir vaqtda faqat bitta narsani o‘zgartiring</b>. Uchta narsani birdan almashtirib, xato yo‘qolsa — qaysi biri yordam berganini hech qachon bilmaysiz (va xato yana qaytadi)."
+}
+-->
+<div class="hook"><b class="q">Nega Patriot raketasi 1991-yilda nishonni «ko‘rmadi»?</b><p>Ko‘rfaz urushida Patriot zenit tizimi taxminan 100 soat (4 sutkadan ortiq) to‘xtovsiz ishlagach, vaqt hisobidagi juda kichik yaxlitlash xatosi to‘planib, taxminan 0,34 soniyaga yetdi — bu esa nishon kutilgan joydan yuzlab metr chetga «surilishiga» olib keldi. Dastur kompyuterda emas, aynan <b>uzoq vaqt ishlagan</b> o‘rnatilgan tizimda xato qildi. Arduino’da ham shunday: <code>int</code> bilan yozilgan taymer 32,7 soniyagacha ajoyib ishlaydi, keyin «sinadi». Bunday xatolarni topish — alohida san’at, va bugun shu san’atni o‘rganamiz.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lug‘at">
+  <h2>Tayanch iboralar</h2>
+  <p class="lead-p">Avval atamaning ma’nosini o‘zingiz eslab ko‘ring, keyin kartani bosib tekshiring.</p>
+  <div class="w-flip" data-title="10 ta asosiy atama"><script type="application/json">
+  [
+   {"t":"Testlash (testing)","d":"Dastur talablarga mos ishlashini oldindan tanlangan kiritishlar va kutilgan natijalar bilan tekshirish. Maqsad — xatoni foydalanuvchidan oldin topish."},
+   {"t":"Debugging (otladka, отладка)","d":"Ma’lum xatoning sababini topish va tuzatish jarayoni. Test «xato bor» deydi, debugging «qayerda va nima uchun» deydi."},
+   {"t":"Unit test","d":"Eng kichik bo‘lakni (bitta funksiyani) alohida tekshirish: <code>map()</code>, filtr, protokol tahlilchisi. Ko‘pincha kompyuterda, platasiz ishlatiladi."},
+   {"t":"HIL (Hardware-in-the-Loop)","d":"Haqiqiy plata sun’iy signallar (sensor imitatsiyasi) bilan sinaladi — masalan, generator ultratovush aks-sadosini «o‘ynaydi»."},
+   {"t":"Regressiya testi","d":"Tuzatishdan keyin eski testlarni qayta o‘tkazish — yangi o‘zgarish ilgari ishlagan narsani buzmaganini tasdiqlash."},
+   {"t":"Mantiq analizatori (logic analyzer)","d":"Bir nechta raqamli signalni vaqt bo‘yicha yozib, protokollarni (UART, I2C, SPI) dekodlaydigan asbob."},
+   {"t":"Watchdog (WDT)","d":"«Qo‘riqchi it» taymer: dastur uni muntazam «tinchlantirib» turmasa (wdt_reset), MK ni qayta yuklaydi — osilib qolishdan himoya."},
+   {"t":"Brown-out (BOD)","d":"Ta’minot kuchlanishi belgilangan chegaradan tushganda MK ni qayta yuklovchi himoya. Servo yoki motor tok tortganda tez-tez uchraydi."},
+   {"t":"To‘lib ketish (overflow)","d":"Qiymat turga sig‘may qolishi: Uno’da <code>int</code> 16 bitli — 32767 + 1 = −32768."},
+   {"t":"Kontakt dirillashi (bounce)","d":"Mexanik tugma bosilganda kontaktlar millisoniyalar davomida bir necha marta ulanib-uziladi; dastur buni bir necha bosish deb o‘qiydi."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Testlash usullari" data-sub="15.1-mavzu">
+  <h2>Mikrokontroller dasturlarini testlashning maqsadi va usullari</h2>
+  <p class="lead-p">Kompyuterdagi dastur qotib qolsa, uni qayta ochamiz. Issiqxona nazoratchisi qotsa — hosil qurib qoladi; turniket qotsa — metroda navbat; tibbiy asbob qotsa… O‘rnatilgan tizimda xato <b>jismoniy olamga</b> ta’sir qiladi va ko‘pincha «ko‘rinmaydi»: ekran ham, xabar oynasi ham yo‘q. Shuning uchun testlash rejali va bosqichma-bosqich bo‘lishi kerak.</p>
+  <div class="callout def"><span class="ct">Ta’rif</span><p><strong>Testlash</strong> — tizimning talablarga mosligini rejalashtirilgan sinovlar orqali tekshirish jarayoni. Har bir test: <b>boshlang‘ich holat</b> + <b>ta’sir (kiritish)</b> + <b>kutilgan natija</b> + <b>haqiqiy natija</b>.</p></div>
+  <figure class="fig">
+    <svg viewBox="0 0 680 230" role="img" aria-label="Testlash piramidasi">
+      <g font-family="Space Mono, monospace" font-size="12" text-anchor="middle">
+        <path d="M340 15 L420 75 H260 Z" fill="#3B1D1D" stroke="#F87171"/><text x="340" y="62" fill="#F87171">Tizim</text>
+        <path d="M260 80 H420 L480 125 H200 Z" fill="#3B2A0E" stroke="#FBBF24"/><text x="340" y="110" fill="#FBBF24">HIL / qurilmada</text>
+        <path d="M200 130 H480 L540 175 H140 Z" fill="#1E2A44" stroke="#60A5FA"/><text x="340" y="160" fill="#60A5FA">Integratsion · simulyatsiya</text>
+        <path d="M140 180 H540 L600 225 H80 Z" fill="#0E3B2A" stroke="#4ADE80"/><text x="340" y="210" fill="#4ADE80">Unit testlar (kompyuterda)</text>
+        <g font-size="11" text-anchor="start" fill="#A8C7B2"><text x="500" y="40">sekin, qimmat, kam</text><text x="560" y="205">tez, arzon, ko‘p</text></g>
+      </g>
+    </svg>
+    <figcaption><b>15.1-rasm.</b> Testlash piramidasi: pastdagi testlar ko‘p va tez, yuqoridagilari kam, lekin «haqiqatga» yaqin.</figcaption>
+  </figure>
+  <div class="table-wrap"><div class="cap">15.1-jadval. O‘rnatilgan tizimlarda testlash usullari</div>
+  <table><thead><tr><th>Usul</th><th>Nima sinaladi</th><th>Qayerda / vosita</th><th>Misol</th></tr></thead><tbody>
+    <tr><td><b>Unit</b></td><td>alohida funksiya mantig‘i</td><td>kompyuterda (native), PlatformIO <code>pio test</code> + Unity, yoki Python modeli</td><td><code>masofa(t, T)</code> formulasi, CSV tahlilchi</td></tr>
+    <tr><td><b>Integratsion</b></td><td>modullar birgalikda</td><td>platada yoki simulyatorda</td><td>sensor → filtr → LED</td></tr>
+    <tr><td><b>Simulyatsiya</b></td><td>butun sketch, virtual qurilmalar</td><td>Wokwi (avtomatik testlar uchun Wokwi CLI ham bor), shu darslikdagi platalar</td><td>«30 sm da qizil LED yonadimi?»</td></tr>
+    <tr><td><b>HIL</b></td><td>haqiqiy plata + imitatsiya qilingan muhit</td><td>stend: signal generatori, rele, ikkinchi MK</td><td>DHT o‘rniga «soxta» sensor kadrlari</td></tr>
+    <tr><td><b>Tizim / qabul</b></td><td>talablar to‘liq bajarilishi</td><td>haqiqiy muhit</td><td>issiqxonada 3 kun uzluksiz ishlash</td></tr>
+    <tr><td><b>Stress / uzoq muddat</b></td><td>vaqt, xotira, to‘lib ketish</td><td>tezlashtirilgan vaqt, uzoq yugurish</td><td><code>millis()</code> ~49,7 kunda nolga qaytishi</td></tr>
+  </tbody></table></div>
+  <h3>Test rejasi: chegaralarni unutmang</h3>
+  <p>Xatolar ko‘pincha <b>chegarada</b> yashaydi: 19,9 va 20,0 sm; 0 va 1023 (ADC); 255 va 256 (byte); 32767 va 32768 (int). Quyida parkovka datchigi uchun test rejasi namunasi:</p>
+  <div class="table-wrap"><div class="cap">15.2-jadval. Test rejasi namunasi (10-laboratoriya: parkovka yordamchisi)</div>
+  <table><thead><tr><th>№</th><th>Holat / kiritish</th><th>Kutilgan natija</th><th>Turi</th></tr></thead><tbody>
+    <tr><td>1</td><td>to‘siq 150 sm</td><td>yashil LED, buzzer jim</td><td>oddiy</td></tr>
+    <tr><td>2</td><td>to‘siq 100 sm va 101 sm</td><td>100 — sariq, 101 — yashil</td><td>chegara</td></tr>
+    <tr><td>3</td><td>to‘siq 5 sm</td><td>qizil, uzluksiz tovush</td><td>chegara</td></tr>
+    <tr><td>4</td><td>to‘siq yo‘q (≥ 4 m)</td><td>«diapazondan tashqari», tovush yo‘q</td><td>xato holat</td></tr>
+    <tr><td>5</td><td>sensor uzilgan (ECHO yo‘q)</td><td>30 ms timeout, ogohlantirish, plata qotmaydi</td><td>nosozlik</td></tr>
+    <tr><td>6</td><td>2 soat uzluksiz ishlash</td><td>reaksiya vaqti o‘zgarmaydi, qayta yuklanish yo‘q</td><td>stress</td></tr>
+  </tbody></table></div>
+  <h3>Unit test: funksiyani platasiz sinash</h3>
+  <p>Arduino’dagi <code>map()</code> va <code>constrain()</code> mantiqini kompyuterda Python bilan modellashtiramiz va <code>assert</code> testlari bilan tekshiramiz. Kodda <b>2 ta xato</b> bor — ishga tushiring, qaysi test yiqilishini ko‘ring va tuzating. Hamma testlar o‘tsa, <code>OK: 6 ta test o‘tdi</code> chiqadi.</p>
+  <div class="w-py" data-title="Unit testlar: map() va constrain()" data-desc="Arduino map() butun sonlar bilan ishlaydi: (x − a)·(d − c) / (b − a) + c, bo‘lish noldan tomonga kesiladi (Python’da int(…/…) ). constrain(x, lo, hi) — x ni [lo; hi] oralig‘iga «qisadi».">
+  <script type="text/plain" class="kod">
+def arduino_map(x, a, b, c, d):
+    return int((x - a) / (b - a)) * (d - c) + c      # xato bor!
+
+def constrain(x, lo, hi):
+    if x < lo:
+        return lo
+    if x > hi:
+        return lo                                    # xato bor!
+    return x
+
+# --- testlar ---
+assert arduino_map(512, 0, 1023, 0, 255) == 127
+assert arduino_map(1023, 0, 1023, 0, 180) == 180
+assert arduino_map(0, 0, 1023, 0, 180) == 0
+assert constrain(300, 0, 255) == 255
+assert constrain(-5, 0, 255) == 0
+assert constrain(100, 0, 255) == 100
+print("OK: 6 ta test o‘tdi")
+  </script>
+  <script type="application/json" class="testlar">[{"in":"","out":"OK: 6 ta test o‘tdi","nom":"barcha assert’lar"}]</script>
+  <script type="text/plain" class="yechim">
+def arduino_map(x, a, b, c, d):
+    return int((x - a) * (d - c) / (b - a)) + c
+
+def constrain(x, lo, hi):
+    if x < lo:
+        return lo
+    if x > hi:
+        return hi
+    return x
+
+# --- testlar ---
+assert arduino_map(512, 0, 1023, 0, 255) == 127
+assert arduino_map(1023, 0, 1023, 0, 180) == 180
+assert arduino_map(0, 0, 1023, 0, 180) == 0
+assert constrain(300, 0, 255) == 255
+assert constrain(-5, 0, 255) == 0
+assert constrain(100, 0, 255) == 100
+print("OK: 6 ta test o‘tdi")
+  </script></div>
+  <div class="w-tf" data-title="Tez tekshiruv: 15.1-mavzu"><script type="application/json">
+  [{"s":"Unit testlarni faqat haqiqiy platada o‘tkazish mumkin.","a":false,"e":"Mantiqiy funksiyalar kompyuterda (native) tez va arzon sinaladi; platani faqat apparatga bog‘liq qismlar talab qiladi."},
+   {"s":"Simulyatorda o‘tgan sketch haqiqiy platada ham albatta ishlaydi.","a":false,"e":"Simulyator ideal: unda kontakt dirillashi, shovqin, kuchsiz ta’minot, uzun simlar bo‘lmasligi mumkin. HIL va tizim testlari shart."},
+   {"s":"Chegaraviy qiymatlar (19,9/20,0 sm) alohida sinalishi kerak.","a":true,"e":"> va >= adashishi faqat chegarada ko‘rinadi."},
+   {"s":"Regressiya testi — tuzatishdan keyin eski testlarni qayta o‘tkazish.","a":true,"e":"Yangi tuzatish boshqa joyni buzmaganini tasdiqlaydi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Xatolarni aniqlash" data-sub="15.2-mavzu">
+  <h2>Dasturiy va apparat xatolarini aniqlash</h2>
+  <p class="lead-p">Mikrokontrollerda «LED yonmayapti» degan bitta belgi o‘nlab sabablardan kelib chiqishi mumkin: kodda <code>pinMode</code> yo‘q, LED teskari, GND uzilgan, rezistor noto‘g‘ri… Birinchi vazifa — xato <b>dasturdami yoki apparatdami</b>, shuni ajratish.</p>
+  <div class="table-wrap"><div class="cap">15.3-jadval. Xatolar tasnifi: belgilar bo‘yicha</div>
+  <table><thead><tr><th>Turi</th><th>Xato</th><th>Tipik belgisi</th><th>Qanday tekshiriladi</th></tr></thead><tbody>
+    <tr><td rowspan="5"><b>Dasturiy</b></td><td>To‘lib ketish (<code>int</code>, <code>byte</code>)</td><td>~32,7 s dan keyin «g‘alati»; manfiy sonlar</td><td>Serial’da qiymatni kuzatish, turlarni tekshirish</td></tr>
+    <tr><td>Butun bo‘lish (<code>raw / 1023 * 5</code>)</td><td>natija doim 0 yoki 5</td><td>oraliq natijani chiqarish</td></tr>
+    <tr><td>Bloklovchi kod (<code>delay</code>, <code>pulseIn</code> timeoutsiz)</td><td>tugma «sezilmaydi», reaksiya kechikadi</td><td><code>millis()</code> bilan sikl vaqtini o‘lchash</td></tr>
+    <tr><td>Xotira tanqisligi</td><td>tasodifiy qayta yuklanish, «axlat»</td><td>IDE xabari, <code>F()</code>, bo‘sh SRAM ni o‘lchash</td></tr>
+    <tr><td><code>=</code> va <code>==</code> adashishi, <code>if (…);</code></td><td>shart doim rost</td><td>kompilyator ogohlantirishlari (Warnings: All)</td></tr>
+    <tr><td rowspan="5"><b>Apparat</b></td><td>Noto‘g‘ri / bo‘sh ulanish</td><td>ishlaydi-ishlamaydi, tegsa o‘zgaradi</td><td>multimetr (uzluksizlik), simlarni almashtirish</td></tr>
+    <tr><td>«Suzuvchi» kirish (pull-up yo‘q)</td><td>tugma bosilmasa ham tasodifiy o‘qiladi</td><td><code>INPUT_PULLUP</code>, multimetr</td></tr>
+    <tr><td>Kuchsiz ta’minot</td><td>motor/servo yoqilganda qayta yuklanish</td><td>kuchlanishni ossillografda kuzatish, BORF bayrog‘i</td></tr>
+    <tr><td>Sath nomuvofiqligi (5 V ↔ 3,3 V)</td><td>ESP32 kirishi qiziydi, ma’lumot buziladi</td><td>sxema, sath o‘zgartirgich</td></tr>
+    <tr><td>Kontakt dirillashi, shovqin</td><td>bitta bosish — bir nechta hodisa</td><td>mantiq analizatori, debouncing</td></tr>
+  </tbody></table></div>
+
+  <h3>Interaktiv: multimetr bilan nosozlik ovchisi</h3>
+  <p>Sxema: kod D9 ga <code>HIGH</code> yozadi, LED 220 Ω orqali yonishi kerak — lekin yonmayapti (yoki juda xira). Multimetrning qora shchupi GND da. Nuqtalarni bosib kuchlanishni o‘lchang, keyin tashxis qo‘ying. Har «Yangi nosozlik» — boshqa sabab.</p>
+  <div class="card" id="m15-mm">
+    <div class="m15-mmw"><svg viewBox="0 0 640 260" role="img" aria-label="Nosozlikni qidirish sxemasi"><g font-family="Space Mono, monospace" font-size="11">
+      <rect x="20" y="40" width="150" height="180" rx="10" fill="#0F7A82" stroke="#0A5A60" stroke-width="2"/><text x="95" y="130" fill="#E6F7F8" font-size="20" text-anchor="middle" font-family="Space Grotesk, sans-serif">UNO</text>
+      <rect x="160" y="70" width="14" height="14" fill="#C9A227"/><text x="150" y="66" fill="#DDEFF0" text-anchor="end">D9</text>
+      <rect x="160" y="190" width="14" height="14" fill="#C9A227"/><text x="150" y="186" fill="#DDEFF0" text-anchor="end">GND</text>
+      <path d="M174 77 H260" stroke="#F87171" stroke-width="3"/>
+      <rect x="260" y="68" width="70" height="18" rx="4" fill="#D9C7A0"/><rect x="276" y="68" width="5" height="18" fill="#B5302F"/><rect x="288" y="68" width="5" height="18" fill="#B5302F"/><rect x="300" y="68" width="5" height="18" fill="#6B3E1E"/><text class="m15-rl" x="295" y="60" fill="#A8C7B2" text-anchor="middle">220 Ω</text>
+      <path d="M330 77 H420" stroke="#F87171" stroke-width="3"/>
+      <g class="m15-ledg" transform="translate(440 77)"><path class="m15-tri" d="M-20 -14 L-20 14 L4 0 Z" fill="#EF4444" fill-opacity=".25" stroke="#EF4444" stroke-width="2"/><path d="M4 -14 V14" stroke="#EF4444" stroke-width="3"/></g>
+      <text class="m15-lt" x="440" y="52" fill="#A8C7B2" text-anchor="middle">LED</text>
+      <path d="M460 77 H560 V197 H520" stroke="#9CA3AF" stroke-width="3" fill="none"/>
+      <path class="m15-gw" d="M480 197 H174" stroke="#9CA3AF" stroke-width="3" fill="none"/>
+      <g class="m15-brk" opacity="0"><path d="M492 187 l16 20 M508 187 l-16 20" stroke="#F87171" stroke-width="3"/></g>
+      <g class="m15-pts" font-size="12">
+        <g class="m15-p" data-p="1"><circle cx="215" cy="77" r="10" fill="#111827" stroke="#FBBF24" stroke-width="2"/><text x="215" y="81" fill="#FBBF24" text-anchor="middle">1</text></g>
+        <g class="m15-p" data-p="2"><circle cx="375" cy="77" r="10" fill="#111827" stroke="#FBBF24" stroke-width="2"/><text x="375" y="81" fill="#FBBF24" text-anchor="middle">2</text></g>
+        <g class="m15-p" data-p="3"><circle cx="510" cy="77" r="10" fill="#111827" stroke="#FBBF24" stroke-width="2"/><text x="510" y="81" fill="#FBBF24" text-anchor="middle">3</text></g>
+        <g class="m15-p" data-p="4"><circle cx="540" cy="197" r="10" fill="#111827" stroke="#FBBF24" stroke-width="2"/><text x="540" y="201" fill="#FBBF24" text-anchor="middle">4</text></g>
+        <g class="m15-p" data-p="5"><circle cx="215" cy="197" r="10" fill="#111827" stroke="#FBBF24" stroke-width="2"/><text x="215" y="201" fill="#FBBF24" text-anchor="middle">5</text></g>
+      </g>
+      <rect x="250" y="120" width="190" height="56" rx="10" fill="#FBBF24" stroke="#92400E" stroke-width="2"/><rect x="262" y="130" width="166" height="36" rx="5" fill="#1F2937"/><text class="m15-dv" x="345" y="156" fill="#4ADE80" font-size="20" text-anchor="middle">-- . -- V</text>
+      <text x="345" y="192" fill="#A8C7B2" text-anchor="middle">qora shchup → GND (5-nuqta)</text>
+      <path class="m15-probe" d="M345 120 L215 87" stroke="#EF4444" stroke-width="2" stroke-dasharray="4 3" opacity="0"/>
+    </g></svg></div>
+    <div class="m15-row"><label>Tashxis: <select class="m15-dg"><option value="">— tanlang —</option><option value="rev">LED teskari ulangan</option><option value="gnd">GND simi uzilgan</option><option value="res">rezistor juda katta (100 kΩ)</option><option value="pm">kodda pinMode(9, OUTPUT) yo‘q</option><option value="pin">kod boshqa pinga yozyapti</option></select></label>
+      <button class="btn sm primary m15-dgc" type="button">:ik-tekshir: Tashxisni tekshirish</button><button class="btn sm m15-new" type="button">:ik-takror: Yangi nosozlik</button></div>
+    <div class="m15-log"></div>
+  </div>
+
+  <h3>Interaktiv: tugma dirillashi mantiq analizatorida</h3>
+  <p>Mexanik tugma bitta bosilganda kontaktlar bir necha millisoniya «sakraydi». Dastur har bir o‘tishni sanasa, 1 ta bosish 3–7 ta bo‘lib ketadi — bu <b>apparat hodisasi</b>, lekin u <b>dasturda</b> xato bo‘lib ko‘rinadi. Debounce vaqtini o‘zgartirib, qachon to‘g‘ri sanalishini toping.</p>
+  <div class="card" id="m15-bn">
+    <div class="m15-row"><button class="btn sm primary m15-press" type="button">:ik-qol: Tugmani 5 marta bosish</button><label>Debounce: <input type="range" min="0" max="30" value="0" class="m15-db" aria-label="Debounce"> <output class="m15-dbo">0 ms</output></label></div>
+    <div class="m15-cw"><canvas class="m15-bcv" width="1000" height="150" aria-label="Tugma signali"></canvas></div>
+    <div class="m15-bres"></div>
+  </div>
+  <div class="w-match" data-title="Belgi → ehtimoliy sabab"><script type="application/json">
+  [["Servo harakatlanganda plata qayta yuklanadi","Kuchsiz ta’minot (brown-out)"],["Tugmani bir bosganda hisoblagich +4","Kontakt dirillashi"],["33 soniyadan keyin taymer «jinni bo‘ladi»","int to‘lib ketishi"],["Barmoq pinga yaqinlashsa LED o‘zi yonadi","Suzuvchi kirish (pull-up yo‘q)"],["Kuchlanish hisobi doim 0.00 V","Butun sonli bo‘lish"]]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Diagnostika vositalari" data-sub="15.3-mavzu">
+  <h2>Diagnostika vositalari va Debug usullari</h2>
+  <p class="lead-p">To‘g‘ri asbob — yarim yechim. Mikrokontroller ishlab chiqaruvchisining «asboblar qutisi»da arzon multimetrdan tortib ko‘p kanalli ossillografgacha bor. Har birining o‘z savoli bor.</p>
+  <div class="table-wrap"><div class="cap">15.4-jadval. Diagnostika vositalari</div>
+  <table><thead><tr><th>Vosita</th><th>Qaysi savolga javob beradi</th><th>Misol</th></tr></thead><tbody>
+    <tr><td><b>Serial Monitor / Plotter</b></td><td>dastur ichida nima bo‘lyapti? qaysi qatorgacha yetdi?</td><td>o‘zgaruvchilar «izi», sensor grafigi</td></tr>
+    <tr><td><b>LED kodlari</b></td><td>Serial yo‘q bo‘lsa — qaysi holatda?</td><td>3 marta miltillash = sensor xatosi</td></tr>
+    <tr><td><b>Multimetr</b></td><td>kuchlanish, tok, qarshilik, uzluksizlik</td><td>5V pin aslida 4,3 V? sim butunmi?</td></tr>
+    <tr><td><b>Ossillograf</b></td><td>signal shakli vaqt bo‘yicha (analog)</td><td>PWM, ta’minot «cho‘kishi», shovqin</td></tr>
+    <tr><td><b>Mantiq analizatori</b></td><td>ko‘p raqamli signallar, protokol dekodlash</td><td>I2C javob bermayapti — ACK bormi?</td></tr>
+    <tr><td><b>Apparat debugger</b> (JTAG/SWD, debugWIRE)</td><td>qadamma-qadam bajarish, to‘xtash nuqtalari, registrlar</td><td>Arduino IDE 2 Debugger — qo‘llab-quvvatlanadigan platalarda</td></tr>
+    <tr><td><b>Xato xabarlari</b> (ESP32)</td><td>qaysi funksiyada qulagan?</td><td>«Guru Meditation Error», backtrace + Exception Decoder</td></tr>
+  </tbody></table></div>
+  <div class="callout info"><span class="ct">Uno’da qadamli debugger bormi?</span><p>Arduino IDE 2 da <b>Debug</b> tugmasi bor, lekin u qo‘llab-quvvatlanadigan platalarda ishlaydi (masalan, SAMD asosidagi Arduino Zero, ichki USB-JTAG li ESP32-S3/C3 kabi). Klassik Uno’dagi ATmega328P uchun USB orqali qadamli otladka yo‘q — debugWIRE uchun alohida programmator-debugger kerak. Shuning uchun Uno dunyosida asosiy vosita — <b>Serial izlari</b> va o‘lchov asboblari.</p></div>
+  <h3>Serial debug — tartibli usulda</h3>
+  <p>Kod ichiga «izlar» qo‘yish oson, lekin keyin ularni olib tashlash unutiladi va mahsulot sekinlashadi. Yechim — <b>DEBUG makrosi</b>: bitta qator bilan barcha debug chiqishini yoqasiz yoki butunlay kodda «yo‘q qilasiz». Virtual platada <code>#define DEBUG 1</code> ni <code>0</code> ga almashtirib ko‘ring.</p>
+  <div class="m15-host" data-cfg="demo"><script type="text/plain" class="m15-kod">
+// Potensiometr (A0) -> LED yorqinligi (D9), DEBUG izlari bilan
+#define DEBUG 1
+
+#if DEBUG
+#define DBG(x) Serial.print(x)
+#define DBGLN(x) Serial.println(x)
+#else
+#define DBG(x)
+#define DBGLN(x)
+#endif
+
+const int POT = A0;
+const int LED = 9;
+unsigned long oxirgi = 0;
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(LED, OUTPUT);
+  DBGLN("setup() tugadi");
+}
+
+void loop() {
+  int raw = analogRead(POT);
+  int pwm = map(raw, 0, 1023, 0, 255);
+  analogWrite(LED, pwm);
+  if (millis() - oxirgi >= 300) {     // izlarni har 300 ms da
+    oxirgi = millis();
+    DBG("raw=");
+    DBG(raw);
+    DBG(" pwm=");
+    DBGLN(pwm);
+  }
+}
+</script></div>
+  <div class="callout tip"><span class="ct">Serial Plotter</span><p>Arduino IDE’da <b>Tools → Serial Plotter</b> har qatordagi sonlarni grafik qilib chizadi (bir nechta qiymat — vergul yoki bo‘sh joy bilan ajratilgan). Virtual platadagi kichik plotter ham har qatorning birinchi sonini chizadi — potensiometrni suring.</p></div>
+  <h3>Qayta yuklanish sababini aniqlash</h3>
+  <p>ATmega328P ishga tushganda <b>MCUSR</b> registrida oxirgi qayta yuklanish sababi saqlanadi: 0-bit PORF (quvvat yoqildi), 1-bit EXTRF (RESET tugmasi), 2-bit BORF (brown-out), 3-bit WDRF (watchdog). ESP32 da esa ishga tushish xabarida <code>rst:</code> sababi va Serial’da «Brownout detector was triggered» yoki «Task watchdog got triggered» kabi matnlar chiqadi.</p>
+  <pre class="code"><span class="code-cap">AVR: qayta yuklanish sababi va watchdog</span><span class="tk">#include</span> <span class="ts">&lt;avr/wdt.h&gt;</span>
+<span class="tk">byte</span> sabab;
+
+<span class="tk">void</span> <span class="tb">setup</span>() {
+  sabab = MCUSR;  MCUSR = <span class="tn">0</span>;           <span class="tc">// o‘qib, bayroqlarni tozalaymiz</span>
+  Serial.begin(<span class="tn">9600</span>);
+  <span class="tk">if</span> (sabab &amp; (<span class="tn">1</span> &lt;&lt; WDRF)) Serial.println(F(<span class="ts">"Watchdog qayta yukladi!"</span>));
+  <span class="tk">if</span> (sabab &amp; (<span class="tn">1</span> &lt;&lt; BORF)) Serial.println(F(<span class="ts">"Kuchlanish pasaygan (brown-out)"</span>));
+  wdt_enable(WDTO_2S);                   <span class="tc">// 2 s ichida reset bo‘lmasa — qayta yuklash</span>
+}
+
+<span class="tk">void</span> <span class="tb">loop</span>() {
+  <span class="tc">// … asosiy ish …</span>
+  wdt_reset();                           <span class="tc">// «men tirikman» signali</span>
+}</pre>
+  <div class="w-py" data-title="MCUSR dekoderi" data-desc="MCUSR qiymati (0–255, o‘nlik) kiritiladi. Har bir o‘rnatilgan bayroq uchun alohida qatorda sababni chiqaring (tartib: PORF, EXTRF, BORF, WDRF). Hech biri bo‘lmasa — «Sabab aniqlanmadi»." data-stdin="5">
+  <script type="text/plain" class="kod">
+v = int(input())
+# 0-bit PORF, 1-bit EXTRF, 2-bit BORF, 3-bit WDRF
+  </script>
+  <script type="application/json" class="testlar">[{"in":"1","out":"Quvvat yoqildi (PORF)","nom":"quvvat"},{"in":"2","out":"RESET tugmasi (EXTRF)","nom":"tugma"},{"in":"8","out":"Watchdog (WDRF)","nom":"watchdog"},{"in":"5","out":"Quvvat yoqildi (PORF)\nKuchlanish pasaydi (BORF)","nom":"ikki bayroq"},{"in":"0","out":"Sabab aniqlanmadi","nom":"nol"},{"in":"16","out":"Sabab aniqlanmadi","nom":"boshqa bit"}]</script>
+  <script type="text/plain" class="yechim">
+v = int(input())
+sabablar = [(0, "Quvvat yoqildi (PORF)"), (1, "RESET tugmasi (EXTRF)"), (2, "Kuchlanish pasaydi (BORF)"), (3, "Watchdog (WDRF)")]
+topildi = False
+for bit, nom in sabablar:
+    if v & (1 << bit):
+        print(nom)
+        topildi = True
+if not topildi:
+    print("Sabab aniqlanmadi")
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Xatolarni bartaraf etish" data-sub="15.4-mavzu">
+  <h2>Xatolarni tahlil qilish va bartaraf etish texnologiyalari</h2>
+  <p class="lead-p">Tajribali muhandis xatoni «sehr» bilan emas, <b>usul</b> bilan topadi. Bu usul ilmiy tajribaga o‘xshaydi: kuzat, takrorla, gipoteza qo‘y, sinab ko‘r.</p>
+  <div class="w-order" data-title="Debugging jarayoni" data-desc="Qadamlarni to‘g‘ri tartibga keltiring."><script type="application/json">
+  ["Xatoni barqaror takrorlash (qaysi sharoitda, necha soniyadan keyin)","Kutilgan va haqiqiy xatti-harakatni aniq yozib olish","Muammoni ajratish: minimal sketch, bitta modul, yarimlab qidirish","Sabab haqida gipoteza qo‘yish va uni o‘lchov bilan tekshirish","Ildiz sababni tuzatish (simptomni emas)","Regressiya testi va test rejasiga yangi holatni qo‘shish"]
+  </script></div>
+  <div class="grid c3">
+    <div class="feature"><div class="ic">½</div><h4>Yarimlab qidirish</h4><p>Kodning yarmini izohga oling: xato qoldimi? Qolsa — qolgan yarmida. 5–6 qadamda 500 qatorli sketchdagi xato joyi topiladi.</p></div>
+    <div class="feature"><div class="ic">min</div><h4>Minimal misol</h4><p>Muammoni 20 qatorli sketchda takrorlang. Ko‘pincha shu jarayonda sabab o‘zi ochiladi (va forumda yordam so‘rash osonlashadi).</p></div>
+    <div class="feature"><div class="ic">5?</div><h4>«5 marta nega?»</h4><p>LED yonmadi → nega? Pin LOW → nega? Shart bajarilmadi → nega? <code>int</code> to‘ldi → nega? Tur noto‘g‘ri tanlangan. Ildiz — oxirgi javob.</p></div>
+  </div>
+  <h3>Himoyaviy dasturlash: xatoni oldindan «ushlash»</h3>
+  <ul>
+    <li><b>Turlar:</b> vaqt uchun <code>unsigned long</code>, <code>millis() - oxirgi &gt;= oraliq</code> (bu ifoda 49,7 kunlik nolga qaytishda ham to‘g‘ri ishlaydi).</li>
+    <li><b>Oraliqlar:</b> sensor qiymatlarini tekshiring (DHT da <code>isnan</code>, HC-SR04 da 0 va &gt; 400), <code>constrain()</code>.</li>
+    <li><b>Timeoutlar:</b> <code>pulseIn(…, 30000)</code>, <code>Serial.setTimeout()</code> — hech bir kutish cheksiz bo‘lmasin.</li>
+    <li><b>Watchdog:</b> osilib qolishdan oxirgi himoya; qayta yuklanish sababini jurnalga yozing.</li>
+    <li><b>Kirishlar:</b> <code>INPUT_PULLUP</code> va debouncing — apparat «shovqini»ga qarshi.</li>
+  </ul>
+
+  <h3>Mini-topshiriqlar: haqiqiy «bug»larni ovlang</h3>
+  <p>Har bir platadagi kod «deyarli» ishlaydi. ▶ bilan sinang, belgini kuzating, sababni toping va tuzating, so‘ng <b>Tekshirish</b>. Platada: tugma D2 (GND ga ulangan, ichki pull-up kerak), LED lar D9 va D13 («L»), potensiometr A0.</p>
+
+  <div class="m15-task"><h3>Bug 1. 33 soniyalik «bomba»</h3>
+  <p>«L» LED har soniyada holatini almashtirishi kerak. Birinchi daqiqada hammasi joyida, lekin taxminan 33-soniyadan keyin LED to‘xtovsiz «titraydi». Tekshiruv 40 soniyani virtual vaqtda o‘tkazadi va 34–40-soniyalarda almashishlar sonini sanaydi (taxminan 6 ta bo‘lishi kerak). <span class="xp">+30 XP</span></p>
+  <div class="m15-host" data-cfg="b1"><script type="text/plain" class="m15-kod">
+const int LED = 13;
+int oxirgi = 0;
+bool holat = false;
+
+void setup() {
+  pinMode(LED, OUTPUT);
+}
+
+void loop() {
+  if (millis() - oxirgi >= 1000) {
+    oxirgi = millis();
+    holat = !holat;
+    digitalWrite(LED, holat);
+  }
+  delay(1);
+}
+</script><script type="text/plain" class="m15-yechim">
+const int LED = 13;
+unsigned long oxirgi = 0;
+bool holat = false;
+
+void setup() {
+  pinMode(LED, OUTPUT);
+}
+
+void loop() {
+  if (millis() - oxirgi >= 1000) {
+    oxirgi = millis();
+    holat = !holat;
+    digitalWrite(LED, holat);
+  }
+  delay(1);
+}
+</script></div></div>
+
+  <div class="m15-task"><h3>Bug 2. Doim 0.00 V</h3>
+  <p>Kod potensiometr kuchlanishini voltda chiqarishi kerak, lekin deyarli har doim <code>0.00</code> (eng chekkada <code>5.00</code>) chiqadi. Tekshiruv: A0 = 512 da <code>2.50</code> atrofida, A0 = 205 da <code>1.00</code> atrofida. <span class="xp">+30 XP</span></p>
+  <div class="m15-host" data-cfg="b2"><script type="text/plain" class="m15-kod">
+const int POT = A0;
+
+void setup() {
+  Serial.begin(9600);
+}
+
+void loop() {
+  int raw = analogRead(POT);
+  float volt = raw / 1023 * 5;
+  Serial.print("raw=");
+  Serial.print(raw);
+  Serial.print(" V=");
+  Serial.println(volt);
+  delay(250);
+}
+</script><script type="text/plain" class="m15-yechim">
+const int POT = A0;
+
+void setup() {
+  Serial.begin(9600);
+}
+
+void loop() {
+  int raw = analogRead(POT);
+  float volt = raw * 5.0 / 1023.0;
+  Serial.print("raw=");
+  Serial.print(raw);
+  Serial.print(" V=");
+  Serial.println(volt);
+  delay(250);
+}
+</script></div></div>
+
+  <div class="m15-task"><h3>Bug 3. O‘z-o‘zidan yonadigan chiroq</h3>
+  <p>D9 dagi LED faqat tugma bosib turilganda yonishi kerak. Tugma D2 va GND orasiga ulangan (tashqi rezistor yo‘q). Lekin LED tugmaga tegmasa ham tasodifan yonib-o‘chadi. Kodni tuzating. Tekshiruv: bosilmaganda doim o‘chiq, bosilganda yoniq. <span class="xp">+30 XP</span></p>
+  <div class="m15-host" data-cfg="b3"><script type="text/plain" class="m15-kod">
+const int TUGMA = 2;
+const int LED = 9;
+
+void setup() {
+  pinMode(TUGMA, INPUT);
+  pinMode(LED, OUTPUT);
+}
+
+void loop() {
+  if (digitalRead(TUGMA) == HIGH) {
+    digitalWrite(LED, HIGH);
+  } else {
+    digitalWrite(LED, LOW);
+  }
+  delay(10);
+}
+</script><script type="text/plain" class="m15-yechim">
+const int TUGMA = 2;
+const int LED = 9;
+
+void setup() {
+  pinMode(TUGMA, INPUT_PULLUP);
+  pinMode(LED, OUTPUT);
+}
+
+void loop() {
+  if (digitalRead(TUGMA) == LOW) {
+    digitalWrite(LED, HIGH);
+  } else {
+    digitalWrite(LED, LOW);
+  }
+  delay(10);
+}
+</script></div></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Debugging’dagi xato</th><th>Nima uchun yomon</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td>Bir vaqtda bir nechta narsani o‘zgartirish</td><td>qaysi o‘zgarish yordam bergani noma’lum</td><td>bitta o‘zgarish → sinov → yozib qo‘yish</td></tr>
+    <tr><td>Faqat «ishlaydimi?» deb bir marta sinash</td><td>chegara va uzoq muddatli xatolar ko‘rinmaydi</td><td>test rejasi: chegaralar, xato holatlar, stress</td></tr>
+    <tr><td>Simptomni «yamash» (<code>delay(50)</code> qo‘shib qo‘yish)</td><td>ildiz sabab qoladi, boshqa joyda qaytadi</td><td>«5 marta nega?», ildizni tuzatish</td></tr>
+    <tr><td>Serial izlarni juda ko‘p va tez chiqarish</td><td>dastur vaqti o‘zgaradi, bufer to‘ladi</td><td>DEBUG makrosi, kamroq va davriy izlar</td></tr>
+    <tr><td>Apparatni tekshirmay kodni «tuzatish»</td><td>soatlab kodni o‘zgartirasiz, sim esa bo‘sh</td><td>avval multimetr: 5V, GND, signal</td></tr>
+    <tr><td>Tuzatishdan keyin eski testlarni o‘tkazmaslik</td><td>yangi tuzatish boshqa joyni buzadi</td><td>regressiya testi</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li>Test = holat + kiritish + kutilgan natija; chegaralarni alohida sinang.</li>
+    <li>Piramida: ko‘p unit test (kompyuterda) → integratsiya/simulyatsiya → HIL → tizim.</li>
+    <li>Avval ajrating: dasturiy xatomi yoki apparatmi? Multimetr — birinchi asbob.</li>
+    <li>Tipik dasturiy: int to‘lib ketishi, butun bo‘lish, bloklash, xotira. Tipik apparat: ulanish, suzuvchi kirish, ta’minot, dirillash.</li>
+    <li>Serial izlar DEBUG makrosi bilan; MCUSR / ESP32 xabarlari — qayta yuklanish sababi; watchdog — oxirgi himoya.</li>
+    <li>Usul: takrorla → ajrat → gipoteza → tuzat → regressiya testi.</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">:ik-mashina:</span><b>Avtomobil ECU</b>Dvigatel boshqaruv bloklari tasdiqlanishdan oldin minglab soat HIL stendlarida «virtual yo‘l»da sinaladi.</div>
+    <div><span class="e">:ik-daraxt:</span><b>Issiqxona nazoratchisi</b>Haftalik test: sensor uzilishi, svet o‘chishi, 45 °C issiqlik — tizim xavfsiz holatga o‘tadimi?</div>
+    <div><span class="e">:ik-qalqon:</span><b>Watchdog</b>Kosmik apparatlardan tortib aqlli rozetkalargacha — «osilib qolgan» dastur o‘zini o‘zi qayta ishga tushiradi.</div>
+  </div>
+  <div class="w-tf" data-title="To‘g‘rimi yoki noto‘g‘rimi?"><script type="application/json">
+  [{"s":"<code>unsigned long</code> va <code>millis() - oxirgi &gt;= oraliq</code> ifodasi millis() nolga qaytganda ham to‘g‘ri ishlaydi.","a":true,"e":"Ishorasiz ayirish modul 2³² bo‘yicha bajariladi, farq to‘g‘ri chiqadi."},
+   {"s":"Arduino Uno’da IDE 2 debuggeri bilan USB orqali qadamma-qadam bajarish mumkin.","a":false,"e":"ATmega328P uchun debugWIRE va alohida programmator kerak; IDE 2 debuggeri qo‘llab-quvvatlanadigan platalarda ishlaydi."},
+   {"s":"Servo yoqilganda Uno qayta yuklansa, bu ko‘pincha kuchlanish cho‘kishi (brown-out) belgisi.","a":true,"e":"Servo tok tortadi, 5 V cho‘kadi — alohida ta’minot va umumiy GND kerak."},
+   {"s":"Tugma dirillashi faqat dasturiy xato.","a":false,"e":"Bu apparat hodisasi; uni dasturda (debounce) yoki apparatda (RC filtr) bartaraf etish mumkin."},
+   {"s":"Watchdog yoqilgan dasturda wdt_reset() ni loop() da chaqirish shart.","a":true,"e":"Aks holda taymer tugaydi va MK qayta yuklanadi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Yakuniy test" data-sub="Nazorat">
+  <h2>Yakuniy test</h2>
+  <div class="w-quiz" data-title="15-ma’ruza bo‘yicha yakuniy test"><script type="application/json">
+  [{"q":"Testlash va debuggingning farqi nimada?","o":["Test xato borligini aniqlaydi, debugging sababini topib tuzatadi","Ular bir xil narsa","Debugging faqat apparat uchun","Test faqat kompilyatsiya"],"a":0,"e":"Test — tekshirish, debugging — sabab izlash va tuzatish."},
+   {"q":"Funksiya mantiqini platasiz, tez tekshirish usuli?","o":["Unit test (kompyuterda)","HIL","Tizim testi","Stress test"],"a":0,"e":"Unit testlar native muhitda, masalan PlatformIO + Unity."},
+   {"q":"<code>int t = millis();</code> qachondan noto‘g‘ri ishlay boshlaydi (Uno)?","o":["~32,8 soniyadan keyin","~49,7 kundan keyin","~65,5 soniyadan keyin","hech qachon"],"a":0,"e":"int maksimumi 32767 ms; undan keyin manfiyga o‘tadi."},
+   {"q":"<code>float v = raw / 1023 * 5;</code> (raw — int, 512) natijasi?","o":["0.00","2.50","5.00","2.00"],"a":0,"e":"512 / 1023 — butun bo‘lish → 0; 0 × 5 = 0."},
+   {"q":"Tugma bosilmaganda ham digitalRead() tasodifiy qiymat beradi. Sababi?","o":["Suzuvchi kirish — pull-up yo‘q","Tugma dirillashi","Serial tezligi","int to‘lib ketishi"],"a":0,"e":"Hech narsaga ulanmagan kirish shovqinni «eshitadi»: INPUT_PULLUP kerak."},
+   {"q":"I2C sensor javob bermayapti. Qaysi asbob ACK bitini ko‘rsatadi?","o":["Mantiq analizatori (protokol dekoderi bilan)","Multimetr","Serial Plotter","Termometr"],"a":0,"e":"Analizator SDA/SCL ni yozib, manzil va ACK/NACK ni ko‘rsatadi."},
+   {"q":"MCUSR = 0b00000100 (4). Qayta yuklanish sababi?","o":["Brown-out (kuchlanish pasaygan)","Watchdog","RESET tugmasi","Quvvat yoqildi"],"a":0,"e":"2-bit — BORF."},
+   {"q":"Watchdog taymerining vazifasi?","o":["Dastur osilib qolsa MK ni qayta yuklash","Vaqtni o‘lchash","Kuchlanishni oshirish","EEPROM ni himoyalash"],"a":0,"e":"wdt_reset() kelmasa — qayta yuklash."},
+   {"q":"Debugging jarayonining birinchi qadami?","o":["Xatoni barqaror takrorlash","Kodni qayta yozish","Kutubxonani yangilash","Platani almashtirish"],"a":0,"e":"Takrorlanmaydigan xatoni tuzatganingizni ham isbotlab bo‘lmaydi."},
+   {"q":"Tuzatishdan keyin eski testlarni qayta o‘tkazish nima deyiladi?","o":["Regressiya testi","Unit test","Stress test","Qabul testi"],"a":0,"e":"Yangi o‘zgarish eski funksiyani buzmaganini tekshiradi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>O‘rnatilgan tizimlarni testlash nima uchun alohida e’tibor talab qiladi?</summary><p>Xato jismoniy olamga ta’sir qiladi, interfeys (ekran) ko‘pincha yo‘q, xatolar vaqtga, muhitga va apparatga bog‘liq bo‘ladi va uzoq ishlagandan keyin namoyon bo‘ladi.</p></details>
+    <details class="qa"><summary>Testlash piramidasini tushuntiring.</summary><p>Pastda ko‘p, tez va arzon unit testlar; o‘rtada integratsiya va simulyatsiya; yuqorida kam, sekin, lekin haqiqatga yaqin HIL va tizim testlari.</p></details>
+    <details class="qa"><summary>Test rejasi qanday tuziladi? Misol keltiring.</summary><p>Har test: boshlang‘ich holat, kiritish, kutilgan natija. Oddiy, chegaraviy, xato holatlar va stress testlar kiritiladi (masalan, parkovka datchigi uchun 100/101 sm, sensor uzilishi).</p></details>
+    <details class="qa"><summary>Dasturiy va apparat xatolariga 3 tadan misol.</summary><p>Dasturiy: int to‘lib ketishi, butun bo‘lish, bloklovchi delay. Apparat: bo‘sh ulanish, suzuvchi kirish, kuchsiz ta’minot (yana: dirillash, sath nomuvofiqligi).</p></details>
+    <details class="qa"><summary>Multimetr bilan LED zanjirining nosozligini qanday topasiz?</summary><p>Qora shchup GND da; pin, rezistordan keyin, LED dan keyin va GND relsida kuchlanish o‘lchanadi. Normal: 5 → ~2 → 0 V. Barcha nuqtalarda 5 V — zanjir uzilgan/LED teskari; pin 0 V — kod; pin ~1,7 V — pinMode yo‘q.</p></details>
+    <details class="qa"><summary>DEBUG makrosining afzalligi nimada?</summary><p>Bitta qator bilan barcha izlarni yoqish/o‘chirish; o‘chirilganda kod kompilyatsiyadan butunlay chiqib ketadi — xotira va vaqt sarflanmaydi.</p></details>
+    <details class="qa"><summary>Ossillograf va mantiq analizatorining farqi?</summary><p>Ossillograf analog shaklni (kuchlanish darajalari, shovqin) ko‘rsatadi, kanallari kam; analizator ko‘p raqamli kanalni 0/1 sifatida yozadi va protokollarni dekodlaydi.</p></details>
+    <details class="qa"><summary>MCUSR va watchdog bilan qanday ishlanadi?</summary><p>setup() boshida MCUSR o‘qilib tozalanadi, bitlari (PORF, EXTRF, BORF, WDRF) qayta yuklanish sababini aytadi; wdt_enable(…) yoqiladi va loop() da wdt_reset() chaqiriladi.</p></details>
+    <details class="qa"><summary>Xatoni bartaraf etish bosqichlarini ayting.</summary><p>Takrorlash → kutilgan/haqiqiy xatti-harakatni yozish → ajratish (minimal misol, yarimlab qidirish) → gipoteza va o‘lchov → ildizni tuzatish → regressiya testi.</p></details>
+    <details class="qa"><summary>Himoyaviy dasturlashning 4 ta usulini ayting.</summary><p>To‘g‘ri turlar (unsigned long), qiymat oraliqlarini tekshirish (isnan, constrain), timeoutlar, watchdog (yana: INPUT_PULLUP, debounce).</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Wokwi muhitida sensor, displey va aktuatorlardan iborat virtual qurilma tayyorlash.»</b> (6 soat). Bu darsga bog‘lab: qurilmangiz uchun <b>test rejasi</b> (kamida 8 ta test: oddiy, chegaraviy, xato holat, uzoq muddat) tuzing, uni Wokwi’da bajaring, topilgan xatolarni «xato kartasi» (belgi → sabab → tuzatish → regressiya) ko‘rinishida hujjatlashtiring.</p>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Parkovka yordamchisi: HC-SR04 + LCD 16×2 + buzzer; test rejasi chegaralar (10/30/100 sm) va sensor uzilishi bilan.",
+   "Issiqxona: DHT22 + OLED + ventilyator (LED); NaN holati, histerezis chegaralari, 24 soatlik tezlashtirilgan test.",
+   "Aqlli svetofor: 3 LED + tugma + 7 segmentli indikator; piyoda tugmasi dirillashi va tungi rejim testlari.",
+   "Raqamli termometr: NTC/LM35 (potensiometr bilan imitatsiya) + LCD; ADC chegaralari (0 va 1023), butun bo‘lish xatosi.",
+   "Avtomatik sug‘orish: tuproq namligi (potensiometr) + nasos (LED) + LCD; quruq/ho‘l chegaralar, nasos maksimal ishlash vaqti.",
+   "Avtomatik eshik: PIR (tugma bilan) + servo + LED; ketma-ket harakatlar, servo ta’minoti, eshik ochiq qolish vaqti.",
+   "Elektron qulf: keypad (yoki 3 tugma) + servo + buzzer; noto‘g‘ri kod, bloklash, EEPROM dagi kod testlari.",
+   "Ob-havo stansiyasi: DHT22 + bosim sensori (imitatsiya) + OLED; ekran yangilanish tezligi, xotira tanqisligi (F()).",
+   "Maktab qo‘ng‘irog‘i: RTC (millis bilan imitatsiya) + buzzer + LCD; jadval chegaralari, millis() to‘lib ketishi tahlili.",
+   "Suv sathi nazorati: HC-SR04 + 3 LED + nasos (rele); bo‘sh/to‘la idish, sensor «sakrashlari» va mediana filtri.",
+   "Reaksiya o‘yini: 2 tugma + LED + 7 segment; dirillash, «erta bosish», rekord EEPROM da.",
+   "Smart rozetka (ESP32): Wi-Fi + rele (LED) + tugma; Wi-Fi uzilishi, qayta ulanish, watchdog testlari."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Wokwi’dagi qurilma ishlaydi (havola), sensor + displey + aktuator bor</td><td>2</td></tr>
+    <tr><td>Test rejasi: ≥ 8 test, chegaraviy va xato holatlar, natijalar jadvali</td><td>1</td></tr>
+    <tr><td>Kamida 2 ta «xato kartasi»: belgi → sabab → tuzatish → regressiya</td><td>1</td></tr>
+    <tr><td>Himoyaviy dasturlash (timeout, tekshiruvlar, DEBUG makrosi), toza kod</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>Maqsad</b>Xatoni foydalanuvchidan oldin topish: test = holat + kiritish + kutilgan natija.</div>
+    <div><b>Usullar</b>Unit (kompyuterda) → integratsiya, simulyatsiya (Wokwi) → HIL → tizim, stress.</div>
+    <div><b>Chegaralar</b>Xatolar 19,9/20; 255/256; 32767/32768 da yashaydi.</div>
+    <div><b>Ajratish</b>Dasturiy (to‘lib ketish, butun bo‘lish, bloklash) yoki apparat (ulanish, pull-up, ta’minot, dirillash).</div>
+    <div><b>Asboblar</b>Serial/Plotter, LED kodlari, multimetr, ossillograf, mantiq analizatori, debugger.</div>
+    <div><b>Qayta yuklanish</b>MCUSR bayroqlari, ESP32 xabarlari; watchdog — osilishga qarshi.</div>
+    <div><b>Usul</b>Takrorla → ajrat → gipoteza → ildizni tuzat → regressiya testi.</div>
+    <div><b>Himoya</b>unsigned long, isnan/constrain, timeoutlar, INPUT_PULLUP, DEBUG makrosi.</div>
+  </div>
+<style>
+.m15-sim{border:1px solid var(--line);border-radius:16px;background:var(--surface);padding:12px;margin:14px 0}
+.m15-sg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+@media (max-width:900px){.m15-sg{grid-template-columns:1fr}}
+.m15-ed,.m15-rt{min-width:0}
+.m15-edh{display:flex;justify-content:space-between;font:600 .8rem var(--f-mono);color:var(--text-2);padding:0 2px 4px}
+.m15-ta{width:100%;box-sizing:border-box;background:var(--code-bg);color:#D6F5E0;border:1px solid var(--line-2);border-radius:10px;font:13px/1.5 var(--f-mono);padding:10px;resize:vertical;tab-size:2;white-space:pre;overflow:auto;min-height:220px}
+.m15-ta:focus{outline:2px solid rgba(var(--accent-rgb),.55);outline-offset:1px}
+.m15-bar{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}
+.m15-bar select,.m15-mh select,.m15-in select,.m15-ctl select{background:var(--surface-2);color:var(--text);border:1px solid var(--line-2);border-radius:8px;padding:5px 6px;font:inherit;font-size:.85rem;max-width:100%}
+.m15-msg{margin-top:8px;font-size:.9rem;padding:8px 10px;border-radius:10px;background:var(--surface-2);min-height:1.4em;overflow-wrap:anywhere}
+.m15-msg.bad{border:1px solid var(--bad)}
+.m15-msg.run{border:1px solid rgba(var(--accent-rgb),.6)}
+.m15-w{color:var(--warn)}
+.m15-ri{margin-top:6px;padding:7px 10px;border-radius:9px;font-size:.9rem;background:var(--surface-2);overflow-wrap:anywhere}
+.m15-ri.ok{border-left:4px solid var(--ok)}.m15-ri.bad{border-left:4px solid var(--bad)}.m15-ri.big{font-weight:700}
+.m15-brd svg{width:100%;height:auto;display:block;border-radius:12px;background:#06140D}
+.m15-mon{margin-top:8px;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.m15-mh{display:flex;gap:6px;align-items:center;padding:5px 8px;background:var(--surface-2);font-size:.85rem}.m15-mh b{flex:1}
+.m15-out{margin:0;height:140px;overflow:auto;background:#0B1020;color:#B8F7CC;font:12.5px/1.45 var(--f-mono);padding:8px;white-space:pre-wrap;word-break:break-word;border-radius:0}
+.m15-in{display:flex;gap:6px;padding:6px;background:var(--surface-2);flex-wrap:wrap}
+.m15-in input{flex:1 1 120px;min-width:0;background:var(--bg);color:var(--text);border:1px solid var(--line-2);border-radius:8px;padding:5px 8px;font:13px var(--f-mono)}
+.m15-ctl{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;align-items:center;font-size:.88rem;margin-top:8px}
+.m15-ctl input[type=range]{width:100%;accent-color:var(--accent)}
+.m15-ctl output{font:700 .88rem var(--f-mono);min-width:5em;text-align:right}
+.m15-ck{display:flex;flex-wrap:wrap;gap:12px;font-size:.88rem;margin-top:6px}
+.m15-scope{width:100%;height:130px;display:block;margin-top:8px;border-radius:10px;background:#04100A;border:1px solid var(--line)}
+.m15-task{border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:18px 0;background:var(--surface)}
+.m15-task>h3{margin-top:4px}
+.m15-task .m15-sim{border:0;padding:0;background:transparent;margin:8px 0 0}
+
+#m15-mm svg{width:100%;height:auto;display:block;border-radius:12px;background:#06140D}
+#m15-mm .m15-p{cursor:pointer}
+#m15-mm .m15-p.on circle{fill:#FBBF24}#m15-mm .m15-p.on text{fill:#111827}
+.m15-row{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-top:10px;font-size:.9rem}
+.m15-row select{background:var(--surface-2);color:var(--text);border:1px solid var(--line-2);border-radius:8px;padding:6px 8px;font:inherit;max-width:100%}
+.m15-row input[type=range]{accent-color:var(--accent);vertical-align:middle}
+#m15-mm .m15-log{margin-top:10px;font-size:.92rem;font-family:var(--f-mono);white-space:pre-wrap;overflow-wrap:anywhere}
+#m15-bn .m15-cw{overflow-x:auto;margin-top:10px;border-radius:10px;border:1px solid var(--line)}
+#m15-bn canvas{width:100%;min-width:700px;height:auto;display:block;background:#04100A}
+#m15-bn .m15-bres{margin-top:8px;font-size:.92rem}
+.m15-brd .m15-pl{width:100%;height:auto;display:block;margin-top:8px;border-radius:10px;background:#04100A;border:1px solid var(--line)}
+</style>
+<script>
+(function(){
+/* ===== Arduino C++ (xavfsiz qism to‘plami) -> JS tarjimon va virtual plata. Darsga xos nusxa: m15 ===== */
+var ARD=(function(){
+  var TY='unsigned\\s+long\\s+long|unsigned\\s+long\\s+int|unsigned\\s+long|unsigned\\s+int|unsigned\\s+char|unsigned\\s+short|signed\\s+char|long\\s+long|long\\s+int|short\\s+int|unsigned|int|long|short|char|byte|bool|boolean|float|double|word|String|uint8_t|int8_t|uint16_t|int16_t|uint32_t|int32_t|uint64_t|int64_t|size_t';
+  var KIND={'int':'s16','short':'s16','short int':'s16','int16_t':'s16','unsigned int':'u16','unsigned':'u16','unsigned short':'u16','word':'u16','uint16_t':'u16','size_t':'u16','long':'s32','long int':'s32','int32_t':'s32','unsigned long':'u32','unsigned long int':'u32','uint32_t':'u32','long long':'n','unsigned long long':'n','uint64_t':'n','int64_t':'n','byte':'u8','uint8_t':'u8','unsigned char':'u8','int8_t':'s8','signed char':'s8','char':'c','bool':'b','boolean':'b','float':'f','double':'f','String':'str'};
+  var SIZE={s8:1,u8:1,b:1,c:1,s16:2,u16:2,s32:4,u32:4,f:4,n:8,str:6};
+  var INTK={s8:1,u8:1,s16:1,u16:1,s32:1,u32:1,n:1};
+  var RES=' var let function in of new delete typeof yield await arguments eval with this instanceof export import enum interface package private protected public implements debugger finally try catch throw null undefined NaN Infinity ';
+  function kindOf(t){ return KIND[String(t).replace(/\s+/g,' ').trim()]||'n'; }
+  /* --- belgi (char) qiymati: son sifatida taqqoslanadi, matn sifatida chiqadi --- */
+  function Ch(c){ this.c=c; this.s=String.fromCharCode(c); }
+  Ch.prototype.valueOf=function(){ return this.c; };
+  Ch.prototype.toString=function(){ return this.s; };
+  Ch.prototype[Symbol.toPrimitive]=function(h){ return h==='string'?this.s:this.c; };
+  var CH={}; function C(c){ c=c&255; return CH[c]||(CH[c]=new Ch(c)); }
+  function Fl(v){ this.v=v; } Fl.prototype.valueOf=function(){ return this.v; }; Fl.prototype.toString=function(){ return ardFloat(this.v,2); };
+  (function(){ var P=String.prototype; function d(n,f){ try{ Object.defineProperty(P,n,{value:f,configurable:true,writable:true}); }catch(e){} }
+    d('__ti',function(){ return parseInt(this,10)||0; }); d('__tf',function(){ return parseFloat(this)||0; });
+    d('__eq',function(x){ return String(this)===String(x); }); d('__eqi',function(x){ return String(this).toLowerCase()===String(x).toLowerCase(); });
+    d('__ca',function(i){ return C(String(this).charCodeAt(i)||0); }); d('__cs',function(){ return String(this); });
+    d('__ip_trim',function(){ return String(this).trim(); }); d('__ip_toUpperCase',function(){ return String(this).toUpperCase(); });
+    d('__ip_toLowerCase',function(){ return String(this).toLowerCase(); }); d('__ip_replace',function(a,b){ return String(this).split(String(a)).join(String(b)); });
+  })();
+  function ardFloat(x,d){ x=+x; if(isNaN(x)) return 'nan'; if(!isFinite(x)) return x<0?'-inf':'inf'; if(x>4294967040||x<-4294967040) return 'ovf';
+    var s=''; if(x<0){ s='-'; x=-x; } var r=0.5; for(var i=0;i<d;i++) r/=10; x+=r; var ip=Math.floor(x), rem=x-ip; s+=ip; if(d>0) s+='.';
+    while(d-->0){ rem*=10; var t=Math.floor(rem); if(t>9) t=9; s+=t; rem-=t; } return s; }
+  function fmt(v,f){
+    if(v instanceof Ch) return v.s;
+    if(v instanceof Fl) return ardFloat(v.v,f===undefined?2:f);
+    if(typeof v==='boolean') return v?'1':'0';
+    if(typeof v==='number'){
+      if(Number.isInteger(v)&&!(v instanceof Fl)){ if(f===2||f===8||f===16){ var n=v<0?(v>>>0):v; return n.toString(f).toUpperCase(); } return String(v); }
+      return ardFloat(v,f===undefined?2:f);
+    }
+    if(v===undefined||v===null) return '';
+    if(Array.isArray(v)) return '[massiv]';
+    if(typeof v==='object'&&v.valueOf&&typeof v.valueOf()==='number') return fmt(v.valueOf(),f);
+    return String(v);
+  }
+  function cv(k,v){
+    if(v instanceof Ch) v=v.c; else if(typeof v==='string') v=v.length===1?v.charCodeAt(0):(parseFloat(v)||0);
+    else if(v instanceof Fl) v=v.v; else if(typeof v==='boolean') v=v?1:0;
+    v=+v;
+    if(k==='f') return v;
+    if(k==='b') return !!v;
+    if(!isFinite(v)) v=0;
+    var t=Math.trunc(v);
+    switch(k){ case 's16': return (t<<16)>>16; case 'u16': return t&0xFFFF; case 's32': return t|0; case 'u32': return t>>>0;
+      case 'u8': return t&255; case 's8': return (t<<24)>>24; case 'c': return (t<<24)>>24; default: return t; }
+  }
+  function charCode(s){ var M={'\\n':10,'\\r':13,'\\t':9,'\\0':0,'\\\\':92,"\\'":39,'\\"':34,'\\a':7,'\\b':8,'\\f':12,'\\v':11};
+    if(s.length===1) return s.charCodeAt(0); if(M[s]!==undefined) return M[s];
+    var m=s.match(/^\\x([0-9a-fA-F]{1,2})$/); if(m) return parseInt(m[1],16); m=s.match(/^\\([0-7]{1,3})$/); if(m) return parseInt(m[1],8); return -1; }
+  function splitTop(s){ var r=[], d=0, cur=''; for(var i=0;i<s.length;i++){ var ch=s[i]; if('([{'.indexOf(ch)>=0) d++; else if(')]}'.indexOf(ch)>=0) d--; if(ch===','&&d===0){ r.push(cur); cur=''; } else cur+=ch; } if(cur.trim()!=='') r.push(cur); return r; }
+  function matchClose(s,i,o,cl){ var d=0; for(var j=i;j<s.length;j++){ if(s[j]===o) d++; else if(s[j]===cl){ d--; if(d===0) return j; } } return -1; }
+
+  /* ================== TARJIMA ================== */
+  function translate(src,classes){
+    classes=classes||{};
+    var errs=[], warns=[], S=[], vars={}, ak={}, fns={}, i=0, n=src.length, line=1, out='';
+    function err(l,m){ errs.push({line:l,msg:m}); } function wrn(l,m){ warns.push({line:l,msg:m}); }
+    function vis(t){ return t.replace(/\u0001(\d+)\u0001/g,function(_,k){ return '"'+S[k].v+'"'; }).replace(/\u0002(\d+)\u0002/g,function(_,k){ return "'"+S[k].r+"'"; }); }
+    while(i<n){
+      var ch=src[i], nx=src[i+1], j, s;
+      if(ch==='/'&&nx==='/'){ while(i<n&&src[i]!=='\n') i++; continue; }
+      if(ch==='/'&&nx==='*'){ var l0=line; i+=2; while(i<n&&!(src[i]==='*'&&src[i+1]==='/')){ if(src[i]==='\n'){ out+='\n'; line++; } i++; } if(i>=n) err(l0,'/* … */ izohi yopilmagan'); i+=2; continue; }
+      if(ch==='"'){ j=i+1; s=''; while(j<n&&src[j]!=='"'&&src[j]!=='\n'){ if(src[j]==='\\'){ s+=src[j]+(src[j+1]||''); j+=2; continue; } s+=src[j]; j++; }
+        if(src[j]!=='"') err(line,'Qo‘shtirnoq (") yopilmagan');
+        s=s.replace(/\\([0-7]{1,3})/g,function(_,o){ var v=parseInt(o,8); return '\\x'+(v<16?'0':'')+v.toString(16); });
+        S.push({t:'s',v:s}); out+='\u0001'+(S.length-1)+'\u0001'; i=j+1; continue; }
+      if(ch==="'"){ j=i+1; s=''; while(j<n&&src[j]!=="'"&&src[j]!=='\n'){ if(src[j]==='\\'){ s+=src[j]+(src[j+1]||''); j+=2; continue; } s+=src[j]; j++; }
+        if(src[j]!=="'") err(line,"Belgi (') yopilmagan");
+        var cc=charCode(s); if(cc<0){ err(line,"'"+s+"' — bitta qo‘shtirnoq ichida faqat BITTA belgi bo‘ladi. Matn uchun \"…\" ishlating"); cc=0; }
+        S.push({t:'c',v:cc,r:s}); out+='\u0002'+(S.length-1)+'\u0002'; i=j+1; continue; }
+      if(ch==='\n') line++;
+      out+=ch; i++;
+    }
+    /* --- preprotsessor --- */
+    var L=out.split('\n'), defs={}, stack=[], fmac=[];
+    for(var k=0;k<L.length;k++){
+      var t=L[k].trim(), m, act=stack.every(function(x){ return x; });
+      if(m=t.match(/^#\s*(ifdef|ifndef|if|elif|else|endif)\b\s*(.*)$/)){
+        var kw=m[1], ex=m[2];
+        if(kw==='ifdef') stack.push(defs[ex.trim()]!==undefined); else if(kw==='ifndef') stack.push(defs[ex.trim()]===undefined);
+        else if(kw==='if'){ var e2=ex.replace(/defined\s*\(?\s*(\w+)\s*\)?/g,function(_,a){ return defs[a]!==undefined?'1':'0'; }).replace(/[A-Za-z_]\w*/g,function(a){ return defs[a]!==undefined?('('+defs[a]+')'):'0'; }); var vv=false; try{ vv=!!(new Function('return ('+e2+');'))(); }catch(e){ err(k+1,'#if ifodasi tushunarsiz'); } stack.push(vv); }
+        else if(kw==='else'||kw==='elif'){ if(!stack.length) err(k+1,'#'+kw+' uchun #if yo‘q'); else stack[stack.length-1]=!stack[stack.length-1]; }
+        else { if(!stack.length) err(k+1,'#endif ortiqcha'); else stack.pop(); }
+        L[k]=''; continue;
+      }
+      if(!act){ L[k]=''; continue; }
+      if(/^#\s*include\b/.test(t)){ L[k]=''; continue; }
+      if(m=t.match(/^#\s*define\s+([A-Za-z_]\w*)\(([^)]*)\)\s*(.*)$/)){ fmac.push(m[1]); defs[m[1]]='1'; L[k]='const '+m[1]+' = async ('+m[2]+') => ('+(m[3].replace(/;\s*$/,'')||'0')+');'; continue; }
+      if(m=t.match(/^#\s*define\s+([A-Za-z_]\w*)\s*(.*)$/)){ var dv=m[2].replace(/;\s*$/,''); if(/;\s*$/.test(m[2])) wrn(k+1,'#define oxiriga ; qo‘yilmaydi'); defs[m[1]]=dv||'1'; L[k]='const '+m[1]+' = ('+(dv||'1')+');'; continue; }
+      if(/^#\s*(pragma|undef|error|warning)/.test(t)){ L[k]=''; continue; }
+      if(/^#/.test(t)){ err(k+1,'Noma’lum direktiva: '+vis(t)); L[k]=''; }
+    }
+    if(stack.length) err(L.length,'#if/#ifdef uchun #endif yetishmayapti');
+    var c=L.join('\n').replace(/\bPROGMEM\b/g,'');
+    /* --- qavslar va «;» tekshiruvi (kompilyator kabi) --- */
+    var bs=[], ps=[], initEnd={}, parEnd={}, ln=1;
+    for(i=0;i<c.length;i++){
+      var q=c[i];
+      if(q==='{'){ var pj=i-1; while(pj>=0&&/\s/.test(c[pj])) pj--; var pc=c[pj]; bs.push({t:(pc==='='||pc===','||(pc==='{'&&bs.length&&bs[bs.length-1].t==='i')||pc==='(')?'i':'b',l:ln}); }
+      else if(q==='}'){ if(!bs.length) err(ln,'Ortiqcha «}» — ochilmagan blok yopilyapti'); else bs.pop(); }
+      else if(q==='('){ ps.push(ln); } else if(q===')'){ if(!ps.length) err(ln,'Ortiqcha «)»'); else ps.pop(); }
+      else if(q==='\n'){ initEnd[ln]=bs.length&&bs[bs.length-1].t==='i'; parEnd[ln]=ps.length>0; ln++; }
+    }
+    if(bs.length) err(bs[bs.length-1].l,'«{» ochilgan, lekin «}» bilan yopilmagan');
+    if(ps.length) err(ps[ps.length-1],'«(» ochilgan, lekin «)» bilan yopilmagan');
+    var CL=c.split('\n'), reSig=new RegExp('^(?:(?:static|inline)\\s+)*(?:void|'+TY+')\\s+\\*?\\s*[A-Za-z_]\\w*\\s*\\(.*\\)$');
+    for(k=0;k<CL.length;k++){
+      t=CL[k].trim(); if(!t||initEnd[k+1]||parEnd[k+1]) continue;
+      if(/[{};,:(\[\\&|+\-*\/%=<>!?^~]$/.test(t)||/^#/.test(t)) continue;
+      if(/^(\}\s*)?(else|do)$/.test(t)) continue;
+      if(/^(\}\s*)?(else\s+)?(if|for|while|switch)\b.*\)$/.test(t)) continue;
+      if(reSig.test(t)) continue;
+      var nk=k+1; while(nk<CL.length&&!CL[nk].trim()) nk++;
+      if(nk<CL.length&&/^[{.?:)\]&|+\-*\/%=<>]/.test(CL[nk].trim())) continue;
+      err(k+1,'«;» (nuqtali vergul) yetishmayapti: '+vis(t));
+    }
+    for(k=0;k<CL.length;k++){ t=CL[k];
+      if(/\b(if|while)\s*\([^()]*[^=!<>()]=[^=][^()]*\)/.test(t)) wrn(k+1,'shart ichida «=» (tayinlash) bor — taqqoslash uchun «==» yoziladi: '+vis(t.trim()));
+      if(/\bif\s*\(.*\)\s*;\s*$/.test(t)) wrn(k+1,'if (...) dan keyin «;» — shart bo‘sh qoldi, keyingi blok har doim bajariladi');
+      if(/->/.test(t)) err(k+1,'«->» (ko‘rsatkich) simulyatorda qo‘llab-quvvatlanmaydi');
+      if(/\b(struct|class|template|typedef|enum)\b/.test(t)) err(k+1,'struct/class/enum simulyatorda qo‘llab-quvvatlanmaydi (Arduino IDE’da ishlaydi)');
+    }
+    if(!/\bvoid\s+setup\s*\(\s*\)/.test(c)) err(1,'void setup() funksiyasi topilmadi');
+    if(!/\bvoid\s+loop\s*\(\s*\)/.test(c)) err(1,'void loop() funksiyasi topilmadi');
+    var known=Object.keys(classes).concat(['String','Serial','EEPROM']);
+    c.replace(/(^|[\n;{}])\s*([A-Z][A-Za-z0-9_]*)\s+([a-z_]\w*)\s*[(;=]/g,function(_,a,T){ if(known.indexOf(T)<0&&!/^(HIGH|LOW|INPUT|OUTPUT)$/.test(T)) err(1,'Noma’lum tur yoki kutubxona: '+T+' (bu simulyatorda faqat: '+(Object.keys(classes).join(', ')||'—')+')'); return _; });
+    if(errs.length) return {errs:errs,warns:warns};
+    /* --- obyektlar (kutubxona sinflari) --- */
+    var cn=Object.keys(classes);
+    if(cn.length){ c=c.replace(new RegExp('(^|[\\n;{}])([ \\t]*)('+cn.join('|')+')\\s+([A-Za-z_]\\w*)\\s*(?:\\(([^;]*)\\))?\\s*;','g'),function(_,a,sp,cl,nm,args){ vars[nm]='obj'; return a+sp+'let '+nm+' = __new("'+cl+'"'+(args&&args.trim()?', '+args:'')+');'; }); }
+    c=c.replace(new RegExp('sizeof\\s*\\(\\s*('+TY+')\\s*\\)','g'),function(_,t){ return String(SIZE[kindOf(t)]); });
+    /* --- funksiyalar --- */
+    c=c.replace(new RegExp('(^|[\\n;}])([ \\t]*)(?:(?:static|inline)\\s+)*(void|'+TY+')\\s+\\*?\\s*([A-Za-z_]\\w*)\\s*\\(([^()]*)\\)(\\s*)(\\{|;)','g'),function(_,a,sp,rt,nm,pr,ws,end){
+      if(end===';') return a+sp+ws.replace(/[^\n]/g,'');
+      fns[nm]=kindOf(rt);
+      var pl=(pr.trim()===''||pr.trim()==='void')?[]:splitTop(pr).map(function(p){ var dm=p.match(/=([\s\S]*)$/), df=dm?' = '+dm[1].trim():''; p=p.replace(/=[\s\S]*$/,'').trim(); if(/&/.test(p)) err(1,nm+'() parametrida «&» (havola) — simulyatorda qo‘llab-quvvatlanmaydi, qiymatni return bilan qaytaring');
+        var mm=p.match(/([A-Za-z_]\w*)\s*((?:\[[^\]]*\]\s*)*)$/); var pn=mm?mm[1]:'_p'; var tp=p.slice(0,mm?mm.index:0).replace(/\bconst\b/g,'').replace(/[*&]/g,'').trim(); if(tp){ if(mm&&mm[2]){ vars[pn]='arr'; ak[pn]=kindOf(tp); } else vars[pn]=kindOf(tp); } return pn+df; });
+      return a+sp+'async function '+nm+'\u0003('+pl.join(', ')+')'+ws+'{';
+    });
+    if(errs.length) return {errs:errs,warns:warns};
+    /* --- o‘zgaruvchilar --- */
+    c=c.replace(new RegExp('\\b(const\\s+)?(static\\s+)?(?:volatile\\s+)?('+TY+')\\s+(?=[*&]?\\s*[A-Za-z_])','g'),function(_,co,st,ty){ return '\u0004'+(co?'C':'L')+(st?'S':'N')+kindOf(ty)+'\u0004 '; });
+    var lineAt=function(idx){ return c.slice(0,idx).split('\n').length; };
+    var guard=0, p0;
+    while((p0=c.indexOf('\u0004'))>=0&&guard++<2000){
+      var p1=c.indexOf('\u0004',p0+1), hd=c.slice(p0+1,p1), isC=hd[0]==='C', isS=hd[1]==='S', kd=hd.slice(2), st0=p1+1, d=0, e=st0;
+      for(;e<c.length;e++){ var z=c[e]; if('([{'.indexOf(z)>=0) d++; else if(')]}'.indexOf(z)>=0){ if(d===0) break; d--; } else if(z===';'&&d===0) break; }
+      var D=c.slice(st0,e), bd=0; for(var bi=0;bi<p0;bi++){ if(c[bi]==='{') bd++; else if(c[bi]==='}') bd--; }
+      if(isS&&bd>0) err(lineAt(p0),'funksiya ichidagi static o‘zgaruvchi simulyatorda qo‘llab-quvvatlanmaydi — uni global (funksiyadan tashqarida) e’lon qiling');
+      var parts=splitTop(D).map(function(dd){
+        var mm=dd.match(/^\s*([*&]?)\s*([A-Za-z_]\w*)\s*((?:\[[^\]]*\]\s*)*)(?:=\s*([\s\S]*))?$/);
+        if(!mm){ err(lineAt(p0),'e’lon tushunarsiz: '+vis(dd.trim())); return dd; }
+        var ptr=mm[1], nm=mm[2], dims=mm[3].trim(), ini=mm[4]!==undefined?mm[4].trim():null;
+        if(ptr==='*'){ if(ini&&/^\u0001\d+\u0001$/.test(ini)){ vars[nm]='str'; return nm+' = '+ini; } err(lineAt(p0),'ko‘rsatkich (*'+nm+') simulyatorda qo‘llab-quvvatlanmaydi'); return nm; }
+        if(ptr==='&') err(lineAt(p0),'havola (&'+nm+') simulyatorda qo‘llab-quvvatlanmaydi');
+        if(dims){ vars[nm]='arr'; ak[nm]=kd;
+          if(ini!==null){ if(/^\u0001\d+\u0001$/.test(ini)){ vars[nm]='str'; return nm+' = '+ini; } return nm+' = '+ini.replace(/\{/g,'[').replace(/\}/g,']'); }
+          var ds=dims.match(/\[([^\]]*)\]/g).map(function(x){ return x.slice(1,-1).trim()||'0'; });
+          return nm+' = __arr('+(kd==='str'?'""':kd==='b'?'false':'0')+', '+ds.join(', ')+')'; }
+        vars[nm]=kd;
+        if(ini===null) return nm+' = '+(kd==='str'?'""':kd==='b'?'false':'0');
+        if(INTK[kd]||kd==='c'||kd==='f'||kd==='b') return nm+' = __cv("'+kd+'", '+ini+')';
+        if(kd==='str') return nm+' = __String('+ini+')';
+        return nm+' = '+ini;
+      });
+      c=c.slice(0,p0)+(isC?'const ':'let ')+parts.join(', ')+c.slice(e);
+    }
+    if(errs.length) return {errs:errs,warns:warns};
+    /* --- turli almashtirishlar --- */
+    var SA='(^|[;{}\\n)]|\\belse)(\\s*)';
+    c=c.replace(new RegExp(SA+'([A-Za-z_]\\w*)\\.(trim|toUpperCase|toLowerCase|replace)\\s*\\(([^;]*)\\)\\s*;','g'),function(_,a,sp,nm,f,ar){ return a+sp+nm+' = '+nm+'.__ip_'+f+'('+ar+');'; });
+    c=c.replace(/\bEEPROM\.length\s*\(\s*\)/g,'EEPROM.__len()').replace(/\.length\s*\(\s*\)/g,'.length').replace(/\.toInt\s*\(\s*\)/g,'.__ti()').replace(/\.toFloat\s*\(\s*\)/g,'.__tf()').replace(/\.equalsIgnoreCase\s*\(/g,'.__eqi(').replace(/\.equals\s*\(/g,'.__eq(').replace(/\.charAt\s*\(/g,'.__ca(').replace(/\.c_str\s*\(\s*\)/g,'.__cs()');
+    c=c.replace(/\bisnan\s*\(/g,'isNaN(').replace(/\bisinf\s*\(/g,'__isinf(').replace(/\bPROGMEM\b/g,'').replace(/\bNULL\b|\bnullptr\b/g,'0').replace(/\bpgm_read_\w+\s*\(\s*&?\s*/g,'(');
+    c=c.replace(/\bB([01]{1,8})\b/g,'0b$1').replace(/\b(0[xX][0-9A-Fa-f]+)(UL|ul|U|u|L|l)\b/g,'$1').replace(/\b(\d+\.?\d*(?:[eE][+-]?\d+)?)(UL|ul|LU|lu|L|l|U|u|f|F)\b/g,'$1');
+    c=c.replace(new RegExp('\\(\\s*(?:const\\s+)?('+TY+')\\s*\\)\\s*','g'),function(_,t){ var kk=kindOf(t); return kk==='f'?'+':kk==='b'?'!!':'~~'; });
+    c=c.replace(/\b(int|long|float|byte|char|word|double|bool)\s*\(/g,'__fc("$1", ');
+    c=c.replace(/\bsizeof\s*\(\s*([A-Za-z_]\w*)\s*(\[[^\]]*\])?\s*\)/g,function(_,nm,ix){ var kk=vars[nm]; if(kk==='arr') return ix?String(SIZE[ak[nm]]||2):'('+nm+'.length*'+(SIZE[ak[nm]]||2)+')'; if(kk==='str') return '('+nm+'.length+1)'; return String(SIZE[kk]||2); });
+    c=c.replace(/\bEEPROM\.get\s*\(([^,;]+),\s*([A-Za-z_]\w*)\s*\)\s*;/g,function(_,a,nm){ return nm+' = EEPROM.get('+a+', '+nm+', "'+(vars[nm]||'n')+'");'; });
+    c=c.replace(/\bEEPROM\.put\s*\(([^,;]+),\s*([A-Za-z_]\w*)\s*\)/g,function(_,a,nm){ return 'EEPROM.put('+a+', '+nm+', "'+(vars[nm]||'')+'")'; });
+    c=c.replace(new RegExp(SA+'([A-Za-z_]\\w*)(\\s*\\[[^\\]\\n]*\\])?\\s*(\\+|-|\\*|\\/|%|<<|>>|&|\\||\\^)?=(?!=)([^;]*);','g'),function(all,a,sp,nm,ix,op,ex){
+      var kk=ix?(vars[nm]==='arr'?ak[nm]:null):vars[nm]; if(!kk) return all; var lhs=nm+(ix||'');
+      if(kk==='str'){ if(op==='+'){ var x=ex.trim(); if(vars[x]==='c') x='__C('+x+')'; return a+sp+lhs+' = __sadd('+lhs+', '+x+');'; } if(!op) return a+sp+lhs+' = __String('+ex+');'; return all; }
+      if(INTK[kk]||kk==='c'||kk==='f'||kk==='b') return a+sp+lhs+' = __cv("'+kk+'", '+(op?lhs+' '+op+' ('+ex+')':'('+ex+')')+');';
+      return all; });
+    c=c.replace(new RegExp(SA+'(?:(\\+\\+|--)\\s*([A-Za-z_]\\w*)|([A-Za-z_]\\w*)\\s*(\\+\\+|--))\\s*;','g'),function(all,a,sp,o1,n1,n2,o2){ var nm=n1||n2, op=(o1||o2)==='++'?'+':'-', kk=vars[nm]; if(!(INTK[kk]||kk==='c')) return all; return a+sp+nm+' = __cv("'+kk+'", '+nm+' '+op+' 1);'; });
+    c=c.replace(/\.(print|println)\s*\(\s*([A-Za-z_]\w*)\s*(?=[,)])/g,function(all,f,nm){ var kk=vars[nm]; if(kk==='f') return '.'+f+'(__pf('+nm+')'; if(kk==='c') return '.'+f+'(__C('+nm+')'; return all; });
+    c=c.replace(/\b(String|__String)\s*\(\s*([A-Za-z_]\w*)\s*(?=[,)])/g,function(all,f,nm){ var kk=vars[nm]; if(kk==='f') return '__String(__pf('+nm+')'; if(kk==='c') return '__String(__C('+nm+')'; return '__String('+nm; });
+    c=c.replace(/\bString\s*\(/g,'__String(');
+    var IP=/(?:\d+(?![.\w])|[A-Za-z_]\w*(?:\[[^\]]*\])?|(?:millis|micros|analogRead|digitalRead|pulseIn|Serial\.read|Serial\.available)\s*\([^()]*\))/.source;
+    c=c.replace(new RegExp(/(^|[=(,+\-<>!&|?:;{}\n]|\breturn)(\s*)/.source+'('+IP+')'+/\s*\/(?![\/*=])\s*/.source+'('+IP+')'+/(?![\w.(\[])/.source,'g'),function(all,a,sp,x,y){ function isI(z){ if(/^\d+$/.test(z)||/^(millis|micros|analogRead|digitalRead|pulseIn|Serial)/.test(z)) return true; var mm=z.match(/^([A-Za-z_]\w*)(\[.*\])?$/); if(!mm) return false; var kk=mm[2]?(vars[mm[1]]==='arr'?ak[mm[1]]:null):vars[mm[1]]; return !!(INTK[kk]||kk==='c'); } return (isI(x)&&isI(y))?a+sp+'__idiv('+x+', '+y+')':all; });
+    var aw=Object.keys(fns).concat(fmac,['delay','delayMicroseconds','pulseIn']);
+    c=c.replace(new RegExp('(?<![\\w.])('+aw.join('|')+')\\s*\\(','g'),'await $1(');
+    c=c.replace(/\bSerial\.(readStringUntil|readString|parseInt|parseFloat|readBytesUntil|readBytes|find)\s*\(/g,'await Serial.$1(');
+    /* --- sikl himoyasi va switch --- */
+    var ed=[], doE={}, m2, re=/\bdo\s*\{/g;
+    while(m2=re.exec(c)){ var b=m2.index+m2[0].length-1, ee=matchClose(c,b,'{','}'); ed.push({at:b+1,ins:' await __g();'}); if(ee>=0) doE[ee]=1; }
+    re=/\b(for|while|switch)\s*\(/g;
+    while(m2=re.exec(c)){ var pp=m2.index+m2[0].length-1, qq=matchClose(c,pp,'(',')'); if(qq<0) continue;
+      if(m2[1]==='switch'){ ed.push({at:pp+1,ins:'__sw('}); ed.push({at:qq,ins:')'}); continue; }
+      if(m2[1]==='while'){ var pi=m2.index-1; while(pi>=0&&/\s/.test(c[pi])) pi--; if(doE[pi]) continue; }
+      var r=qq+1; while(r<c.length&&/\s/.test(c[r])) r++;
+      if(c[r]==='{') ed.push({at:r+1,ins:' await __g();'});
+      else if(c[r]===';') ed.push({at:r,del:1,ins:'{ await __g(); }'});
+      else { var dd2=0, e3=r; for(;e3<c.length;e3++){ var y=c[e3]; if('([{'.indexOf(y)>=0) dd2++; else if(')]}'.indexOf(y)>=0) dd2--; else if(y===';'&&dd2===0) break; } ed.push({at:r,ins:'{ await __g(); '}); ed.push({at:e3+1,ins:' }'}); }
+    }
+    ed.sort(function(x,y){ return y.at-x.at; });
+    ed.forEach(function(x){ c=c.slice(0,x.at)+x.ins+c.slice(x.at+(x.del||0)); });
+    /* --- literallarni qaytarish --- */
+    c=c.replace(/\bcase(\s+)\u0002(\d+)\u0002/g,function(_,s2,k2){ return 'case'+s2+S[k2].v; });
+    c=c.replace(/\u0002(\d+)\u0002/g,function(_,k2){ return '__C('+S[k2].v+')'; });
+    c=c.replace(/\u0001(\d+)\u0001/g,function(_,k2){ return '"'+S[k2].v+'"'; });
+    c=c.replace(/\u0003/g,'');
+    Object.keys(vars).concat(Object.keys(fns)).forEach(function(nm){ if(RES.indexOf(' '+nm+' ')>=0) c=c.replace(new RegExp('\\b'+nm+'\\b','g'),nm+'_'); });
+    return {js:c,errs:errs,warns:warns,vars:vars,fns:fns};
+  }
+
+  /* ================== BAJARUVCHI (virtual vaqt) ================== */
+  var PWM={3:1,5:1,6:1,9:1,10:1,11:1};
+  function newEE(){ return {d:new Uint8Array(1024).fill(255), w:new Uint32Array(1024)}; }
+  function sleep(ms){ return new Promise(function(r){ setTimeout(r,ms); }); }
+  var MC=null, mcq=[]; function yieldNow(){ return new Promise(function(r){ if(!MC){ MC=new MessageChannel(); MC.port1.onmessage=function(){ var f=mcq.shift(); if(f) f(); }; } mcq.push(r); MC.port2.postMessage(0); }); }
+
+  function run(code,o){
+    /* o: {hw, fast, limitMs, speed, ee, onSerial(txt), onWarn(msg), onTime(ms,st,rt), inputs:[{ms,text}], monBaud(), onState()} */
+    var hw=o.hw||{}, fast=!!o.fast, limit=(o.limitMs||1e12)*1000, speed=o.speed||1, ee=o.ee||newEE();
+    var T=0, gc=0, loops=0, alive=true, base=performance.now(), warned={}, ycnt=0;
+    var st={mode:{},out:{},pwm:{},dim:{},tone:{},toneOff:{},isr:{},ser:false,baud:0,sto:1000,ser_out:'',slog:[],log:[],warns:[],inq:[],lastIn:0};
+    var STOP={__stop:1}, LIM={__lim:1};
+    var tr=translate(code,hw.classes||{});
+    var res={st:st,ee:ee,errs:tr.errs,warns:tr.warns.slice(),T:0,ok:false,error:null,loops:0};
+    function warn(key,msg){ if(warned[key]) return; warned[key]=1; res.warns.push({line:0,msg:msg}); if(o.onWarn) o.onWarn(msg); }
+    function ev(p,v,t){ if(st.log.length<40000) st.log.push([T/1000,p,v,t||'d']); if(o.onState&&!fast) o.onState(st); }
+    function tick(){ var ms=T/1000;
+      for(var p in st.toneOff){ if(st.toneOff[p]&&ms>=st.toneOff[p]){ st.tone[p]=0; st.toneOff[p]=0; if(hw.tone) hw.tone(+p,0); ev(+p,0,'tone'); } }
+      if(o.inputs){ while(o.inputs.length&&o.inputs[0].ms<=ms){ var it=o.inputs.shift(); pushIn(it.text); } }
+      if(o.onTime) o.onTime(ms,st,R);
+      if(T>=limit) throw LIM; }
+    function pushIn(txt){ for(var q=0;q<txt.length;q++) st.inq.push(txt[q]); st.lastIn=T; if(hw.onRx) hw.onRx(txt,st); }
+    function chk(){ if(!alive) throw STOP; }
+    async function syncReal(){ if(fast) return; var rt=(performance.now()-base)*1000*speed; if(rt>T) T=rt; }
+    async function advance(us){
+      chk(); var target=T+Math.max(0,us);
+      if(fast){ while(T<target){ T=Math.min(target,T+20000); tick(); } if(++ycnt%40===0) await yieldNow(); chk(); return; }
+      while(true){ chk(); var nowV=(performance.now()-base)*1000*speed; if(nowV>=target){ T=Math.max(T,target); tick(); break; }
+        T=Math.max(T,Math.min(target,nowV)); tick(); var wait=Math.min(40,(target-nowV)/1000/speed); await sleep(Math.max(0,wait)); }
+      if(o.onState) o.onState(st);
+    }
+    function g(){ T+=1; gc++; if(gc%2000===0){ return (async function(){ chk(); if(fast){ tick(); if(gc>4e6&&loops===0) throw new Error('__INF'); await yieldNow(); } else { await syncReal(); tick(); await sleep(0); } chk(); })(); } }
+    function pin(p,fn){ if(typeof p!=='number'||!isFinite(p)||p<0||p>19||Math.floor(p)!==p) throw new Error('__PIN:'+fn+':'+p); return p; }
+    function out(txt){
+      if(!st.ser){ warn('ser','Serial.begin() chaqirilmagan — Serial Monitor’ga hech narsa chiqmaydi. setup() ichida Serial.begin(9600); yozing.'); return; }
+      var mb=o.monBaud?o.monBaud():st.baud;
+      if(mb&&st.baud&&mb!==st.baud){ var gb='', A='ÿþ¿ñ¶xÆ#ð¤§'; for(var q=0;q<txt.length;q++) gb+=txt[q]==='\n'?'\n':A[(txt.charCodeAt(q)*7+q)%A.length]; txt=gb; warn('baud','Monitor tezligi ('+mb+') va Serial.begin('+st.baud+') mos emas — belgilar buziladi.'); }
+      st.ser_out+=txt; if(st.ser_out.length>60000) st.ser_out=st.ser_out.slice(-40000); st.slog.push([T/1000,txt]); if(o.onSerial) o.onSerial(txt);
+    }
+    async function waitData(cond){ var t0=T; while(!cond()){ if(T-Math.max(t0,st.lastIn)>=st.sto*1000) return false; await advance(1000); } return true; }
+    function rdNum(isF){ return (async function(){ var s='';
+      while(true){ if(!st.inq.length){ var okk=await waitData(function(){ return st.inq.length>0; }); if(!okk) break; }
+        var ch=st.inq[0]; if(/[0-9]/.test(ch)||(ch==='-'&&s==='')||(isF&&ch==='.'&&s.indexOf('.')<0)){ s+=ch; st.inq.shift(); } else if(s===''){ st.inq.shift(); } else break; }
+      return isF?(parseFloat(s)||0):(parseInt(s,10)||0); })(); }
+    var Serial={
+      begin:function(b){ st.ser=true; st.baud=b|0; }, end:function(){ st.ser=false; },
+      print:function(v,f){ var s=fmt(v,f); out(s); return s.length; }, println:function(v,f){ var s=(v===undefined?'':fmt(v,f))+'\r\n'; out(s.replace(/\r/g,'')); return s.length; },
+      write:function(b){ if(typeof b==='string'){ out(b); return b.length; } out(String.fromCharCode((+b)&255)); return 1; },
+      printf:function(f){ var a=[].slice.call(arguments,1), q=0; var s=String(f).replace(/%(-?\d*)(?:\.(\d+))?([dfsuxXc%l]+)/g,function(_,w,pr,ty){ if(ty==='%') return '%'; var v=a[q++]; ty=ty.replace(/l/g,''); var r= ty==='f'?ardFloat(v,pr===undefined?6:+pr): ty==='s'?String(v): ty==='c'?String.fromCharCode(+v): (ty==='x'||ty==='X')?((+v)>>>0).toString(16)[ty==='X'?'toUpperCase':'toLowerCase'](): String(Math.trunc(+v)); while(r.length<Math.abs(+w||0)) r=(+w<0)?r+' ':' '+r; return r; }); out(s); return s.length; },
+      available:function(){ return st.inq.length; }, read:function(){ return st.inq.length?st.inq.shift().charCodeAt(0):-1; }, peek:function(){ return st.inq.length?st.inq[0].charCodeAt(0):-1; },
+      readString:async function(){ await waitData(function(){ return false; }); var s=st.inq.join(''); st.inq=[]; return s; },
+      readStringUntil:async function(ch){ var code=+ch; await waitData(function(){ return st.inq.some(function(x){ return x.charCodeAt(0)===code; }); }); var s=''; while(st.inq.length){ var x=st.inq.shift(); if(x.charCodeAt(0)===code) break; s+=x; } return s; },
+      parseInt:function(){ return rdNum(false); }, parseFloat:function(){ return rdNum(true); },
+      setTimeout:function(ms){ st.sto=+ms; }, flush:function(){}, availableForWrite:function(){ return 63; }
+    };
+    function eeA(a){ a=Math.trunc(+a); if(!(a>=0&&a<1024)) throw new Error('__EE:'+a); return a; }
+    function eeW(a,v){ a=eeA(a); v=(+v)&255; if(ee.w[a]>=100000&&Math.random()<0.35) v^=(1<<Math.floor(Math.random()*8)); ee.d[a]=v; ee.w[a]++; T+=3300; ev(a,v,'ee'); }
+    function enc(v,k){ var b=new DataView(new ArrayBuffer(4)), x=+v;
+      if(k==='str'||typeof v==='string') throw new Error('__EESTR');
+      if(!k||k==='n'||k==='obj'||k==='arr'){ k=Number.isInteger(x)?'s16':'f'; }
+      switch(k){ case 'f': b.setFloat32(0,x,true); return [0,1,2,3].map(function(q){ return b.getUint8(q); });
+        case 's32': case 'u32': b.setUint32(0,x>>>0,true); return [0,1,2,3].map(function(q){ return b.getUint8(q); });
+        case 's16': case 'u16': return [x&255,(x>>8)&255]; default: return [x&255]; } }
+    function dec(a,k){ var bytes=[], sz=SIZE[k]||2; if(k==='n'||!k) sz=2; for(var q=0;q<sz;q++) bytes.push(ee.d[eeA(a+q)]); var dv=new DataView(new Uint8Array(bytes.concat([0,0,0,0]).slice(0,4)).buffer);
+      switch(k){ case 'f': return dv.getFloat32(0,true); case 's32': return dv.getInt32(0,true); case 'u32': return dv.getUint32(0,true); case 'u16': return dv.getUint16(0,true); case 's8': case 'c': return dv.getInt8(0); case 'u8': return bytes[0]; case 'b': return bytes[0]!==0; default: return dv.getInt16(0,true); } }
+    var EEo={ read:function(a){ return ee.d[eeA(a)]; }, write:function(a,v){ eeW(a,v); }, update:function(a,v){ a=eeA(a); if(ee.d[a]!==((+v)&255)) eeW(a,v); },
+      put:function(a,v,k){ var bb=enc(v,k); for(var q=0;q<bb.length;q++){ var ad=eeA(a+q); if(ee.d[ad]!==bb[q]) eeW(ad,bb[q]); } return v; },
+      get:function(a,v,k){ return dec(a,k||(typeof v==='number'&&!Number.isInteger(v)?'f':'s16')); },
+      length:function(){ return 1024; }, __len:function(){ return 1024; }, begin:function(){ return true; }, commit:function(){ return true; }, end:function(){} };
+    var EEPROM=new Proxy(EEo,{ get:function(t,p){ if(typeof p==='string'&&/^\d+$/.test(p)) return t.read(+p); return t[p]; }, set:function(t,p,v){ if(typeof p==='string'&&/^\d+$/.test(p)){ eeW(+p,v); return true; } t[p]=v; return true; } });
+    var R={ get T(){ return T; }, st:st, ee:ee, pushIn:pushIn, stop:function(){ alive=false; }, ev:function(p,v,t,ms){ if(st.log.length<40000) st.log.push([ms===undefined?T/1000:ms,p,v,t||'d']); },
+      pinChanged:function(p,v){ var is=st.isr[p]; if(!is) return; var old=is.last; is.last=v; if((is.mode===2&&old===1&&v===0)||(is.mode===3&&old===0&&v===1)||(is.mode===1&&old!==v)){ Promise.resolve().then(function(){ return is.fn(); }).catch(function(){}); } } };
+    var api={
+      HIGH:1,LOW:0,INPUT:0,OUTPUT:1,INPUT_PULLUP:2,LED_BUILTIN:13,A0:14,A1:15,A2:16,A3:17,A4:18,A5:19,DEC:10,HEX:16,BIN:2,OCT:8,RISING:3,FALLING:2,CHANGE:1,
+      DHT11:11,DHT22:22,DHT21:21,AM2302:22,PI:Math.PI,TWO_PI:2*Math.PI,HALF_PI:Math.PI/2,LSBFIRST:0,MSBFIRST:1,
+      pinMode:function(p,m){ pin(p,'pinMode'); st.mode[p]=m; if(p<=1&&st.ser) warn('p01','0 va 1-pinlar Serial (RX/TX) uchun band — ularga boshqa qurilma ulamang.'); if(hw.mode) hw.mode(p,m,st); if(o.onState&&!fast) o.onState(st); },
+      digitalWrite:function(p,v){ pin(p,'digitalWrite'); v=(+v)?1:0; if(st.mode[p]!==1){ warn('pm'+p,'pinMode('+p+', OUTPUT) chaqirilmagan — pin chiqish emas: LED juda xira yonadi (faqat ichki pull-up orqali).'); st.dim[p]=1; } else st.dim[p]=0; st.out[p]=v; st.pwm[p]=null; if(hw.write) hw.write(p,v,st,R); ev(p,v); },
+      digitalRead:function(p){ pin(p,'digitalRead'); if(st.mode[p]===1) return st.out[p]?1:0; var r=hw.read?hw.read(p,st,T/1000,R):null; if(r===undefined||r===null){ if(st.mode[p]===2) return 1; return Math.random()<0.5?1:0; } return r?1:0; },
+      analogRead:function(p){ if(p>=0&&p<=5) p+=14; pin(p,'analogRead'); if(p<14) warn('ar'+p,'analogRead faqat A0–A5 pinlarida ishlaydi (Uno).'); var v=hw.analog?hw.analog(p,st,T/1000,R):0; return Math.max(0,Math.min(1023,Math.round(+v||0))); },
+      analogWrite:function(p,v){ pin(p,'analogWrite'); v=Math.max(0,Math.min(255,Math.trunc(+v||0))); if(!PWM[p]){ warn('pw'+p,p+'-pin PWM emas (Uno’da PWM: 3, 5, 6, 9, 10, 11) — qiymat 0 yoki 1 ga aylanadi.'); v=v>=128?255:0; } st.pwm[p]=v; st.out[p]=v>0?1:0; if(hw.write) hw.write(p,st.out[p],st,R); ev(p,v,'pwm'); },
+      delay:function(ms){ return advance((+ms||0)*1000); }, delayMicroseconds:function(us){ return advance(+us||0); },
+      millis:function(){ return Math.floor(T/1000)>>>0; }, micros:function(){ return Math.floor(T)>>>0; },
+      pulseIn:async function(p,lv,to){ pin(p,'pulseIn'); to=to===undefined?1000000:+to; var r=hw.pulseIn?hw.pulseIn(p,lv,to,st,T/1000,R):null; if(!r||(r.wait||0)+r.width>to){ await advance(to); return 0; } await advance((r.wait||0)+r.width); return Math.round(r.width); },
+      tone:function(p,f,d){ pin(p,'tone'); st.tone[p]=+f; st.toneOff[p]=d?T/1000+(+d):0; if(hw.tone) hw.tone(p,+f,st); ev(p,+f,'tone'); },
+      noTone:function(p){ st.tone[p]=0; st.toneOff[p]=0; if(hw.tone) hw.tone(p,0,st); ev(p,0,'tone'); },
+      map:function(x,a,b,c2,d2){ if(b===a) return c2; return Math.trunc((x-a)*(d2-c2)/(b-a))+c2; },
+      constrain:function(x,a,b){ return x<a?a:x>b?b:x; }, min:Math.min, max:Math.max, abs:Math.abs, pow:Math.pow, sqrt:Math.sqrt, sq:function(x){ return x*x; },
+      round:Math.round, floor:Math.floor, ceil:Math.ceil, sin:Math.sin, cos:Math.cos, tan:Math.tan, log:Math.log, log10:Math.log10, exp:Math.exp, fabs:Math.abs,
+      random:function(a,b){ if(b===undefined){ b=a; a=0; } return a+Math.floor(Math.random()*(b-a)); }, randomSeed:function(){},
+      bitRead:function(v,b){ return (v>>b)&1; }, bitSet:function(v,b){ return v|(1<<b); }, bitClear:function(v,b){ return v&~(1<<b); }, bitWrite:function(v,b,x){ return x?(v|(1<<b)):(v&~(1<<b)); }, bit:function(b){ return 1<<b; },
+      highByte:function(v){ return (v>>8)&255; }, lowByte:function(v){ return v&255; },
+      attachInterrupt:function(nr,fn,md){ var p=nr===0?2:nr===1?3:nr; st.isr[p]={fn:fn,mode:md,last:api.digitalRead(p)}; }, detachInterrupt:function(nr){ delete st.isr[nr===0?2:nr===1?3:nr]; },
+      digitalPinToInterrupt:function(p){ return p===2?0:p===3?1:-1; }, interrupts:function(){}, noInterrupts:function(){},
+      Serial:Serial, EEPROM:EEPROM, F:function(s){ return s; }, isNaN:function(x){ return isNaN(+x); }, __isinf:function(x){ return !isFinite(+x)&&!isNaN(+x); },
+      __idiv:function(x,y){ x=+x; y=+y; if(y===0){ warn('div0','Nolga bo‘lish! Haqiqiy AVR’da natija tasodifiy (xatolik chiqmaydi) — bo‘luvchini tekshiring.'); return -1; } return Math.trunc(x/y); },
+      __g:g, __cv:cv, __C:C, __pf:function(v){ return new Fl(+v); }, __sw:function(v){ return (v instanceof Ch)?v.c:(typeof v==='string'&&v.length===1)?v.charCodeAt(0):v; },
+      __String:function(v,f){ if(v===undefined) return ''; if(typeof v==='number'&&f===undefined&&!Number.isInteger(v)) return ardFloat(v,2); return fmt(v,f); },
+      __sadd:function(s,v){ return String(s)+((v instanceof Ch)?v.s:(typeof v==='number'&&!Number.isInteger(v))?ardFloat(v,2):fmt(v)); },
+      __fc:function(t,a,b){ if(t==='word'&&b!==undefined) return ((a&255)<<8)|(b&255); if(t==='float'||t==='double') return +a; if(t==='char') return C(+a); if(t==='bool') return !!a; return cv(t==='byte'?'u8':t==='long'?'s32':'s16',a); },
+      __arr:function(fill){ var dims=[].slice.call(arguments,1).map(function(x){ return Math.max(0,Math.trunc(+x)||0); }); function mk(q){ var a=[]; for(var z=0;z<dims[q];z++) a.push(q<dims.length-1?mk(q+1):fill); return a; } return mk(0); },
+      __new:function(cl){ var f=(hw.classes||{})[cl]; if(!f) throw new Error('__CLS:'+cl); return f([].slice.call(arguments,1),R,{fl:function(v){ return new Fl(v); },warn:warn,advance:advance}); }
+    };
+    var names=Object.keys(api), vals=names.map(function(k){ return api[k]; });
+    var done=(async function(){
+      if(tr.errs.length) return res;
+      var AF=Object.getPrototypeOf(async function(){}).constructor, fn;
+      try{ fn=new AF(names.join(','),'"use strict";\n{\n'+tr.js+'\n;return {setup: typeof setup==="function"?setup:null, loop: typeof loop==="function"?loop:null};\n}'); }
+      catch(e){ res.error='Kompilyatsiya xatosi: '+e.message+' (sintaksisni — qavslar, operatorlar, tiplarni tekshiring; simulyator Arduino C++ ning bir qismini qo‘llab-quvvatlaydi)'; res.js=tr.js; return res; }
+      try{
+        if(hw.reset) hw.reset(st,R);
+        var u=await fn.apply(null,vals); if(!u.setup||!u.loop) throw new Error('__SL');
+        base=performance.now(); tick();
+        await u.setup();
+        while(alive){ var t0=T; await u.loop(); loops++; res.loops=loops; if(T===t0){ T+=8; } if(fast){ if(loops%300===0){ tick(); await yieldNow(); } } else if(T-t0<2000&&loops%50===0){ await syncReal(); tick(); await sleep(0); } if(T>=limit) break; }
+        res.ok=true;
+      }catch(e){
+        if(e===LIM){ res.ok=true; }
+        else if(e===STOP){ res.stopped=true; res.ok=true; }
+        else res.error=human(e);
+      }
+      res.T=T/1000; alive=false; if(hw.tone) for(var p in st.tone) if(st.tone[p]) hw.tone(+p,0,st);
+      return res;
+    })();
+    return {done:done, R:R, stop:function(){ alive=false; }, st:st, res:res};
+  }
+  var APIN='pinMode digitalWrite digitalRead analogRead analogWrite delay delayMicroseconds millis micros pulseIn tone noTone map constrain random Serial EEPROM'.split(' ');
+  function human(e){ var m=String(e&&e.message||e);
+    if(m==='__SL') return 'setup() yoki loop() topilmadi.';
+    if(m==='__INF') return 'setup() ichidagi sikl tugamayapti (vaqt o‘tmayapti) — cheksiz sikl? while/for shartini tekshiring.';
+    if(m==='__EESTR') return 'EEPROM.put() String obyektini saqlay olmaydi — sonlarni yoki belgilarni alohida saqlang.';
+    var q=m.match(/^__PIN:(\w+):(.*)$/); if(q) return q[1]+'() ga noto‘g‘ri pin berildi: '+q[2]+' (Uno: 0–13 va A0–A5).';
+    q=m.match(/^__EE:(.*)$/); if(q) return 'EEPROM manzili chegaradan tashqarida: '+q[1]+' (ATmega328P: 0–1023).';
+    q=m.match(/^__CLS:(.*)$/); if(q) return q[1]+' kutubxonasi bu simulyatorda yo‘q.';
+    q=m.match(/^(\w+) is not defined/); if(q){ var nm=q[1], s=''; APIN.forEach(function(a){ if(a.toLowerCase()===nm.toLowerCase()&&a!==nm) s=' Balki «'+a+'» demoqchisiz? (katta-kichik harf muhim)'; }); return 'Noma’lum nom: «'+nm+'» — e’lon qilinmagan o‘zgaruvchi yoki funksiya.'+s; }
+    q=m.match(/^(?:\w+\.)?(\w+) is not a function/); if(q) return '«'+q[1]+'» — funksiya emas yoki bu simulyatorda qo‘llab-quvvatlanmaydi.';
+    q=m.match(/Cannot access '(\w+)' before initialization/); if(q) return '«'+q[1]+'» e’lon qilinishidan oldin ishlatildi.';
+    if(/Maximum call stack/.test(m)) return 'Stek to‘lib ketdi (cheksiz rekursiya) — haqiqiy platada bu SRAM to‘lishi va qayta yuklanishga olib keladi.';
+    return 'Bajarilish xatosi: '+m; }
+  return {translate:translate, run:run, newEE:newEE, fmt:fmt, ardFloat:ardFloat};
+})();
+
+/* ===== umumiy UI: muharrir + boshqaruv + Serial Monitor ===== */
+function ARDUI(root,o){
+  /* o: {code, sol, hwMake(el|null), boardEl, missions:[{n,ms,inputs,scen(ms,st,R,hw),check(res,hw)}], ee:true, title, rows} */
+  var q=function(s){ return root.querySelector(s); };
+  root.classList.add('m15-sim');
+  root.innerHTML='<div class="m15-sg"><div class="m15-ed"><div class="m15-edh"><b>sketch.ino</b><span class="m15-ln"></span></div><textarea class="m15-ta" spellcheck="false" rows="'+(o.rows||14)+'" aria-label="Arduino kodi"></textarea>'+
+    '<div class="m15-bar"><button class="btn sm primary m15-run" type="button">▶ Ishga tushirish</button><button class="btn sm m15-stop" type="button" disabled>■ To‘xtatish</button>'+
+    (o.ee?'<button class="btn sm m15-pw" type="button" title="SRAM tozalanadi, EEPROM saqlanadi">↻ Quvvatni o‘chirib-yoqish</button>':'')+
+    (o.missions&&o.missions.length?'<button class="btn sm m15-chk" type="button">:ik-tekshir: Tekshirish</button>':'')+
+    (o.sol?'<button class="btn sm m15-sol" type="button">:ik-yechim: Yechim</button>':'')+
+    '<button class="btn sm m15-rst" type="button">↺ Asl kod</button><select class="m15-spd" aria-label="Tezlik"><option value="1">×1 real vaqt</option><option value="5">×5 tez</option><option value="20">×20 tez</option></select></div>'+
+    '<div class="m15-msg"></div><div class="m15-res"></div></div>'+
+    '<div class="m15-rt"><div class="m15-brd"></div><div class="m15-mon"><div class="m15-mh"><b>Serial Monitor</b><select class="m15-baud" aria-label="Baud"><option>9600</option><option>115200</option><option>4800</option><option>19200</option><option>57600</option></select><button class="btn sm m15-clr" type="button">:ik-axlat:</button></div><pre class="m15-out"></pre>'+
+    '<div class="m15-in"><input type="text" placeholder="Platanga yuborish (Enter)" aria-label="Serial kiritish"><select class="m15-le" aria-label="Qator oxiri"><option value="\n">Newline</option><option value="">No line ending</option><option value="\r">Carriage return</option><option value="\r\n">Both NL &amp; CR</option></select><button class="btn sm m15-send" type="button">Yuborish</button></div></div></div></div>';
+  var ta=q('.m15-ta'), outEl=q('.m15-out'), msg=q('.m15-msg'), resEl=q('.m15-res'), ee=o.eeShared||ARD.newEE(), cur=null, hw=o.hwMake(q('.m15-brd'),ee), baudSel=q('.m15-baud');
+  ta.value=o.code.replace(/^\n/,''); if(o.baud) baudSel.value=String(o.baud);
+  ta.addEventListener('keydown',function(e){ if(e.key==='Tab'){ e.preventDefault(); var s=ta.selectionStart; ta.value=ta.value.slice(0,s)+'  '+ta.value.slice(ta.selectionEnd); ta.selectionStart=ta.selectionEnd=s+2; } if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){ e.preventDefault(); start(); } });
+  function lnInfo(){ q('.m15-ln').textContent=ta.value.split('\n').length+' qator'; } ta.addEventListener('input',lnInfo); lnInfo();
+  function say(h,cls){ msg.className='m15-msg '+(cls||''); msg.innerHTML=h; }
+  function esc(s){ return String(s).replace(/[&<>]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c]; }); }
+  function showErr(r){ var h=''; if(r.errs&&r.errs.length) h+='<b>Kompilyatsiya xatosi</b> (Arduino IDE ham shunday to‘xtaydi):<br>'+r.errs.slice(0,6).map(function(e){ return (e.line?e.line+'-qator: ':'')+esc(e.msg); }).join('<br>');
+    if(r.error) h+=(h?'<br>':'')+'<b>Xato:</b> '+esc(r.error); return h; }
+  var pend='', ptm=0; function serOut(t){ pend+=t; if(!ptm) ptm=setTimeout(function(){ ptm=0; outEl.textContent=(outEl.textContent+pend).slice(-8000); pend=''; outEl.scrollTop=outEl.scrollHeight; },60); }
+  function stopCur(){ if(cur){ cur.stop(); } }
+  function start(){
+    stopCur(); outEl.textContent=''; resEl.innerHTML=''; say('Kompilyatsiya…');
+    var wl=[];
+    cur=ARD.run(ta.value,{hw:hw,fast:false,speed:+q('.m15-spd').value,ee:ee,onSerial:serOut,monBaud:function(){ return +baudSel.value; },
+      onWarn:function(m){ wl.push(m); say(':ik-ijro: Ishlayapti…<br><span class="m15-w">Ogohlantirish: '+esc(m)+'</span>','run'); },onState:function(st){ if(hw.render) hw.render(st); },onTime:hw.onTime?function(ms,st,R){ hw.onTime(ms,st,R); }:null});
+    var c0=cur;
+    if(c0.res.errs.length){ say(showErr(c0.res),'bad'); cur=null; return; }
+    var ww=c0.res.warns.map(function(w){ return '<span class="m15-w">Ogohlantirish ('+w.line+'-qator): '+esc(w.msg)+'</span>'; }).join('<br>');
+    say(':ik-ijro: Ishlayapti… (to‘xtatish uchun ■)'+(ww?'<br>'+ww:''),'run'); q('.m15-stop').disabled=false; q('.m15-run').textContent='↻ Qayta';
+    if(o.onStart) o.onStart(c0);
+    c0.done.then(function(r){ if(cur===c0){ cur=null; } q('.m15-stop').disabled=true; q('.m15-run').textContent='▶ Ishga tushirish';
+      if(r.error||r.errs.length) say(showErr(r),'bad'); else if(r.stopped) say('■ To‘xtatildi. Virtual vaqt: '+(r.T/1000).toFixed(2)+' s'+(wl.length?'<br><span class="m15-w">'+esc(wl.join(' | '))+'</span>':''));
+      if(hw.render) hw.render(r.st); if(hw.stopped) hw.stopped(r.st); });
+  }
+  q('.m15-run').addEventListener('click',start);
+  q('.m15-stop').addEventListener('click',function(){ stopCur(); });
+  q('.m15-rst').addEventListener('click',function(){ stopCur(); ta.value=o.code.replace(/^\n/,''); lnInfo(); say('Asl kod qaytarildi.'); });
+  if(o.sol) q('.m15-sol').addEventListener('click',function(){ if(!confirm('Yechimni ko‘rsatamizmi? Avval o‘zingiz urinib ko‘rganingiz ma’qul.')) return; stopCur(); ta.value=o.sol.replace(/^\n/,''); lnInfo(); say('Namuna yechim qo‘yildi — ishga tushirib, kodni tahlil qiling.'); });
+  if(o.ee) q('.m15-pw').addEventListener('click',function(){ var was=!!cur; stopCur(); setTimeout(function(){ say('Quvvat o‘chirildi: SRAM (o‘zgaruvchilar) tozalandi, EEPROM saqlanib qoldi. Qayta yoqilmoqda…'); if(hw.powerCycle) hw.powerCycle(); setTimeout(start,350); },60); });
+  q('.m15-clr').addEventListener('click',function(){ outEl.textContent=''; });
+  function send(){ var inp=q('.m15-in input'); var t=inp.value+q('.m15-le').value; if(cur){ cur.R.pushIn(t); serOut(''); } else say('Avval sketchni ishga tushiring — plata o‘chiq.','bad'); inp.value=''; }
+  q('.m15-send').addEventListener('click',send); q('.m15-in input').addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); send(); } });
+  if(o.missions&&o.missions.length) q('.m15-chk').addEventListener('click',async function(){
+    stopCur(); var btn=this; btn.disabled=true; resEl.innerHTML='<div class="m15-ri">Tekshirilmoqda…</div>'; var rows=[], okAll=true;
+    for(var k=0;k<o.missions.length;k++){ var M=o.missions[k], hh=o.hwMake(null,null), ee2=M.ee?M.ee():ARD.newEE();
+      var r=await ARD.run(ta.value,{hw:hh,fast:true,limitMs:M.ms||5000,ee:ee2,inputs:(M.inputs||[]).slice(),monBaud:function(){ return 0; },onTime:M.scen?function(ms,st,R){ M.scen(ms,st,R,hh); }:(hh.onTime?function(ms,st,R){ hh.onTime(ms,st,R); }:null)}).done;
+      var r2=null; if(M.again&&!(r.errs.length||r.error)){ var A=M.again, hh2=o.hwMake(null,null); r2=await ARD.run(ta.value,{hw:hh2,fast:true,limitMs:A.ms||3000,ee:ee2,inputs:(A.inputs||[]).slice(),monBaud:function(){ return 0; },onTime:A.scen?function(ms,st,R){ A.scen(ms,st,R,hh2); }:null}).done; if(r2.error) r=r2; }
+      var v; if(r.errs.length||r.error){ v={ok:false,m:showErr(r).replace(/<br>/g,' ')}; } else { try{ v=M.check(r,hh,r2); }catch(e){ v={ok:false,m:'Tekshiruvda xato: '+e.message}; } }
+      if(!v.ok) okAll=false; rows.push('<div class="m15-ri '+(v.ok?'ok':'bad')+'">'+(v.ok?'✓':'✗')+' <b>'+M.n+'</b>'+(v.m?' — '+v.m:'')+'</div>');
+      if(r.errs.length||r.error) break; }
+    resEl.innerHTML=rows.join('')+(okAll?'<div class="m15-ri ok big">:ik-kubok: Barcha tekshiruvlardan o‘tdi! Endi Wokwi yoki haqiqiy platada takrorlang.</div>':'');
+    btn.disabled=false; if(okAll&&o.onPass) o.onPass(); });
+  return {ta:ta, hw:hw, ee:ee, start:start, stop:stopCur};
+}
+
+var BTN=2,LED=9,POT=14,NB=0;
+function px(p){ return 116+(13-p)*11.6; }
+function board(){
+  var hdr='', i; for(i=13;i>=0;i--){ hdr+='<rect x="'+(px(i)-3.5)+'" y="131" width="7" height="7" fill="#C9A227"/><text x="'+px(i)+'" y="152" font-size="7" fill="#DDEFF0" text-anchor="middle">'+i+'</text>'; }
+  var w=function(p,y,x2,y2,col){ return '<path d="M'+px(p)+' 131 V'+y+' H'+x2+' V'+y2+'" fill="none" stroke="'+col+'" stroke-width="2.4" stroke-linejoin="round"/>'; };
+  return '<svg viewBox="0 0 640 330" role="img" aria-label="Arduino Uno, tugma, LED va potensiometr"><g font-family="Space Mono, monospace">'+
+  '<rect x="330" y="150" width="290" height="168" rx="8" fill="#E9E4D6"/><path d="M336 304 H614" stroke="#3B82F6" stroke-width="2"/><text x="610" y="298" font-size="8" fill="#3B5BA0" text-anchor="end">GND</text>'+
+  '<rect x="14" y="120" width="272" height="190" rx="12" fill="#0F7A82" stroke="#0A5A60" stroke-width="2"/><rect x="0" y="160" width="42" height="44" rx="3" fill="#A7B0B8"/><rect x="4" y="250" width="34" height="40" rx="4" fill="#1F2328"/>'+
+  '<rect x="108" y="128" width="170" height="14" rx="2" fill="#151A1E"/>'+hdr+
+  '<rect class="m15-L" x="92" y="150" width="11" height="6" rx="1" fill="#F59E0B" fill-opacity=".2"/><text x="84" y="156" font-size="7" fill="#DDEFF0">L</text>'+
+  '<rect class="m15-TX" x="92" y="162" width="11" height="6" rx="1" fill="#F59E0B" fill-opacity=".2"/><text x="78" y="168" font-size="7" fill="#DDEFF0">TX</text>'+
+  '<rect x="150" y="226" width="112" height="30" rx="3" fill="#1A1A1A"/><text x="206" y="245" font-size="9" fill="#C9D1D9" text-anchor="middle">ATmega328P</text><text x="60" y="232" font-size="24" font-weight="700" fill="#E6F7F8" font-family="Space Grotesk, sans-serif">UNO</text>'+
+  '<rect x="120" y="286" width="150" height="14" rx="2" fill="#151A1E"/><text x="214" y="281" font-size="7" fill="#DDEFF0">A0 … A5</text>'+
+  w(2,112,380,200,'#FBBF24')+w(9,118,500,200,'#F87171')+
+  '<path d="M210 300 V318 H560 V250" stroke="#22C55E" stroke-width="2.4" fill="none"/>'+
+  '<g class="m15-btn" style="cursor:pointer"><rect x="356" y="200" width="48" height="48" rx="6" fill="#1F2937" stroke="#6B7280" stroke-width="2"/><circle class="m15-cap" cx="380" cy="224" r="15" fill="#334155" stroke="#94A3B8" stroke-width="2"/><text x="380" y="266" font-size="8" fill="#3B3B3B" text-anchor="middle">D2 tugma → GND</text></g><path d="M404 240 H430 V304" stroke="#111" stroke-width="2" fill="none"/>'+
+  '<circle class="m15-led" cx="500" cy="224" r="13" fill="#EF4444" fill-opacity=".2" stroke="#EF4444" stroke-width="1.6"/><path d="M500 237 V258" stroke="#B9C2CB" stroke-width="2"/><rect x="497" y="258" width="6" height="22" rx="2" fill="#D9C7A0"/><path d="M500 280 V304" stroke="#111" stroke-width="2"/><text x="500" y="196" font-size="8" fill="#3B3B3B" text-anchor="middle">D9 LED</text>'+
+  '<g><circle cx="560" cy="232" r="18" fill="#1D4ED8" stroke="#93C5FD" stroke-width="2"/><path class="m15-knob" d="M560 232 L560 216" stroke="#fff" stroke-width="3" stroke-linecap="round"/><text x="560" y="196" font-size="8" fill="#3B3B3B" text-anchor="middle">A0 potensiometr</text></g>'+
+  '</g></svg>';
+}
+function makeHw(el){
+  var S={btn:false,pot:512,raf:0,st:null,lastSer:0,pts:[],seen:0}; var hw={S:S,classes:{}};
+  hw.read=function(p){ if(p===BTN) return S.btn?0:null; return null; };
+  hw.analog=function(p){ if(p===POT) return S.pot+(el?Math.round((Math.random()-0.5)*2):0); return 0; };
+  hw.render=function(st){ S.st=st; if(!el||S.raf) return; S.raf=requestAnimationFrame(function(){ S.raf=0; draw(); }); };
+  hw.stopped=function(st){ S.st=st; draw(); };
+  if(!el) return hw;
+  NB++; el.innerHTML=board()+'<div class="m15-ctl"><label>A0</label><input type="range" min="0" max="1023" value="512" class="m15-pot" aria-label="Potensiometr"><output class="m15-po">512</output></div><canvas class="m15-pl" width="600" height="110" aria-label="Serial Plotter"></canvas>';
+  el.classList.add('m15-brd'); var q=function(s){ return el.querySelector(s); };
+  q('.m15-pot').addEventListener('input',function(){ S.pot=+this.value; q('.m15-po').textContent=S.pot; q('.m15-knob').setAttribute('transform','rotate('+(-135+S.pot/1023*270)+' 560 232)'); });
+  var b=q('.m15-btn'); function dn(e){ e.preventDefault(); S.btn=true; q('.m15-cap').setAttribute('fill','#FBBF24'); } function up(){ if(!S.btn) return; S.btn=false; q('.m15-cap').setAttribute('fill','#334155'); }
+  b.addEventListener('mousedown',dn); b.addEventListener('touchstart',dn,{passive:false}); window.addEventListener('mouseup',up); window.addEventListener('touchend',up);
+  function draw(){ var st=S.st;
+    var lv=st?(st.pwm[LED]!=null?st.pwm[LED]/255:(st.out[LED]?(st.dim[LED]?0.15:1):0)):0; var e=q('.m15-led'); e.setAttribute('fill-opacity',(0.2+0.8*lv).toFixed(2)); e.style.filter=lv>0.05?'drop-shadow(0 0 '+(3+8*lv).toFixed(0)+'px #EF4444)':'none';
+    q('.m15-L').setAttribute('fill-opacity',st&&st.out[13]?1:0.2);
+    var sl=st?st.ser_out.length:0; q('.m15-TX').setAttribute('fill-opacity',sl!==S.lastSer?1:0.2); S.lastSer=sl;
+    if(st&&st.slog.length>S.seen){ var txt=st.slog.slice(S.seen).map(function(x){ return x[1]; }).join(''); S.seen=st.slog.length; S.buf=(S.buf||'')+txt; var parts=S.buf.split('\n'); S.buf=parts.pop(); parts.forEach(function(l){ var m=l.match(/-?\d+(?:\.\d+)?/); if(m){ S.pts.push(+m[0]); if(S.pts.length>120) S.pts.shift(); } }); }
+    if(!st){ S.pts=[]; S.seen=0; S.buf=''; }
+    var cv=q('.m15-pl'), c=cv.getContext('2d'), W=cv.width, H=cv.height; c.fillStyle='#04100A'; c.fillRect(0,0,W,H); c.font='11px Space Mono, monospace';
+    if(S.pts.length<2){ c.fillStyle='#A8C7B2'; c.fillText('Serial Plotter: har qatorning birinchi soni shu yerda chiziladi',12,H/2); return; }
+    var mn=Math.min.apply(null,S.pts), mx=Math.max.apply(null,S.pts); if(mx===mn){ mx+=1; mn-=1; }
+    c.strokeStyle='#4ADE80'; c.lineWidth=2; c.beginPath(); S.pts.forEach(function(v,i){ var x=10+i/(119)*(W-20), y=H-10-(v-mn)/(mx-mn)*(H-24); if(i) c.lineTo(x,y); else c.moveTo(x,y); }); c.stroke();
+    c.fillStyle='#A8C7B2'; c.fillText('max '+mx,W-90,14); c.fillText('min '+mn,W-90,H-4); }
+  draw(); return hw;
+}
+function ser(r,a,b){ return r.st.slog.filter(function(x){ return x[0]>=a&&x[0]<b; }).map(function(x){ return x[1]; }).join(''); }
+function flips(r,p,a,b){ var n=0; r.st.log.forEach(function(e){ if(e[1]===p&&e[3]==='d'&&e[0]>=a&&e[0]<b) n++; }); return n; }
+function pinAt(r,p,t){ var v=0; r.st.log.forEach(function(e){ if(e[1]===p&&(e[3]==='d'||e[3]==='pwm')&&e[0]<=t) v=e[2]?1:0; }); return v; }
+function vAt(r,a,b){ var m=ser(r,a,b).match(/V=(-?\d+\.\d+)/g)||[]; return m.map(function(x){ return parseFloat(x.slice(2)); }); }
+var M={
+  demo:[],
+  b1:[{n:'1 Hz: 2–10 s oralig‘ida',ms:10000,check:function(r){ var f=flips(r,13,2000,10000); return (f>=7&&f<=9)?{ok:true,m:f+' ta almashish'}:{ok:false,m:f+' ta almashish (8 kutilgan)'}; }},
+      {n:'34–40 s: hali ham 1 Hz',ms:40000,check:function(r){ var f=flips(r,13,34000,40000); return (f>=5&&f<=7)?{ok:true,m:f+' ta almashish — «bomba» zararsizlantirildi'}:{ok:false,m:f+' ta almashish (6 kutilgan) — oxirgi vaqt qaysi turda saqlanyapti?'}; }}],
+  b2:[{n:'A0 = 512 → ~2.50 V',ms:1500,scen:function(ms,st,R,hh){ hh.S.pot=512; },check:function(r){ var v=vAt(r,0,1500); if(!v.length) return {ok:false,m:'«V=…» chiqmadi'}; var x=v[v.length-1]; return (x>=2.49&&x<=2.52)?{ok:true,m:'V='+x}:{ok:false,m:'V='+x+' (2.50 kutilgan) — butun sonli bo‘lish!'}; }},
+      {n:'A0 = 205 → ~1.00 V',ms:1500,scen:function(ms,st,R,hh){ hh.S.pot=205; },check:function(r){ var v=vAt(r,0,1500); var x=v[v.length-1]; return (x>=0.99&&x<=1.01)?{ok:true}:{ok:false,m:'V='+x}; }}],
+  b3:[{n:'bosilmaganda doim o‘chiq',ms:3000,check:function(r){ for(var t=100;t<3000;t+=97){ if(pinAt(r,LED,t)) return {ok:false,m:t+' ms da LED o‘zi yondi — kirish «suzyapti» (pull-up?)'}; } return {ok:true}; }},
+      {n:'bosilganda yoniq, qo‘yib yuborilganda o‘chadi',ms:3000,scen:function(ms,st,R,hh){ hh.S.btn=ms>=1000&&ms<2000; },check:function(r){ for(var t=1100;t<1950;t+=83){ if(!pinAt(r,LED,t)) return {ok:false,m:t+' ms da (tugma bosilgan) LED o‘chiq'}; } for(t=2100;t<2950;t+=89){ if(pinAt(r,LED,t)) return {ok:false,m:t+' ms da (qo‘yib yuborilgan) LED yoniq'}; } return {ok:true}; }}]
+};
+/* --- multimetr --- */
+function meter(){
+  var w=document.getElementById('m15-mm'); if(!w) return; var q=function(s){ return w.querySelector(s); };
+  var F={rev:{v:[5,5,0,0,0],led:0,t:'LED teskari: tok yo‘q, rezistorda kuchlanish tushmaydi — 2-nuqta ham 5 V. LED katod/anodini almashtiring (uzun oyoq — anod, «+»).'},
+    gnd:{v:[5,5,3.1,3.1,0],led:0,t:'GND uzilgan: tok yo‘li yo‘q. 3–4-nuqtalar «osilib» qolgan (multimetr ~3 V ko‘rsatadi), lekin Arduino GND (5) da 0 V. Simni ulang.'},
+    res:{v:[5,1.65,0,0,0],led:0.06,t:'Rezistor 100 kΩ: tok ~33 µA — LED zo‘rg‘a yonadi. Pin 5 V, rezistordan keyin ~1,6 V. Rangli halqalarni tekshiring: qizil-qizil-jigarrang = 220 Ω.'},
+    pm:{v:[1.7,1.68,0,0,0],led:0.08,t:'pinMode(9, OUTPUT) yo‘q: digitalWrite(HIGH) faqat ichki pull-up (~20–50 kΩ) ni yoqadi. Pinda ~1,7 V, LED juda xira. setup() ga pinMode qo‘shing.'},
+    pin:{v:[0,0,0,0,0],led:0,t:'Kod boshqa pinga (masalan, D8) yozyapti: D9 da 0 V. Kod va sxemadagi pin raqamlarini solishtiring.'}};
+  var keys=Object.keys(F), cur=null, meas=[];
+  var PT={1:[215,77],2:[375,77],3:[510,77],4:[540,197],5:[215,197]};
+  function nw(){ var k; do{ k=keys[Math.floor(Math.random()*keys.length)]; }while(k===cur&&keys.length>1); cur=k; meas=[]; q('.m15-dg').value=''; q('.m15-log').textContent='Yangi nosozlik: LED yonmayapti yoki juda xira. O‘lchang!';
+    var f=F[cur]; q('.m15-tri').setAttribute('fill-opacity',Math.min(1,0.2+4*f.led).toFixed(2)); q('.m15-tri').style.filter=f.led>0?'drop-shadow(0 0 3px #EF4444)':'none';
+    q('.m15-ledg').setAttribute('transform','translate(440 77)'+(cur==='rev'?' scale(-1 1)':'')); q('.m15-brk').setAttribute('opacity',0); q('.m15-rl').textContent='? Ω';
+    q('.m15-dv').textContent='-- . -- V'; q('.m15-probe').setAttribute('opacity',0); w.querySelectorAll('.m15-p').forEach(function(p){ p.classList.remove('on'); }); }
+  w.querySelectorAll('.m15-p').forEach(function(g){ g.addEventListener('click',function(){ var p=+g.dataset.p, v=F[cur].v[p-1]; if(v>0) v=Math.max(0,v+(Math.random()-0.5)*0.04);
+    q('.m15-dv').textContent=v.toFixed(2)+' V'; w.querySelectorAll('.m15-p').forEach(function(x){ x.classList.toggle('on',x===g); });
+    var pr=q('.m15-probe'); pr.setAttribute('d','M345 120 L'+PT[p][0]+' '+(PT[p][1]+(PT[p][1]<150?10:-10))); pr.setAttribute('opacity',1);
+    meas.push(p+'-nuqta: '+v.toFixed(2)+' V'); q('.m15-log').textContent='O‘lchovlar: '+meas.slice(-5).join(' · '); }); });
+  q('.m15-dgc').addEventListener('click',function(){ var d=q('.m15-dg').value, L=q('.m15-log'); if(!d){ L.textContent='Avval tashxisni tanlang.'; return; }
+    if(meas.length<2){ L.textContent='Kamida 2 ta nuqtani o‘lchang — tashxis dalilga asoslansin!'; return; }
+    if(d===cur){ L.innerHTML=':ik-ok: To‘g‘ri! '+F[cur].t; if(cur==='gnd') q('.m15-brk').setAttribute('opacity',1); if(cur==='res') q('.m15-rl').textContent='100 kΩ!'; }
+    else L.innerHTML=':ik-xato: Bu emas. O‘lchovlaringizni normal zanjir bilan solishtiring: 1-nuqta 5 V, 2-nuqta ~2 V, 3–5-nuqtalar 0 V. Qaysi nuqtada farq bor?'; });
+  q('.m15-new').addEventListener('click',nw); nw();
+}
+/* --- dirillash --- */
+function bounce(){
+  var w=document.getElementById('m15-bn'); if(!w) return; var cv=w.querySelector('canvas'), ev=[];
+  function gen(){ ev=[]; var t=20; for(var k=0;k<5;k++){ var n=2+Math.floor(Math.random()*4); for(var j=0;j<n;j++){ ev.push([t,0]); t+=0.3+Math.random()*1.6; ev.push([t,1]); t+=0.2+Math.random()*1.4; } ev.push([t,0]); t+=60+Math.random()*40; ev.push([t,1]); var m=1+Math.floor(Math.random()*3); for(j=0;j<m;j++){ t+=0.3+Math.random()*1.2; ev.push([t,0]); t+=0.3+Math.random()*1.2; ev.push([t,1]); } t+=80; } ev.total=t+20; draw(); }
+  function draw(){ var c=cv.getContext('2d'), W=cv.width, H=cv.height, db=+w.querySelector('.m15-db').value; w.querySelector('.m15-dbo').textContent=db+' ms'; c.fillStyle='#04100A'; c.fillRect(0,0,W,H);
+    if(!ev.length){ c.fillStyle='#A8C7B2'; c.font='12px Space Mono, monospace'; c.fillText('Tugmani bosing — D2 signali shu yerda chiziladi',20,H/2); w.querySelector('.m15-bres').textContent=''; return; }
+    var X=function(t){ return 10+t/ev.total*(W-20); }, hi=30, lo=90; c.strokeStyle='#4ADE80'; c.lineWidth=1.6; c.beginPath(); c.moveTo(10,hi); var lv=1;
+    ev.forEach(function(e){ c.lineTo(X(e[0]),lv?hi:lo); c.lineTo(X(e[0]),e[1]?hi:lo); lv=e[1]; }); c.lineTo(W-10,lv?hi:lo); c.stroke();
+    var naive=0, deb=0, stable=1, lastChange=-1e9, last=1, cand=1, marks=[];
+    ev.forEach(function(e){ if(e[1]===0&&last===1) naive++; last=e[1]; });
+    var t=0, li=0, raw=1; for(t=0;t<=ev.total;t+=0.1){ while(li<ev.length&&ev[li][0]<=t){ raw=ev[li][1]; li++; lastChange=t; } if(raw!==stable&&t-lastChange>=db){ stable=raw; if(stable===0){ deb++; marks.push(t); } } }
+    c.fillStyle='#FBBF24'; marks.forEach(function(m){ c.beginPath(); c.moveTo(X(m),lo+8); c.lineTo(X(m)-5,lo+18); c.lineTo(X(m)+5,lo+18); c.fill(); });
+    c.fillStyle='#A8C7B2'; c.font='11px Space Mono, monospace'; c.fillText('D2 (INPUT_PULLUP): 1 = qo‘yilgan, 0 = bosilgan · sariq uchburchak — debounce dan keyingi «bosish»',12,H-6);
+    w.querySelector('.m15-bres').innerHTML='Haqiqiy bosishlar: <b>5</b> · oddiy kod (har tushishni sanaydi): <b>'+naive+'</b> · debounce '+db+' ms bilan: <b>'+deb+'</b> '+(deb===5?':ik-ok: to‘g‘ri!':(db===0?'':':ik-ogoh: hali noto‘g‘ri')); }
+  w.querySelector('.m15-press').addEventListener('click',gen); w.querySelector('.m15-db').addEventListener('input',draw); draw();
+}
+function init(){
+  document.querySelectorAll('.m15-host').forEach(function(h){ if(h.dataset.ok) return; h.dataset.ok=1;
+    var k=h.querySelector('.m15-kod'), y=h.querySelector('.m15-yechim'), cfg=h.dataset.cfg;
+    ARDUI(h,{code:k?k.textContent:'',sol:y?y.textContent:null,hwMake:function(el){ return makeHw(el); },missions:M[cfg]||[],rows:cfg==='demo'?26:16}); });
+  meter(); bounce();
+}
+if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init); else init();
+})();
+</script>
+</section>

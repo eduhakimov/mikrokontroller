@@ -1,0 +1,1200 @@
+<!--meta
+{
+  "lead": "Andijonlik fermer Ahmadjon aka avval har tong soat beshda issiqxonaga borib termometrga qarardi. Endi u choy ichib o‘tirib telefondagi grafikka qaraydi: harorat, namlik, nasos holati — hammasi jonli. Bu — <b>Narsalar Interneti (IoT)</b>. Bu darsda IoT arxitekturasini, mikrokontroller tarmoq orqali qanday «gaplashishini», <b>MQTT</b> va <b>HTTP</b> protokollarini hamda bulut platformalarini o‘rganasiz va virtual ESP32 ni MQTT brokerga ulaysiz.",
+  "goals": [
+    "IoT tushunchasini va uning qatlamli arxitekturasini (sezish, tarmoq, ishlov berish, ilova) misollar bilan tushuntira olasiz",
+    "mikrokontroller tarmoq orqali ma’lumot almashishining modellarini (so‘rov-javob, nashr-obuna) va formatlarini (matn, CSV, JSON) farqlay olasiz",
+    "MQTT ning broker, topic, wildcard (+, #), QoS, retained va LWT tushunchalarini qo‘llay olasiz",
+    "HTTP va MQTT ni trafik, kechikish va energiya nuqtai nazaridan taqqoslay olasiz",
+    "ESP32 da PubSubClient bilan sensor ma’lumotini publish qilib, buyruqqa subscribe bo‘ladigan sketch yoza olasiz",
+    "IoT ning qishloq xo‘jaligi, shahar, uy va sanoatdagi qo‘llanilishini va xavfsizlik talablarini baholay olasiz"
+  ],
+  "z": "Narsalar gaplasha boshladi",
+  "pyto": "Bugungi asosiy «o‘yinchoq» — virtual MQTT broker. ESP32 harorat yuboradi, siz esa telefon paneli orqali nasosga buyruq berasiz. Mavzu (topic) nomidagi bitta harf xatosi ham xabarni «yo‘qotadi» — buni o‘zingiz sinab ko‘ring."
+}
+-->
+<div class="hook"><b class="q">Elektr hisoblagichingiz o‘zi «hisobot» bera oladimi?</b><p>Ko‘p xonadonlarda endi nazoratchi eshik qoqib hisoblagichni yozib olmaydi: «aqlli» hisoblagich ko‘rsatkichni o‘zi tarmoq orqali yuboradi. Avtobus bekatidagi tablo avtobus necha daqiqada kelishini biladi, Uzum’ning pochtomat shkafchasi esa kodni tekshirib, eshikni ochadi. Bularning barchasida bir xil sxema ishlaydi: <b>datchik → mikrokontroller → tarmoq → bulut → ilova</b>. Bugun shu zanjirning har bir halqasini ochamiz.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lug‘at">
+  <h2>Tayanch iboralar</h2>
+  <div class="w-flip" data-title="10 ta asosiy atama"><script type="application/json">
+  [
+   {"t":"IoT (Internet of Things)","d":"Narsalar Interneti: datchik va ijrochi qurilmalar tarmoqqa ulanib, odam aralashuvisiz ma’lumot almashadigan tizim."},
+   {"t":"Datchik va aktuator","d":"Datchik (sensor) dunyoni o‘lchaydi (harorat, namlik), aktuator unga ta’sir qiladi (nasos, rele, servo)."},
+   {"t":"Shlyuz (gateway)","d":"Mahalliy qurilmalarni (LoRa, BLE, Zigbee) Internetga ulovchi oraliq qurilma."},
+   {"t":"Bulut platformasi","d":"Ma’lumotni saqlaydigan, grafik chizadigan va ogohlantirish yuboradigan Internet xizmati: ThingSpeak, Blynk, AWS IoT va boshqalar."},
+   {"t":"MQTT","d":"IoT uchun yengil «nashr-obuna» protokoli. Qurilmalar bir-biriga emas, broker orqali xabar almashadi. Standart port 1883 (TLS bilan 8883)."},
+   {"t":"Broker","d":"MQTT xabarlarini qabul qilib, shu mavzuga obuna bo‘lganlarga tarqatuvchi server (Mosquitto, HiveMQ, EMQX)."},
+   {"t":"Topic (mavzu)","d":"Xabar manzili, «/» bilan bo‘lingan ierarxiya: andijon/issiqxona1/harorat."},
+   {"t":"QoS","d":"Yetkazish kafolati darajasi: 0 — ko‘pi bilan bir marta, 1 — kamida bir marta, 2 — aynan bir marta."},
+   {"t":"HTTP / REST","d":"Veb protokoli: mijoz so‘rov (GET, POST) yuboradi, server javob qaytaradi. Bulut API larining ko‘pchiligi shunday ishlaydi."},
+   {"t":"JSON","d":"Matnli ma’lumot formati: {\"t\": 26.4, \"h\": 55}. Inson ham, dastur ham oson o‘qiydi."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="IoT arxitekturasi" data-sub="13.1-mavzu">
+  <h2>IoT (Internet of Things) tushunchasi va arxitekturasi</h2>
+  <p class="lead-p">«Internet of Things» atamasi 1999-yilda Kevin Eshton (Kevin Ashton) tomonidan RFID yorliqlari haqidagi taqdimotda ishlatilgan. Bugun u kompyuter va telefondan tashqari — lampa, nasos, hisoblagich, mashina — har qanday «narsa»ning tarmoqqa ulanishini anglatadi.</p>
+  <div class="callout def"><span class="ct">Ta’rif</span><p><strong>IoT tizimi</strong> — fizik dunyoni o‘lchaydigan va unga ta’sir qiladigan qurilmalar, ularni bog‘lovchi tarmoq, ma’lumotni qayta ishlovchi platforma va foydalanuvchi ilovasidan iborat yaxlit tizim. Uning markazida ko‘pincha <b>mikrokontroller</b> turadi.</p></div>
+
+  <figure class="fig">
+    <svg viewBox="0 0 700 250" role="img" aria-label="IoT ning to‘rt qatlamli arxitekturasi">
+      <g font-family="Space Mono, monospace" font-size="12">
+        <rect x="10" y="12" width="160" height="226" rx="14" fill="#0C1D14" stroke="#4ADE80"/><text x="90" y="36" fill="#4ADE80" text-anchor="middle">1. Sezish</text>
+        <text x="90" y="70" fill="#E8F6EC" text-anchor="middle">DHT22</text><text x="90" y="92" fill="#E8F6EC" text-anchor="middle">tuproq namligi</text><text x="90" y="114" fill="#E8F6EC" text-anchor="middle">rele · nasos</text><text x="90" y="150" fill="#FDE68A" text-anchor="middle">ESP32</text><text x="90" y="200" fill="#A8C7B2" text-anchor="middle" font-size="10">o‘lchash va ta’sir</text>
+        <rect x="185" y="12" width="160" height="226" rx="14" fill="#0C1D14" stroke="#60A5FA"/><text x="265" y="36" fill="#93C5FD" text-anchor="middle">2. Tarmoq</text>
+        <text x="265" y="70" fill="#E8F6EC" text-anchor="middle">Wi-Fi · BLE</text><text x="265" y="92" fill="#E8F6EC" text-anchor="middle">LoRa · NB-IoT</text><text x="265" y="114" fill="#E8F6EC" text-anchor="middle">router · shlyuz</text><text x="265" y="150" fill="#E8F6EC" text-anchor="middle">MQTT · HTTP</text><text x="265" y="200" fill="#A8C7B2" text-anchor="middle" font-size="10">yetkazish</text>
+        <rect x="360" y="12" width="160" height="226" rx="14" fill="#0C1D14" stroke="#FBBF24"/><text x="440" y="36" fill="#FDE68A" text-anchor="middle">3. Ishlov berish</text>
+        <text x="440" y="70" fill="#E8F6EC" text-anchor="middle">MQTT broker</text><text x="440" y="92" fill="#E8F6EC" text-anchor="middle">ma’lumotlar bazasi</text><text x="440" y="114" fill="#E8F6EC" text-anchor="middle">qoidalar, tahlil</text><text x="440" y="150" fill="#E8F6EC" text-anchor="middle">bulut / edge</text><text x="440" y="200" fill="#A8C7B2" text-anchor="middle" font-size="10">saqlash va qaror</text>
+        <rect x="535" y="12" width="155" height="226" rx="14" fill="#0C1D14" stroke="#A78BFA"/><text x="612" y="36" fill="#C4B5FD" text-anchor="middle">4. Ilova</text>
+        <text x="612" y="70" fill="#E8F6EC" text-anchor="middle">telefon ilovasi</text><text x="612" y="92" fill="#E8F6EC" text-anchor="middle">dashboard</text><text x="612" y="114" fill="#E8F6EC" text-anchor="middle">Telegram bot</text><text x="612" y="150" fill="#E8F6EC" text-anchor="middle">SMS ogohlantirish</text><text x="612" y="200" fill="#A8C7B2" text-anchor="middle" font-size="10">inson uchun</text>
+        <path d="M170 125 H185 M345 125 H360 M520 125 H535" stroke="#E8F6EC" stroke-width="2"/>
+      </g>
+    </svg>
+    <figcaption><b>13.1-rasm.</b> IoT ning to‘rt qatlamli arxitekturasi (issiqxona misolida). Adabiyotda 3 qatlamli (sezish, tarmoq, ilova) va 5 qatlamli (biznes qatlami bilan) modellar ham uchraydi.</figcaption>
+  </figure>
+  <p>Ma’lumotni qayerda qayta ishlash ham muhim. <b>Bulutli hisoblash</b> (cloud) — barcha ma’lumot uzoqdagi serverga ketadi. <b>Chekka hisoblash</b> (edge computing) — qaror qurilmaning o‘zida yoki yaqin shlyuzda qabul qilinadi: Internet uzilsa ham issiqxona isib ketmaydi, chunki ESP32 o‘zi shamollatgichni yoqadi.</p>
+
+  <h3>O‘yin: komponentni qatlamiga joylang</h3>
+  <p>Har bir komponent uchun to‘g‘ri qatlamni tanlang. Ba’zilari ataylab «chalg‘ituvchi».</p>
+  <div class="card" id="m13-lay">
+    <style>
+      #m13-lay .m13l-it{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 10px;border-radius:10px;background:var(--surface-2);margin:6px 0}
+      #m13-lay .m13l-it b{flex:1 1 200px}
+      #m13-lay .m13l-it button{font:600 .8rem var(--f-body);padding:5px 10px;border-radius:8px;border:1px solid var(--line-2);background:var(--surface);color:var(--text);cursor:pointer}
+      #m13-lay .m13l-it.ok{outline:1px solid var(--ok)}#m13-lay .m13l-it.no{outline:1px solid var(--bad)}
+      #m13-lay .m13l-e{flex-basis:100%;font-size:.85rem;color:var(--text-2)}
+    </style>
+    <h4 style="margin-top:0">:ik-pazl: Qatlamlar bo‘yicha saralash</h4>
+    <div class="m13l-list"></div>
+    <div class="m13l-sc" style="font-family:var(--f-mono);margin-top:8px"></div>
+  </div>
+  <script>
+  (function(){
+    var w = document.getElementById('m13-lay'); if (!w) return;
+    var Ls = ['Sezish', 'Tarmoq', 'Ishlov berish', 'Ilova'];
+    var I = [['Tuproq namligi datchigi', 0, 'O‘lchaydi — sezish qatlami.'], ['Nasosni yoquvchi rele', 0, 'Aktuator ham sezish (fizik) qatlamiga kiradi: dunyoga ta’sir qiladi.'], ['Wi-Fi router', 1, 'Paketlarni Internetga yetkazadi.'], ['MQTT broker (Mosquitto)', 2, 'Xabarlarni qabul qilib, tarqatadi va qoidalarni bajaradi.'], ['Telegram bot ogohlantirishi', 3, 'Inson bilan muloqot — ilova qatlami.'], ['LoRa shlyuzi', 1, 'Mahalliy radiotarmoqni Internetga ulaydi.'], ['Harorat grafigi (dashboard)', 3, 'Foydalanuvchi ko‘radigan qism.'], ['Ma’lumotlar bazasida 30 kunlik tarix', 2, 'Saqlash va tahlil — ishlov berish qatlami.']];
+    var L = w.querySelector('.m13l-list'), sc = 0, n = 0;
+    I.forEach(function(it){
+      var d = document.createElement('div'); d.className = 'm13l-it';
+      d.innerHTML = '<b>' + it[0] + '</b>' + Ls.map(function(l, i){ return '<button type="button" data-i="' + i + '">' + l + '</button>'; }).join('') + '<span class="m13l-e"></span>';
+      d.querySelectorAll('button').forEach(function(b){ b.onclick = function(){ if (d.dataset.done) return; d.dataset.done = 1; n++; var ok = +b.dataset.i === it[1]; if (ok) sc++; d.classList.add(ok ? 'ok' : 'no'); d.querySelector('.m13l-e').innerHTML = (ok ? ':ik-ok: ' : ':ik-yoq: To‘g‘ri javob: ' + Ls[it[1]] + '. ') + it[2]; w.querySelector('.m13l-sc').textContent = 'Natija: ' + sc + ' / ' + I.length; if (n === I.length && window.KG) window.KG.setScore('m13-lay', sc, I.length, 'IoT qatlamlari'); }; });
+      L.appendChild(d);
+    });
+  })();
+  </script>
+  <div class="w-tf" data-title="Tez tekshiruv: 13.1-mavzu"><script type="application/json">
+  [{"s":"IoT qurilmasi albatta inson buyrug‘i bilan ishlashi kerak.","a":false,"e":"IoT ning mohiyati — odam aralashuvisiz o‘lchash, uzatish va qaror qabul qilish."},
+   {"s":"Edge computing da qaror qurilmaning o‘zida yoki unga yaqin joyda qabul qilinadi.","a":true,"e":"Bu kechikishni kamaytiradi va Internet uzilsa ham ishlashni ta’minlaydi."},
+   {"s":"Rele va servo — sezish qatlamiga tegishli emas, chunki ular o‘lchamaydi.","a":false,"e":"Aktuatorlar ham fizik dunyo bilan bevosita ishlaydigan quyi qatlam qismidir."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Tarmoq orqali almashish" data-sub="13.2-mavzu">
+  <h2>Mikrokontrollerlarda tarmoq orqali ma’lumot almashish</h2>
+  <p class="lead-p">ESP32 Wi-Fi’ga ulangach, u ham xuddi kompyuter kabi IP manzilga ega bo‘ladi va TCP/IP stek orqali boshqa qurilmalar bilan «gaplashadi». Lekin qanday tartibda va qanday tilda?</p>
+  <div class="grid c2">
+    <div class="card"><h4 style="margin-top:0">:ik-yuborish: So‘rov-javob (request-response)</h4><p>Mijoz so‘raydi, server javob beradi — HTTP shunday ishlaydi. Oddiy va universal, lekin har bir so‘rov o‘z sarlavhalari bilan keladi, server esa qurilmaga o‘zi «qo‘ng‘iroq» qila olmaydi: yangilikni bilish uchun qurilma qayta-qayta so‘rashi (polling) kerak.</p></div>
+    <div class="card"><h4 style="margin-top:0">:ik-karnay: Nashr-obuna (publish-subscribe)</h4><p>Qurilmalar bir-birini bilmaydi: biri mavzuga xabar «e’lon qiladi», boshqalari shu mavzuga «obuna» bo‘ladi, broker esa vositachi. Yangi xabar darhol yetkaziladi — MQTT shunday ishlaydi.</p></div>
+  </div>
+  <h3>Ma’lumot qaysi «tilda» yuboriladi?</h3>
+  <div class="table-wrap"><div class="cap">13.1-jadval. IoT da keng tarqalgan ma’lumot formatlari</div>
+  <table><thead><tr><th>Format</th><th>Misol</th><th>Afzalligi</th><th>Kamchiligi</th></tr></thead><tbody>
+    <tr><td>Oddiy matn</td><td><code>26.4</code></td><td>eng qisqa, tushunarli</td><td>bitta qiymat; nima ekanini mavzu nomi aytadi</td></tr>
+    <tr><td>CSV</td><td><code>26.4,55,1</code></td><td>ixcham, ko‘p qiymat</td><td>tartibni bilish shart</td></tr>
+    <tr><td>JSON</td><td><code>{"t":26.4,"h":55,"nasos":1}</code></td><td>o‘zini tushuntiradi, API standarti</td><td>uzunroq, tahlil qilish uchun xotira kerak (ArduinoJson)</td></tr>
+    <tr><td>Ikkilik</td><td><code>E9 09 7C 15</code></td><td>eng ixcham (BLE, LoRa)</td><td>inson o‘qiy olmaydi, formatni kelishish kerak</td></tr>
+  </tbody></table></div>
+  <div class="w-py" data-title="JSON paket yasash" data-desc="Harorat va namlik (kasr sonlar) alohida qatorlarda kiritiladi. json moduli bilan {\"qurilma\": \"issiqxona1\", \"t\": …, \"h\": …} ko‘rinishidagi satrni chiqaring (kalitlar aynan shu tartibda)." data-stdin="26.4\n55">
+  <script type="text/plain" class="kod">
+import json
+t = float(input())
+h = float(input())
+# lug‘at tuzing va json.dumps bilan chiqaring
+  </script>
+  <script type="application/json" class="testlar">[{"in":"26.4\n55","out":"{\"qurilma\": \"issiqxona1\", \"t\": 26.4, \"h\": 55.0}"},{"in":"-1.5\n90.2","out":"{\"qurilma\": \"issiqxona1\", \"t\": -1.5, \"h\": 90.2}"}]</script>
+  <script type="text/plain" class="yechim">
+import json
+t = float(input())
+h = float(input())
+paket = {"qurilma": "issiqxona1", "t": t, "h": h}
+print(json.dumps(paket))
+  </script></div>
+
+  <h3>Laboratoriya: HTTP yoki MQTT — qancha trafik?</h3>
+  <p>Issiqxonadagi ESP32 har N soniyada bitta o‘lchovni yuboradi. MQTT da har bir xabar kichik sarlavha (2 bayt asosiy sarlavha + mavzu uzunligi + mavzu) bilan ketadi, ulanish esa ochiq turadi. HTTP da har so‘rov matnli sarlavhalar (manzil, host, tur, uzunlik va h.k.) bilan yuboriladi va javob ham sarlavhalar bilan qaytadi. Sarlavha hajmi kutubxona va serverga bog‘liq, shuning uchun uni o‘zingiz o‘zgartirib ko‘ring. Hisob <b>taxminiy</b>: TCP/IP va TLS qo‘shimchalari hisobga olinmagan.</p>
+  <div class="card" id="m13-bw">
+    <style>
+      #m13-bw .m13b-r{display:grid;grid-template-columns:200px 1fr 70px;gap:8px;align-items:center;margin:6px 0}
+      @media (max-width:600px){#m13-bw .m13b-r{grid-template-columns:1fr 70px}#m13-bw .m13b-r span:first-child{grid-column:1/3}}
+      #m13-bw input[type=range]{width:100%;accent-color:#4ADE80}
+      #m13-bw .m13b-bar{height:26px;border-radius:8px;margin:6px 0;display:flex;align-items:center;padding:0 10px;font:700 .82rem var(--f-mono);color:#06100A;transition:width .3s;min-width:60px;white-space:nowrap}
+      #m13-bw .m13b-v{font:700 .9rem var(--f-mono);text-align:right}
+    </style>
+    <h4 style="margin-top:0">:ik-kalkulyator: Trafik kalkulyatori (1 sutka)</h4>
+    <div class="m13b-r"><span>Yuborish oralig‘i, s</span><input type="range" min="1" max="600" value="10" data-k="dt" aria-label="Yuborish oralig‘i"><b class="m13b-v" data-o="dt"></b></div>
+    <div class="m13b-r"><span>Foydali yuk (payload), bayt</span><input type="range" min="2" max="200" value="5" data-k="pl" aria-label="Foydali yuk"><b class="m13b-v" data-o="pl"></b></div>
+    <div class="m13b-r"><span>Mavzu uzunligi, bayt</span><input type="range" min="5" max="60" value="26" data-k="tl" aria-label="Mavzu uzunligi"><b class="m13b-v" data-o="tl"></b></div>
+    <div class="m13b-r"><span>HTTP sarlavhalari (so‘rov+javob), bayt</span><input type="range" min="100" max="800" value="300" data-k="hh" aria-label="HTTP sarlavhalari"><b class="m13b-v" data-o="hh"></b></div>
+    <div class="m13b-bars"></div>
+    <p class="m13b-c" style="margin:.4em 0 0;color:var(--text-2)"></p>
+  </div>
+  <script>
+  (function(){
+    var w = document.getElementById('m13-bw'); if (!w) return;
+    var ins = w.querySelectorAll('input');
+    function f(b){ return b > 1048576 ? (b / 1048576).toFixed(2) + ' MB' : b > 1024 ? (b / 1024).toFixed(1) + ' KB' : b + ' B'; }
+    function upd(){
+      var v = {}; ins.forEach(function(i){ v[i.dataset.k] = +i.value; w.querySelector('[data-o=' + i.dataset.k + ']').textContent = i.value; });
+      var n = Math.floor(86400 / v.dt), mq = (2 + 2 + v.tl + v.pl) * n + 2 * Math.floor(86400 / 60) * 2, ht = (v.hh + v.pl) * n;
+      var mx = Math.max(mq, ht);
+      w.querySelector('.m13b-bars').innerHTML = '<div class="m13b-bar" style="width:' + Math.max(8, mq / mx * 100) + '%;background:#4ADE80">MQTT (QoS 0): ' + f(mq) + '</div><div class="m13b-bar" style="width:' + Math.max(8, ht / mx * 100) + '%;background:#FBBF24">HTTP: ' + f(ht) + '</div>';
+      w.querySelector('.m13b-c').innerHTML = 'Sutkada <b>' + n + '</b> ta xabar. HTTP MQTT dan taxminan <b>' + (ht / mq).toFixed(1) + ' marta</b> ko‘p bayt yuboradi. (MQTT ga har 60 s da PINGREQ/PINGRESP — 2+2 bayt «tirikmisan?» xabari ham qo‘shilgan.)';
+      if (window.KG && !w.dataset.s){ w.dataset.s = 1; }
+    }
+    ins.forEach(function(i){ i.oninput = upd; }); upd();
+  })();
+  </script>
+  <div class="callout tip"><span class="ct">Xulosa</span><p>Kichik va tez-tez yuboriladigan ma’lumotlar (telemetriya) va ikki tomonlama buyruqlar uchun MQTT samaraliroq. Kamdan-kam yuboriladigan yoki tayyor veb API ga murojaat (ob-havo, ThingSpeak, Telegram) uchun HTTP qulayroq. Batareyali qurilmada esa eng katta energiya radiosini yoqib-o‘chirishga ketadi — bu haqda 14-ma’ruzada.</p></div>
+</section>
+
+<section class="sec" data-toc="MQTT, HTTP va bulut" data-sub="13.3-mavzu">
+  <h2>MQTT, HTTP va bulut platformalari bilan ishlash</h2>
+  <p class="lead-p">MQTT (Message Queuing Telemetry Transport) 1999-yilda neft quvurlarini sun’iy yo‘ldosh orqali kuzatish uchun yaratilgan — kanal sekin va qimmat bo‘lgani uchun har bir bayt tejalgan. Bugun u OASIS standarti (3.1.1 va 5.0 versiyalari) va IoT ning asosiy protokollaridan biri.</p>
+  <figure class="fig">
+    <svg viewBox="0 0 700 220" role="img" aria-label="MQTT nashr-obuna sxemasi">
+      <g font-family="Space Mono, monospace" font-size="12">
+        <rect x="10" y="30" width="170" height="60" rx="12" fill="#12301F" stroke="#4ADE80"/><text x="95" y="56" fill="#E8F6EC" text-anchor="middle">ESP32 (issiqxona)</text><text x="95" y="76" fill="#A8C7B2" text-anchor="middle" font-size="10">publish: …/harorat</text>
+        <rect x="10" y="130" width="170" height="60" rx="12" fill="#12301F" stroke="#4ADE80"/><text x="95" y="156" fill="#E8F6EC" text-anchor="middle">ESP32 (nasos)</text><text x="95" y="176" fill="#A8C7B2" text-anchor="middle" font-size="10">subscribe: …/nasos</text>
+        <rect x="265" y="70" width="170" height="80" rx="14" fill="#2A2410" stroke="#FBBF24" stroke-width="2"/><text x="350" y="104" fill="#FDE68A" text-anchor="middle">BROKER</text><text x="350" y="126" fill="#A8C7B2" text-anchor="middle" font-size="10">mavzular bo‘yicha tarqatadi</text>
+        <rect x="520" y="30" width="170" height="60" rx="12" fill="#12301F" stroke="#A78BFA"/><text x="605" y="56" fill="#E8F6EC" text-anchor="middle">Telefon ilovasi</text><text x="605" y="76" fill="#A8C7B2" text-anchor="middle" font-size="10">sub: andijon/#</text>
+        <rect x="520" y="130" width="170" height="60" rx="12" fill="#12301F" stroke="#A78BFA"/><text x="605" y="156" fill="#E8F6EC" text-anchor="middle">Ma’lumotlar bazasi</text><text x="605" y="176" fill="#A8C7B2" text-anchor="middle" font-size="10">sub: +/+/harorat</text>
+        <path d="M180 60 L265 95" stroke="#4ADE80" stroke-width="2"/><path d="M265 125 L180 160" stroke="#FBBF24" stroke-width="2"/><path d="M435 95 L520 60" stroke="#FBBF24" stroke-width="2"/><path d="M435 125 L520 160" stroke="#FBBF24" stroke-width="2"/><path d="M520 70 Q470 40 440 85" stroke="#A78BFA" stroke-dasharray="4 3" fill="none"/>
+        <text x="470" y="30" fill="#C4B5FD" font-size="10">«ON» → …/nasos</text>
+      </g>
+    </svg>
+    <figcaption><b>13.2-rasm.</b> MQTT: nashr qiluvchi va obunachilar bir-birini bilmaydi, broker xabarni mavzu bo‘yicha tarqatadi</figcaption>
+  </figure>
+  <div class="table-wrap"><div class="cap">13.2-jadval. MQTT ning asosiy tushunchalari</div>
+  <table><thead><tr><th>Tushuncha</th><th>Ma’nosi</th><th>Issiqxona misoli</th></tr></thead><tbody>
+    <tr><td>Topic</td><td>«/» bilan ierarxik manzil, katta-kichik harf farqlanadi</td><td><code>andijon/issiqxona1/harorat</code></td></tr>
+    <tr><td><code>+</code> wildcard</td><td>bitta darajani almashtiradi (faqat obunada)</td><td><code>andijon/+/harorat</code> — barcha issiqxonalar harorati</td></tr>
+    <tr><td><code>#</code> wildcard</td><td>qolgan barcha darajalar, faqat oxirida</td><td><code>andijon/issiqxona1/#</code> — 1-issiqxonaning hamma ma’lumoti</td></tr>
+    <tr><td>QoS 0 / 1 / 2</td><td>ko‘pi bilan 1 marta / kamida 1 marta / aynan 1 marta</td><td>harorat — QoS 0; nasos buyrug‘i — QoS 1</td></tr>
+    <tr><td>Retained</td><td>broker mavzudagi oxirgi xabarni saqlab, yangi obunachiga darhol beradi</td><td>nasosning joriy holati</td></tr>
+    <tr><td>LWT (Last Will)</td><td>mijoz kutilmaganda uzilsa, broker uning nomidan e’lon qiladi</td><td><code>…/holat</code> = «offline»</td></tr>
+    <tr><td>Keep alive</td><td>mijoz vaqti-vaqti bilan «tirikman» (PINGREQ) yuboradi</td><td>PubSubClient da sukut bo‘yicha 15 s</td></tr>
+  </tbody></table></div>
+
+  <h3>Laboratoriya: wildcard tekshirgich</h3>
+  <p>Obuna filtrini yozing — qaysi mavzular unga mos kelishini darhol ko‘rasiz. Keyin pastdagi vazifalarni bajaring.</p>
+  <div class="card" id="m13-wc">
+    <style>
+      #m13-wc input[type=text]{width:100%;box-sizing:border-box;background:var(--code-bg);color:#D7F5DF;border:1px solid var(--code-line);border-radius:10px;padding:8px 10px;font:14px var(--f-mono)}
+      #m13-wc ul{list-style:none;padding:0;margin:10px 0;font:13px var(--f-mono)}
+      #m13-wc li{padding:4px 8px;border-radius:6px;margin:3px 0;background:var(--surface-2)}
+      #m13-wc li.y{background:rgba(74,222,128,.18);color:var(--accent)}
+      #m13-wc .m13w-t{margin-top:8px;padding:8px 12px;border-radius:10px;border:1px solid var(--line-2)}
+    </style>
+    <h4 style="margin-top:0">:ik-qidiruv: Obuna filtri</h4>
+    <input type="text" value="andijon/+/harorat" aria-label="Obuna filtri">
+    <div class="m13w-err" style="color:var(--bad);font-size:.88rem"></div>
+    <ul></ul>
+    <div class="m13w-t"></div>
+  </div>
+  <script>
+  (function(){
+    var w = document.getElementById('m13-wc'); if (!w) return;
+    var T = ['andijon/issiqxona1/harorat', 'andijon/issiqxona1/namlik', 'andijon/issiqxona2/harorat', 'andijon/issiqxona1/nasos/holat', 'fargona/issiqxona1/harorat', 'andijon/ombor/harorat', 'Andijon/issiqxona1/harorat'];
+    var Q = [['Faqat 2-issiqxonaning barcha ma’lumotlari', ['andijon/issiqxona2/harorat']], ['Andijon va Farg‘onadagi barcha issiqxona1 haroratlari', ['andijon/issiqxona1/harorat', 'fargona/issiqxona1/harorat']], ['issiqxona1 ning hamma mavzulari (Andijon, ichki darajalar bilan)', ['andijon/issiqxona1/harorat', 'andijon/issiqxona1/namlik', 'andijon/issiqxona1/nasos/holat']]];
+    var qi = 0, sc = 0;
+    function valid(f){ var p = f.split('/'); for (var i = 0; i < p.length; i++){ if (p[i].indexOf('#') >= 0 && (p[i] !== '#' || i !== p.length - 1)) return '«#» faqat oxirgi daraja bo‘lishi va yolg‘iz turishi kerak'; if (p[i].indexOf('+') >= 0 && p[i] !== '+') return '«+» butun darajani egallashi kerak: a/+/b'; } return ''; }
+    function m(f, t){ var a = f.split('/'), b = t.split('/'); for (var i = 0; i < a.length; i++){ if (a[i] === '#') return true; if (i >= b.length) return false; if (a[i] !== '+' && a[i] !== b[i]) return false; } return a.length === b.length; }
+    var inp = w.querySelector('input'), ul = w.querySelector('ul'), tk = w.querySelector('.m13w-t');
+    function upd(){
+      var f = inp.value.trim(), e = valid(f); w.querySelector('.m13w-err').textContent = e;
+      var got = [];
+      ul.innerHTML = T.map(function(t){ var y = !e && m(f, t); if (y) got.push(t); return '<li class="' + (y ? 'y' : '') + '">' + (y ? '✓ ' : '· ') + t + '</li>'; }).join('');
+      if (qi < Q.length){
+        var want = Q[qi][1], ok = !e && got.length === want.length && want.every(function(x){ return got.indexOf(x) >= 0; });
+        tk.innerHTML = '<b>Vazifa ' + (qi + 1) + '/' + Q.length + ':</b> ' + Q[qi][0] + (ok ? ' — <b style="color:var(--ok)">:ik-ok: topildi!</b> <button type="button" class="btn sm">Keyingi</button>' : '');
+        var b = tk.querySelector('button'); if (b) b.onclick = function(){ sc++; qi++; if (window.KG) window.KG.setScore('m13-wc', sc, Q.length, 'MQTT wildcard'); upd(); };
+      } else tk.innerHTML = ':ik-kubok: Barcha vazifalar bajarildi! E’tibor bering: «Andijon/…» mavzusi hech qachon «andijon/…» filtriga mos kelmaydi — katta-kichik harf farqlanadi.';
+    }
+    inp.oninput = upd; upd();
+  })();
+  </script>
+  <div class="w-py" data-title="MQTT filtrini mos keltirish (algoritm)" data-desc="Birinchi qatorda obuna filtri, ikkinchisida mavzu. Agar mavzu filtrga mos bo‘lsa «mos», aks holda «mos emas» chiqaring. + — bitta daraja, # — qolgan barcha darajalar (shu jumladan nol daraja: a/# filtri a ga ham mos)." data-stdin="andijon/+/harorat\nandijon/issiqxona1/harorat">
+  <script type="text/plain" class="kod">
+filtr = input().split("/")
+mavzu = input().split("/")
+# darajalarni birma-bir solishtiring
+  </script>
+  <script type="application/json" class="testlar">[{"in":"andijon/+/harorat\nandijon/issiqxona1/harorat","out":"mos"},{"in":"andijon/+/harorat\nandijon/issiqxona1/nasos/holat","out":"mos emas"},{"in":"andijon/#\nandijon/issiqxona1/nasos/holat","out":"mos"},{"in":"andijon/#\nandijon","out":"mos","nom":"# nol daraja"},{"in":"andijon/issiqxona1\nAndijon/issiqxona1","out":"mos emas","nom":"katta harf"},{"in":"+/+/harorat\nfargona/issiqxona1/harorat","out":"mos"},{"in":"andijon/+\nandijon/a/b","out":"mos emas"}]</script>
+  <script type="text/plain" class="yechim">
+filtr = input().split("/")
+mavzu = input().split("/")
+mos = True
+for i in range(len(filtr)):
+    if filtr[i] == "#":
+        break
+    if i >= len(mavzu) or (filtr[i] != "+" and filtr[i] != mavzu[i]):
+        mos = False
+        break
+else:
+    mos = len(filtr) == len(mavzu)
+print("mos" if mos else "mos emas")
+  </script></div>
+
+  <h3>Virtual ESP32 + MQTT broker</h3>
+  <p>ESP32 issiqxona haroratini <code>andijon/issiqxona1/harorat</code> mavzusiga har 5 soniyada yuborishi va <code>andijon/issiqxona1/nasos</code> mavzusidan «ON»/«OFF» buyruqlarini qabul qilishi kerak. Sketchda ikkita <b>TODO</b> bor. Ishga tushiring, DHT22 slayderini suring, telefon panelidan «ON» yuboring va Serial Monitor’ni kuzating. So‘ng <b>Tekshirish</b>: test virtual vaqtda 20 soniyani o‘ynaydi va 8- hamda 12-soniyalarda buyruq yuboradi.</p>
+  <div id="m13-ide1"></div>
+  <script type="text/plain" id="m13-c1">#include <WiFi.h>
+#include <PubSubClient.h>
+#include <DHT.h>
+
+#define DHTPIN 4
+#define DHTTYPE DHT22
+#define NASOS 26
+
+const char* ssid = "Issiqxona_WiFi";
+const char* password = "pomidor2026";
+const char* mqtt_server = "broker.hivemq.com";
+
+WiFiClient espClient;
+PubSubClient client(espClient);
+DHT dht(DHTPIN, DHTTYPE);
+unsigned long oxirgi = 0;
+
+void callback(char* topic, byte* payload, unsigned int length) {
+  String xabar = "";
+  for (int i = 0; i < length; i++) {
+    xabar += (char)payload[i];
+  }
+  Serial.print("Keldi [");
+  Serial.print(topic);
+  Serial.print("]: ");
+  Serial.println(xabar);
+  // TODO 1: "ON" bo‘lsa nasosni yoqing, "OFF" bo‘lsa o‘chiring
+}
+
+void reconnect() {
+  while (!client.connected()) {
+    Serial.print("MQTT ga ulanmoqda...");
+    if (client.connect("issiqxona1-esp32")) {
+      Serial.println("ulandi");
+      client.subscribe("andijon/issiqxona1/nasos");
+    } else {
+      Serial.print("xato, rc=");
+      Serial.println(client.state());
+      delay(2000);
+    }
+  }
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(NASOS, OUTPUT);
+  dht.begin();
+  WiFi.begin(ssid, password);
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(500);
+  }
+  client.setServer(mqtt_server, 1883);
+  client.setCallback(callback);
+}
+
+void loop() {
+  if (!client.connected()) {
+    reconnect();
+  }
+  client.loop();
+  if (millis() - oxirgi > 5000) {
+    oxirgi = millis();
+    float t = dht.readTemperature();
+    // TODO 2: t ni "andijon/issiqxona1/harorat" mavzusiga publish qiling
+  }
+}
+</script>
+  <script type="text/plain" id="m13-y1">#include <WiFi.h>
+#include <PubSubClient.h>
+#include <DHT.h>
+
+#define DHTPIN 4
+#define DHTTYPE DHT22
+#define NASOS 26
+
+const char* ssid = "Issiqxona_WiFi";
+const char* password = "pomidor2026";
+const char* mqtt_server = "broker.hivemq.com";
+
+WiFiClient espClient;
+PubSubClient client(espClient);
+DHT dht(DHTPIN, DHTTYPE);
+unsigned long oxirgi = 0;
+
+void callback(char* topic, byte* payload, unsigned int length) {
+  String xabar = "";
+  for (int i = 0; i < length; i++) {
+    xabar += (char)payload[i];
+  }
+  Serial.print("Keldi [");
+  Serial.print(topic);
+  Serial.print("]: ");
+  Serial.println(xabar);
+  if (xabar == "ON") {
+    digitalWrite(NASOS, HIGH);
+  } else if (xabar == "OFF") {
+    digitalWrite(NASOS, LOW);
+  }
+}
+
+void reconnect() {
+  while (!client.connected()) {
+    Serial.print("MQTT ga ulanmoqda...");
+    if (client.connect("issiqxona1-esp32")) {
+      Serial.println("ulandi");
+      client.subscribe("andijon/issiqxona1/nasos");
+    } else {
+      Serial.print("xato, rc=");
+      Serial.println(client.state());
+      delay(2000);
+    }
+  }
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(NASOS, OUTPUT);
+  dht.begin();
+  WiFi.begin(ssid, password);
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(500);
+  }
+  client.setServer(mqtt_server, 1883);
+  client.setCallback(callback);
+}
+
+void loop() {
+  if (!client.connected()) {
+    reconnect();
+  }
+  client.loop();
+  if (millis() - oxirgi > 5000) {
+    oxirgi = millis();
+    float t = dht.readTemperature();
+    client.publish("andijon/issiqxona1/harorat", String(t).c_str());
+  }
+}
+</script>
+  <style>.m13-ide{border:1px solid var(--line-2);border-radius:18px;background:var(--surface);padding:14px;margin:18px 0}
+.m13-top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;font-family:var(--f-display)}
+.m13-st{font:700 .78rem var(--f-mono);padding:3px 10px;border-radius:99px;background:var(--surface-2);color:var(--text-2)}
+.m13-st.run{color:#0B0D14;background:var(--accent-2)}.m13-st.ok{color:#0B0D14;background:var(--ok)}.m13-st.bad{color:#fff;background:var(--bad)}.m13-st.warn{color:#0B0D14;background:var(--warn)}
+.m13-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:12px}
+@media (max-width:860px){.m13-grid{grid-template-columns:1fr}}
+.m13-ed textarea{width:100%;min-height:300px;resize:vertical;box-sizing:border-box;background:var(--code-bg);color:#D7F5DF;border:1px solid var(--code-line);border-radius:12px;padding:12px;font:13px/1.55 var(--f-mono);tab-size:2;white-space:pre;overflow:auto}
+.m13-bar{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}
+.m13-spd{font-size:.82rem;color:var(--text-2);margin-left:auto}
+.m13-spd select{background:var(--surface-2);color:var(--text);border:1px solid var(--line-2);border-radius:8px;padding:3px 6px}
+.m13-side{display:flex;flex-direction:column;gap:10px;min-width:0}
+.m13-board{border-radius:14px;background:#06100A;border:1px solid rgba(74,222,128,.25);padding:8px;min-height:120px;color:#D7F5DF;overflow:hidden}
+[data-theme="light"] .m13-board{background:#0B1A11}
+.m13-mon{border-radius:12px;background:#050A07;border:1px solid var(--code-line);overflow:hidden}
+.m13-mh{display:flex;align-items:center;gap:8px;padding:6px 10px;font:700 .75rem var(--f-mono);color:#9FD9B0;background:rgba(74,222,128,.08)}
+.m13-baud{color:#6E8F78;font-weight:400}
+.m13-clr{margin-left:auto;background:none;border:1px solid rgba(255,255,255,.15);color:#9FD9B0;border-radius:6px;font:.7rem var(--f-mono);cursor:pointer;padding:1px 6px}
+.m13-out{margin:0;height:150px;overflow:auto;padding:8px 10px;font:12px/1.45 var(--f-mono);color:#B8F7C8;white-space:pre-wrap;word-break:break-word;background:transparent}
+.m13-in{display:flex;gap:6px;padding:6px;border-top:1px solid var(--code-line)}
+.m13-in input{flex:1;min-width:0;background:#0B1510;color:#D7F5DF;border:1px solid var(--code-line);border-radius:8px;padding:5px 8px;font:12px var(--f-mono)}
+.m13-res{margin-top:8px}
+.m13-err{padding:9px 12px;border-radius:10px;border:1px solid var(--bad);background:rgba(251,113,133,.08);font-size:.92rem}
+.m13-t{padding:6px 10px;border-radius:9px;margin:4px 0;font-size:.9rem;border-left:4px solid}
+.m13-t.ok{border-color:var(--ok);background:rgba(52,211,153,.08)}.m13-t.bad{border-color:var(--bad);background:rgba(251,113,133,.08)}
+.m13-sum{font:700 .92rem var(--f-mono);margin-top:6px;color:var(--accent)}
+.m13-pnl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font:12px var(--f-mono);color:#B8F7C8;margin-top:6px}
+.m13-pnl input[type=range]{accent-color:#4ADE80;width:120px}
+.m13-pnl button{background:#12301F;color:#D7F5DF;border:1px solid rgba(74,222,128,.35);border-radius:8px;padding:4px 10px;font:12px var(--f-mono);cursor:pointer}
+.m13-pnl button:active,.m13-pnl button.on{background:#4ADE80;color:#06100A}
+.m13-svg{width:100%;height:auto;display:block}
+@keyframes m13spin{to{transform:rotate(360deg)}}
+</style>
+  <script>
+window.m13Ard = (function(){
+var TYPES = 'unsigned\\s+long\\s+long|unsigned\\s+long|unsigned\\s+int|unsigned\\s+char|unsigned\\s+short|unsigned|long\\s+long|long\\s+int|long|int|short|float|double|bool|boolean|byte|char|uint8_t|uint16_t|uint32_t|uint64_t|int8_t|int16_t|int32_t|int64_t|String|size_t|word|void';
+var INTT = /^(unsigned|long|int|short|byte|uint|int\d|size_t|word)/;
+function Err(msg){ var e = new Error(msg); e.uz = true; return e; }
+function charCode(body){
+var map = {'n':10,'t':9,'r':13,'0':0,'\\':92,"'":39,'"':34};
+if (body.charAt(0) === '\\') return map[body.charAt(1)] != null ? map[body.charAt(1)] : body.charCodeAt(1);
+return body.charCodeAt(0);
+}
+function protect(src){
+var out = '', strs = [], i = 0, n = src.length;
+while (i < n){
+var c = src[i], d = src[i+1];
+if (c === '/' && d === '/'){ while (i < n && src[i] !== '\n') i++; continue; }
+if (c === '/' && d === '*'){ var j = src.indexOf('*/', i+2); if (j < 0) j = n; var chunk = src.slice(i, j+2); out += chunk.replace(/[^\n]/g, ''); i = j+2; continue; }
+if (c === 'R' && d === '"' && !/[\w]/.test(src[i-1] || '')){
+var k = src.indexOf('(', i); var delim = src.slice(i+2, k); var endTok = ')' + delim + '"'; var e2 = src.indexOf(endTok, k);
+if (k > 0 && e2 > 0){ var raw = src.slice(k+1, e2); strs.push(raw); out += '__S' + (strs.length-1) + '__' + raw.replace(/[^\n]/g, ''); i = e2 + endTok.length; continue; }
+}
+if (c === '"'){
+var s = '', j2 = i+1;
+while (j2 < n && src[j2] !== '"'){ if (src[j2] === '\\'){ s += src[j2] + src[j2+1]; j2 += 2; } else { if (src[j2] === '\n') throw Err('Qo‘shtirnoq yopilmagan: "' + s.slice(0, 20) + '…'); s += src[j2++]; } }
+if (j2 >= n) throw Err('Qo‘shtirnoq yopilmagan: "' + s.slice(0, 20) + '…');
+strs.push(JSON.parse('"' + s.replace(/\\'/g, "'") + '"')); out += '__S' + (strs.length-1) + '__'; i = j2+1; continue;
+}
+if (c === "'"){
+var j3 = src.indexOf("'", i + (src[i+1] === '\\' ? 3 : 2) - 1 + 1);
+var body = src.slice(i+1, j3);
+if (j3 < 0 || body.length > 2 || body.length === 0) throw Err("Belgi (char) yozuvi xato: bitta belgini '' ichida yozing, matn uchun \"\" ishlating.");
+out += String(charCode(body)); i = j3+1; continue;
+}
+out += c; i++;
+}
+return {code: out, strs: strs};
+}
+function restore(code, strs){ return code.replace(/__S(\d+)__/g, function(m, k){ return JSON.stringify(strs[+k]); }); }
+function exprEnd(code, i){
+var d = 0;
+for (; i < code.length; i++){
+var c = code[i];
+if (c === '(' || c === '[' || c === '{') d++;
+else if (c === ')' || c === ']' || c === '}'){ if (d === 0) return i; d--; }
+else if ((c === ';' || c === ',') && d === 0) return i;
+}
+return i;
+}
+function matchParen(code, i){ var d = 0; for (; i < code.length; i++){ if (code[i] === '(') d++; else if (code[i] === ')'){ d--; if (d === 0) return i; } } return -1; }
+function lint(code){
+var L = code.split('\n');
+var ob = (code.match(/\{/g) || []).length, cb = (code.match(/\}/g) || []).length;
+if (ob !== cb) throw Err('Figurali qavslar soni mos emas: «{» — ' + ob + ' ta, «}» — ' + cb + ' ta.');
+var op = (code.match(/\(/g) || []).length, cp = (code.match(/\)/g) || []).length;
+if (op !== cp) throw Err('Oddiy qavslar soni mos emas: «(» — ' + op + ' ta, «)» — ' + cp + ' ta.');
+for (var i = 0; i < L.length; i++){
+var t = L[i].trim(); if (!t || t[0] === '#') continue;
+if (/[;{}:,(]$/.test(t) || /(&&|\|\||[+\-*\/%=<>!?&|])$/.test(t)) continue;
+if (/^(if|else|for|while|switch|do)\b/.test(t) || /\belse$/.test(t) || /^\}\s*else\b/.test(t)) continue;
+var nx = ''; for (var j = i+1; j < L.length; j++){ if (L[j].trim()){ nx = L[j].trim(); break; } }
+if (/^(\{|&&|\|\||[+\-*\/?:.)]|__S\d)/.test(nx)) continue;
+if (/^(void|int|float|bool|String|long|byte|double|char|unsigned)\b.*\)$/.test(t) && nx[0] === '{') continue;
+throw Err((i+1) + '-qator: oxirida «;» tushib qolgan: ' + t.slice(0, 50));
+}
+}
+function translate(src, opt){
+opt = opt || {};
+if (opt.pre) src = opt.pre(src);
+var p = protect(src.replace(/\r/g, '')), code = p.code, strs = p.strs;
+lint(code);
+var info = {ints: {}, floats: {}, chars: {}, rtc: [], fns: []};
+code = code.replace(/^[ \t]*#[ \t]*define[ \t]+([A-Za-z_]\w*)[ \t]+(.+)$/gm, 'const $1 = $2;');
+code = code.replace(/^[ \t]*#.*$/gm, '');
+code = code.replace(/\b(volatile|IRAM_ATTR|PROGMEM|inline|register)\b\s*/g, '');
+code = code.replace(/->/g, '.').replace(/::/g, '.');
+code = code.replace(/\bF\(/g, '(');
+code = code.replace(/__S(\d+)__\s+(?=__S\d+__)/g, '__S$1__ + ');
+code = code.replace(/\b(\d+\.\d*|\.\d+)[fF]\b/g, '$1').replace(/\b(\d+)(ULL|ull|UL|ul|LL|ll|L|l|U|u)\b/g, '$1');
+code = code.replace(/\bsizeof\s*\(\s*(\w+)\s*\)\s*\/\s*sizeof\s*\(\s*\1\s*\[\s*0\s*\]\s*\)/g, '$1.length');
+code = code.replace(/\bboolean\b/g, 'bool').replace(/\bNULL\b|\bnullptr\b/g, 'null');
+code = code.replace(new RegExp('^[ \\t]*(?:' + TYPES + ')[ \\t]*[*&]?[ \\t]+[A-Za-z_]\\w*[ \\t]*\\([^(){};]*\\)[ \\t]*;', 'gm'), '');
+var fre = new RegExp('\\b(?:static\\s+)?(?:const\\s+)?(?:' + TYPES + ')\\b\\s*[*&]?\\s*([A-Za-z_]\\w*)\\s*\\(([^()]*)\\)\\s*\\{', 'g');
+code = code.replace(fre, function(m, name, params){
+info.fns.push(name);
+var ps = params.trim() === '' || params.trim() === 'void' ? [] : params.split(',').map(function(x){ x = x.replace(/=.*$/, '').replace(/\[\s*\d*\s*\]/g, '').replace(/[*&]/g, ' ').trim(); var w = x.split(/\s+/); return w[w.length-1]; });
+return 'async function ' + name + '(' + ps.join(', ') + ') {';
+});
+code = code.replace(/\[[^\[\]]*\]\s*\(([^()]*)\)\s*\{/g, function(m, params){
+var ps = params.trim() === '' ? [] : params.split(',').map(function(x){ x = x.replace(/[*&]/g, ' ').trim(); var w = x.split(/\s+/); return w[w.length-1]; });
+return 'async (' + ps.join(', ') + ') => {';
+});
+var cls = Object.keys(opt.classes || {});
+if (cls.length){
+var cre = new RegExp('\\b(' + cls.join('|') + ')\\s*\\*?\\s+([A-Za-z_]\\w*)\\s*(?:\\(([^;]*)\\))?\\s*;', 'g');
+code = code.replace(cre, function(m, c, name, args){ return 'let ' + name + ' = __new("' + c + '", [' + (args || '') + ']);'; });
+}
+code = code.replace(/\(\s*(unsigned\s+long|unsigned\s+int|long|int|byte|unsigned|uint8_t|uint16_t|uint32_t|int16_t|int32_t|float|double|char)\s*\)\s*/g, function(m, t){ return t === 'char' ? '@@C' : /float|double/.test(t) ? '@@F' : '@@I'; });
+code = code.replace(/@@([CFI])(\(|[A-Za-z_][\w.]*(?:\[[^\]]*\])?(?:\([^()]*\))?|\d+(?:\.\d+)?)/g, function(m, k, op){
+var fn = k === 'C' ? '__chr' : k === 'F' ? 'Number' : '__i';
+return op === '(' ? fn + '(' : fn + '(' + op + ')';
+});
+var dre = new RegExp('(^|[;{}(\\n])(\\s*)(static\\s+)?(RTC_DATA_ATTR\\s+)?(const\\s+)?(' + TYPES + ')\\b\\s*(\\*?)\\s*(?=[A-Za-z_])', 'g');
+var out = '', last = 0, m;
+var statics = [];
+while ((m = dre.exec(code))){
+var start = m.index + m[1].length + m[2].length;
+var type = m[6].replace(/\s+/g, ' ');
+if (type === 'void'){ continue; }
+var declStart = m.index + m[0].length;
+var end = declStart, depth = 0;
+for (; end < code.length; end++){ var ch = code[end]; if ('([{'.indexOf(ch) >= 0) depth++; else if (')]}'.indexOf(ch) >= 0){ if (depth === 0) break; depth--; } else if (ch === ';' && depth === 0) break; }
+var body = code.slice(declStart, end);
+var parts = [], d2 = 0, cur = '';
+for (var q = 0; q < body.length; q++){ var cc = body[q]; if ('([{'.indexOf(cc) >= 0) d2++; if (')]}'.indexOf(cc) >= 0) d2--; if (cc === ',' && d2 === 0){ parts.push(cur); cur = ''; } else cur += cc; }
+parts.push(cur);
+var isPtr = m[7] === '*';
+var res = parts.map(function(dcl){
+var mm = /^\s*([A-Za-z_]\w*)\s*((?:\[[^\]]*\])*)\s*(?:=([\s\S]*))?$/.exec(dcl);
+if (!mm) return dcl;
+var name = mm[1], arr = mm[2], init = mm[3];
+var isInt = INTT.test(type) && !isPtr && !arr, isStr = type === 'String' || (type === 'char' && (isPtr || arr));
+if (isInt) info.ints[name] = 1;
+if (/float|double/.test(type) && !arr) info.floats[name] = 1;
+if (type === 'char' && !isPtr && !arr) info.chars[name] = 1;
+if (init !== undefined){
+init = init.trim();
+if (init[0] === '{') init = init.replace(/\{/g, '[').replace(/\}/g, ']');
+else if (isInt) init = '__i(' + init + ')';
+} else {
+if (arr && !isStr){ var dims = arr.match(/\[([^\]]*)\]/g).map(function(x){ return x.slice(1, -1) || '0'; }); init = '__arr([' + dims.join(',') + '], ' + (type === 'bool' ? 'false' : '0') + ')'; }
+else init = isStr ? '""' : type === 'bool' ? 'false' : '0';
+}
+if (m[4]){ info.rtc.push(name); return name + ' = (__rtc.' + name + ' !== undefined ? __rtc.' + name + ' : ' + init + ')'; }
+return name + ' = ' + init;
+}).join(', ');
+var kw = m[5] ? 'const ' : 'let ';
+if (m[3] && /^[\s\S]*\{/.test(code.slice(0, start)) && depthAt(code, start) > 0){ statics.push('let ' + res + ';'); out += code.slice(last, start); last = end + 1; dre.lastIndex = end; continue; }
+out += code.slice(last, start) + kw + res; last = end; dre.lastIndex = end;
+}
+code = out + code.slice(last);
+function depthAt(c, idx){ var d = 0; for (var z = 0; z < idx; z++){ if (c[z] === '{') d++; else if (c[z] === '}') d--; } return d; }
+var ints = Object.keys(info.ints);
+if (ints.length){
+var are = new RegExp('(^|[^\\w.])(' + ints.join('|') + ')\\s*(\\/=|\\*=|=(?!=))', 'g'), o2 = '', l2 = 0, a;
+while ((a = are.exec(code))){
+var pre = code.slice(Math.max(0, a.index - 8), a.index + a[1].length);
+if (/(let|const)\s*$/.test(pre) && false) {}
+var vs = a.index + a[0].length, ve = exprEnd(code, vs), ex = code.slice(vs, ve);
+if (/^\s*__i\(/.test(ex) && a[3] === '=') continue;
+var rhs = a[3] === '=' ? ex : a[2] + ' ' + a[3][0] + ' (' + ex + ')';
+o2 += code.slice(l2, a.index) + a[1] + a[2] + ' = __i(' + rhs + ')'; l2 = ve; are.lastIndex = ve;
+}
+code = o2 + code.slice(l2);
+}
+code = code.replace(/\.length\(\)/g, '.length').replace(/\.c_str\(\)/g, '').replace(/\.toInt\(\)/g, '.__toInt()').replace(/\.toFloat\(\)/g, '.__toFloat()');
+code = code.replace(/(\b[A-Za-z_]\w*)\.(trim|toUpperCase|toLowerCase)\(\)\s*;/g, '$1 = $1.$2();');
+code = code.replace(/(\b[A-Za-z_][\w.]*)\.equals\(([^()]*)\)/g, '($1 == $2)');
+code = guardLoops(code);
+var asyncNames = ['delay', 'delayMicroseconds', 'yield', 'pulseIn'].concat(info.fns);
+code = code.replace(new RegExp('(^|[^\\w.])(' + asyncNames.join('|') + ')\\s*\\(', 'g'), function(m0, pre, nm, off, all){
+if (/function\s*$/.test(all.slice(Math.max(0, off - 12), off + pre.length))) return m0;
+return pre + 'await ' + nm + '(';
+});
+if (opt.asyncMethods && opt.asyncMethods.length){
+code = code.replace(new RegExp('(\\b[A-Za-z_]\\w*)\\.(' + opt.asyncMethods.join('|') + ')\\s*\\(', 'g'), 'await $1.$2(');
+}
+code = code.replace(/(\.print(?:ln)?\s*\(\s*)([A-Za-z_]\w*)\s*([,)])/g, function(m0, a1, nm, a3){
+if (info.floats[nm]) return a1 + '__F(' + nm + ')' + a3;
+if (info.chars[nm]) return a1 + '__chr(' + nm + ')' + a3;
+return m0;
+});
+if (statics.length) code = statics.join('\n') + '\n' + code;
+code = restore(code, strs);
+info.js = code;
+return info;
+}
+function guardLoops(code){
+var re = /\b(for|while)\s*\(/g, m, out = '', last = 0;
+while ((m = re.exec(code))){
+var po = code.indexOf('(', m.index), pc = matchParen(code, po);
+if (pc < 0) break;
+var k = pc + 1; while (/\s/.test(code[k])) k++;
+if (m[1] === 'while' && code[k] === ';'){
+var before = code.slice(0, m.index).replace(/\s+$/, '');
+if (before[before.length-1] === '}') continue; // do..while
+out += code.slice(last, k) + '{ await __g(); }'; last = k + 1; re.lastIndex = k + 1; continue;
+}
+if (code[k] === '{'){ out += code.slice(last, k+1) + ' await __g();'; last = k+1; }
+else { var e = exprEnd(code, k); out += code.slice(last, k) + '{ await __g(); ' + code.slice(k, e+1) + ' }'; last = e+1; }
+re.lastIndex = last;
+}
+code = out + code.slice(last);
+return code.replace(/\bdo\s*\{/g, 'do { await __g();');
+}
+function Runner(opt){
+this.opt = opt; this.running = false;
+}
+Runner.prototype.stop = function(){ this.stopReq = true; };
+Runner.prototype.run = function(src, ro){
+var self = this, opt = this.opt; ro = ro || {};
+if (this.running){ this.stop(); }
+var STOP = {stop: 1}, DONE = {done: 1}, SLEEP = {sleep: 1};
+var rt = self.rt = {vt: 0, fast: !!ro.fast, until: ro.until || Infinity, speed: ro.speed || 1, log: [], serial: '', inq: [], events: (ro.events || []).slice().sort(function(a, b){ return a.t - b.t; }),
+t0: performance.now(), calls: 0, pending: [], rtc: {}, wake: null, boots: 0, sleepMs: 0, activeMs: 0};
+self.stopReq = false; self.running = true;
+var info;
+try { info = translate(src, {classes: opt.classes, asyncMethods: opt.asyncMethods, pre: opt.pre}); }
+catch (e){ self.running = false; return Promise.resolve({ok: false, err: e.uz ? e.message : ('Tarjima xatosi: ' + e.message), rt: rt}); }
+function sleepReal(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+async function pace(){
+if (self.stopReq) throw STOP;
+while (rt.events.length && rt.events[0].t <= rt.vt){ var ev = rt.events.shift(); try { ev.fn(api, rt); } catch (e){} }
+while (rt.pending.length){ var f = rt.pending.shift(); await f(); }
+if (rt.vt > rt.until) throw DONE;
+rt.calls++;
+if (rt.fast){ if (rt.calls % 400 === 0) await sleepReal(0); return; }
+var target = rt.t0 + rt.vt / rt.speed, now = performance.now();
+if (target - now > 2) await sleepReal(Math.min(target - now, 1000));
+else if (rt.calls % 150 === 0) await sleepReal(0);
+if (self.stopReq) throw STOP;
+}
+rt.pace = pace;
+function fmt(v, d){
+if (v && v.__f !== undefined){ v = v.__f; return (typeof d === 'number' ? Number(v).toFixed(d) : Number(v).toFixed(2)); }
+if (d && d.base) return typeof v === 'number' ? Math.trunc(v).toString(d.base).toUpperCase() : String(v);
+if (typeof v === 'number'){ if (typeof d === 'number') return v.toFixed(d); return Number.isInteger(v) ? String(v) : v.toFixed(2); }
+if (typeof v === 'boolean') return v ? '1' : '0';
+return String(v);
+}
+function serialOut(s){ rt.serial += s; rt.slog.push({t: rt.vt, s: s}); if (opt.onSerial) opt.onSerial(s, rt); }
+function printf(f){ var a = Array.prototype.slice.call(arguments, 1), k = 0;
+return String(f).replace(/%(-?\d*)(?:\.(\d+))?l*([dfscuxX%])/g, function(m, w, pr, c){ if (c === '%') return '%'; var v = a[k++]; var r;
+if (c === 'd' || c === 'u') r = String(Math.trunc(v)); else if (c === 'f') r = Number(v).toFixed(pr == null ? 6 : +pr); else if (c === 'c') r = String.fromCharCode(v); else if (c === 'x') r = Math.trunc(v).toString(16); else if (c === 'X') r = Math.trunc(v).toString(16).toUpperCase(); else r = String(v);
+var wd = parseInt(w, 10); if (wd > 0 && r.length < wd) r = (/^0/.test(w) ? '0'.repeat(wd - r.length) : ' '.repeat(wd - r.length)) + r; return r; }); }
+var Serial = {
+begin: function(b){ rt.baud = b; rt.log.push({t: rt.vt, k: 'baud', v: b}); },
+print: function(v, d){ serialOut(fmt(v, d)); },
+println: function(v, d){ serialOut((v === undefined ? '' : fmt(v, d)) + '\n'); },
+printf: function(){ serialOut(printf.apply(null, arguments)); },
+write: function(v){ serialOut(typeof v === 'number' ? String.fromCharCode(v) : String(v)); },
+available: function(){ return rt.inq.length; },
+read: function(){ return rt.inq.length ? rt.inq.shift() : -1; },
+peek: function(){ return rt.inq.length ? rt.inq[0] : -1; },
+readString: function(){ var s = String.fromCharCode.apply(null, rt.inq); rt.inq = []; return s; },
+readStringUntil: function(ch){ var i = rt.inq.indexOf(ch); var take = i < 0 ? rt.inq.length : i; var s = String.fromCharCode.apply(null, rt.inq.slice(0, take)); rt.inq = rt.inq.slice(i < 0 ? take : take + 1); return s; },
+parseInt: function(){ var s = Serial.readString(); var v = parseInt(s, 10); return isNaN(v) ? 0 : v; },
+parseFloat: function(){ var s = Serial.readString(); var v = parseFloat(s); return isNaN(v) ? 0 : v; },
+flush: function(){}, setTimeout: function(){}, toString: function(){ return 'Serial'; }
+};
+var B = opt.board || {};
+var api = {
+HIGH: 1, LOW: 0, INPUT: 0, OUTPUT: 1, INPUT_PULLUP: 2, INPUT_PULLDOWN: 3, RISING: 'RISING', FALLING: 'FALLING', CHANGE: 'CHANGE',
+LED_BUILTIN: opt.ledBuiltin == null ? 13 : opt.ledBuiltin, A0: opt.a0 == null ? 14 : opt.a0, A1: (opt.a0 == null ? 14 : opt.a0) + 1, A2: (opt.a0 == null ? 14 : opt.a0) + 2, A3: (opt.a0 == null ? 14 : opt.a0) + 3, A4: (opt.a0 == null ? 14 : opt.a0) + 4, A5: (opt.a0 == null ? 14 : opt.a0) + 5,
+HEX: {base: 16}, BIN: {base: 2}, OCT: {base: 8}, DEC: {base: 10}, PI: Math.PI,
+Serial: Serial,
+pinMode: function(p, m){ rt.log.push({t: rt.vt, k: 'mode', p: p, v: m}); if (B.pinMode) B.pinMode(p, m, rt); },
+digitalWrite: function(p, v){ v = v ? 1 : 0; rt.log.push({t: rt.vt, k: 'dw', p: p, v: v}); if (B.digitalWrite) B.digitalWrite(p, v, rt); },
+digitalRead: function(p){ return B.digitalRead ? (B.digitalRead(p, rt) ? 1 : 0) : 0; },
+analogRead: function(p){ return B.analogRead ? Math.round(B.analogRead(p, rt)) : 0; },
+analogWrite: function(p, v){ v = Math.max(0, Math.min(255, Math.trunc(v))); rt.log.push({t: rt.vt, k: 'aw', p: p, v: v}); if (B.analogWrite) B.analogWrite(p, v, rt); },
+analogReadResolution: function(){}, analogSetAttenuation: function(){},
+tone: function(p, f, d){ rt.log.push({t: rt.vt, k: 'tone', p: p, v: f, d: d}); if (B.tone) B.tone(p, f, d, rt); },
+noTone: function(p){ rt.log.push({t: rt.vt, k: 'tone', p: p, v: 0}); if (B.noTone) B.noTone(p, rt); },
+delay: async function(ms){ ms = +ms || 0; if (ms < 0) ms = 0; rt.vt += ms; rt.activeMs += ms; await pace(); },
+delayMicroseconds: async function(us){ rt.vt += (+us || 0) / 1000; rt.activeMs += (+us || 0) / 1000; await pace(); },
+yield: async function(){ await pace(); },
+millis: function(){ return Math.floor(rt.vt); }, micros: function(){ return Math.floor(rt.vt * 1000); },
+map: function(x, a, b, c, d){ return Math.trunc((x - a) * (d - c) / (b - a) + c); },
+constrain: function(x, a, b){ return x < a ? a : x > b ? b : x; },
+min: Math.min, max: Math.max, abs: Math.abs, sqrt: Math.sqrt, pow: Math.pow, sq: function(x){ return x * x; }, round: Math.round, floor: Math.floor, ceil: Math.ceil, fabs: Math.abs, isnan: function(x){ return isNaN(x); }, isinf: function(x){ return !isFinite(x); },
+sin: Math.sin, cos: Math.cos, log: Math.log, exp: Math.exp,
+random: function(a, b){ if (b === undefined){ b = a; a = 0; } return a + Math.floor(Math.random() * (b - a)); }, randomSeed: function(){},
+bitRead: function(v, b){ return (v >> b) & 1; }, lowByte: function(v){ return v & 255; }, highByte: function(v){ return (v >> 8) & 255; },
+digitalPinToInterrupt: function(p){ return p; },
+attachInterrupt: function(p, fn, mode){ (rt.isr = rt.isr || {})[p] = {fn: fn, mode: mode}; rt.log.push({t: rt.vt, k: 'isr', p: p, v: mode}); },
+detachInterrupt: function(p){ if (rt.isr) delete rt.isr[p]; },
+noInterrupts: function(){}, interrupts: function(){},
+String: function(v, d){ if (v === undefined) return ''; if (typeof v === 'number'){ if (d && d.base) return Math.trunc(v).toString(d.base).toUpperCase(); if (typeof d === 'number') return v.toFixed(d); return Number.isInteger(v) ? '' + v : v.toFixed(2); } if (v && v.__f !== undefined) return Number(v.__f).toFixed(2); return '' + v; },
+__i: function(v){ if (typeof v === 'boolean') return v ? 1 : 0; if (typeof v !== 'number') { var n = Number(v); return isNaN(n) ? v : Math.trunc(n); } return Math.trunc(v); },
+__chr: function(v){ return typeof v === 'number' ? String.fromCharCode(v) : v; },
+__F: function(v){ return {__f: v, toString: function(){ return Number(v).toFixed(2); }}; },
+__arr: function arr(dims, def){ var n = +dims[0] || 0, a = []; for (var i = 0; i < n; i++) a.push(dims.length > 1 ? arr(dims.slice(1), def) : def); return a; },
+__g: async function(){ var dg = rt.fast ? 0.05 : 0.002; rt.vt += dg; rt.activeMs += dg; if (++rt.gc % 50 === 0) await pace(); else if (self.stopReq) throw STOP; },
+__rtc: rt.rtc,
+esp_sleep_enable_timer_wakeup: function(us){ rt.wake = {t: us / 1000}; },
+esp_sleep_enable_ext0_wakeup: function(pin, lvl){ rt.wake = {pin: pin, lvl: lvl}; },
+esp_deep_sleep_start: function(){ throw SLEEP; },
+esp_sleep_get_wakeup_cause: function(){ return rt.wakeCause || 0; },
+ESP_SLEEP_WAKEUP_TIMER: 4, ESP_SLEEP_WAKEUP_EXT0: 2, ESP_SLEEP_WAKEUP_UNDEFINED: 0, GPIO_NUM_33: 33, GPIO_NUM_27: 27, GPIO_NUM_4: 4,
+__new: function(c, args){ var f = opt.classes[c]; return f(args, api, rt); }
+};
+rt.gc = 0; rt.slog = [];
+String.prototype.__toInt = function(){ var v = parseInt(this, 10); return isNaN(v) ? 0 : v; };
+String.prototype.__toFloat = function(){ var v = parseFloat(this); return isNaN(v) ? 0 : v; };
+if (opt.api) { var ex = opt.api(api, rt, self); for (var k in ex) api[k] = ex[k]; }
+rt.api = api;
+rt.input = function(pin, v){ // tashqi o'zgarish: uzilishni chaqirish
+if (!rt.isr || !rt.isr[pin]) return;
+var r = rt.isr[pin]; if ((r.mode === 'RISING' && !v) || (r.mode === 'FALLING' && v)) return; rt.pending.push(r.fn);
+};
+rt.fmt = fmt;
+var fnNames = info.fns;
+var reserved = {};
+fnNames.forEach(function(n){ reserved[n] = 1; });
+var m2, dre = /\b(?:let|const)\s+([A-Za-z_]\w*)/g; while ((m2 = dre.exec(info.js))) reserved[m2[1]] = 1;
+var keys = Object.keys(api).filter(function(k){ return !reserved[k] && /^[A-Za-z_]\w*$/.test(k) ; });
+var rtcSave = info.rtc.map(function(n){ return '__rtc.' + n + ' = ' + n + ';'; }).join(' ');
+var body = 'const {' + keys.join(', ') + '} = __api;\n' + info.js + '\n;return {setup: (typeof setup === "function" ? setup : null), loop: (typeof loop === "function" ? loop : null), __save: function(){ ' + rtcSave + ' }, __fns: {' + fnNames.map(function(n){ return n + ': (typeof ' + n + ' === "function" ? ' + n + ' : null)'; }).join(', ') + '}};';
+var factory;
+try { factory = new Function('__api', 'return (async function(){\n' + body + '\n})();'); }
+catch (e){ self.running = false; return Promise.resolve({ok: false, err: 'Sintaksis xatosi: ' + e.message + '. Qavslar, «;» va operatorlarni tekshiring.', rt: rt, js: info.js}); }
+function uzErr(e){
+var s = String(e && e.message || e);
+var r = /^(\w+) is not defined/.exec(s); if (r) return '«' + r[1] + '» nomi topilmadi: e’lon qilinmagan, xato yozilgan yoki bu simulyatorda qo‘llab-quvvatlanmaydi.';
+r = /([\w.]+) is not a function/.exec(s); if (r) return '«' + r[1] + '» — funksiya emas yoki simulyatorda mavjud emas.';
+r = /Assignment to constant variable/.exec(s); if (r) return 'const (o‘zgarmas) qiymatni o‘zgartirib bo‘lmaydi.';
+r = /Cannot access '(\w+)' before initialization/.exec(s); if (r) return '«' + r[1] + '» e’lon qilinishidan oldin ishlatilgan.';
+r = /has already been declared/.exec(s); if (r) return 'Bir nom ikki marta e’lon qilingan: ' + s;
+return 'Bajarishda xato: ' + s;
+}
+async function main(){
+var maxLoops = ro.maxLoops || Infinity, loops = 0;
+while (true){
+var prog = await factory(api);
+if (!prog.setup || !prog.loop) throw Err('Sketchda ikkala funksiya ham bo‘lishi shart: void setup() { … } va void loop() { … }.');
+self.prog = prog; rt.boots++;
+if (opt.onBoot) opt.onBoot(rt);
+try {
+await prog.setup();
+while (true){
+var t0 = rt.vt; await prog.loop(); loops++;
+if (rt.vt === t0){ var di = rt.fast ? 1 : 0.01; rt.vt += di; rt.activeMs += di; }
+await pace();
+if (loops >= maxLoops) throw DONE;
+}
+} catch (e){
+if (e !== SLEEP) throw e;
+prog.__save(); rt.log.push({t: rt.vt, k: 'sleep'});
+if (opt.onSleep) opt.onSleep(true, rt);
+var w = rt.wake; rt.wake = null;
+if (!w) throw Err('Uyqu boshlandi, lekin uyg‘otish manbai sozlanmagan: qurilma «abadiy» uxlab qoldi.');
+if (w.t != null){ var tEnd = rt.vt + w.t; while (rt.vt < tEnd){ var st = Math.min(tEnd - rt.vt, rt.fast ? 1000 : 50); rt.vt += st; rt.sleepMs += st; await pace(); } rt.wakeCause = 4; }
+else { while ((B.digitalRead ? (B.digitalRead(w.pin, rt) ? 1 : 0) : 0) !== w.lvl){ rt.vt += rt.fast ? 100 : 20; rt.sleepMs += rt.fast ? 100 : 20; await pace(); } rt.wakeCause = 2; }
+if (opt.onSleep) opt.onSleep(false, rt);
+}
+}
+}
+return main().then(function(){ return {ok: true, rt: rt}; }, function(e){
+self.running = false;
+if (opt.onEnd) opt.onEnd(rt);
+if (e === STOP) return {ok: true, stopped: true, rt: rt};
+if (e === DONE) return {ok: true, done: true, rt: rt};
+return {ok: false, err: e && e.uz ? e.message : uzErr(e), rt: rt, js: info.js};
+}).then(function(r){ self.running = false; return r; });
+};
+function esc(s){ return String(s).replace(/[&<>]/g, function(c){ return {'&': '&amp;', '<': '&lt;', '>': '&gt;'}[c]; }); }
+function IDE(root, o){
+var self = this; this.o = o; this.root = root;
+var orig = o.code;
+root.classList.add('m13-ide');
+root.innerHTML = '<div class="m13-top"><b>' + (o.title || 'Sketch') + '</b><span class="m13-st">tayyor</span></div>' +
+'<div class="m13-grid"><div class="m13-ed"><textarea spellcheck="false" aria-label="Arduino kodi"></textarea>' +
+'<div class="m13-bar"><button type="button" class="btn sm primary m13-run">▶ Ishga tushirish</button><button type="button" class="btn sm m13-stop">:ik-toxta: To‘xtatish</button>' +
+'<button type="button" class="btn sm m13-rst">:ik-takror: Asl kod</button>' + (o.missions && o.missions.length ? '<button type="button" class="btn sm m13-chk">:ik-tekshir: Tekshirish</button>' : '') +
+(o.yechim ? '<button type="button" class="btn sm m13-sol">:ik-yechim: Yechim</button>' : '') +
+'<label class="m13-spd">tezlik <select><option value="1">1×</option><option value="4">4×</option><option value="20">20×</option></select></label></div></div>' +
+'<div class="m13-side"><div class="m13-board"></div><div class="m13-mon"><div class="m13-mh">Serial Monitor <span class="m13-baud"></span><button type="button" class="m13-clr" aria-label="Tozalash">tozalash</button></div><pre class="m13-out"></pre>' +
+(o.serialInput ? '<div class="m13-in"><input type="text" placeholder="Serial’ga yuborish (Enter)" aria-label="Serial kiritish"><button type="button" class="btn sm">Yuborish</button></div>' : '') + '</div></div></div>' +
+'<div class="m13-res"></div>';
+var ta = root.querySelector('textarea'); ta.value = orig; this.ta = ta;
+ta.addEventListener('keydown', function(e){ if (e.key === 'Tab'){ e.preventDefault(); var s = ta.selectionStart; ta.value = ta.value.slice(0, s) + '  ' + ta.value.slice(ta.selectionEnd); ta.selectionStart = ta.selectionEnd = s + 2; } if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)){ e.preventDefault(); self.start(); } });
+this.out = root.querySelector('.m13-out'); this.st = root.querySelector('.m13-st'); this.res = root.querySelector('.m13-res');
+this.boardEl = root.querySelector('.m13-board');
+this.board = o.board(this.boardEl, this);
+var ropt = {board: this.board.pins, classes: this.board.classes || {}, asyncMethods: this.board.asyncMethods || [], api: this.board.api, pre: this.board.pre, ledBuiltin: this.board.ledBuiltin, a0: this.board.a0,
+onSerial: function(s){ self.serialAdd(s); }, onSleep: this.board.onSleep, onBoot: this.board.onBoot, onEnd: this.board.onEnd};
+this.runner = new Runner(ropt);
+root.querySelector('.m13-run').onclick = function(){ self.start(); };
+root.querySelector('.m13-stop').onclick = function(){ self.runner.stop(); };
+root.querySelector('.m13-rst').onclick = function(){ ta.value = orig; };
+root.querySelector('.m13-clr').onclick = function(){ self.out.textContent = ''; };
+var sol = root.querySelector('.m13-sol'); if (sol) sol.onclick = function(){ if (confirm('Yechimni ko‘rsataymi? Avval o‘zingiz urinib ko‘ring.')) ta.value = o.yechim; };
+var chk = root.querySelector('.m13-chk'); if (chk) chk.onclick = function(){ self.check(); };
+var inp = root.querySelector('.m13-in input');
+if (inp){ var send = function(){ if (!self.runner.rt || !self.runner.running) { self.status('avval sketchni ishga tushiring', 'warn'); return; } var v = inp.value + '\n'; for (var i = 0; i < v.length; i++) self.runner.rt.inq.push(v.charCodeAt(i)); self.serialAdd(''); inp.value = ''; }; inp.addEventListener('keydown', function(e){ if (e.key === 'Enter') send(); }); root.querySelector('.m13-in button').onclick = send; }
+this.spd = root.querySelector('.m13-spd select');
+}
+IDE.prototype.serialAdd = function(s){ if (this.quiet) return; var o = this.out; o.textContent += s; if (o.textContent.length > 6000) o.textContent = o.textContent.slice(-5000); o.scrollTop = o.scrollHeight; };
+IDE.prototype.status = function(t, k){ this.st.textContent = t; this.st.className = 'm13-st ' + (k || ''); };
+IDE.prototype.start = function(){
+var self = this;
+if (self.runner.running){ self.runner.stop(); setTimeout(function(){ self.start(); }, 60); return; }
+self.out.textContent = ''; self.res.innerHTML = ''; if (self.board.reset) self.board.reset();
+self.status('ishlayapti…', 'run');
+var p = self.runner.run(self.ta.value, {speed: +self.spd.value});
+var bd = self.root.querySelector('.m13-baud');
+setTimeout(function(){ if (self.runner.rt && self.runner.rt.baud) bd.textContent = '· ' + self.runner.rt.baud + ' baud'; }, 300);
+p.then(function(r){
+if (!r.ok){ self.status('xato', 'bad'); self.res.innerHTML = '<div class="m13-err">:ik-xato: ' + esc(r.err) + '</div>'; }
+else self.status(r.stopped ? 'to‘xtatildi' : 'tugadi', '');
+});
+};
+IDE.prototype.check = async function(){
+var self = this, ms = self.o.missions, got = 0, html = '';
+if (self.runner.running){ self.runner.stop(); await new Promise(function(r){ setTimeout(r, 80); }); }
+self.status('tekshirilmoqda…', 'run'); self.res.innerHTML = '<div class="m13-err" style="border-color:var(--line)">Testlar virtual vaqtda tezkor rejimda ishlayapti…</div>';
+for (var i = 0; i < ms.length; i++){
+var M = ms[i];
+if (self.board.reset) self.board.reset(M.setup);
+self.out.textContent = '';
+var r = await self.runner.run(self.ta.value, {fast: true, until: M.until || 5000, events: M.events || []});
+var ok, msg;
+if (!r.ok){ ok = false; msg = r.err; }
+else { try { var c = M.check(r.rt, self.board); ok = c[0]; msg = c[1]; } catch (e){ ok = false; msg = 'Tekshiruvda xato: ' + e.message; } }
+if (ok) got++;
+html += '<div class="m13-t ' + (ok ? 'ok' : 'bad') + '">' + (ok ? ':ik-ok: ' : ':ik-yoq: ') + '<b>' + M.nom + '</b> — ' + esc(msg || '') + '</div>';
+if (!r.ok) break;
+}
+if (ms.some(function(m){ return m.setup; }) && self.board.reset) self.board.reset(ms[0].setup || {});
+self.res.innerHTML = html + '<div class="m13-sum">' + got + ' / ' + ms.length + ' test o‘tdi' + (got === ms.length ? ' — a’lo, topshiriq bajarildi!' : '') + '</div>';
+self.status(got === ms.length ? 'hammasi to‘g‘ri' : 'qayta urinib ko‘ring', got === ms.length ? 'ok' : 'bad');
+if (window.KG && window.KG.setScore) window.KG.setScore(self.o.id, got, ms.length, self.o.title || 'Sketch topshiriq');
+};
+function edges(rt, pin){ return rt.log.filter(function(x){ return x.k === 'dw' && x.p === pin; }); }
+function toggles(rt, pin){ var e = edges(rt, pin), out = [], last = null; e.forEach(function(x){ if (x.v !== last){ out.push(x); last = x.v; } }); return out; }
+function stime(rt, re){ var acc = '', i; for (i = 0; i < rt.slog.length; i++){ acc += rt.slog[i].s; if (re.test(acc)) return rt.slog[i].t; } return null; }
+return {translate: translate, Runner: Runner, IDE: IDE, edges: edges, toggles: toggles, esc: esc, stime: stime};
+})();
+window.m13Esp = (function(){
+var A = window.m13Ard, esc = A.esc;
+function h(tag, cls, html){ var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+function matchTopic(f, t){ var a = f.split('/'), b = t.split('/'); for (var i = 0; i < a.length; i++){ if (a[i] === '#') return true; if (i >= b.length) return false; if (a[i] !== '+' && a[i] !== b[i]) return false; } return a.length === b.length; }
+function boardSvg(cfg){
+var pins = (cfg.leds || []).map(function(l){ return l.pin; }).concat((cfg.buttons || []).map(function(b){ return b.pin; }), (cfg.pots || []).map(function(p){ return p.pin; }), cfg.dht ? [cfg.dht.pin] : []);
+var L = [3, 'EN', 36, 39, 34, 35, 32, 33, 25, 26, 27, 14, 12, 13], R = [23, 22, 'TX', 'RX', 21, 19, 18, 5, 17, 16, 4, 0, 2, 15];
+var s = '<svg class="m13-svg" viewBox="0 0 300 150" role="img" aria-label="ESP32 DevKit platasi">' +
+'<rect x="40" y="8" width="220" height="134" rx="8" fill="#10261A" stroke="#2E6B45"/>' +
+'<rect x="105" y="40" width="90" height="66" rx="4" fill="#1B1F24" stroke="#4B5563"/><text x="150" y="70" fill="#CBD5E1" font-size="10" text-anchor="middle" font-family="monospace">ESP32</text><text x="150" y="84" fill="#7C8BA0" font-size="7" text-anchor="middle" font-family="monospace">WROOM-32</text>' +
+'<path d="M112 16 h76 v18 h-8 v-10 h-12 v10 h-12 v-10 h-12 v10 h-12 v-10 h-12 v10 h-8 z" fill="none" stroke="#D4A84B" stroke-width="2"/>' +
+'<rect x="135" y="118" width="30" height="18" rx="3" fill="#9CA3AF"/><text x="150" y="130" font-size="6" text-anchor="middle" fill="#111">USB</text>' +
+'<circle class="m13-led2" cx="210" cy="122" r="5" fill="#1E3A8A" stroke="#93C5FD" stroke-width=".8"/><text x="222" y="125" font-size="6" fill="#93C5FD" font-family="monospace">IO2</text>' +
+'<circle class="m13-pwr" cx="84" cy="122" r="4" fill="#EF4444"/><text x="56" y="125" font-size="6" fill="#FCA5A5" font-family="monospace">PWR</text>' +
+'<g class="m13-wifi" opacity=".25"><path d="M228 30 q12 -12 24 0" fill="none" stroke="#4ADE80" stroke-width="2"/><path d="M232 35 q8 -8 16 0" fill="none" stroke="#4ADE80" stroke-width="2"/><circle cx="240" cy="39" r="2" fill="#4ADE80"/></g>';
+function col(arr, x, anchor, tx){ arr.forEach(function(p, i){ var y = 16 + i * 9.2, on = pins.indexOf(p) >= 0;
+s += '<rect x="' + (x - 3) + '" y="' + (y - 3) + '" width="6" height="6" fill="' + (on ? '#FBBF24' : '#9CA3AF') + '"/><text x="' + tx + '" y="' + (y + 2.5) + '" font-size="6.5" text-anchor="' + anchor + '" fill="' + (on ? '#FDE68A' : '#9FB7A6') + '" font-family="monospace">' + (typeof p === 'number' ? 'D' + p : p) + '</text>'; }); }
+col(L, 46, 'end', 37); col(R, 254, 'start', 263);
+return s + '</svg>';
+}
+function make(cfg){
+return function(el, ide){
+var st = {pins: {}, modes: {}, wifi: null, bt: null};
+el.innerHTML = '';
+var top = h('div', 'm13-btop'); top.style.cssText = 'display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:start';
+var sv = h('div', '', boardSvg(cfg)); top.appendChild(sv);
+var parts = h('div', ''); parts.style.cssText = 'display:flex;flex-direction:column;gap:6px;font:12px var(--f-mono)';
+top.appendChild(parts); el.appendChild(top);
+var ledEls = {};
+(cfg.leds || []).forEach(function(l){
+var d = h('div', '', '<span class="m13-dot" style="display:inline-block;width:14px;height:14px;border-radius:50%;background:#333;border:1px solid #555;vertical-align:middle;margin-right:6px;transition:.1s"></span>' + esc(l.name) + ' <small style="color:#6E8F78">GPIO' + l.pin + '</small>');
+parts.appendChild(d); ledEls[l.pin] = {el: d.querySelector('.m13-dot'), c: l.color || '#4ADE80', kind: l.kind};
+});
+(cfg.buttons || []).forEach(function(b){
+var d = h('div', 'm13-pnl'); d.innerHTML = '<button type="button">' + esc(b.name) + '</button><small>GPIO' + b.pin + (b.pullup ? ' (pull-up)' : '') + '</small>';
+var bt = d.querySelector('button'); st.pins[b.pin] = b.pullup ? 1 : 0;
+function set(v){ var nv = b.pullup ? (v ? 0 : 1) : (v ? 1 : 0); if (st.pins[b.pin] !== nv){ st.pins[b.pin] = nv; bt.classList.toggle('on', !!v); if (ide.runner.rt && ide.runner.running) ide.runner.rt.input(b.pin, nv); } }
+bt.addEventListener('pointerdown', function(){ set(1); }); bt.addEventListener('pointerup', function(){ set(0); }); bt.addEventListener('pointerleave', function(){ set(0); });
+parts.appendChild(d); b._set = set;
+});
+var potVals = {};
+(cfg.pots || []).forEach(function(p){
+var d = h('div', 'm13-pnl'); d.innerHTML = '<span>' + esc(p.name) + '</span><input type="range" min="0" max="4095" value="' + (p.v || 2048) + '" aria-label="' + esc(p.name) + '"><b>' + (p.v || 2048) + '</b>';
+var r = d.querySelector('input'); potVals[p.pin] = +r.value; r.oninput = function(){ potVals[p.pin] = +r.value; d.querySelector('b').textContent = r.value; };
+parts.appendChild(d); p._r = r;
+});
+var dht = null;
+if (cfg.dht){
+dht = {t: cfg.dht.t, h: cfg.dht.h, off: false};
+var d = h('div', 'm13-pnl'); d.innerHTML = '<span>DHT22 · GPIO' + cfg.dht.pin + '</span><span>T <input type="range" min="-10" max="50" step="0.1" value="' + dht.t + '" aria-label="Harorat"><b class="t">' + dht.t + '</b>°C</span><span>H <input type="range" min="0" max="100" step="0.1" value="' + dht.h + '" aria-label="Namlik"><b class="h">' + dht.h + '</b>%</span><label><input type="checkbox"> sensor uzildi</label>';
+var rs = d.querySelectorAll('input[type=range]');
+rs[0].oninput = function(){ dht.t = +rs[0].value; d.querySelector('b.t').textContent = rs[0].value; };
+rs[1].oninput = function(){ dht.h = +rs[1].value; d.querySelector('b.h').textContent = rs[1].value; };
+d.querySelector('input[type=checkbox]').onchange = function(e){ dht.off = e.target.checked; };
+parts.appendChild(d);
+}
+var ext = h('div', ''); ext.style.cssText = 'display:flex;flex-direction:column;gap:8px;margin-top:8px'; el.appendChild(ext);
+var led2 = sv.querySelector('.m13-led2'), wsv = sv.querySelector('.m13-wifi');
+function drawPin(p){
+var v = st.pins[p], pw = st.pwm && st.pwm[p];
+if (p === 2 && led2) led2.setAttribute('fill', v ? '#60A5FA' : '#1E3A8A');
+var L2 = ledEls[p]; if (!L2) return;
+var lvl = pw != null ? pw / 255 : (v ? 1 : 0);
+L2.el.style.background = lvl ? L2.c : '#333'; L2.el.style.opacity = lvl ? (0.35 + 0.65 * lvl) : 1; L2.el.style.boxShadow = lvl ? '0 0 ' + (4 + 10 * lvl) + 'px ' + L2.c : 'none';
+if (L2.kind === 'pump') L2.el.style.animation = lvl ? 'm13spin .6s linear infinite' : 'none';
+}
+var B = {
+ledBuiltin: 2, a0: 36,
+pins: {
+pinMode: function(p, m){ st.modes[p] = m; if (m === 2 && st.pins[p] === undefined) st.pins[p] = 1; },
+digitalWrite: function(p, v){ st.pins[p] = v; if (st.pwm) delete st.pwm[p]; drawPin(p); },
+digitalRead: function(p){ if (st.pins[p] === undefined) return st.modes[p] === 2 ? 1 : 0; return st.pins[p]; },
+analogRead: function(p){ if (potVals[p] != null){ var n = potVals[p] + Math.round((Math.random() - 0.5) * 8); return Math.max(0, Math.min(4095, n)); } return 0; },
+analogWrite: function(p, v){ (st.pwm = st.pwm || {})[p] = v; st.pins[p] = v > 0 ? 1 : 0; drawPin(p); }
+},
+classes: {}, asyncMethods: [], st: st, dht: dht, cfg: cfg,
+reset: function(setup){ st.pins = {}; st.modes = {}; st.pwm = {}; (cfg.buttons || []).forEach(function(b){ st.pins[b.pin] = b.pullup ? 1 : 0; }); Object.keys(ledEls).forEach(function(p){ drawPin(+p); }); drawPin(2); hooks.forEach(function(f){ f(setup); }); },
+onSleep: function(on){ sv.style.opacity = on ? .45 : 1; var pw = sv.querySelector('.m13-pwr'); if (pw) pw.setAttribute('fill', on ? '#7F1D1D' : '#EF4444'); }
+};
+var hooks = [], apis = [];
+B.api = function(api, rt){ var o = {}; apis.forEach(function(f){ var x = f(api, rt); for (var k in x) o[k] = x[k]; }); return o; };
+B.ext = ext; B.hooks = hooks; B.apis = apis; B.ide = ide; B.btn = cfg.buttons; B.pots = cfg.pots;
+B.setPot = function(pin, v){ potVals[pin] = v; (cfg.pots || []).forEach(function(p){ if (p.pin === pin && p._r){ p._r.value = v; } }); };
+B.press = function(pin, v){ (cfg.buttons || []).forEach(function(b){ if (b.pin === pin) b._set(v); }); };
+if (dht){
+B.classes.DHT = function(args){ return {begin: function(){}, readTemperature: function(f){ if (dht.off) return NaN; var t = Math.round((dht.t + (Math.random() - .5) * .2) * 10) / 10; return f ? t * 9 / 5 + 32 : t; }, readHumidity: function(){ return dht.off ? NaN : Math.round((dht.h + (Math.random() - .5) * .4) * 10) / 10; }}; };
+apis.push(function(){ return {DHT22: 22, DHT11: 11}; });
+}
+(cfg.feats || []).forEach(function(f){ FEAT[f] && FEAT[f](B, el, ide, cfg); });
+return B;
+};
+}
+var FEAT = {};
+//@@F:wifi
+FEAT.wifi = function(B, el, ide, cfg){
+var nets = cfg.nets || [{ssid: 'Issiqxona_WiFi', pass: 'pomidor2026', base: -42, enc: 'WPA2', band: 2.4}, {ssid: 'ADU_Talaba', pass: '', base: -63, enc: 'ochiq', band: 2.4}, {ssid: 'Uy_5G', pass: '12345678', base: -50, enc: 'WPA2', band: 5}, {ssid: 'Uzum_Market_Guest', pass: '', base: -79, enc: 'ochiq', band: 2.4}];
+var W = {router: true, dist: 3}; B.wifi = W;
+var p = h('div', 'm13-pnl'); p.style.cssText += ';padding:8px;border:1px dashed rgba(74,222,128,.35);border-radius:10px;flex-direction:column;align-items:stretch';
+p.innerHTML = '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>:ik-wifi: Router «' + esc(nets[0].ssid) + '»</b><button type="button" class="m13-rt on">yoqilgan</button><span>masofa <input type="range" min="1" max="60" value="3" aria-label="Routergacha masofa"> <b class="d">3</b> m</span></div><div class="m13-ws" style="color:#9FD9B0">ESP32: ulanmagan</div>';
+B.ext.appendChild(p);
+var rb = p.querySelector('.m13-rt'), ws = p.querySelector('.m13-ws'), dr = p.querySelector('input');
+rb.onclick = function(){ W.router = !W.router; rb.textContent = W.router ? 'yoqilgan' : 'o‘chirilgan'; rb.classList.toggle('on', W.router); };
+dr.oninput = function(){ W.dist = +dr.value; p.querySelector('b.d').textContent = dr.value; };
+B.setRouter = function(on){ W.router = on; rb.textContent = on ? 'yoqilgan' : 'o‘chirilgan'; rb.classList.toggle('on', on); };
+B.setDist = function(d){ W.dist = d; dr.value = d; p.querySelector('b.d').textContent = d; };
+function rssi(n){ var d = n === nets[0] ? W.dist : 1; return Math.round(n.base - 30 * Math.log10(Math.max(1, d)) + (Math.random() - .5) * 3); }
+function visible(n){ if (n.band !== 2.4) return false; if (n === nets[0] && !W.router) return false; return rssi(n) > -92; }
+B.hooks.push(function(su){ ws.textContent = 'ESP32: ulanmagan'; if (su){ B.setRouter(su.router !== false); B.setDist(su.dist || 3); } });
+B.apis.push(function(api, rt){
+var S = {s: 6, ssid: null, pass: null, at: 0, ip: null, auto: true, scan: [], mode: 1, ap: null};
+rt.wifi = S;
+function ui(){ var w = B.ide.boardEl.querySelector('.m13-wifi'); if (w) w.setAttribute('opacity', S.s === 3 ? 1 : .25); }
+function upd(){
+var n = nets.filter(function(x){ return x.ssid === S.ssid; })[0];
+if (S.s === 3){ if (!n || !visible(n)){ S.s = 5; S.ip = null; rt.log.push({t: rt.vt, k: 'wifi', v: 'lost'}); ws.textContent = 'ESP32: aloqa uzildi (WL_CONNECTION_LOST)'; S.at = rt.vt + 2500; ui(); } return; }
+if (S.ssid == null) return;
+if (S.s === 5 || S.s === 6 || S.s === 1 || S.s === 4){
+if (rt.vt < S.at) return;
+if (S.s === 5 && !S.auto) return;
+if (!n || !visible(n)){ if (S.s !== 5){ S.s = 1; } S.at = rt.vt + 2000; ws.textContent = S.s === 5 ? 'ESP32: aloqa uzildi, qayta urinmoqda…' : 'ESP32: «' + S.ssid + '» topilmadi (WL_NO_SSID_AVAIL)'; return; }
+if ((n.pass || '') !== (S.pass || '')){ S.s = 4; S.at = Infinity; ws.textContent = 'ESP32: parol noto‘g‘ri (WL_CONNECT_FAILED)'; rt.log.push({t: rt.vt, k: 'wifi', v: 'fail'}); return; }
+if (S.s !== 6 || !S.pend){ S.pend = true; S.s = 6; S.at = rt.vt + 1400 + Math.random() * 900; ws.textContent = 'ESP32: «' + S.ssid + '» ga ulanmoqda…'; return; }
+S.pend = false; S.s = 3; S.ip = '192.168.1.' + (100 + (S.ipn = S.ipn || (2 + Math.floor(Math.random() * 90)))); rt.log.push({t: rt.vt, k: 'wifi', v: 'connected'});
+ws.textContent = 'ESP32: ulandi · IP ' + S.ip + ' · RSSI ' + rssi(n) + ' dBm'; ui();
+}
+}
+rt.wifiUpd = upd;
+function ipObj(ip){ return {toString: function(){ return ip || '0.0.0.0'; }}; }
+var WiFi = {
+mode: function(m){ S.mode = m; }, setHostname: function(){}, setAutoReconnect: function(v){ S.auto = !!v; }, persistent: function(){}, setSleep: function(v){ rt.wifiSleep = v; },
+begin: function(ssid, pass){ S.ssid = String(ssid); S.pass = pass == null ? '' : String(pass); S.s = 6; S.pend = false; S.at = rt.vt + 300; rt.log.push({t: rt.vt, k: 'wifi', v: 'begin', ssid: S.ssid}); rt.wifiOn = true; ws.textContent = 'ESP32: WiFi.begin("' + S.ssid + '")…'; return S.s; },
+status: function(){ upd(); return S.s; },
+isConnected: function(){ upd(); return S.s === 3; },
+localIP: function(){ upd(); return ipObj(S.s === 3 ? S.ip : null); },
+gatewayIP: function(){ return ipObj(S.s === 3 ? '192.168.1.1' : null); },
+macAddress: function(){ return '24:0A:C4:3F:9B:1C'; },
+RSSI: function(i){ if (i !== undefined) return S.scan[i] ? S.scan[i].r : 0; upd(); var n = nets.filter(function(x){ return x.ssid === S.ssid; })[0]; return S.s === 3 && n ? rssi(n) : 0; },
+SSID: function(i){ if (i !== undefined) return S.scan[i] ? S.scan[i].ssid : ''; return S.s === 3 ? S.ssid : ''; },
+encryptionType: function(i){ return S.scan[i] && S.scan[i].enc === 'ochiq' ? 0 : 3; },
+channel: function(){ return 6; },
+scanNetworks: function(){ rt.vt += 2200; S.scan = nets.filter(visible).map(function(n){ return {ssid: n.ssid, r: rssi(n), enc: n.enc}; }).sort(function(a, b){ return b.r - a.r; }); rt.log.push({t: rt.vt, k: 'scan', v: S.scan.length}); return S.scan.length; },
+scanDelete: function(){ S.scan = []; },
+disconnect: function(){ S.s = 6; S.ssid = null; S.ip = null; ui(); ws.textContent = 'ESP32: uzildi (disconnect)'; rt.log.push({t: rt.vt, k: 'wifi', v: 'disconnect'}); return true; },
+reconnect: function(){ if (S.ssid){ S.s = 6; S.pend = false; S.at = rt.vt + 300; } return true; },
+softAP: function(ssid, pass){ if (pass && String(pass).length < 8){ ws.textContent = 'softAP xato: WPA2 paroli kamida 8 belgi bo‘lishi kerak'; rt.log.push({t: rt.vt, k: 'apfail'}); return false; } S.ap = String(ssid); ws.textContent = 'ESP32 kirish nuqtasi: «' + S.ap + '» · 192.168.4.1'; rt.log.push({t: rt.vt, k: 'ap', v: S.ap}); return true; },
+softAPIP: function(){ return ipObj('192.168.4.1'); },
+toString: function(){ return 'WiFi'; }
+};
+return {WiFi: WiFi, WL_IDLE_STATUS: 0, WL_NO_SSID_AVAIL: 1, WL_SCAN_COMPLETED: 2, WL_CONNECTED: 3, WL_CONNECT_FAILED: 4, WL_CONNECTION_LOST: 5, WL_DISCONNECTED: 6,
+WIFI_STA: 1, WIFI_AP: 2, WIFI_AP_STA: 3, WIFI_OFF: 0, WIFI_AUTH_OPEN: 0};
+});
+B.classes.WiFiClient = function(){ return {connected: function(){ return true; }, stop: function(){}}; };
+};
+//@@E:wifi
+//@@F:mqtt
+FEAT.mqtt = function(B, el, ide, cfg){
+var p = h('div', 'm13-pnl'); p.style.cssText += ';padding:8px;border:1px dashed rgba(251,191,36,.45);border-radius:10px;flex-direction:column;align-items:stretch';
+p.innerHTML = '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>:ik-bulut: MQTT broker · ' + esc(cfg.broker || 'broker.hivemq.com') + '</b><span class="m13-mc" style="color:#FDE68A">mijoz ulanmagan</span></div>' +
+'<pre class="m13-mo" style="margin:0;height:90px;overflow:auto;background:#050A07;border-radius:8px;padding:6px;color:#FDE68A;font:11px var(--f-mono)"></pre>' +
+'<div style="display:flex;gap:6px;flex-wrap:wrap"><input class="m13-mt" type="text" value="' + esc(cfg.pubTopic || 'andijon/issiqxona1/nasos') + '" style="flex:2;min-width:90px;background:#0B1510;color:#D7F5DF;border:1px solid #1B2440;border-radius:8px;padding:3px 6px;font:11px var(--f-mono)" aria-label="Mavzu (topic)"><input class="m13-mp" type="text" value="ON" style="flex:1;min-width:40px;background:#0B1510;color:#D7F5DF;border:1px solid #1B2440;border-radius:8px;padding:3px 6px;font:11px var(--f-mono)" aria-label="Xabar"><button type="button" class="m13-mb">telefondan publish</button></div>';
+B.ext.appendChild(p);
+var mo = p.querySelector('.m13-mo'), mc = p.querySelector('.m13-mc');
+var BR = {retained: {}, subs: []}; B.broker = BR;
+function log(s){ mo.textContent += s + '\n'; mo.scrollTop = mo.scrollHeight; }
+B.mqttPub = function(topic, msg, from){ log((from || 'telefon') + ' → ' + topic + ' : ' + msg); BR.subs.forEach(function(s){ if (matchTopic(s.f, topic)) s.q.push([topic, String(msg)]); }); };
+p.querySelector('.m13-mb').onclick = function(){ B.mqttPub(p.querySelector('.m13-mt').value, p.querySelector('.m13-mp').value); };
+B.hooks.push(function(){ BR.subs = []; mo.textContent = ''; mc.textContent = 'mijoz ulanmagan'; });
+B.asyncMethods.push('loop', 'connect');
+B.classes.PubSubClient = function(args, api, rt){
+var C = {conn: false, q: [], cb: null, id: null, host: null};
+rt.mqtt = C; rt.pubs = [];
+return {
+setServer: function(host, port){ C.host = String(host); C.port = port || 1883; }, setCallback: function(fn){ C.cb = fn; }, setKeepAlive: function(){}, setBufferSize: function(){ return true; },
+connect: async function(id){ rt.vt += 300; await rt.pace(); if (!rt.wifi || rt.wifi.s !== 3 || !C.host){ C.st = -2; return false; } C.conn = true; C.id = String(id); C.st = 0; mc.textContent = 'ulangan: ' + C.id; rt.log.push({t: rt.vt, k: 'mqtt', v: 'connect', id: C.id}); return true; },
+connected: function(){ if (C.conn && (!rt.wifi || rt.wifi.s !== 3)){ C.conn = false; C.st = -3; mc.textContent = 'aloqa uzildi'; } return C.conn; },
+state: function(){ return C.st == null ? -1 : C.st; },
+publish: function(topic, msg, ret){ if (!C.conn) return false; topic = String(topic); msg = String(msg); rt.pubs.push({t: rt.vt, topic: topic, msg: msg}); rt.log.push({t: rt.vt, k: 'pub', topic: topic, msg: msg}); B.mqttPub(topic, msg, 'ESP32'); return true; },
+subscribe: function(f){ if (!C.conn) return false; BR.subs.push({f: String(f), q: C.q}); rt.log.push({t: rt.vt, k: 'sub', v: String(f)}); log('ESP32 obuna: ' + f); return true; },
+loop: async function(){ while (C.conn && C.q.length){ var m = C.q.shift(); if (C.cb){ var bytes = []; for (var i = 0; i < m[1].length; i++) bytes.push(m[1].charCodeAt(i)); await C.cb(m[0], bytes, bytes.length); } } return C.conn; },
+disconnect: function(){ C.conn = false; }
+};
+};
+};
+//@@E:mqtt
+return {make: make, matchTopic: matchTopic, boardSvg: boardSvg};
+})();
+  (function(){
+    var A = window.m13Ard, E = window.m13Esp; if (!A || !E) return;
+    var ide;
+    var ev = [{t: 8000, fn: function(){ ide.board.mqttPub('andijon/issiqxona1/nasos', 'ON'); }}, {t: 9500, fn: function(api, rt){ rt.s1 = ide.board.st.pins[26]; }},
+      {t: 12000, fn: function(){ ide.board.mqttPub('andijon/issiqxona1/nasos', 'OFF'); }}, {t: 13500, fn: function(api, rt){ rt.s2 = ide.board.st.pins[26]; }}];
+    function H(rt){ return (rt.pubs || []).filter(function(p){ return p.topic === 'andijon/issiqxona1/harorat'; }); }
+    ide = new A.IDE(document.getElementById('m13-ide1'), {id: 'm13-ide1', title: 'MQTT · issiqxona telemetriyasi', code: document.getElementById('m13-c1').textContent, yechim: document.getElementById('m13-y1').textContent,
+      board: E.make({feats: ['wifi', 'mqtt'], dht: {pin: 4, t: 26.4, h: 55}, leds: [{pin: 26, name: 'Nasos (rele)', color: '#4ADE80', kind: 'pump'}], pubTopic: 'andijon/issiqxona1/nasos'}),
+      missions: [
+        {nom: 'Brokerga ulanish va nasos mavzusiga obuna', until: 20000, events: ev, check: function(rt){ var c = rt.log.some(function(x){ return x.k === 'mqtt'; }), s = rt.log.some(function(x){ return x.k === 'sub' && x.v === 'andijon/issiqxona1/nasos'; }); return c && s ? [true, 'ulandi va obuna bo‘ldi'] : [false, c ? 'obuna topilmadi' : 'brokerga ulanish yo‘q']; }},
+        {nom: 'Harorat har ~5 s da publish qilinadi', until: 20000, events: ev, check: function(rt){ var p = H(rt); if (p.length < 3) return [false, 'harorat mavzusiga ' + p.length + ' ta xabar keldi (kamida 3 ta kutilgan)']; var bad = p.filter(function(x){ return isNaN(parseFloat(x.msg)); }); if (bad.length) return [false, 'xabar son emas: «' + bad[0].msg + '»']; var dts = p.slice(1).map(function(x, i){ return x.t - p[i].t; }); return Math.min.apply(null, dts) >= 4500 ? [true, p.length + ' ta xabar, masalan «' + p[0].msg + '»'] : [false, 'xabarlar juda tez-tez yuborilyapti']; }},
+        {nom: '«ON» buyrug‘i nasosni yoqadi', until: 20000, events: ev, check: function(rt){ return rt.s1 === 1 ? [true, 'GPIO26 = HIGH'] : [false, '«ON» kelgach GPIO26 HIGH bo‘lmadi']; }},
+        {nom: '«OFF» buyrug‘i nasosni o‘chiradi', until: 20000, events: ev, check: function(rt){ return rt.s1 === 1 && rt.s2 === 0 ? [true, 'GPIO26 = LOW'] : [false, '«OFF» kelgach GPIO26 LOW bo‘lishi kerak']; }}
+      ]});
+  })();
+  </script>
+
+  <h3>HTTP va bulut platformalari</h3>
+  <p>Ko‘p bulut xizmatlari oddiy HTTP so‘rovni qabul qiladi. Masalan, ThingSpeak kanaliga qiymat yozish uchun bitta GET so‘rov yetarli: <code>http://api.thingspeak.com/update?api_key=KALIT&amp;field1=26.4</code>. ESP32 da bu <code>HTTPClient</code> kutubxonasi bilan qilinadi:</p>
+  <pre class="code"><span class="code-cap">HTTPClient bilan ThingSpeak’ka yozish</span><span class="tk">#include</span> <span class="ts">&lt;HTTPClient.h&gt;</span>
+
+<span class="tk">void</span> <span class="tb">yuborish</span>(<span class="tk">float</span> t) {
+  HTTPClient http;
+  String url = <span class="ts">"http://api.thingspeak.com/update?api_key="</span> + String(API_KEY) + <span class="ts">"&amp;field1="</span> + String(t);
+  http.<span class="tb">begin</span>(url);
+  <span class="tk">int</span> kod = http.<span class="tb">GET</span>();          <span class="tc">// 200 — so‘rov qabul qilindi</span>
+  String javob = http.<span class="tb">getString</span>(); <span class="tc">// yozuv raqami yoki "0" (yozilmadi)</span>
+  http.<span class="tb">end</span>();
+}</pre>
+  <div class="table-wrap"><div class="cap">13.3-jadval. Fan dasturida tilga olingan bulut platformalari</div>
+  <table><thead><tr><th>Platforma</th><th>Asosiy g‘oya</th><th>Protokol</th><th>Qachon qulay</th></tr></thead><tbody>
+    <tr><td>ThingSpeak (MathWorks)</td><td>kanal = 8 tagacha maydon (field), grafiklar, MATLAB tahlili</td><td>HTTP (REST), MQTT</td><td>o‘lchovlar tarixi va grafiklar; bepul tarifda yozish oralig‘i cheklangan</td></tr>
+    <tr><td>Blynk</td><td>telefon ilovasida tayyor vidjetlar, «virtual pin» lar</td><td>o‘z protokoli (kutubxona orqali)</td><td>tez prototip: tugma, grafik, ogohlantirish</td></tr>
+    <tr><td>MQTT broker (Mosquitto, HiveMQ, EMQX)</td><td>xabar almashish markazi</td><td>MQTT</td><td>ko‘p qurilma, ikki tomonlama boshqaruv</td></tr>
+  </tbody></table></div>
+  <div class="w-quiz" data-title="Protokolni tanlang"><script type="application/json">
+  [{"q":"200 ta tuproq datchigi har 30 s da ma’lumot yuboradi, markaz esa nasoslarga darhol buyruq berishi kerak. Eng mos yechim?","o":["MQTT broker orqali nashr-obuna","Har bir datchik HTTP bilan serverni har soniyada so‘raydi","SMS","Bluetooth Classic"],"a":0,"e":"Ko‘p qurilma, kichik xabarlar va ikki tomonlama tezkor buyruq — MQTT ning kuchli tomoni."},
+   {"q":"Qurilma kuniga bir marta ob-havo xizmatining API sidan prognoz oladi. Nima ishlatiladi?","o":["HTTP GET so‘rov","MQTT QoS 2","BLE Notify","UART"],"a":0,"e":"Tayyor veb API — HTTP."},
+   {"q":"Nasos holati telefon ilovasi ochilishi bilan darhol ko‘rinishi uchun MQTT da nima ishlatiladi?","o":["retained xabar","QoS 0","# wildcard","keep alive"],"a":0,"e":"Broker mavzudagi oxirgi retained xabarni yangi obunachiga darhol beradi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="IoT amaliy qo‘llanilishi" data-sub="13.4-mavzu">
+  <h2>IoT texnologiyalarining amaliy qo‘llanilishi</h2>
+  <p class="lead-p">IoT — bu kelajak emas, bugun. Uning qo‘llanilishi bilan bog‘liq loyihalarni kafedradagi har bir AT-servis mutaxassisi uchratadi: o‘rnatish, sozlash, ta’mirlash va himoya qilish.</p>
+  <div class="table-wrap"><div class="cap">13.4-jadval. IoT qo‘llanilish sohalari</div>
+  <table><thead><tr><th>Soha</th><th>Misol</th><th>Datchik → aktuator</th></tr></thead><tbody>
+    <tr><td>Aqlli qishloq xo‘jaligi</td><td>Andijon issiqxonasida tomchilatib sug‘orish</td><td>tuproq namligi, DHT22 → nasos klapani, shamollatgich</td></tr>
+    <tr><td>Aqlli shahar</td><td>chorrahadagi moslashuvchan svetofor, bo‘sh avtoturargoh ko‘rsatkichi</td><td>kamera, ultratovush → svetofor rejimi, tablo</td></tr>
+    <tr><td>Aqlli uy</td><td>yorug‘lik, isitish, gaz sizishi signalizatsiyasi</td><td>PIR, gaz datchigi → rele, sirena, Telegram xabari</td></tr>
+    <tr><td>Energetika</td><td>masofadan o‘qiladigan elektr va gaz hisoblagichlari</td><td>hisoblagich → billing (hisob-kitob) tizimi</td></tr>
+    <tr><td>Logistika va savdo</td><td>pochtomat shkafchalari, sovutgichli yuk mashinasida harorat nazorati</td><td>kod klaviaturasi, harorat → elektron qulf, ogohlantirish</td></tr>
+    <tr><td>Sanoat (Industry 4.0)</td><td>dastgohlar tebranishini kuzatib, buzilishni oldindan bilish</td><td>tebranish, tok → texnik xizmat buyurtmasi</td></tr>
+    <tr><td>Sog‘liqni saqlash</td><td>bemor pulsini masofadan kuzatish</td><td>puls oksimetri → shifokorga ogohlantirish</td></tr>
+  </tbody></table></div>
+  <div class="callout bad"><span class="ct">Xavfsizlik — IoT ning zaif nuqtasi</span><p>2016-yilda <b>Mirai</b> botneti zavod parollari o‘zgartirilmagan yuz minglab kamera va routerlarni egallab, yirik saytlarga kuchli DDoS hujumlar uyushtirgan. Saboq: (1) standart parolni albatta almashtiring; (2) MQTT da login/parol va TLS (8883 port) ishlating; (3) ochiq «public» brokerga maxfiy ma’lumot va boshqaruv buyruqlarini yubormang; (4) proshivkani yangilab turing (OTA).</p></div>
+  <div class="w-match" data-title="Vaziyat va yechimni juftlang"><script type="application/json">
+  [["Internet uzilsa ham issiqxona qizib ketmasligi kerak","Edge: qarorni ESP32 ning o‘zi qabul qiladi"],["Qurilma kutilmaganda o‘chganini bilish","MQTT Last Will (LWT)"],["Yangi ochilgan ilova nasos holatini darhol ko‘rsin","Retained xabar"],["Nasosni yoqish buyrug‘i yo‘qolmasin","QoS 1"],["Begona odam brokerga ulanib nasosni yoqmasin","Login/parol va TLS (8883)"]]
+  </script></div>
+  <div class="boss">
+    <h3>Loyiha g‘oyasi: «Aqlli issiqxona» mavzular xaritasi</h3>
+    <p>Andijon viloyatidagi fermer xo‘jaligida 3 ta issiqxona bor. Har birida harorat, namlik, tuproq namligi datchigi, nasos va shamollatgich mavjud. Mavzular (topic) daraxtini loyihalang: qurilmalar nimani e’lon qiladi, nimaga obuna bo‘ladi, qaysi xabarlar retained, qaysilari QoS 1 bo‘lishi kerak? Dispetcher bitta filtr bilan barcha haroratlarni qanday oladi? <span class="xp">+40 XP</span></p>
+    <p><b>Maslahat:</b> <code>xojalik/issiqxona{N}/sensor/{tur}</code> va <code>xojalik/issiqxona{N}/buyruq/{qurilma}</code> kabi ikki shoxga ajrating; dispetcher filtri — <code>xojalik/+/sensor/harorat</code>.</p>
+  </div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td><code>client.loop()</code> chaqirilmaydi</td><td>kiruvchi xabarlar kelmaydi, ulanish keep-alive bilan uziladi</td><td>har <code>loop()</code> da <code>client.loop()</code></td></tr>
+    <tr><td><code>loop()</code> da uzun <code>delay(10000)</code></td><td>buyruqlar kechikadi, broker ulanishni uzadi</td><td><code>millis()</code> bilan vaqt hisobi</td></tr>
+    <tr><td>Bir xil client ID ikki qurilmada</td><td>broker ularni navbat bilan uzib turadi</td><td>noyob ID: <code>"issiqxona1-" + MAC</code></td></tr>
+    <tr><td>Mavzuda harf xatosi yoki bosh harf</td><td>xabar «yo‘qoladi» — hech kim obuna emas</td><td>mavzularni <code>#define</code> bilan bir joyda saqlang</td></tr>
+    <tr><td><code>publish()</code> ga <code>float</code> berish</td><td>kompilyatsiya xatosi: matn kutiladi</td><td><code>String(t).c_str()</code> yoki <code>dtostrf()</code></td></tr>
+    <tr><td>Ommaviy brokerga parolsiz boshqaruv</td><td>istalgan odam nasosni yoqishi mumkin</td><td>shaxsiy broker, login/parol, TLS</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li>IoT: sezish → tarmoq → ishlov berish → ilova; edge — qaror qurilmada, cloud — serverda.</li>
+    <li>HTTP — so‘rov-javob (GET/POST), MQTT — nashr-obuna broker orqali.</li>
+    <li>MQTT: topic ierarxiyasi, <code>+</code> — bitta daraja, <code>#</code> — qolgan hammasi.</li>
+    <li>QoS 0/1/2, retained — oxirgi qiymat, LWT — «vafot xabari», port 1883 / 8883 (TLS).</li>
+    <li>ESP32: <code>PubSubClient</code> — setServer, setCallback, connect, subscribe, publish, loop.</li>
+    <li>Xavfsizlik: standart parol yo‘q, TLS, shaxsiy broker, OTA yangilash.</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">:ik-avtobus:</span><b>Bekat tablosi</b>Avtobusdagi GPS-treker joylashuvini yuboradi, tablo esa «5 daqiqada» deb ko‘rsatadi.</div>
+    <div><span class="e">:ik-quti:</span><b>Pochtomat</b>Shkafcha kodni serverda tekshiradi va elektron qulfni ochadi.</div>
+    <div><span class="e">:ik-daraxt:</span><b>Issiqxona</b>Namlik pasaysa, tomchilatib sug‘orish klapani avtomatik ochiladi.</div>
+  </div>
+  <div class="w-tf" data-title="To‘g‘rimi yoki noto‘g‘rimi?"><script type="application/json">
+  [{"s":"MQTT da nashr qiluvchi qurilma obunachining IP manzilini bilishi kerak.","a":false,"e":"Ular bir-birini bilmaydi; faqat broker manzili va mavzu kerak."},
+   {"s":"«a/#» filtri «a/b/c/d» mavzusiga mos keladi.","a":true,"e":"# qolgan barcha darajalarni qamraydi."},
+   {"s":"«a/+» filtri «a/b/c» mavzusiga mos keladi.","a":false,"e":"+ faqat bitta darajani almashtiradi."},
+   {"s":"QoS 2 «aynan bir marta» yetkazishni kafolatlaydi.","a":true,"e":"Lekin u eng ko‘p xizmat xabari almashinuvini talab qiladi."},
+   {"s":"HTTP da server qurilmaga o‘zi xabar yubora oladi, qurilma so‘ramasa ham.","a":false,"e":"Klassik HTTP da tashabbus doim mijozda — shuning uchun polling kerak bo‘ladi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Yakuniy test" data-sub="Nazorat">
+  <h2>Yakuniy test</h2>
+  <div class="w-quiz" data-title="13-ma’ruza bo‘yicha yakuniy test"><script type="application/json">
+  [{"q":"IoT arxitekturasida ma’lumotni saqlash va qoidalarni bajarish qaysi qatlamga tegishli?","o":["Ishlov berish (platforma)","Sezish","Tarmoq","Fizik"],"a":0,"e":"Broker, baza, tahlil — ishlov berish qatlami."},
+   {"q":"MQTT da xabarlarni tarqatuvchi markaziy server qanday ataladi?","o":["Broker","Router","Gateway","Proxy"],"a":0,"e":"Broker nashr qiluvchilardan xabar olib, obunachilarga tarqatadi."},
+   {"q":"«xojalik/+/harorat» filtri qaysi mavzuga mos keladi?","o":["xojalik/issiqxona3/harorat","xojalik/issiqxona3/sensor/harorat","Xojalik/issiqxona3/harorat","xojalik/harorat"],"a":0,"e":"+ aynan bitta darajani almashtiradi, harf katta-kichikligi muhim."},
+   {"q":"Standart MQTT porti (shifrlashsiz) qaysi?","o":["1883","80","8883","443"],"a":0,"e":"1883 — oddiy, 8883 — TLS bilan."},
+   {"q":"Qaysi QoS darajasi xabar ko‘pi bilan bir marta yetkazilishini (yo‘qolishi mumkin) bildiradi?","o":["QoS 0","QoS 1","QoS 2","QoS 3"],"a":0,"e":"QoS 0 — «otib yubor va unut»."},
+   {"q":"PubSubClient da kiruvchi xabarlarni qayta ishlash uchun loop() da nima chaqirilishi shart?","o":["client.loop()","client.publish()","WiFi.begin()","client.setServer()"],"a":0,"e":"client.loop() kiruvchi paketlarni o‘qiydi va callback ni chaqiradi, keep-alive ni ham saqlaydi."},
+   {"q":"Mijoz kutilmaganda uzilganda broker uning nomidan xabar e’lon qiladigan mexanizm?","o":["Last Will and Testament (LWT)","Retained","QoS 2","Keep alive"],"a":0,"e":"LWT ulanish vaqtida beriladi va kutilmagan uzilishda e’lon qilinadi."},
+   {"q":"HTTP ning so‘rov-javob modelidagi asosiy kamchilik IoT uchun qaysi?","o":["Server qurilmaga o‘zi xabar yubora olmaydi, polling kerak","HTTP shifrlanmaydi","HTTP faqat Bluetooth’da ishlaydi","HTTP da JSON ishlatib bo‘lmaydi"],"a":0,"e":"Tashabbus mijozda; yangilikni bilish uchun qayta-qayta so‘rash kerak."},
+   {"q":"Internet uzilganda ham issiqxona shamollatgichi ishlashi uchun qaysi yondashuv to‘g‘ri?","o":["Edge: qaror ESP32 ning o‘zida","Faqat bulutdagi qoida","Telefon ilovasida tugma","Har soatda qayta yuklash"],"a":0,"e":"Muhim xavfsizlik qarorlari mahalliy darajada qabul qilinadi."},
+   {"q":"2016-yildagi Mirai botneti asosan nimadan foydalangan?","o":["IoT qurilmalarining o‘zgartirilmagan standart parollaridan","5G tarmoqlaridagi xatodan","Bluetooth’dagi zaiflikdan","Quyosh panellaridan"],"a":0,"e":"Standart login/parollar bilan kirib, qurilmalarni botnetga qo‘shgan."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>IoT nima va uning oddiy elektron qurilmadan farqi nimada?</summary><p>IoT — tarmoqqa ulangan, odam aralashuvisiz o‘lchaydigan, ma’lumot uzatadigan va masofadan boshqariladigan qurilmalar tizimi. Oddiy qurilma yolg‘iz ishlaydi, IoT qurilmasi esa tizimning bir qismi.</p></details>
+    <details class="qa"><summary>IoT arxitekturasining qatlamlarini issiqxona misolida tushuntiring.</summary><p>Sezish: DHT22, namlik datchigi, rele, ESP32. Tarmoq: Wi-Fi, router, MQTT. Ishlov berish: broker, baza, qoidalar. Ilova: telefon dashboardi, Telegram ogohlantirishi.</p></details>
+    <details class="qa"><summary>Edge va cloud hisoblashning farqi nimada?</summary><p>Edge — qaror qurilmada yoki yaqin shlyuzda (tez, Internetga bog‘liq emas); cloud — uzoq serverda (katta hisoblash, tarix, lekin kechikish va aloqaga bog‘liqlik).</p></details>
+    <details class="qa"><summary>So‘rov-javob va nashr-obuna modellarini taqqoslang.</summary><p>So‘rov-javobda mijoz serverni so‘raydi (HTTP). Nashr-obunada qurilmalar broker orqali mavzular bo‘yicha xabar almashadi, yangi xabar darhol yetkaziladi (MQTT).</p></details>
+    <details class="qa"><summary>MQTT dagi + va # wildcardlarining farqi nima?</summary><p>+ — aynan bitta darajani, # — qolgan barcha darajalarni almashtiradi va faqat oxirida bo‘ladi.</p></details>
+    <details class="qa"><summary>QoS 0, 1, 2 qachon ishlatiladi?</summary><p>QoS 0 — tez-tez keladigan telemetriya (bitta yo‘qolsa ham muhim emas); QoS 1 — buyruqlar (takrorlanishi mumkin, lekin yo‘qolmaydi); QoS 2 — aynan bir marta bo‘lishi muhim holatlar (to‘lov kabi).</p></details>
+    <details class="qa"><summary>ESP32 da PubSubClient bilan ishlashning asosiy qadamlari qanday?</summary><p>Wi-Fi’ga ulanish → setServer(broker, 1883) → setCallback(funksiya) → connect(ID) → subscribe(mavzu) → loop() da client.loop() va kerakli paytda publish(mavzu, matn).</p></details>
+    <details class="qa"><summary>IoT qurilmasini himoya qilishning asosiy choralari qaysilar?</summary><p>Standart parollarni almashtirish, broker autentifikatsiyasi va TLS, shaxsiy broker, ochiq portlarni yopish, proshivkani OTA orqali yangilash, aktuatorlar uchun fail-safe.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«MQTT protokoli asosida sensor ma’lumotlarini uzatish loyihasini qilish.»</b> (6 soat). Wokwi’da (ESP32 + datchik) yoki haqiqiy platada variantingiz bo‘yicha qurilma yarating. Ochiq test brokeri (masalan, <code>broker.hivemq.com</code> yoki <code>test.mosquitto.org</code>) va kompyuterdagi MQTT mijoz (MQTT Explorer kabi) bilan tekshiring.</p>
+  <ol class="num-list">
+    <li>Mavzular xaritasi: qaysi mavzuga nima e’lon qilinadi va nimaga obuna bo‘linadi (jadval).</li>
+    <li>Sketch: kamida 2 ta o‘lchov publish qilinadi, kamida 1 ta buyruq subscribe orqali bajariladi, qayta ulanish <code>millis()</code> bilan.</li>
+    <li>MQTT mijozidagi xabarlar oqimi ekran rasmi va sinov jadvali.</li>
+  </ol>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Issiqxona: harorat va namlik (DHT22) publish, «nasos/ON|OFF» buyrug‘i.","Ombor: harorat 5 °C dan oshsa «ogohlantirish» mavzusiga xabar, sovutgich relesi buyruq bilan.","Aqlli uy: yorug‘lik (LDR) va harakat (PIR), chiroqni MQTT orqali yoqish.","Suv minorasi: suv sathi (potensiometr), nasos avtomatik va qo‘lda (buyruq) rejimlari.","Maktab sinfi: CO2 o‘rniga potensiometr «havo sifati», 3 daraja va derazani ochish (servo) buyrug‘i.","Avtoturargoh: 2 ta ultratovush datchigi — bo‘sh joylar soni publish, tablo boshqaruvi.","Parranda fermasi: harorat va isitgich relesi, retained «isitgich/holat» xabari.","Ustaxona: dastgoh toki (potensiometr) va «favqulodda to‘xtatish» buyrug‘i (QoS 1).","Tomchilatib sug‘orish: tuproq namligi publish, klapan servo bilan buyruq orqali ochiladi.","Uzum pochtomati modeli: eshik holati (tugma) publish, «ochish» buyrug‘i servo bilan.","Metro turniketi modeli: o‘tishlar soni publish, «bloklash» buyrug‘i.","Chorraha svetofori: rejim (kunduzgi/tungi) MQTT buyrug‘i bilan, joriy rang publish."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Ma’lumotlar to‘g‘ri mavzularga yuboriladi va buyruq bajariladi</td><td>2</td></tr>
+    <tr><td>Mavzular xaritasi mantiqiy, wildcard bilan dispetcher obunasi ko‘rsatilgan</td><td>1</td></tr>
+    <tr><td>Bloklamaydigan kod: millis(), client.loop(), qayta ulanish</td><td>1</td></tr>
+    <tr><td>Ekran rasmlari, sinov jadvali va xavfsizlik bo‘yicha izoh</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>IoT</b>Narsalar o‘lchaydi, gaplashadi va odamsiz qaror qabul qiladi.</div>
+    <div><b>4 qatlam</b>Sezish → tarmoq → ishlov berish → ilova.</div>
+    <div><b>Edge va cloud</b>Muhim qaror — joyida, tarix va tahlil — bulutda.</div>
+    <div><b>Formatlar</b>Matn, CSV, JSON, ikkilik — hajm va qulaylik muvozanati.</div>
+    <div><b>HTTP</b>So‘rov-javob, tayyor API lar uchun qulay.</div>
+    <div><b>MQTT</b>Broker, topic, + va #, QoS, retained, LWT — kichik va tezkor.</div>
+    <div><b>PubSubClient</b>connect → subscribe → publish → loop().</div>
+    <div><b>Xavfsizlik</b>Standart parol — teshik; TLS va autentifikatsiya shart.</div>
+  </div>
+</section>

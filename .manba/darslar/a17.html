@@ -1,0 +1,1176 @@
+<!--meta
+{
+  "lead": "Elektr o‘chib-yondi — va sizning qurilmangiz hamma sozlamani «unutdi»: chiroq yorqinligi, hisoblagich, rejim. Chunki o‘zgaruvchilar <b>SRAM</b> da yashaydi va quvvat bilan birga o‘chadi. Bugun ATmega328P ichidagi 1 KB lik <b>EEPROM</b> bilan ishlaysiz: yoqilishlar sonini sanaysiz, tugma holatini, butun va kasr sonlarni saqlaysiz, «sehrli bayt» bilan sozlamalarni tekshirasiz va — eng muhimi — xotirani <b>yeyib qo‘ymaslikni</b> o‘rganasiz.",
+  "goals": [
+    "SRAM va EEPROM farqini, EEPROM ning hajmi, yozish vaqti va resursini (100 000 sikl) tushuntira olasiz",
+    "EEPROM.read(), write(), update() bilan baytlarni yoza va o‘qiy olasiz",
+    "EEPROM.put() va get() bilan int, long va float qiymatlarni saqlab, qayta tiklay olasiz",
+    "qiymatning xotiradagi baytlarini (little-endian) hisoblay va tahlil qila olasiz",
+    "«sehrli bayt» va standart sozlamalar bilan ishonchli konfiguratsiya tizimini tuza olasiz",
+    "yozishlar sonini kamaytirib, EEPROM resursini tejaydigan dastur yoza olasiz"
+  ],
+  "z": "Quvvat o‘chsa ham eslaydi",
+  "pyto": "Bu laboratoriyadagi platalarda <b>«↻ Quvvatni o‘chirib-yoqish»</b> tugmasi bor: u xuddi rozetkadan sug‘urib qayta ulagandek — barcha o‘zgaruvchilar nolga qaytadi, EEPROM esa saqlanib qoladi. Pastdagi jadvalda har bir katakning qiymati va <b>necha marta yozilgani</b> ko‘rinadi."
+}
+-->
+<div class="hook"><b class="q">Nega mikroto‘lqinli pech soatni unutadi, konditsioner esa rejimni eslab qoladi?</b><p>Ko‘p arzon qurilmalar sozlamalarni faqat operativ xotirada saqlaydi — svet o‘chsa, hammasi «00:00» dan boshlanadi. Yaxshiroq qurilmalar esa muhim qiymatlarni <b>energiyaga bog‘liq bo‘lmagan</b> xotiraga yozadi. Arduino Uno’dagi ATmega328P ichida buning uchun maxsus 1024 baytlik «daftar» bor — EEPROM. Lekin bu daftarning har bir varag‘iga taxminan <b>100 000</b> marta yozish mumkin xolos. Har 10 ms da yozsangiz, bitta katakni taxminan <b>17 daqiqada</b> «eskirtirib» qo‘yasiz. Bugun shu daftardan to‘g‘ri foydalanishni o‘rganamiz.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lug‘at">
+  <h2>Tayanch iboralar</h2>
+  <div class="w-flip" data-title="8 ta atama"><script type="application/json">
+  [
+   {"t":"EEPROM","d":"Electrically Erasable Programmable ROM — elektr bilan o‘chirib qayta yoziladigan, quvvatsiz ham ma’lumotni saqlovchi xotira. ATmega328P da 1024 bayt (manzillar 0…1023)."},
+   {"t":"Energiyaga bog‘liq bo‘lmagan xotira (non-volatile)","d":"Quvvat o‘chganda ham saqlanadi: Flash, EEPROM. SRAM esa energiyaga bog‘liq (volatile) — o‘chsa tozalanadi."},
+   {"t":"Yozish resursi (endurance)","d":"Bir katakni ishonchli o‘chirib-yozish mumkin bo‘lgan sikllar soni. ATmega328P EEPROM i uchun datasheet’da 100 000 sikl."},
+   {"t":"EEPROM.update()","d":"Faqat qiymat o‘zgargan bo‘lsa yozadi. Bir xil qiymatni qayta-qayta yozib, resursni behuda sarflashning oldini oladi."},
+   {"t":"EEPROM.put() / get()","d":"Istalgan turdagi o‘zgaruvchini (int — 2 bayt, long va float — 4 bayt) ketma-ket baytlarga yozadi va qaytadan yig‘adi. put() ichida update() ishlatiladi."},
+   {"t":"Little-endian","d":"Ko‘p baytli sonning <b>kichik bayti birinchi</b> (kichik manzilda) saqlanishi. 1500 = 0x05DC → xotirada DC 05."},
+   {"t":"Sehrli bayt (magic byte)","d":"Xotira boshida yozilgan maxsus belgi-qiymat (masalan, 0x42). U bo‘lsa — sozlamalar avval saqlangan; bo‘lmasa — chip yangi, standart qiymatlarni yozamiz."},
+   {"t":"Eskirishni taqsimlash (wear leveling)","d":"Yozishlarni bir nechta katak bo‘ylab navbatma-navbat taqsimlash: 64 katakdan foydalansangiz, resurs taxminan 64 baravar uzayadi."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazariy eslatma" data-sub="Takrorlash">
+  <h2>Nazariy eslatma</h2>
+  <p>11-ma’ruzada mikrokontroller xotiralari bilan tanishdik. Bugungi ish uchun eng muhim jadval:</p>
+  <div class="table-wrap"><div class="cap">17.1-jadval. ATmega328P xotiralari (Arduino Uno)</div>
+  <table><thead><tr><th>Xotira</th><th>Hajmi</th><th>Quvvat o‘chganda</th><th>Nima saqlanadi</th><th>Yozish resursi</th></tr></thead><tbody>
+    <tr><td><b>Flash</b></td><td>32 KB (0,5 KB bootloader)</td><td>saqlanadi</td><td>dastur kodi, <code>PROGMEM</code> konstantalar</td><td>10 000 sikl (yuklashda yoziladi)</td></tr>
+    <tr><td><b>SRAM</b></td><td>2 KB</td><td><b>yo‘qoladi</b></td><td>o‘zgaruvchilar, stek</td><td>cheksiz</td></tr>
+    <tr><td><b>EEPROM</b></td><td>1 KB</td><td>saqlanadi</td><td>sozlamalar, hisoblagichlar, kalibrovka</td><td>100 000 sikl / katak</td></tr>
+  </tbody></table></div>
+  <div class="grid c3">
+    <div class="feature"><div class="ic">0xFF</div><h4>Yangi chip</h4><p>Hech qachon yozilmagan EEPROM katagi <b>255</b> (0xFF) qaytaradi, 0 emas!</p></div>
+    <div class="feature"><div class="ic">3,3</div><h4>Sekin yozish</h4><p>Bitta baytni yozish ~3,3 ms oladi. O‘qish esa bir zumda.</p></div>
+    <div class="feature"><div class="ic">USB</div><h4>Yangi sketch</h4><p>IDE orqali yangi dastur yuklash EEPROM ni <b>o‘chirmaydi</b> — eski qiymatlar qoladi.</p></div>
+  </div>
+  <pre class="code"><span class="code-cap">EEPROM.h — asosiy funksiyalar</span><span class="tk">#include</span> <span class="ts">&lt;EEPROM.h&gt;</span>
+byte b = EEPROM.<span class="tb">read</span>(<span class="tn">0</span>);          <span class="tc">// 0-manzildagi bayt (0…255)</span>
+EEPROM.<span class="tb">write</span>(<span class="tn">0</span>, <span class="tn">42</span>);             <span class="tc">// har doim yozadi (resurs sarflanadi)</span>
+EEPROM.<span class="tb">update</span>(<span class="tn">0</span>, <span class="tn">42</span>);            <span class="tc">// qiymat boshqa bo‘lsagina yozadi</span>
+<span class="tk">int</span> ball = <span class="tn">1500</span>;
+EEPROM.<span class="tb">put</span>(<span class="tn">10</span>, ball);            <span class="tc">// 10 va 11-manzillar: DC 05</span>
+EEPROM.<span class="tb">get</span>(<span class="tn">10</span>, ball);            <span class="tc">// qaytadan o‘qib, ball ga yozadi</span>
+EEPROM[<span class="tn">5</span>] = <span class="tn">7</span>;  <span class="tk">int</span> x = EEPROM[<span class="tn">5</span>];    <span class="tc">// massiv sintaksisi ham bor</span>
+EEPROM.<span class="tb">length</span>();                  <span class="tc">// 1024</span></pre>
+  <div class="callout warn"><span class="ct">ESP32 da EEPROM yo‘q!</span><p>ESP32 da alohida EEPROM mikrosxemasi yo‘q: <code>EEPROM</code> kutubxonasi uni tashqi Flash’da emulyatsiya qiladi — <code>EEPROM.begin(hajm)</code> bilan boshlash va yozgandan keyin <code>EEPROM.commit()</code> chaqirish shart. Yangi loyihalar uchun Espressif <b>Preferences</b> (NVS) kutubxonasini tavsiya qiladi: <code>prefs.putInt("ball", 1500)</code>.</p></div>
+  <div class="w-tf" data-title="Isinish: 4 ta fikr"><script type="application/json">
+  [{"s":"Yangi Arduino’da EEPROM.read(0) 0 qaytaradi.","a":false,"e":"Yozilmagan katak 0xFF = 255 qaytaradi."},
+   {"s":"EEPROM.write(0, 300) natijasida 0-katakda 300 saqlanadi.","a":false,"e":"Katak 1 bayt: 300 & 0xFF = 44 yoziladi. Katta sonlar uchun put()."},
+   {"s":"Bir xil qiymatni loop() da qayta-qayta update() bilan yozish EEPROM ni eskirtirmaydi.","a":true,"e":"update() avval o‘qiydi va qiymat bir xil bo‘lsa yozmaydi."},
+   {"s":"float EEPROM da 4 bayt joy egallaydi.","a":true,"e":"AVR da float va double — 32 bitli IEEE 754, ya’ni 4 bayt."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="EEPROM ga yozish va o‘qish" data-sub="17.1-mavzu">
+  <h2>EEPROM ga ma’lumot yozish va o‘qish</h2>
+  <p class="lead-p">Reja: (1) yoqilishlar hisoblagichi bilan EEPROM ning «xotirasi»ni ko‘rasiz; (2) baytlarni Python’da tahlil qilasiz; (3) 6 ta platali va 2 ta Python topshiriq, boss level; (4) haqiqiy platada yoki Wokwi’da tekshirib, hisobot topshirasiz.</p>
+  <div class="grid c2">
+    <div class="card"><h4>:ik-maqsad: Ish maqsadi</h4><p>ATmega328P ning ichki EEPROM xotirasi bilan ishlash: bayt va ko‘p baytli qiymatlarni yozish/o‘qish, ularni quvvat o‘chib-yonganda tiklash, sozlamalarni tekshirish (sehrli bayt) va yozishlar sonini kamaytirish orqali xotira resursini tejash ko‘nikmalarini shakllantirish.</p></div>
+    <div class="card"><h4>:ik-asbob: Jihozlar va dasturlar</h4><ul>
+      <li>Arduino Uno va USB kabel</li>
+      <li>Tugma (D2, ichki pull-up bilan), LED + 220 Ω (D9)</li>
+      <li>Arduino IDE 2.x — <code>EEPROM.h</code> o‘rnatilgan holda keladi</li>
+      <li>Wokwi (EEPROM simulyatsiya qilinadi; sahifa yangilansa tozalanadi)</li>
+      <li>Shu sahifadagi virtual plata va EEPROM jadvali</li>
+    </ul></div>
+  </div>
+  <div class="table-wrap"><div class="cap">17.2-jadval. Ulanish jadvali</div>
+  <table><thead><tr><th>Arduino Uno</th><th>Komponent</th><th>Izoh</th></tr></thead><tbody>
+    <tr><td><code>D2</code></td><td>tugmaning bir oyog‘i</td><td><code>pinMode(2, INPUT_PULLUP)</code>: bosilganda LOW</td></tr>
+    <tr><td><code>GND</code></td><td>tugmaning ikkinchi oyog‘i, LED katodi</td><td>umumiy yer</td></tr>
+    <tr><td><code>D9</code></td><td>LED anodi (220 Ω orqali)</td><td>PWM pin — yorqinlik ham boshqariladi</td></tr>
+  </tbody></table></div>
+
+  <h3>Bajarish tartibi (namunaviy topshiriq): yoqilishlar hisoblagichi</h3>
+  <ol class="steps">
+    <li><div class="st-title">Kutubxona</div><p><code>#include &lt;EEPROM.h&gt;</code> — alohida o‘rnatish shart emas.</p></li>
+    <li><div class="st-title">O‘qing</div><p><code>setup()</code> da <code>byte n = EEPROM.read(0);</code>. Yangi chipda 255 keladi — uni 0 deb hisoblaymiz.</p></li>
+    <li><div class="st-title">Oshiring va yozing</div><p><code>n++;</code> → <code>EEPROM.update(0, n);</code> — faqat <code>setup()</code> da, ya’ni har yoqilishda bir marta. <code>loop()</code> ichida yozmang!</p></li>
+    <li><div class="st-title">Tekshiring</div><p>Bir necha marta «↻ Quvvatni o‘chirib-yoqish» ni bosing: son har safar 1 ga oshadi. Jadvalda 0-katak yoritiladi va yozishlar soni ko‘rinadi.</p></li>
+  </ol>
+  <div class="a17-host" data-cfg="demo"><script type="text/plain" class="a17-kod">
+// Yoqilishlar hisoblagichi: EEPROM quvvatsiz ham eslaydi
+#include <EEPROM.h>
+
+void setup() {
+  Serial.begin(9600);
+  byte n = EEPROM.read(0);       // 0-manzil
+  if (n == 255) n = 0;           // yangi chip: 0xFF
+  n++;
+  EEPROM.update(0, n);           // faqat o'zgarsa yozadi
+  Serial.print("Plata ");
+  Serial.print(n);
+  Serial.println("-marta yoqildi");
+  Serial.print("EEPROM hajmi: ");
+  Serial.print(EEPROM.length());
+  Serial.println(" bayt");
+}
+
+void loop() {
+  // bu yerda EEPROM ga yozmaymiz!
+}
+</script></div>
+  <div class="callout info"><span class="ct">Bilasizmi?</span><p>Haqiqiy platada «quvvatni o‘chirib-yoqish» o‘rniga <b>RESET</b> tugmasini bossangiz ham natija bir xil: SRAM qayta ishga tushadi, EEPROM esa o‘z joyida. Hatto boshqa sketch yuklasangiz ham, 0-katakdagi son saqlanadi — keyingi sketch uni «eski axlat» sifatida o‘qib qolishi mumkin. Shuning uchun sehrli bayt (6-topshiriq) kerak.</p></div>
+
+  <h3>Python’da: baytlar va resurs</h3>
+  <div class="w-py" data-title="A. Qiymat qanday baytlarga aylanadi?" data-desc="Ikki qator: tur (int, long yoki float) va qiymat. AVR’dagidek little-endian baytlarni 16 lik ko‘rinishda chiqaring: «DC 05». int — 2 bayt (−32768…32767), long — 4 bayt, float — 4 bayt. Oraliqdan tashqarida — «Xato: oraliqdan tashqari». Maslahat: struct.pack('&lt;h', …)." data-stdin="int\n1500">
+  <script type="text/plain" class="kod">
+import struct
+tur = input().strip()
+qiymat = input().strip()
+  </script>
+  <script type="application/json" class="testlar">[{"in":"int\n1500","out":"DC 05","nom":"int 1500"},{"in":"int\n-1","out":"FF FF","nom":"int -1"},{"in":"long\n100000","out":"A0 86 01 00","nom":"long"},{"in":"float\n1.25","out":"00 00 A0 3F","nom":"float 1.25"},{"in":"float\n-2.5","out":"00 00 20 C0","nom":"manfiy float"},{"in":"int\n40000","out":"Xato: oraliqdan tashqari","nom":"int sig‘maydi"}]</script>
+  <script type="text/plain" class="yechim">
+import struct
+tur = input().strip()
+qiymat = input().strip()
+fmt = {"int": "<h", "long": "<l", "float": "<f"}[tur]
+try:
+    b = struct.pack(fmt, float(qiymat) if tur == "float" else int(qiymat))
+    print(" ".join(f"{x:02X}" for x in b))
+except struct.error:
+    print("Xato: oraliqdan tashqari")
+  </script></div>
+  <div class="w-py" data-title="B. EEPROM qancha yashaydi?" data-desc="Ikki qator: yozishlar orasidagi vaqt (soniya) va yozishlar taqsimlanadigan kataklar soni N. Bitta katakka kuniga necha marta yozilishini va 100 000 siklli resurs necha kun (yil) yetishini chiqaring (1 va 2 xona aniqlik)." data-stdin="10\n1">
+  <script type="text/plain" class="kod">
+interval = float(input())
+n = int(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"10\n1","out":"Bir katakka kuniga: 8640.0 marta\nResurs: 11.6 kun (0.03 yil)","nom":"har 10 s, 1 katak"},{"in":"10\n64","out":"Bir katakka kuniga: 135.0 marta\nResurs: 740.7 kun (2.03 yil)","nom":"64 katakka taqsimlash"},{"in":"3600\n1","out":"Bir katakka kuniga: 24.0 marta\nResurs: 4166.7 kun (11.42 yil)","nom":"soatiga bir marta"},{"in":"0.1\n1024","out":"Bir katakka kuniga: 843.8 marta\nResurs: 118.5 kun (0.32 yil)","nom":"har 100 ms, butun EEPROM"},{"in":"60\n8","out":"Bir katakka kuniga: 180.0 marta\nResurs: 555.6 kun (1.52 yil)","nom":"daqiqada bir, 8 katak"}]</script>
+  <script type="text/plain" class="yechim">
+interval = float(input())
+n = int(input())
+kun = 86400 / interval / n
+resurs = 100000 / kun
+print(f"Bir katakka kuniga: {kun:.1f} marta")
+print(f"Resurs: {resurs:.1f} kun ({resurs / 365:.2f} yil)")
+  </script></div>
+
+  <h3>Sinov ishlari: avval bashorat, keyin tekshiruv</h3>
+  <div class="w-trials" data-title="Natijani oldindan ayting"><script type="application/json">
+  [{"t":"Katta son baytga","task":"<pre class=\"code\">EEPROM.write(0, 300);\nSerial.println(EEPROM.read(0));</pre>","predict":{"q":"Nima chiqadi?","o":["300","44","255","Xato"],"a":1},"result":"<code>44</code>","why":"Katak 8 bitli: 300 = 0x12C, faqat kichik bayt 0x2C = 44 saqlanadi.","more":"int uchun EEPROM.put() 2 bayt yozadi."},
+   {"t":"loop() ichida yozish","task":"<p>Namunaviy kodda <code>EEPROM.write(0, n);</code> ni <code>loop()</code> ichiga, <code>delay(10)</code> bilan qo‘ying.</p>","predict":{"q":"Haqiqiy platada 0-katak taxminan qachon «eskiradi» (100 000 yozish)?","o":["~17 daqiqada","~1 yilda","hech qachon","~1 soniyada"],"a":0},"result":"100 000 × ~13,3 ms ≈ 22 daqiqa (delay 10 ms + yozish 3,3 ms; yozish vaqtisiz ≈ 17 daqiqa)","why":"Har sikl bitta yozish. Resurs juda tez tugaydi — keyin katak ba’zi bitlarni «unutadi».","more":"Jadvaldagi yozishlar hisoblagichiga qarang: u qanchalik tez o‘sishini ko‘rasiz."},
+   {"t":"put() va bir xil qiymat","task":"<p><code>loop()</code> da har 100 ms <code>EEPROM.put(0, 1500);</code> (qiymat o‘zgarmaydi).</p>","predict":{"q":"Yozishlar soni qanday o‘zgaradi?","o":["har safar +2","faqat birinchi marta yoziladi","har safar +4","hech qachon yozilmaydi"],"a":1},"result":"faqat birinchi chaqiruvda 2 ta yozish","why":"put() har bir bayt uchun update() ishlatadi — bir xil qiymat qayta yozilmaydi.","more":"write() esa har safar yozadi."},
+   {"t":"Turlar aralashdi","task":"<pre class=\"code\">float k = 1.25;\nEEPROM.put(20, k);\nint x;\nEEPROM.get(20, x);\nSerial.println(x);</pre>","predict":{"q":"Nima chiqadi?","o":["1","1.25","0","Mutlaqo boshqa son"],"a":2},"result":"<code>0</code> (bu holatda) — umuman, tasodifiy son","why":"float 1.25 = 00 00 A0 3F. get() int sifatida faqat birinchi 2 baytni (00 00) o‘qidi. Boshqa float’da bu boshqacha son bo‘ladi.","more":"Yozgan turingizda o‘qing — EEPROM turni eslab qolmaydi, faqat baytlarni."}]
+  </script></div>
+
+  <h3>Wokwi’da va haqiqiy platada takrorlash</h3>
+  <ol class="steps">
+    <li><div class="st-title">Haqiqiy plata</div><p>Namunaviy kodni yuklang, Serial Monitor’ni oching, RESET tugmasini 3–4 marta bosing. Keyin USB ni sug‘urib qayta ulang — son davom etadi.</p></li>
+    <li><div class="st-title">Wokwi</div><p>Simulyatsiya ichida Uno’dagi RESET tugmasini bosing — EEPROM saqlanadi. Lekin simulyatsiyani to‘xtatib qayta boshlasangiz yoki sahifani yangilasangiz, Wokwi EEPROM ni tozalaydi.</p></li>
+    <li><div class="st-title">Tozalash</div><p>Kerak bo‘lsa, Arduino IDE’dagi <b>File → Examples → EEPROM → eeprom_clear</b> misoli barcha kataklarga 0 yozadi (bu ham 1024 ta yozish!).</p></li>
+  </ol>
+
+  <h3>Hisobot shakli</h3>
+  <ul class="checklist">
+    <li data-pts="1">Ish maqsadi, jihozlar, xotira turlari jadvali.</li>
+    <li data-pts="2">Yoqilishlar hisoblagichi: RESET / quvvat o‘chirib-yoqishdan keyingi Serial natijalari (skrinshot).</li>
+    <li data-pts="2">int, long va float qiymatlarning baytlari (Python natijasi) va EEPROM jadvalidagi ko‘rinishi bilan solishtirish.</li>
+    <li data-pts="2">Mustaqil topshiriqlar kodi va «Tekshirish» natijalari (kamida 4 ta).</li>
+    <li data-pts="2">Boss level: suv hisoblagichi kodi, nima uchun har 10 litrda saqlanishining tahlili.</li>
+    <li data-pts="1">Resurs hisob-kitobi: sizning loyihangizda EEPROM necha yil yashaydi.</li>
+  </ul>
+</section>
+
+<section class="sec" data-toc="Mustaqil topshiriqlar" data-sub="Amaliyot">
+  <h2>Mustaqil topshiriqlar</h2>
+  <p class="lead-p">«Tekshirish» har bir topshiriqni <b>ikki marta</b> ishga tushiradi: birinchi ishga tushirish, so‘ng «quvvatni o‘chirib-yoqish» (SRAM tozalanadi, EEPROM qoladi) va ikkinchi ishga tushirish. Pinlar: tugma — D2 (INPUT_PULLUP, bosilganda LOW), LED — D9.</p>
+
+  <div class="a17-task"><h3>1. Yoqilishlar hisoblagichi</h3>
+  <p>Har yoqilishda <code>Yoqilish: N</code> deb chiqaring (N — 0-manzilda saqlanadi, 255 bo‘lsa 0 deb oling). Tekshiruv: yangi chipda 1-yoqilish → <code>Yoqilish: 1</code>, keyingisi → <code>Yoqilish: 2</code>.</p>
+  <div class="a17-host" data-cfg="t1"><script type="text/plain" class="a17-kod">
+#include <EEPROM.h>
+
+void setup() {
+  Serial.begin(9600);
+  // o'qing, tekshiring, oshiring, saqlang, chiqaring
+}
+
+void loop() {
+}
+</script><script type="text/plain" class="a17-yechim">
+#include <EEPROM.h>
+
+void setup() {
+  Serial.begin(9600);
+  byte n = EEPROM.read(0);
+  if (n == 255) n = 0;
+  n++;
+  EEPROM.update(0, n);
+  Serial.print("Yoqilish: ");
+  Serial.println(n);
+}
+
+void loop() {
+}
+</script></div></div>
+
+  <div class="a17-task"><h3>2. Tugma holatini eslab qolish</h3>
+  <p>Tugma har bosilganda LED (D9) yonadi/o‘chadi va holat 1-manzilga saqlanadi (0 yoki 1). Qayta yoqilganda LED oxirgi holatda boshlansin. Tekshiruv: bir marta bosish → LED yonadi; quvvat o‘chib-yongach — darhol yoniq.</p>
+  <div class="a17-host" data-cfg="t2"><script type="text/plain" class="a17-kod">
+#include <EEPROM.h>
+const int TUGMA = 2;
+const int LED = 9;
+bool holat = false;
+int oldingi = HIGH;
+
+void setup() {
+  pinMode(TUGMA, INPUT_PULLUP);
+  pinMode(LED, OUTPUT);
+  // holatni EEPROM dan tiklang (255 bo'lsa - false)
+  digitalWrite(LED, holat);
+}
+
+void loop() {
+  int hozir = digitalRead(TUGMA);
+  if (oldingi == HIGH && hozir == LOW) {   // bosilgan payt
+    holat = !holat;
+    digitalWrite(LED, holat);
+    // saqlang
+  }
+  oldingi = hozir;
+  delay(10);
+}
+</script><script type="text/plain" class="a17-yechim">
+#include <EEPROM.h>
+const int TUGMA = 2;
+const int LED = 9;
+bool holat = false;
+int oldingi = HIGH;
+
+void setup() {
+  pinMode(TUGMA, INPUT_PULLUP);
+  pinMode(LED, OUTPUT);
+  byte b = EEPROM.read(1);
+  holat = (b == 1);
+  digitalWrite(LED, holat);
+}
+
+void loop() {
+  int hozir = digitalRead(TUGMA);
+  if (oldingi == HIGH && hozir == LOW) {
+    holat = !holat;
+    digitalWrite(LED, holat);
+    EEPROM.update(1, holat ? 1 : 0);
+  }
+  oldingi = hozir;
+  delay(10);
+}
+</script></div></div>
+
+  <div class="a17-task"><h3>3. int ni saqlash: put() va get()</h3>
+  <p>Kompyuterdan son keladi (masalan, <code>1500</code> — o‘yindagi rekord ball). Uni <b>10-manzilga</b> <code>EEPROM.put()</code> bilan saqlang va <code>Saqlandi</code> deb javob bering. Har yoqilishda <code>Rekord: X</code> chiqsin. Tekshiruv: 1500 yuboriladi → 10–11-kataklar DC 05; qayta yoqilganda <code>Rekord: 1500</code>.</p>
+  <div class="a17-host" data-cfg="t3"><script type="text/plain" class="a17-kod">
+#include <EEPROM.h>
+int rekord = 0;
+
+void setup() {
+  Serial.begin(9600);
+  // EEPROM.get(10, rekord);
+  Serial.print("Rekord: ");
+  Serial.println(rekord);
+}
+
+void loop() {
+  if (Serial.available() > 0) {
+    int yangi = Serial.parseInt();
+    while (Serial.available() > 0) Serial.read();
+    // put va javob
+  }
+}
+</script><script type="text/plain" class="a17-yechim">
+#include <EEPROM.h>
+int rekord = 0;
+
+void setup() {
+  Serial.begin(9600);
+  EEPROM.get(10, rekord);
+  Serial.print("Rekord: ");
+  Serial.println(rekord);
+}
+
+void loop() {
+  if (Serial.available() > 0) {
+    int yangi = Serial.parseInt();
+    while (Serial.available() > 0) Serial.read();
+    rekord = yangi;
+    EEPROM.put(10, rekord);
+    Serial.println("Saqlandi");
+  }
+}
+</script></div></div>
+
+  <div class="a17-task"><h3>4. float: sensor kalibrovkasi</h3>
+  <p>Harorat sensori 0,8 °C ga kam ko‘rsatadi — tuzatish koeffitsiyenti va siljishni saqlaymiz. Kelgan qatordagi kasr sonni (<code>Serial.parseFloat()</code>) <b>20-manzilga</b> <code>float</code> sifatida saqlang. Har yoqilishda <code>Siljish: 0.80</code> ko‘rinishida chiqaring (yangi chipda — <code>nan</code> o‘rniga <code>Siljish: 0.00</code>).</p>
+  <div class="a17-host" data-cfg="t4"><script type="text/plain" class="a17-kod">
+#include <EEPROM.h>
+float siljish = 0;
+
+void setup() {
+  Serial.begin(9600);
+  EEPROM.get(20, siljish);
+  // yangi chipda (FF FF FF FF) bu NaN bo'ladi - tekshiring
+  Serial.print("Siljish: ");
+  Serial.println(siljish);
+}
+
+void loop() {
+  if (Serial.available() > 0) {
+    float s = Serial.parseFloat();
+    while (Serial.available() > 0) Serial.read();
+    // saqlang
+  }
+}
+</script><script type="text/plain" class="a17-yechim">
+#include <EEPROM.h>
+float siljish = 0;
+
+void setup() {
+  Serial.begin(9600);
+  EEPROM.get(20, siljish);
+  if (isnan(siljish)) siljish = 0;
+  Serial.print("Siljish: ");
+  Serial.println(siljish);
+}
+
+void loop() {
+  if (Serial.available() > 0) {
+    float s = Serial.parseFloat();
+    while (Serial.available() > 0) Serial.read();
+    siljish = s;
+    EEPROM.put(20, siljish);
+    Serial.println("Saqlandi");
+  }
+}
+</script></div></div>
+
+  <div class="a17-task"><h3>5. Resursni tejash: faqat o‘zgarganda yozish</h3>
+  <p>Kod har 50 ms da LED yorqinligini EEPROM ning 30-katagiga yozyapti — bu katakni bir necha soatda «o‘ldiradi». Kodni shunday tuzatingki, yorqinlik (<code>B 100</code> kabi buyruq bilan o‘zgaradi) to‘g‘ri saqlansin, lekin 30-katakka <b>5 soniyada eng ko‘pi 3 marta</b> yozilsin.</p>
+  <div class="a17-host" data-cfg="t5"><script type="text/plain" class="a17-kod">
+#include <EEPROM.h>
+const int LED = 9;
+byte yorqin = 0;
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(LED, OUTPUT);
+  yorqin = EEPROM.read(30);
+  analogWrite(LED, yorqin);
+}
+
+void loop() {
+  if (Serial.available() > 0) {
+    String cmd = Serial.readStringUntil('\n');
+    cmd.trim();
+    if (cmd.startsWith("B ")) {
+      yorqin = cmd.substring(2).toInt();
+      analogWrite(LED, yorqin);
+    }
+  }
+  EEPROM.write(30, yorqin);   // muammo shu yerda
+  delay(50);
+}
+</script><script type="text/plain" class="a17-yechim">
+#include <EEPROM.h>
+const int LED = 9;
+byte yorqin = 0;
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(LED, OUTPUT);
+  yorqin = EEPROM.read(30);
+  analogWrite(LED, yorqin);
+}
+
+void loop() {
+  if (Serial.available() > 0) {
+    String cmd = Serial.readStringUntil('\n');
+    cmd.trim();
+    if (cmd.startsWith("B ")) {
+      yorqin = cmd.substring(2).toInt();
+      analogWrite(LED, yorqin);
+    }
+  }
+  EEPROM.update(30, yorqin);
+  delay(50);
+}
+</script></div></div>
+
+  <div class="a17-task"><h3>6. Sehrli bayt va standart sozlamalar</h3>
+  <p>0-manzilda sehrli bayt <code>0x42</code> bo‘lmasa (chip yangi yoki boshqa dastur yozgan) — standart sozlamani yozing: yorqinlik 128 (1-manzil) va sehrli baytni, so‘ng <code>Standart sozlamalar</code> deb chiqaring. Bor bo‘lsa — <code>Sozlamalar yuklandi: 128</code>. Har ikkala holatda LED yorqinligi qo‘llansin.</p>
+  <div class="a17-host" data-cfg="t6"><script type="text/plain" class="a17-kod">
+#include <EEPROM.h>
+const byte SEHR = 0x42;
+const int LED = 9;
+byte yorqin;
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(LED, OUTPUT);
+  // if (EEPROM.read(0) != SEHR) { ... } else { ... }
+  analogWrite(LED, yorqin);
+}
+
+void loop() {
+}
+</script><script type="text/plain" class="a17-yechim">
+#include <EEPROM.h>
+const byte SEHR = 0x42;
+const int LED = 9;
+byte yorqin;
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(LED, OUTPUT);
+  if (EEPROM.read(0) != SEHR) {
+    yorqin = 128;
+    EEPROM.update(1, yorqin);
+    EEPROM.update(0, SEHR);
+    Serial.println("Standart sozlamalar");
+  } else {
+    yorqin = EEPROM.read(1);
+    Serial.print("Sozlamalar yuklandi: ");
+    Serial.println(yorqin);
+  }
+  analogWrite(LED, yorqin);
+}
+
+void loop() {
+}
+</script></div></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Xato</th><th>Oqibati</th><th>To‘g‘risi</th></tr></thead><tbody>
+    <tr><td><code>loop()</code> da shartsiz <code>EEPROM.write()</code></td><td>katak soatlar ichida eskiradi</td><td>faqat o‘zgarganda: <code>update()</code>, <code>put()</code></td></tr>
+    <tr><td>int ni <code>write()</code> bilan yozish</td><td>faqat kichik bayt saqlanadi (300 → 44)</td><td><code>EEPROM.put(addr, x)</code></td></tr>
+    <tr><td>Manzillar ustma-ust: int 10-ga, keyingi qiymat 11-ga</td><td>ikkinchi qiymat birinchisini buzadi</td><td>manzil = oldingi + <code>sizeof(oldingi)</code></td></tr>
+    <tr><td>Yangi chipda 255 yoki NaN ni hisobga olmaslik</td><td>«1-yoqilish» o‘rniga 0 yoki g‘alati sonlar</td><td>255 / <code>isnan()</code> / sehrli bayt tekshiruvi</td></tr>
+    <tr><td><code>String</code> ni <code>put()</code> bilan saqlash</td><td>matn emas, ichki ko‘rsatkich saqlanadi</td><td>belgilarni alohida baytlarga yozing</td></tr>
+    <tr><td>ESP32 da <code>commit()</code> yo‘q</td><td>qayta yoqilganda hech narsa saqlanmagan</td><td><code>EEPROM.begin(n)</code> … <code>EEPROM.commit()</code> yoki Preferences</td></tr>
+  </tbody></table></div>
+  <div class="callout bad"><span class="ct">Bug hunt</span><p>Kod ikki qiymatni saqlashi kerak: <code>int</code> hisob (5-manzil) va <code>byte</code> rejim (keyingi bo‘sh manzil). Qayta yoqilganda <code>Hisob: 1000 Rejim: 3</code> chiqishi kerak. <b>3 ta xato</b> bor.</p></div>
+  <div class="a17-host" data-cfg="bug"><script type="text/plain" class="a17-kod">
+#include <EEPROM.h>
+int hisob = 1000;
+byte rejim = 3;
+
+void setup() {
+  Serial.begin(9600);
+  if (EEPROM.read(0) != 0x42) {
+    EEPROM.write(5, hisob);
+    EEPROM.write(6, rejim);
+    EEPROM.update(0, 0x42)
+  }
+  hisob = EEPROM.read(5);
+  rejim = EEPROM.read(5);
+  Serial.print("Hisob: ");
+  Serial.print(hisob);
+  Serial.print(" Rejim: ");
+  Serial.println(rejim);
+}
+
+void loop() {
+}
+</script><script type="text/plain" class="a17-yechim">
+#include <EEPROM.h>
+int hisob = 1000;
+byte rejim = 3;
+
+void setup() {
+  Serial.begin(9600);
+  if (EEPROM.read(0) != 0x42) {
+    EEPROM.put(5, hisob);
+    EEPROM.update(7, rejim);
+    EEPROM.update(0, 0x42);
+  }
+  EEPROM.get(5, hisob);
+  rejim = EEPROM.read(7);
+  Serial.print("Hisob: ");
+  Serial.print(hisob);
+  Serial.print(" Rejim: ");
+  Serial.println(rejim);
+}
+
+void loop() {
+}
+</script></div>
+</section>
+
+<section class="sec" data-toc="Boss level" data-sub="Loyiha">
+  <h2>Boss level</h2>
+  <div class="boss">
+    <h3>Boss level: fermer suv hisoblagichi</h3>
+    <p>Dalaga suv beradigan nasos quvuridagi hisoblagich har litrda bitta impuls beradi (virtual platada — tugma bosilishi). Talablar <span class="xp">+70 XP</span>:</p>
+    <ol class="num-list">
+      <li>Jami litr <code>unsigned long</code> o‘zgaruvchida, EEPROM ning <b>0–3</b>-manzillarida (<code>put</code>/<code>get</code>). Yangi chipda (0xFFFFFFFF) 0 deb oling.</li>
+      <li>Resursni tejash: EEPROM ga <b>har 10 litrda</b> bir marta yozing (har impulsda emas!).</li>
+      <li>Serial buyruqlar: <code>GET</code> → <code>Jami: N</code>; <code>RESET</code> → nolga tushirib, darhol saqlaydi va <code>Jami: 0</code>.</li>
+      <li>Quvvat o‘chib-yongach, oxirgi saqlangan qiymatdan davom etadi.</li>
+    </ol>
+    <div class="a17-host" data-cfg="boss"><script type="text/plain" class="a17-kod">
+#include <EEPROM.h>
+const int DATCHIK = 2;
+unsigned long jami = 0;
+int oldingi = HIGH;
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(DATCHIK, INPUT_PULLUP);
+  // EEPROM dan tiklang
+}
+
+void loop() {
+  int hozir = digitalRead(DATCHIK);
+  if (oldingi == HIGH && hozir == LOW) {
+    jami++;
+    // har 10 litrda saqlang
+  }
+  oldingi = hozir;
+  // GET va RESET buyruqlari
+  delay(5);
+}
+</script><script type="text/plain" class="a17-yechim">
+#include <EEPROM.h>
+const int DATCHIK = 2;
+unsigned long jami = 0;
+int oldingi = HIGH;
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(DATCHIK, INPUT_PULLUP);
+  EEPROM.get(0, jami);
+  if (jami == 0xFFFFFFFF) jami = 0;
+}
+
+void loop() {
+  int hozir = digitalRead(DATCHIK);
+  if (oldingi == HIGH && hozir == LOW) {
+    jami++;
+    if (jami % 10 == 0) EEPROM.put(0, jami);
+  }
+  oldingi = hozir;
+  if (Serial.available() > 0) {
+    String cmd = Serial.readStringUntil('\n');
+    cmd.trim();
+    if (cmd == "RESET") {
+      jami = 0;
+      EEPROM.put(0, jami);
+    }
+    if (cmd == "GET" || cmd == "RESET") {
+      Serial.print("Jami: ");
+      Serial.println(jami);
+    }
+  }
+  delay(5);
+}
+</script></div>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="w-quiz" data-title="5 ta savol"><script type="application/json">
+  [{"q":"Arduino Uno’dagi ATmega328P EEPROM hajmi qancha?","o":["1 KB (1024 bayt)","2 KB","32 KB","512 bayt"],"a":0,"e":"Flash 32 KB, SRAM 2 KB, EEPROM 1 KB."},
+   {"q":"<code>long x = 100000;</code> EEPROM.put(0, x) dan keyin 0–3-kataklarda qanday baytlar bo‘ladi?","o":["A0 86 01 00","00 01 86 A0","01 86 A0 00","A0 86 01"],"a":0,"e":"100000 = 0x000186A0, little-endian: kichik bayt birinchi."},
+   {"q":"update() ning write() dan farqi nima?","o":["Qiymat o‘zgarmagan bo‘lsa yozmaydi","Tezroq yozadi","4 bayt yozadi","EEPROM ni tozalaydi"],"a":0,"e":"Avval o‘qib solishtiradi — resursni tejaydi."},
+   {"q":"Int (5-manzil) va undan keyin float saqlash kerak. Float uchun eng kichik xavfsiz manzil?","o":["7","6","9","5"],"a":0,"e":"int 2 bayt (5, 6) — keyingi bo‘sh manzil 7."},
+   {"q":"ESP32 da EEPROM kutubxonasi bilan yozgandan keyin nima qilish shart?","o":["EEPROM.commit()","EEPROM.end()","delay(3)","Hech narsa"],"a":0,"e":"ESP32 da EEPROM Flash’da emulyatsiya qilinadi; commit() ma’lumotni Flash’ga yozadi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>SRAM va EEPROM ning farqi nimada?</summary><p>SRAM — tezkor, cheksiz yoziladi, lekin quvvat o‘chsa tozalanadi (o‘zgaruvchilar). EEPROM — sekin yoziladi (~3,3 ms), resursi cheklangan (100 000), lekin quvvatsiz ham saqlanadi (sozlamalar).</p></details>
+    <details class="qa"><summary>Yangi chipning EEPROM katagidan nima o‘qiladi va buni qanday hisobga olasiz?</summary><p>0xFF (255). Hisoblagichlarda 255 ni 0 deb olish yoki sehrli bayt bilan «yangi chip»ni aniqlash kerak.</p></details>
+    <details class="qa"><summary>read, write, update, put, get — har biri qachon ishlatiladi?</summary><p>read/write — bitta bayt; update — bitta bayt, faqat o‘zgarganda; put/get — istalgan turdagi o‘zgaruvchi (bir necha bayt), put ichida update ishlatiladi.</p></details>
+    <details class="qa"><summary>Little-endian nima? 1500 qanday saqlanadi?</summary><p>Kichik bayt kichik manzilda: 1500 = 0x05DC → DC 05.</p></details>
+    <details class="qa"><summary>EEPROM resursini tejashning 3 usulini ayting.</summary><p>Faqat o‘zgarganda yozish (update/put); kamroq yozish (har N hodisada, ma’lum vaqtda yoki o‘chishdan oldin); yozishlarni bir nechta katakka taqsimlash (wear leveling).</p></details>
+    <details class="qa"><summary>Sehrli bayt nima uchun kerak?</summary><p>EEPROM da haqiqatan bizning dasturimiz saqlagan sozlamalar borligini bilish uchun: yangi chip yoki boshqa sketch qoldirgan «axlat»ni noto‘g‘ri sozlama deb o‘qimaslik.</p></details>
+    <details class="qa"><summary>Nega bir nechta qiymat saqlaganda sizeof() muhim?</summary><p>Manzillar ustma-ust tushmasligi uchun: keyingi manzil = oldingi manzil + oldingi qiymat hajmi.</p></details>
+    <details class="qa"><summary>ESP32 da sozlamalarni qanday saqlaysiz?</summary><p>EEPROM emulyatsiyasi (begin/commit) yoki tavsiya etilgan Preferences (NVS) kutubxonasi: kalit-qiymat juftlari Flash’da saqlanadi.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«Tugma yordamida LEDni boshqarish qurilmasini tayyorlash.»</b> (6 soat). Bugungi ishning davomi sifatida qurilmangiz sozlamalarni <b>EEPROM da eslab qolishi</b> shart: quvvat o‘chib-yongach, oxirgi holatdan davom etsin.</p>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Tungi chiroq: tugma yorqinlikni 4 pog‘onada aylantiradi (0, 64, 160, 255); oxirgi pog‘ona EEPROM da.",
+   "Svetofor modeli: tugma rejimni almashtiradi (oddiy / tungi sariq miltillash); rejim qayta yoqilganda saqlanadi.",
+   "Ikki tugmali dimmer: «+» va «−» bilan yorqinlik (0–255, qadam 15); faqat 3 s tinch turgandan keyin saqlansin.",
+   "RGB lampa: tugma rangni 7 ta rang bo‘yicha aylantiradi; rang indeksi va yoqilishlar soni EEPROM da.",
+   "Maktab qo‘ng‘irog‘i pulti: tugma bilan dars davomiyligi (40/45/80 daqiqa) tanlanadi va saqlanadi, LED lar bilan ko‘rsatiladi.",
+   "Kod qulfi: 3 ta tugma bilan 4 xonali kod; to‘g‘ri kodda yashil LED. Kod EEPROM da, uzoq bosish bilan yangi kod o‘rnatiladi.",
+   "Uzum pochtamati yacheykasi: tugma «band/bo‘sh» holatini almashtiradi; holat va ochilishlar soni saqlanadi.",
+   "Sport hisoblagichi: tugma har bosilganda +1 (o‘tirib-turish soni), rekord EEPROM da; yangi rekordda LED 3 marta miltillaydi.",
+   "Garaj chirog‘i: tugma bosilsa LED 2 daqiqa yonadi; jami yoqilishlar soni va umumiy yonish vaqti (s) EEPROM da.",
+   "Tejamkor hisoblagich: tugma bosishlarini 16 ta katak bo‘ylab navbatma-navbat yozing (wear leveling) va qayta yoqilganda to‘g‘ri tiklang.",
+   "Kalibrovka menyusi: Serial orqali LED yorqinligi uchun minimal va maksimal chegaralar (byte) saqlanadi, tugma ular orasida o‘tkazadi.",
+   "Rejimlar xotirasi: 3 ta LED (qizil, sariq, yashil), tugma faol LED ni almashtiradi; sehrli bayt + standart sozlama mexanizmi bilan."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Qurilma variant shartlariga mos ishlaydi, tugma ishonchli (holat o‘zgarishini aniqlash)</td><td>2</td></tr>
+    <tr><td>EEPROM: to‘g‘ri manzillar, put/get yoki update, yangi chip holati hisobga olingan</td><td>1</td></tr>
+    <tr><td>Resurs tejalgan (yozishlar soni asoslangan, hisob-kitob ilova qilingan)</td><td>1</td></tr>
+    <tr><td>Sxema, ulanish jadvali, video/Wokwi havolasi va toza kod</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>EEPROM</b>ATmega328P: 1024 bayt, quvvatsiz saqlaydi, yangi katak = 0xFF.</div>
+    <div><b>Cheklov</b>~100 000 yozish/katak, bitta yozish ~3,3 ms — loop() da shartsiz yozmang.</div>
+    <div><b>Bayt</b>read / write / update; update faqat o‘zgarganda yozadi.</div>
+    <div><b>Ko‘p baytli</b>put / get: int — 2, long va float — 4 bayt; little-endian.</div>
+    <div><b>Manzillar</b>Keyingi manzil = oldingi + sizeof(); turlar mos bo‘lsin.</div>
+    <div><b>Ishonchlilik</b>Sehrli bayt + standart sozlamalar; 255 va NaN tekshiruvi.</div>
+    <div><b>Tejash</b>Kamroq yozish (har N hodisada), wear leveling — resursni ko‘p barobar uzaytiradi.</div>
+    <div><b>ESP32</b>EEPROM emulyatsiyasi: begin + commit yoki Preferences (NVS).</div>
+  </div>
+<style>
+.a17-sim{border:1px solid var(--line);border-radius:16px;background:var(--surface);padding:12px;margin:14px 0}
+.a17-sg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+@media (max-width:900px){.a17-sg{grid-template-columns:1fr}}
+.a17-ed,.a17-rt{min-width:0}
+.a17-edh{display:flex;justify-content:space-between;font:600 .8rem var(--f-mono);color:var(--text-2);padding:0 2px 4px}
+.a17-ta{width:100%;box-sizing:border-box;background:var(--code-bg);color:#D6F5E0;border:1px solid var(--line-2);border-radius:10px;font:13px/1.5 var(--f-mono);padding:10px;resize:vertical;tab-size:2;white-space:pre;overflow:auto;min-height:220px}
+.a17-ta:focus{outline:2px solid rgba(var(--accent-rgb),.55);outline-offset:1px}
+.a17-bar{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}
+.a17-bar select,.a17-mh select,.a17-in select,.a17-ctl select{background:var(--surface-2);color:var(--text);border:1px solid var(--line-2);border-radius:8px;padding:5px 6px;font:inherit;font-size:.85rem;max-width:100%}
+.a17-msg{margin-top:8px;font-size:.9rem;padding:8px 10px;border-radius:10px;background:var(--surface-2);min-height:1.4em;overflow-wrap:anywhere}
+.a17-msg.bad{border:1px solid var(--bad)}
+.a17-msg.run{border:1px solid rgba(var(--accent-rgb),.6)}
+.a17-w{color:var(--warn)}
+.a17-ri{margin-top:6px;padding:7px 10px;border-radius:9px;font-size:.9rem;background:var(--surface-2);overflow-wrap:anywhere}
+.a17-ri.ok{border-left:4px solid var(--ok)}.a17-ri.bad{border-left:4px solid var(--bad)}.a17-ri.big{font-weight:700}
+.a17-brd svg{width:100%;height:auto;display:block;border-radius:12px;background:#06140D}
+.a17-mon{margin-top:8px;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.a17-mh{display:flex;gap:6px;align-items:center;padding:5px 8px;background:var(--surface-2);font-size:.85rem}.a17-mh b{flex:1}
+.a17-out{margin:0;height:140px;overflow:auto;background:#0B1020;color:#B8F7CC;font:12.5px/1.45 var(--f-mono);padding:8px;white-space:pre-wrap;word-break:break-word;border-radius:0}
+.a17-in{display:flex;gap:6px;padding:6px;background:var(--surface-2);flex-wrap:wrap}
+.a17-in input{flex:1 1 120px;min-width:0;background:var(--bg);color:var(--text);border:1px solid var(--line-2);border-radius:8px;padding:5px 8px;font:13px var(--f-mono)}
+.a17-ctl{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;align-items:center;font-size:.88rem;margin-top:8px}
+.a17-ctl input[type=range]{width:100%;accent-color:var(--accent)}
+.a17-ctl output{font:700 .88rem var(--f-mono);min-width:5em;text-align:right}
+.a17-ck{display:flex;flex-wrap:wrap;gap:12px;font-size:.88rem;margin-top:6px}
+.a17-scope{width:100%;height:130px;display:block;margin-top:8px;border-radius:10px;background:#04100A;border:1px solid var(--line)}
+.a17-task{border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:18px 0;background:var(--surface)}
+.a17-task>h3{margin-top:4px}
+.a17-task .a17-sim{border:0;padding:0;background:transparent;margin:8px 0 0}
+
+.a17-hex{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:2px;margin-top:8px;font:11px/1.2 var(--f-mono)}
+.a17-hex div{background:#04100A;border:1px solid var(--line);border-radius:4px;text-align:center;padding:4px 0;color:#A8C7B2;position:relative;overflow:hidden}
+.a17-hex div.w{color:#E8F6EC}
+.a17-hex div.f{outline:2px solid #FBBF24}
+.a17-hex div i{position:absolute;left:0;right:0;bottom:0;height:3px;background:#F87171}
+.a17-eeh{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-top:8px;font-size:.84rem;color:var(--text-2)}
+.a17-eeh button{font-size:.8rem}
+</style>
+<script>
+(function(){
+/* ===== Arduino C++ (xavfsiz qism to‘plami) -> JS tarjimon va virtual plata. Darsga xos nusxa: a17 ===== */
+var ARD=(function(){
+  var TY='unsigned\\s+long\\s+long|unsigned\\s+long\\s+int|unsigned\\s+long|unsigned\\s+int|unsigned\\s+char|unsigned\\s+short|signed\\s+char|long\\s+long|long\\s+int|short\\s+int|unsigned|int|long|short|char|byte|bool|boolean|float|double|word|String|uint8_t|int8_t|uint16_t|int16_t|uint32_t|int32_t|uint64_t|int64_t|size_t';
+  var KIND={'int':'s16','short':'s16','short int':'s16','int16_t':'s16','unsigned int':'u16','unsigned':'u16','unsigned short':'u16','word':'u16','uint16_t':'u16','size_t':'u16','long':'s32','long int':'s32','int32_t':'s32','unsigned long':'u32','unsigned long int':'u32','uint32_t':'u32','long long':'n','unsigned long long':'n','uint64_t':'n','int64_t':'n','byte':'u8','uint8_t':'u8','unsigned char':'u8','int8_t':'s8','signed char':'s8','char':'c','bool':'b','boolean':'b','float':'f','double':'f','String':'str'};
+  var SIZE={s8:1,u8:1,b:1,c:1,s16:2,u16:2,s32:4,u32:4,f:4,n:8,str:6};
+  var INTK={s8:1,u8:1,s16:1,u16:1,s32:1,u32:1,n:1};
+  var RES=' var let function in of new delete typeof yield await arguments eval with this instanceof export import enum interface package private protected public implements debugger finally try catch throw null undefined NaN Infinity ';
+  function kindOf(t){ return KIND[String(t).replace(/\s+/g,' ').trim()]||'n'; }
+  /* --- belgi (char) qiymati: son sifatida taqqoslanadi, matn sifatida chiqadi --- */
+  function Ch(c){ this.c=c; this.s=String.fromCharCode(c); }
+  Ch.prototype.valueOf=function(){ return this.c; };
+  Ch.prototype.toString=function(){ return this.s; };
+  Ch.prototype[Symbol.toPrimitive]=function(h){ return h==='string'?this.s:this.c; };
+  var CH={}; function C(c){ c=c&255; return CH[c]||(CH[c]=new Ch(c)); }
+  function Fl(v){ this.v=v; } Fl.prototype.valueOf=function(){ return this.v; }; Fl.prototype.toString=function(){ return ardFloat(this.v,2); };
+  (function(){ var P=String.prototype; function d(n,f){ try{ Object.defineProperty(P,n,{value:f,configurable:true,writable:true}); }catch(e){} }
+    d('__ti',function(){ return parseInt(this,10)||0; }); d('__tf',function(){ return parseFloat(this)||0; });
+    d('__eq',function(x){ return String(this)===String(x); }); d('__eqi',function(x){ return String(this).toLowerCase()===String(x).toLowerCase(); });
+    d('__ca',function(i){ return C(String(this).charCodeAt(i)||0); }); d('__cs',function(){ return String(this); });
+    d('__ip_trim',function(){ return String(this).trim(); }); d('__ip_toUpperCase',function(){ return String(this).toUpperCase(); });
+    d('__ip_toLowerCase',function(){ return String(this).toLowerCase(); }); d('__ip_replace',function(a,b){ return String(this).split(String(a)).join(String(b)); });
+  })();
+  function ardFloat(x,d){ x=+x; if(isNaN(x)) return 'nan'; if(!isFinite(x)) return x<0?'-inf':'inf'; if(x>4294967040||x<-4294967040) return 'ovf';
+    var s=''; if(x<0){ s='-'; x=-x; } var r=0.5; for(var i=0;i<d;i++) r/=10; x+=r; var ip=Math.floor(x), rem=x-ip; s+=ip; if(d>0) s+='.';
+    while(d-->0){ rem*=10; var t=Math.floor(rem); if(t>9) t=9; s+=t; rem-=t; } return s; }
+  function fmt(v,f){
+    if(v instanceof Ch) return v.s;
+    if(v instanceof Fl) return ardFloat(v.v,f===undefined?2:f);
+    if(typeof v==='boolean') return v?'1':'0';
+    if(typeof v==='number'){
+      if(Number.isInteger(v)&&!(v instanceof Fl)){ if(f===2||f===8||f===16){ var n=v<0?(v>>>0):v; return n.toString(f).toUpperCase(); } return String(v); }
+      return ardFloat(v,f===undefined?2:f);
+    }
+    if(v===undefined||v===null) return '';
+    if(Array.isArray(v)) return '[massiv]';
+    if(typeof v==='object'&&v.valueOf&&typeof v.valueOf()==='number') return fmt(v.valueOf(),f);
+    return String(v);
+  }
+  function cv(k,v){
+    if(v instanceof Ch) v=v.c; else if(typeof v==='string') v=v.length===1?v.charCodeAt(0):(parseFloat(v)||0);
+    else if(v instanceof Fl) v=v.v; else if(typeof v==='boolean') v=v?1:0;
+    v=+v;
+    if(k==='f') return v;
+    if(k==='b') return !!v;
+    if(!isFinite(v)) v=0;
+    var t=Math.trunc(v);
+    switch(k){ case 's16': return (t<<16)>>16; case 'u16': return t&0xFFFF; case 's32': return t|0; case 'u32': return t>>>0;
+      case 'u8': return t&255; case 's8': return (t<<24)>>24; case 'c': return (t<<24)>>24; default: return t; }
+  }
+  function charCode(s){ var M={'\\n':10,'\\r':13,'\\t':9,'\\0':0,'\\\\':92,"\\'":39,'\\"':34,'\\a':7,'\\b':8,'\\f':12,'\\v':11};
+    if(s.length===1) return s.charCodeAt(0); if(M[s]!==undefined) return M[s];
+    var m=s.match(/^\\x([0-9a-fA-F]{1,2})$/); if(m) return parseInt(m[1],16); m=s.match(/^\\([0-7]{1,3})$/); if(m) return parseInt(m[1],8); return -1; }
+  function splitTop(s){ var r=[], d=0, cur=''; for(var i=0;i<s.length;i++){ var ch=s[i]; if('([{'.indexOf(ch)>=0) d++; else if(')]}'.indexOf(ch)>=0) d--; if(ch===','&&d===0){ r.push(cur); cur=''; } else cur+=ch; } if(cur.trim()!=='') r.push(cur); return r; }
+  function matchClose(s,i,o,cl){ var d=0; for(var j=i;j<s.length;j++){ if(s[j]===o) d++; else if(s[j]===cl){ d--; if(d===0) return j; } } return -1; }
+
+  /* ================== TARJIMA ================== */
+  function translate(src,classes){
+    classes=classes||{};
+    var errs=[], warns=[], S=[], vars={}, ak={}, fns={}, i=0, n=src.length, line=1, out='';
+    function err(l,m){ errs.push({line:l,msg:m}); } function wrn(l,m){ warns.push({line:l,msg:m}); }
+    function vis(t){ return t.replace(/\u0001(\d+)\u0001/g,function(_,k){ return '"'+S[k].v+'"'; }).replace(/\u0002(\d+)\u0002/g,function(_,k){ return "'"+S[k].r+"'"; }); }
+    while(i<n){
+      var ch=src[i], nx=src[i+1], j, s;
+      if(ch==='/'&&nx==='/'){ while(i<n&&src[i]!=='\n') i++; continue; }
+      if(ch==='/'&&nx==='*'){ var l0=line; i+=2; while(i<n&&!(src[i]==='*'&&src[i+1]==='/')){ if(src[i]==='\n'){ out+='\n'; line++; } i++; } if(i>=n) err(l0,'/* … */ izohi yopilmagan'); i+=2; continue; }
+      if(ch==='"'){ j=i+1; s=''; while(j<n&&src[j]!=='"'&&src[j]!=='\n'){ if(src[j]==='\\'){ s+=src[j]+(src[j+1]||''); j+=2; continue; } s+=src[j]; j++; }
+        if(src[j]!=='"') err(line,'Qo‘shtirnoq (") yopilmagan');
+        s=s.replace(/\\([0-7]{1,3})/g,function(_,o){ var v=parseInt(o,8); return '\\x'+(v<16?'0':'')+v.toString(16); });
+        S.push({t:'s',v:s}); out+='\u0001'+(S.length-1)+'\u0001'; i=j+1; continue; }
+      if(ch==="'"){ j=i+1; s=''; while(j<n&&src[j]!=="'"&&src[j]!=='\n'){ if(src[j]==='\\'){ s+=src[j]+(src[j+1]||''); j+=2; continue; } s+=src[j]; j++; }
+        if(src[j]!=="'") err(line,"Belgi (') yopilmagan");
+        var cc=charCode(s); if(cc<0){ err(line,"'"+s+"' — bitta qo‘shtirnoq ichida faqat BITTA belgi bo‘ladi. Matn uchun \"…\" ishlating"); cc=0; }
+        S.push({t:'c',v:cc,r:s}); out+='\u0002'+(S.length-1)+'\u0002'; i=j+1; continue; }
+      if(ch==='\n') line++;
+      out+=ch; i++;
+    }
+    /* --- preprotsessor --- */
+    var L=out.split('\n'), defs={}, stack=[], fmac=[];
+    for(var k=0;k<L.length;k++){
+      var t=L[k].trim(), m, act=stack.every(function(x){ return x; });
+      if(m=t.match(/^#\s*(ifdef|ifndef|if|elif|else|endif)\b\s*(.*)$/)){
+        var kw=m[1], ex=m[2];
+        if(kw==='ifdef') stack.push(defs[ex.trim()]!==undefined); else if(kw==='ifndef') stack.push(defs[ex.trim()]===undefined);
+        else if(kw==='if'){ var e2=ex.replace(/defined\s*\(?\s*(\w+)\s*\)?/g,function(_,a){ return defs[a]!==undefined?'1':'0'; }).replace(/[A-Za-z_]\w*/g,function(a){ return defs[a]!==undefined?('('+defs[a]+')'):'0'; }); var vv=false; try{ vv=!!(new Function('return ('+e2+');'))(); }catch(e){ err(k+1,'#if ifodasi tushunarsiz'); } stack.push(vv); }
+        else if(kw==='else'||kw==='elif'){ if(!stack.length) err(k+1,'#'+kw+' uchun #if yo‘q'); else stack[stack.length-1]=!stack[stack.length-1]; }
+        else { if(!stack.length) err(k+1,'#endif ortiqcha'); else stack.pop(); }
+        L[k]=''; continue;
+      }
+      if(!act){ L[k]=''; continue; }
+      if(/^#\s*include\b/.test(t)){ L[k]=''; continue; }
+      if(m=t.match(/^#\s*define\s+([A-Za-z_]\w*)\(([^)]*)\)\s*(.*)$/)){ fmac.push(m[1]); defs[m[1]]='1'; L[k]='const '+m[1]+' = async ('+m[2]+') => ('+(m[3].replace(/;\s*$/,'')||'0')+');'; continue; }
+      if(m=t.match(/^#\s*define\s+([A-Za-z_]\w*)\s*(.*)$/)){ var dv=m[2].replace(/;\s*$/,''); if(/;\s*$/.test(m[2])) wrn(k+1,'#define oxiriga ; qo‘yilmaydi'); defs[m[1]]=dv||'1'; L[k]='const '+m[1]+' = ('+(dv||'1')+');'; continue; }
+      if(/^#\s*(pragma|undef|error|warning)/.test(t)){ L[k]=''; continue; }
+      if(/^#/.test(t)){ err(k+1,'Noma’lum direktiva: '+vis(t)); L[k]=''; }
+    }
+    if(stack.length) err(L.length,'#if/#ifdef uchun #endif yetishmayapti');
+    var c=L.join('\n').replace(/\bPROGMEM\b/g,'');
+    /* --- qavslar va «;» tekshiruvi (kompilyator kabi) --- */
+    var bs=[], ps=[], initEnd={}, parEnd={}, ln=1;
+    for(i=0;i<c.length;i++){
+      var q=c[i];
+      if(q==='{'){ var pj=i-1; while(pj>=0&&/\s/.test(c[pj])) pj--; var pc=c[pj]; bs.push({t:(pc==='='||pc===','||(pc==='{'&&bs.length&&bs[bs.length-1].t==='i')||pc==='(')?'i':'b',l:ln}); }
+      else if(q==='}'){ if(!bs.length) err(ln,'Ortiqcha «}» — ochilmagan blok yopilyapti'); else bs.pop(); }
+      else if(q==='('){ ps.push(ln); } else if(q===')'){ if(!ps.length) err(ln,'Ortiqcha «)»'); else ps.pop(); }
+      else if(q==='\n'){ initEnd[ln]=bs.length&&bs[bs.length-1].t==='i'; parEnd[ln]=ps.length>0; ln++; }
+    }
+    if(bs.length) err(bs[bs.length-1].l,'«{» ochilgan, lekin «}» bilan yopilmagan');
+    if(ps.length) err(ps[ps.length-1],'«(» ochilgan, lekin «)» bilan yopilmagan');
+    var CL=c.split('\n'), reSig=new RegExp('^(?:(?:static|inline)\\s+)*(?:void|'+TY+')\\s+\\*?\\s*[A-Za-z_]\\w*\\s*\\(.*\\)$');
+    for(k=0;k<CL.length;k++){
+      t=CL[k].trim(); if(!t||initEnd[k+1]||parEnd[k+1]) continue;
+      if(/[{};,:(\[\\&|+\-*\/%=<>!?^~]$/.test(t)||/^#/.test(t)) continue;
+      if(/^(\}\s*)?(else|do)$/.test(t)) continue;
+      if(/^(\}\s*)?(else\s+)?(if|for|while|switch)\b.*\)$/.test(t)) continue;
+      if(reSig.test(t)) continue;
+      var nk=k+1; while(nk<CL.length&&!CL[nk].trim()) nk++;
+      if(nk<CL.length&&/^[{.?:)\]&|+\-*\/%=<>]/.test(CL[nk].trim())) continue;
+      err(k+1,'«;» (nuqtali vergul) yetishmayapti: '+vis(t));
+    }
+    for(k=0;k<CL.length;k++){ t=CL[k];
+      if(/\b(if|while)\s*\([^()]*[^=!<>()]=[^=][^()]*\)/.test(t)) wrn(k+1,'shart ichida «=» (tayinlash) bor — taqqoslash uchun «==» yoziladi: '+vis(t.trim()));
+      if(/\bif\s*\(.*\)\s*;\s*$/.test(t)) wrn(k+1,'if (...) dan keyin «;» — shart bo‘sh qoldi, keyingi blok har doim bajariladi');
+      if(/->/.test(t)) err(k+1,'«->» (ko‘rsatkich) simulyatorda qo‘llab-quvvatlanmaydi');
+      if(/\b(struct|class|template|typedef|enum)\b/.test(t)) err(k+1,'struct/class/enum simulyatorda qo‘llab-quvvatlanmaydi (Arduino IDE’da ishlaydi)');
+    }
+    if(!/\bvoid\s+setup\s*\(\s*\)/.test(c)) err(1,'void setup() funksiyasi topilmadi');
+    if(!/\bvoid\s+loop\s*\(\s*\)/.test(c)) err(1,'void loop() funksiyasi topilmadi');
+    var known=Object.keys(classes).concat(['String','Serial','EEPROM']);
+    c.replace(/(^|[\n;{}])\s*([A-Z][A-Za-z0-9_]*)\s+([a-z_]\w*)\s*[(;=]/g,function(_,a,T){ if(known.indexOf(T)<0&&!/^(HIGH|LOW|INPUT|OUTPUT)$/.test(T)) err(1,'Noma’lum tur yoki kutubxona: '+T+' (bu simulyatorda faqat: '+(Object.keys(classes).join(', ')||'—')+')'); return _; });
+    if(errs.length) return {errs:errs,warns:warns};
+    /* --- obyektlar (kutubxona sinflari) --- */
+    var cn=Object.keys(classes);
+    if(cn.length){ c=c.replace(new RegExp('(^|[\\n;{}])([ \\t]*)('+cn.join('|')+')\\s+([A-Za-z_]\\w*)\\s*(?:\\(([^;]*)\\))?\\s*;','g'),function(_,a,sp,cl,nm,args){ vars[nm]='obj'; return a+sp+'let '+nm+' = __new("'+cl+'"'+(args&&args.trim()?', '+args:'')+');'; }); }
+    c=c.replace(new RegExp('sizeof\\s*\\(\\s*('+TY+')\\s*\\)','g'),function(_,t){ return String(SIZE[kindOf(t)]); });
+    /* --- funksiyalar --- */
+    c=c.replace(new RegExp('(^|[\\n;}])([ \\t]*)(?:(?:static|inline)\\s+)*(void|'+TY+')\\s+\\*?\\s*([A-Za-z_]\\w*)\\s*\\(([^()]*)\\)(\\s*)(\\{|;)','g'),function(_,a,sp,rt,nm,pr,ws,end){
+      if(end===';') return a+sp+ws.replace(/[^\n]/g,'');
+      fns[nm]=kindOf(rt);
+      var pl=(pr.trim()===''||pr.trim()==='void')?[]:splitTop(pr).map(function(p){ var dm=p.match(/=([\s\S]*)$/), df=dm?' = '+dm[1].trim():''; p=p.replace(/=[\s\S]*$/,'').trim(); if(/&/.test(p)) err(1,nm+'() parametrida «&» (havola) — simulyatorda qo‘llab-quvvatlanmaydi, qiymatni return bilan qaytaring');
+        var mm=p.match(/([A-Za-z_]\w*)\s*((?:\[[^\]]*\]\s*)*)$/); var pn=mm?mm[1]:'_p'; var tp=p.slice(0,mm?mm.index:0).replace(/\bconst\b/g,'').replace(/[*&]/g,'').trim(); if(tp){ if(mm&&mm[2]){ vars[pn]='arr'; ak[pn]=kindOf(tp); } else vars[pn]=kindOf(tp); } return pn+df; });
+      return a+sp+'async function '+nm+'\u0003('+pl.join(', ')+')'+ws+'{';
+    });
+    if(errs.length) return {errs:errs,warns:warns};
+    /* --- o‘zgaruvchilar --- */
+    c=c.replace(new RegExp('\\b(const\\s+)?(static\\s+)?(?:volatile\\s+)?('+TY+')\\s+(?=[*&]?\\s*[A-Za-z_])','g'),function(_,co,st,ty){ return '\u0004'+(co?'C':'L')+(st?'S':'N')+kindOf(ty)+'\u0004 '; });
+    var lineAt=function(idx){ return c.slice(0,idx).split('\n').length; };
+    var guard=0, p0;
+    while((p0=c.indexOf('\u0004'))>=0&&guard++<2000){
+      var p1=c.indexOf('\u0004',p0+1), hd=c.slice(p0+1,p1), isC=hd[0]==='C', isS=hd[1]==='S', kd=hd.slice(2), st0=p1+1, d=0, e=st0;
+      for(;e<c.length;e++){ var z=c[e]; if('([{'.indexOf(z)>=0) d++; else if(')]}'.indexOf(z)>=0){ if(d===0) break; d--; } else if(z===';'&&d===0) break; }
+      var D=c.slice(st0,e), bd=0; for(var bi=0;bi<p0;bi++){ if(c[bi]==='{') bd++; else if(c[bi]==='}') bd--; }
+      if(isS&&bd>0) err(lineAt(p0),'funksiya ichidagi static o‘zgaruvchi simulyatorda qo‘llab-quvvatlanmaydi — uni global (funksiyadan tashqarida) e’lon qiling');
+      var parts=splitTop(D).map(function(dd){
+        var mm=dd.match(/^\s*([*&]?)\s*([A-Za-z_]\w*)\s*((?:\[[^\]]*\]\s*)*)(?:=\s*([\s\S]*))?$/);
+        if(!mm){ err(lineAt(p0),'e’lon tushunarsiz: '+vis(dd.trim())); return dd; }
+        var ptr=mm[1], nm=mm[2], dims=mm[3].trim(), ini=mm[4]!==undefined?mm[4].trim():null;
+        if(ptr==='*'){ if(ini&&/^\u0001\d+\u0001$/.test(ini)){ vars[nm]='str'; return nm+' = '+ini; } err(lineAt(p0),'ko‘rsatkich (*'+nm+') simulyatorda qo‘llab-quvvatlanmaydi'); return nm; }
+        if(ptr==='&') err(lineAt(p0),'havola (&'+nm+') simulyatorda qo‘llab-quvvatlanmaydi');
+        if(dims){ vars[nm]='arr'; ak[nm]=kd;
+          if(ini!==null){ if(/^\u0001\d+\u0001$/.test(ini)){ vars[nm]='str'; return nm+' = '+ini; } return nm+' = '+ini.replace(/\{/g,'[').replace(/\}/g,']'); }
+          var ds=dims.match(/\[([^\]]*)\]/g).map(function(x){ return x.slice(1,-1).trim()||'0'; });
+          return nm+' = __arr('+(kd==='str'?'""':kd==='b'?'false':'0')+', '+ds.join(', ')+')'; }
+        vars[nm]=kd;
+        if(ini===null) return nm+' = '+(kd==='str'?'""':kd==='b'?'false':'0');
+        if(INTK[kd]||kd==='c'||kd==='f'||kd==='b') return nm+' = __cv("'+kd+'", '+ini+')';
+        if(kd==='str') return nm+' = __String('+ini+')';
+        return nm+' = '+ini;
+      });
+      c=c.slice(0,p0)+(isC?'const ':'let ')+parts.join(', ')+c.slice(e);
+    }
+    if(errs.length) return {errs:errs,warns:warns};
+    /* --- turli almashtirishlar --- */
+    var SA='(^|[;{}\\n)]|\\belse)(\\s*)';
+    c=c.replace(new RegExp(SA+'([A-Za-z_]\\w*)\\.(trim|toUpperCase|toLowerCase|replace)\\s*\\(([^;]*)\\)\\s*;','g'),function(_,a,sp,nm,f,ar){ return a+sp+nm+' = '+nm+'.__ip_'+f+'('+ar+');'; });
+    c=c.replace(/\bEEPROM\.length\s*\(\s*\)/g,'EEPROM.__len()').replace(/\.length\s*\(\s*\)/g,'.length').replace(/\.toInt\s*\(\s*\)/g,'.__ti()').replace(/\.toFloat\s*\(\s*\)/g,'.__tf()').replace(/\.equalsIgnoreCase\s*\(/g,'.__eqi(').replace(/\.equals\s*\(/g,'.__eq(').replace(/\.charAt\s*\(/g,'.__ca(').replace(/\.c_str\s*\(\s*\)/g,'.__cs()');
+    c=c.replace(/\bisnan\s*\(/g,'isNaN(').replace(/\bisinf\s*\(/g,'__isinf(').replace(/\bPROGMEM\b/g,'').replace(/\bNULL\b|\bnullptr\b/g,'0').replace(/\bpgm_read_\w+\s*\(\s*&?\s*/g,'(');
+    c=c.replace(/\bB([01]{1,8})\b/g,'0b$1').replace(/\b(0[xX][0-9A-Fa-f]+)(UL|ul|U|u|L|l)\b/g,'$1').replace(/\b(\d+\.?\d*(?:[eE][+-]?\d+)?)(UL|ul|LU|lu|L|l|U|u|f|F)\b/g,'$1');
+    c=c.replace(new RegExp('\\(\\s*(?:const\\s+)?('+TY+')\\s*\\)\\s*','g'),function(_,t){ var kk=kindOf(t); return kk==='f'?'+':kk==='b'?'!!':'~~'; });
+    c=c.replace(/\b(int|long|float|byte|char|word|double|bool)\s*\(/g,'__fc("$1", ');
+    c=c.replace(/\bsizeof\s*\(\s*([A-Za-z_]\w*)\s*(\[[^\]]*\])?\s*\)/g,function(_,nm,ix){ var kk=vars[nm]; if(kk==='arr') return ix?String(SIZE[ak[nm]]||2):'('+nm+'.length*'+(SIZE[ak[nm]]||2)+')'; if(kk==='str') return '('+nm+'.length+1)'; return String(SIZE[kk]||2); });
+    c=c.replace(/\bEEPROM\.get\s*\(([^,;]+),\s*([A-Za-z_]\w*)\s*\)\s*;/g,function(_,a,nm){ return nm+' = EEPROM.get('+a+', '+nm+', "'+(vars[nm]||'n')+'");'; });
+    c=c.replace(/\bEEPROM\.put\s*\(([^,;]+),\s*([A-Za-z_]\w*)\s*\)/g,function(_,a,nm){ return 'EEPROM.put('+a+', '+nm+', "'+(vars[nm]||'')+'")'; });
+    c=c.replace(new RegExp(SA+'([A-Za-z_]\\w*)(\\s*\\[[^\\]\\n]*\\])?\\s*(\\+|-|\\*|\\/|%|<<|>>|&|\\||\\^)?=(?!=)([^;]*);','g'),function(all,a,sp,nm,ix,op,ex){
+      var kk=ix?(vars[nm]==='arr'?ak[nm]:null):vars[nm]; if(!kk) return all; var lhs=nm+(ix||'');
+      if(kk==='str'){ if(op==='+'){ var x=ex.trim(); if(vars[x]==='c') x='__C('+x+')'; return a+sp+lhs+' = __sadd('+lhs+', '+x+');'; } if(!op) return a+sp+lhs+' = __String('+ex+');'; return all; }
+      if(INTK[kk]||kk==='c'||kk==='f'||kk==='b') return a+sp+lhs+' = __cv("'+kk+'", '+(op?lhs+' '+op+' ('+ex+')':'('+ex+')')+');';
+      return all; });
+    c=c.replace(new RegExp(SA+'(?:(\\+\\+|--)\\s*([A-Za-z_]\\w*)|([A-Za-z_]\\w*)\\s*(\\+\\+|--))\\s*;','g'),function(all,a,sp,o1,n1,n2,o2){ var nm=n1||n2, op=(o1||o2)==='++'?'+':'-', kk=vars[nm]; if(!(INTK[kk]||kk==='c')) return all; return a+sp+nm+' = __cv("'+kk+'", '+nm+' '+op+' 1);'; });
+    c=c.replace(/\.(print|println)\s*\(\s*([A-Za-z_]\w*)\s*(?=[,)])/g,function(all,f,nm){ var kk=vars[nm]; if(kk==='f') return '.'+f+'(__pf('+nm+')'; if(kk==='c') return '.'+f+'(__C('+nm+')'; return all; });
+    c=c.replace(/\b(String|__String)\s*\(\s*([A-Za-z_]\w*)\s*(?=[,)])/g,function(all,f,nm){ var kk=vars[nm]; if(kk==='f') return '__String(__pf('+nm+')'; if(kk==='c') return '__String(__C('+nm+')'; return '__String('+nm; });
+    c=c.replace(/\bString\s*\(/g,'__String(');
+    var IP=/(?:\d+(?![.\w])|[A-Za-z_]\w*(?:\[[^\]]*\])?|(?:millis|micros|analogRead|digitalRead|pulseIn|Serial\.read|Serial\.available)\s*\([^()]*\))/.source;
+    c=c.replace(new RegExp(/(^|[=(,+\-<>!&|?:;{}\n]|\breturn)(\s*)/.source+'('+IP+')'+/\s*\/(?![\/*=])\s*/.source+'('+IP+')'+/(?![\w.(\[])/.source,'g'),function(all,a,sp,x,y){ function isI(z){ if(/^\d+$/.test(z)||/^(millis|micros|analogRead|digitalRead|pulseIn|Serial)/.test(z)) return true; var mm=z.match(/^([A-Za-z_]\w*)(\[.*\])?$/); if(!mm) return false; var kk=mm[2]?(vars[mm[1]]==='arr'?ak[mm[1]]:null):vars[mm[1]]; return !!(INTK[kk]||kk==='c'); } return (isI(x)&&isI(y))?a+sp+'__idiv('+x+', '+y+')':all; });
+    var aw=Object.keys(fns).concat(fmac,['delay','delayMicroseconds','pulseIn']);
+    c=c.replace(new RegExp('(?<![\\w.])('+aw.join('|')+')\\s*\\(','g'),'await $1(');
+    c=c.replace(/\bSerial\.(readStringUntil|readString|parseInt|parseFloat|readBytesUntil|readBytes|find)\s*\(/g,'await Serial.$1(');
+    /* --- sikl himoyasi va switch --- */
+    var ed=[], doE={}, m2, re=/\bdo\s*\{/g;
+    while(m2=re.exec(c)){ var b=m2.index+m2[0].length-1, ee=matchClose(c,b,'{','}'); ed.push({at:b+1,ins:' await __g();'}); if(ee>=0) doE[ee]=1; }
+    re=/\b(for|while|switch)\s*\(/g;
+    while(m2=re.exec(c)){ var pp=m2.index+m2[0].length-1, qq=matchClose(c,pp,'(',')'); if(qq<0) continue;
+      if(m2[1]==='switch'){ ed.push({at:pp+1,ins:'__sw('}); ed.push({at:qq,ins:')'}); continue; }
+      if(m2[1]==='while'){ var pi=m2.index-1; while(pi>=0&&/\s/.test(c[pi])) pi--; if(doE[pi]) continue; }
+      var r=qq+1; while(r<c.length&&/\s/.test(c[r])) r++;
+      if(c[r]==='{') ed.push({at:r+1,ins:' await __g();'});
+      else if(c[r]===';') ed.push({at:r,del:1,ins:'{ await __g(); }'});
+      else { var dd2=0, e3=r; for(;e3<c.length;e3++){ var y=c[e3]; if('([{'.indexOf(y)>=0) dd2++; else if(')]}'.indexOf(y)>=0) dd2--; else if(y===';'&&dd2===0) break; } ed.push({at:r,ins:'{ await __g(); '}); ed.push({at:e3+1,ins:' }'}); }
+    }
+    ed.sort(function(x,y){ return y.at-x.at; });
+    ed.forEach(function(x){ c=c.slice(0,x.at)+x.ins+c.slice(x.at+(x.del||0)); });
+    /* --- literallarni qaytarish --- */
+    c=c.replace(/\bcase(\s+)\u0002(\d+)\u0002/g,function(_,s2,k2){ return 'case'+s2+S[k2].v; });
+    c=c.replace(/\u0002(\d+)\u0002/g,function(_,k2){ return '__C('+S[k2].v+')'; });
+    c=c.replace(/\u0001(\d+)\u0001/g,function(_,k2){ return '"'+S[k2].v+'"'; });
+    c=c.replace(/\u0003/g,'');
+    Object.keys(vars).concat(Object.keys(fns)).forEach(function(nm){ if(RES.indexOf(' '+nm+' ')>=0) c=c.replace(new RegExp('\\b'+nm+'\\b','g'),nm+'_'); });
+    return {js:c,errs:errs,warns:warns,vars:vars,fns:fns};
+  }
+
+  /* ================== BAJARUVCHI (virtual vaqt) ================== */
+  var PWM={3:1,5:1,6:1,9:1,10:1,11:1};
+  function newEE(){ return {d:new Uint8Array(1024).fill(255), w:new Uint32Array(1024)}; }
+  function sleep(ms){ return new Promise(function(r){ setTimeout(r,ms); }); }
+  var MC=null, mcq=[]; function yieldNow(){ return new Promise(function(r){ if(!MC){ MC=new MessageChannel(); MC.port1.onmessage=function(){ var f=mcq.shift(); if(f) f(); }; } mcq.push(r); MC.port2.postMessage(0); }); }
+
+  function run(code,o){
+    /* o: {hw, fast, limitMs, speed, ee, onSerial(txt), onWarn(msg), onTime(ms,st,rt), inputs:[{ms,text}], monBaud(), onState()} */
+    var hw=o.hw||{}, fast=!!o.fast, limit=(o.limitMs||1e12)*1000, speed=o.speed||1, ee=o.ee||newEE();
+    var T=0, gc=0, loops=0, alive=true, base=performance.now(), warned={}, ycnt=0;
+    var st={mode:{},out:{},pwm:{},dim:{},tone:{},toneOff:{},isr:{},ser:false,baud:0,sto:1000,ser_out:'',slog:[],log:[],warns:[],inq:[],lastIn:0};
+    var STOP={__stop:1}, LIM={__lim:1};
+    var tr=translate(code,hw.classes||{});
+    var res={st:st,ee:ee,errs:tr.errs,warns:tr.warns.slice(),T:0,ok:false,error:null,loops:0};
+    function warn(key,msg){ if(warned[key]) return; warned[key]=1; res.warns.push({line:0,msg:msg}); if(o.onWarn) o.onWarn(msg); }
+    function ev(p,v,t){ if(st.log.length<40000) st.log.push([T/1000,p,v,t||'d']); if(o.onState&&!fast) o.onState(st); }
+    function tick(){ var ms=T/1000;
+      for(var p in st.toneOff){ if(st.toneOff[p]&&ms>=st.toneOff[p]){ st.tone[p]=0; st.toneOff[p]=0; if(hw.tone) hw.tone(+p,0); ev(+p,0,'tone'); } }
+      if(o.inputs){ while(o.inputs.length&&o.inputs[0].ms<=ms){ var it=o.inputs.shift(); pushIn(it.text); } }
+      if(o.onTime) o.onTime(ms,st,R);
+      if(T>=limit) throw LIM; }
+    function pushIn(txt){ for(var q=0;q<txt.length;q++) st.inq.push(txt[q]); st.lastIn=T; if(hw.onRx) hw.onRx(txt,st); }
+    function chk(){ if(!alive) throw STOP; }
+    async function syncReal(){ if(fast) return; var rt=(performance.now()-base)*1000*speed; if(rt>T) T=rt; }
+    async function advance(us){
+      chk(); var target=T+Math.max(0,us);
+      if(fast){ while(T<target){ T=Math.min(target,T+20000); tick(); } if(++ycnt%40===0) await yieldNow(); chk(); return; }
+      while(true){ chk(); var nowV=(performance.now()-base)*1000*speed; if(nowV>=target){ T=Math.max(T,target); tick(); break; }
+        T=Math.max(T,Math.min(target,nowV)); tick(); var wait=Math.min(40,(target-nowV)/1000/speed); await sleep(Math.max(0,wait)); }
+      if(o.onState) o.onState(st);
+    }
+    function g(){ T+=1; gc++; if(gc%2000===0){ return (async function(){ chk(); if(fast){ tick(); if(gc>4e6&&loops===0) throw new Error('__INF'); await yieldNow(); } else { await syncReal(); tick(); await sleep(0); } chk(); })(); } }
+    function pin(p,fn){ if(typeof p!=='number'||!isFinite(p)||p<0||p>19||Math.floor(p)!==p) throw new Error('__PIN:'+fn+':'+p); return p; }
+    function out(txt){
+      if(!st.ser){ warn('ser','Serial.begin() chaqirilmagan — Serial Monitor’ga hech narsa chiqmaydi. setup() ichida Serial.begin(9600); yozing.'); return; }
+      var mb=o.monBaud?o.monBaud():st.baud;
+      if(mb&&st.baud&&mb!==st.baud){ var gb='', A='ÿþ¿ñ¶xÆ#ð¤§'; for(var q=0;q<txt.length;q++) gb+=txt[q]==='\n'?'\n':A[(txt.charCodeAt(q)*7+q)%A.length]; txt=gb; warn('baud','Monitor tezligi ('+mb+') va Serial.begin('+st.baud+') mos emas — belgilar buziladi.'); }
+      st.ser_out+=txt; if(st.ser_out.length>60000) st.ser_out=st.ser_out.slice(-40000); st.slog.push([T/1000,txt]); if(o.onSerial) o.onSerial(txt);
+    }
+    async function waitData(cond){ var t0=T; while(!cond()){ if(T-Math.max(t0,st.lastIn)>=st.sto*1000) return false; await advance(1000); } return true; }
+    function rdNum(isF){ return (async function(){ var s='';
+      while(true){ if(!st.inq.length){ var okk=await waitData(function(){ return st.inq.length>0; }); if(!okk) break; }
+        var ch=st.inq[0]; if(/[0-9]/.test(ch)||(ch==='-'&&s==='')||(isF&&ch==='.'&&s.indexOf('.')<0)){ s+=ch; st.inq.shift(); } else if(s===''){ st.inq.shift(); } else break; }
+      return isF?(parseFloat(s)||0):(parseInt(s,10)||0); })(); }
+    var Serial={
+      begin:function(b){ st.ser=true; st.baud=b|0; }, end:function(){ st.ser=false; },
+      print:function(v,f){ var s=fmt(v,f); out(s); return s.length; }, println:function(v,f){ var s=(v===undefined?'':fmt(v,f))+'\r\n'; out(s.replace(/\r/g,'')); return s.length; },
+      write:function(b){ if(typeof b==='string'){ out(b); return b.length; } out(String.fromCharCode((+b)&255)); return 1; },
+      printf:function(f){ var a=[].slice.call(arguments,1), q=0; var s=String(f).replace(/%(-?\d*)(?:\.(\d+))?([dfsuxXc%l]+)/g,function(_,w,pr,ty){ if(ty==='%') return '%'; var v=a[q++]; ty=ty.replace(/l/g,''); var r= ty==='f'?ardFloat(v,pr===undefined?6:+pr): ty==='s'?String(v): ty==='c'?String.fromCharCode(+v): (ty==='x'||ty==='X')?((+v)>>>0).toString(16)[ty==='X'?'toUpperCase':'toLowerCase'](): String(Math.trunc(+v)); while(r.length<Math.abs(+w||0)) r=(+w<0)?r+' ':' '+r; return r; }); out(s); return s.length; },
+      available:function(){ return st.inq.length; }, read:function(){ return st.inq.length?st.inq.shift().charCodeAt(0):-1; }, peek:function(){ return st.inq.length?st.inq[0].charCodeAt(0):-1; },
+      readString:async function(){ await waitData(function(){ return false; }); var s=st.inq.join(''); st.inq=[]; return s; },
+      readStringUntil:async function(ch){ var code=+ch; await waitData(function(){ return st.inq.some(function(x){ return x.charCodeAt(0)===code; }); }); var s=''; while(st.inq.length){ var x=st.inq.shift(); if(x.charCodeAt(0)===code) break; s+=x; } return s; },
+      parseInt:function(){ return rdNum(false); }, parseFloat:function(){ return rdNum(true); },
+      setTimeout:function(ms){ st.sto=+ms; }, flush:function(){}, availableForWrite:function(){ return 63; }
+    };
+    function eeA(a){ a=Math.trunc(+a); if(!(a>=0&&a<1024)) throw new Error('__EE:'+a); return a; }
+    function eeW(a,v){ a=eeA(a); v=(+v)&255; if(ee.w[a]>=100000&&Math.random()<0.35) v^=(1<<Math.floor(Math.random()*8)); ee.d[a]=v; ee.w[a]++; T+=3300; ev(a,v,'ee'); }
+    function enc(v,k){ var b=new DataView(new ArrayBuffer(4)), x=+v;
+      if(k==='str'||typeof v==='string') throw new Error('__EESTR');
+      if(!k||k==='n'||k==='obj'||k==='arr'){ k=Number.isInteger(x)?'s16':'f'; }
+      switch(k){ case 'f': b.setFloat32(0,x,true); return [0,1,2,3].map(function(q){ return b.getUint8(q); });
+        case 's32': case 'u32': b.setUint32(0,x>>>0,true); return [0,1,2,3].map(function(q){ return b.getUint8(q); });
+        case 's16': case 'u16': return [x&255,(x>>8)&255]; default: return [x&255]; } }
+    function dec(a,k){ var bytes=[], sz=SIZE[k]||2; if(k==='n'||!k) sz=2; for(var q=0;q<sz;q++) bytes.push(ee.d[eeA(a+q)]); var dv=new DataView(new Uint8Array(bytes.concat([0,0,0,0]).slice(0,4)).buffer);
+      switch(k){ case 'f': return dv.getFloat32(0,true); case 's32': return dv.getInt32(0,true); case 'u32': return dv.getUint32(0,true); case 'u16': return dv.getUint16(0,true); case 's8': case 'c': return dv.getInt8(0); case 'u8': return bytes[0]; case 'b': return bytes[0]!==0; default: return dv.getInt16(0,true); } }
+    var EEo={ read:function(a){ return ee.d[eeA(a)]; }, write:function(a,v){ eeW(a,v); }, update:function(a,v){ a=eeA(a); if(ee.d[a]!==((+v)&255)) eeW(a,v); },
+      put:function(a,v,k){ var bb=enc(v,k); for(var q=0;q<bb.length;q++){ var ad=eeA(a+q); if(ee.d[ad]!==bb[q]) eeW(ad,bb[q]); } return v; },
+      get:function(a,v,k){ return dec(a,k||(typeof v==='number'&&!Number.isInteger(v)?'f':'s16')); },
+      length:function(){ return 1024; }, __len:function(){ return 1024; }, begin:function(){ return true; }, commit:function(){ return true; }, end:function(){} };
+    var EEPROM=new Proxy(EEo,{ get:function(t,p){ if(typeof p==='string'&&/^\d+$/.test(p)) return t.read(+p); return t[p]; }, set:function(t,p,v){ if(typeof p==='string'&&/^\d+$/.test(p)){ eeW(+p,v); return true; } t[p]=v; return true; } });
+    var R={ get T(){ return T; }, st:st, ee:ee, pushIn:pushIn, stop:function(){ alive=false; }, ev:function(p,v,t,ms){ if(st.log.length<40000) st.log.push([ms===undefined?T/1000:ms,p,v,t||'d']); },
+      pinChanged:function(p,v){ var is=st.isr[p]; if(!is) return; var old=is.last; is.last=v; if((is.mode===2&&old===1&&v===0)||(is.mode===3&&old===0&&v===1)||(is.mode===1&&old!==v)){ Promise.resolve().then(function(){ return is.fn(); }).catch(function(){}); } } };
+    var api={
+      HIGH:1,LOW:0,INPUT:0,OUTPUT:1,INPUT_PULLUP:2,LED_BUILTIN:13,A0:14,A1:15,A2:16,A3:17,A4:18,A5:19,DEC:10,HEX:16,BIN:2,OCT:8,RISING:3,FALLING:2,CHANGE:1,
+      DHT11:11,DHT22:22,DHT21:21,AM2302:22,PI:Math.PI,TWO_PI:2*Math.PI,HALF_PI:Math.PI/2,LSBFIRST:0,MSBFIRST:1,
+      pinMode:function(p,m){ pin(p,'pinMode'); st.mode[p]=m; if(p<=1&&st.ser) warn('p01','0 va 1-pinlar Serial (RX/TX) uchun band — ularga boshqa qurilma ulamang.'); if(hw.mode) hw.mode(p,m,st); if(o.onState&&!fast) o.onState(st); },
+      digitalWrite:function(p,v){ pin(p,'digitalWrite'); v=(+v)?1:0; if(st.mode[p]!==1){ warn('pm'+p,'pinMode('+p+', OUTPUT) chaqirilmagan — pin chiqish emas: LED juda xira yonadi (faqat ichki pull-up orqali).'); st.dim[p]=1; } else st.dim[p]=0; st.out[p]=v; st.pwm[p]=null; if(hw.write) hw.write(p,v,st,R); ev(p,v); },
+      digitalRead:function(p){ pin(p,'digitalRead'); if(st.mode[p]===1) return st.out[p]?1:0; var r=hw.read?hw.read(p,st,T/1000,R):null; if(r===undefined||r===null){ if(st.mode[p]===2) return 1; return Math.random()<0.5?1:0; } return r?1:0; },
+      analogRead:function(p){ if(p>=0&&p<=5) p+=14; pin(p,'analogRead'); if(p<14) warn('ar'+p,'analogRead faqat A0–A5 pinlarida ishlaydi (Uno).'); var v=hw.analog?hw.analog(p,st,T/1000,R):0; return Math.max(0,Math.min(1023,Math.round(+v||0))); },
+      analogWrite:function(p,v){ pin(p,'analogWrite'); v=Math.max(0,Math.min(255,Math.trunc(+v||0))); if(!PWM[p]){ warn('pw'+p,p+'-pin PWM emas (Uno’da PWM: 3, 5, 6, 9, 10, 11) — qiymat 0 yoki 1 ga aylanadi.'); v=v>=128?255:0; } st.pwm[p]=v; st.out[p]=v>0?1:0; if(hw.write) hw.write(p,st.out[p],st,R); ev(p,v,'pwm'); },
+      delay:function(ms){ return advance((+ms||0)*1000); }, delayMicroseconds:function(us){ return advance(+us||0); },
+      millis:function(){ return Math.floor(T/1000)>>>0; }, micros:function(){ return Math.floor(T)>>>0; },
+      pulseIn:async function(p,lv,to){ pin(p,'pulseIn'); to=to===undefined?1000000:+to; var r=hw.pulseIn?hw.pulseIn(p,lv,to,st,T/1000,R):null; if(!r||(r.wait||0)+r.width>to){ await advance(to); return 0; } await advance((r.wait||0)+r.width); return Math.round(r.width); },
+      tone:function(p,f,d){ pin(p,'tone'); st.tone[p]=+f; st.toneOff[p]=d?T/1000+(+d):0; if(hw.tone) hw.tone(p,+f,st); ev(p,+f,'tone'); },
+      noTone:function(p){ st.tone[p]=0; st.toneOff[p]=0; if(hw.tone) hw.tone(p,0,st); ev(p,0,'tone'); },
+      map:function(x,a,b,c2,d2){ if(b===a) return c2; return Math.trunc((x-a)*(d2-c2)/(b-a))+c2; },
+      constrain:function(x,a,b){ return x<a?a:x>b?b:x; }, min:Math.min, max:Math.max, abs:Math.abs, pow:Math.pow, sqrt:Math.sqrt, sq:function(x){ return x*x; },
+      round:Math.round, floor:Math.floor, ceil:Math.ceil, sin:Math.sin, cos:Math.cos, tan:Math.tan, log:Math.log, log10:Math.log10, exp:Math.exp, fabs:Math.abs,
+      random:function(a,b){ if(b===undefined){ b=a; a=0; } return a+Math.floor(Math.random()*(b-a)); }, randomSeed:function(){},
+      bitRead:function(v,b){ return (v>>b)&1; }, bitSet:function(v,b){ return v|(1<<b); }, bitClear:function(v,b){ return v&~(1<<b); }, bitWrite:function(v,b,x){ return x?(v|(1<<b)):(v&~(1<<b)); }, bit:function(b){ return 1<<b; },
+      highByte:function(v){ return (v>>8)&255; }, lowByte:function(v){ return v&255; },
+      attachInterrupt:function(nr,fn,md){ var p=nr===0?2:nr===1?3:nr; st.isr[p]={fn:fn,mode:md,last:api.digitalRead(p)}; }, detachInterrupt:function(nr){ delete st.isr[nr===0?2:nr===1?3:nr]; },
+      digitalPinToInterrupt:function(p){ return p===2?0:p===3?1:-1; }, interrupts:function(){}, noInterrupts:function(){},
+      Serial:Serial, EEPROM:EEPROM, F:function(s){ return s; }, isNaN:function(x){ return isNaN(+x); }, __isinf:function(x){ return !isFinite(+x)&&!isNaN(+x); },
+      __idiv:function(x,y){ x=+x; y=+y; if(y===0){ warn('div0','Nolga bo‘lish! Haqiqiy AVR’da natija tasodifiy (xatolik chiqmaydi) — bo‘luvchini tekshiring.'); return -1; } return Math.trunc(x/y); },
+      __g:g, __cv:cv, __C:C, __pf:function(v){ return new Fl(+v); }, __sw:function(v){ return (v instanceof Ch)?v.c:(typeof v==='string'&&v.length===1)?v.charCodeAt(0):v; },
+      __String:function(v,f){ if(v===undefined) return ''; if(typeof v==='number'&&f===undefined&&!Number.isInteger(v)) return ardFloat(v,2); return fmt(v,f); },
+      __sadd:function(s,v){ return String(s)+((v instanceof Ch)?v.s:(typeof v==='number'&&!Number.isInteger(v))?ardFloat(v,2):fmt(v)); },
+      __fc:function(t,a,b){ if(t==='word'&&b!==undefined) return ((a&255)<<8)|(b&255); if(t==='float'||t==='double') return +a; if(t==='char') return C(+a); if(t==='bool') return !!a; return cv(t==='byte'?'u8':t==='long'?'s32':'s16',a); },
+      __arr:function(fill){ var dims=[].slice.call(arguments,1).map(function(x){ return Math.max(0,Math.trunc(+x)||0); }); function mk(q){ var a=[]; for(var z=0;z<dims[q];z++) a.push(q<dims.length-1?mk(q+1):fill); return a; } return mk(0); },
+      __new:function(cl){ var f=(hw.classes||{})[cl]; if(!f) throw new Error('__CLS:'+cl); return f([].slice.call(arguments,1),R,{fl:function(v){ return new Fl(v); },warn:warn,advance:advance}); }
+    };
+    var names=Object.keys(api), vals=names.map(function(k){ return api[k]; });
+    var done=(async function(){
+      if(tr.errs.length) return res;
+      var AF=Object.getPrototypeOf(async function(){}).constructor, fn;
+      try{ fn=new AF(names.join(','),'"use strict";\n{\n'+tr.js+'\n;return {setup: typeof setup==="function"?setup:null, loop: typeof loop==="function"?loop:null};\n}'); }
+      catch(e){ res.error='Kompilyatsiya xatosi: '+e.message+' (sintaksisni — qavslar, operatorlar, tiplarni tekshiring; simulyator Arduino C++ ning bir qismini qo‘llab-quvvatlaydi)'; res.js=tr.js; return res; }
+      try{
+        if(hw.reset) hw.reset(st,R);
+        var u=await fn.apply(null,vals); if(!u.setup||!u.loop) throw new Error('__SL');
+        base=performance.now(); tick();
+        await u.setup();
+        while(alive){ var t0=T; await u.loop(); loops++; res.loops=loops; if(T===t0){ T+=8; } if(fast){ if(loops%300===0){ tick(); await yieldNow(); } } else if(T-t0<2000&&loops%50===0){ await syncReal(); tick(); await sleep(0); } if(T>=limit) break; }
+        res.ok=true;
+      }catch(e){
+        if(e===LIM){ res.ok=true; }
+        else if(e===STOP){ res.stopped=true; res.ok=true; }
+        else res.error=human(e);
+      }
+      res.T=T/1000; alive=false; if(hw.tone) for(var p in st.tone) if(st.tone[p]) hw.tone(+p,0,st);
+      return res;
+    })();
+    return {done:done, R:R, stop:function(){ alive=false; }, st:st, res:res};
+  }
+  var APIN='pinMode digitalWrite digitalRead analogRead analogWrite delay delayMicroseconds millis micros pulseIn tone noTone map constrain random Serial EEPROM'.split(' ');
+  function human(e){ var m=String(e&&e.message||e);
+    if(m==='__SL') return 'setup() yoki loop() topilmadi.';
+    if(m==='__INF') return 'setup() ichidagi sikl tugamayapti (vaqt o‘tmayapti) — cheksiz sikl? while/for shartini tekshiring.';
+    if(m==='__EESTR') return 'EEPROM.put() String obyektini saqlay olmaydi — sonlarni yoki belgilarni alohida saqlang.';
+    var q=m.match(/^__PIN:(\w+):(.*)$/); if(q) return q[1]+'() ga noto‘g‘ri pin berildi: '+q[2]+' (Uno: 0–13 va A0–A5).';
+    q=m.match(/^__EE:(.*)$/); if(q) return 'EEPROM manzili chegaradan tashqarida: '+q[1]+' (ATmega328P: 0–1023).';
+    q=m.match(/^__CLS:(.*)$/); if(q) return q[1]+' kutubxonasi bu simulyatorda yo‘q.';
+    q=m.match(/^(\w+) is not defined/); if(q){ var nm=q[1], s=''; APIN.forEach(function(a){ if(a.toLowerCase()===nm.toLowerCase()&&a!==nm) s=' Balki «'+a+'» demoqchisiz? (katta-kichik harf muhim)'; }); return 'Noma’lum nom: «'+nm+'» — e’lon qilinmagan o‘zgaruvchi yoki funksiya.'+s; }
+    q=m.match(/^(?:\w+\.)?(\w+) is not a function/); if(q) return '«'+q[1]+'» — funksiya emas yoki bu simulyatorda qo‘llab-quvvatlanmaydi.';
+    q=m.match(/Cannot access '(\w+)' before initialization/); if(q) return '«'+q[1]+'» e’lon qilinishidan oldin ishlatildi.';
+    if(/Maximum call stack/.test(m)) return 'Stek to‘lib ketdi (cheksiz rekursiya) — haqiqiy platada bu SRAM to‘lishi va qayta yuklanishga olib keladi.';
+    return 'Bajarilish xatosi: '+m; }
+  return {translate:translate, run:run, newEE:newEE, fmt:fmt, ardFloat:ardFloat};
+})();
+
+/* ===== umumiy UI: muharrir + boshqaruv + Serial Monitor ===== */
+function ARDUI(root,o){
+  /* o: {code, sol, hwMake(el|null), boardEl, missions:[{n,ms,inputs,scen(ms,st,R,hw),check(res,hw)}], ee:true, title, rows} */
+  var q=function(s){ return root.querySelector(s); };
+  root.classList.add('a17-sim');
+  root.innerHTML='<div class="a17-sg"><div class="a17-ed"><div class="a17-edh"><b>sketch.ino</b><span class="a17-ln"></span></div><textarea class="a17-ta" spellcheck="false" rows="'+(o.rows||14)+'" aria-label="Arduino kodi"></textarea>'+
+    '<div class="a17-bar"><button class="btn sm primary a17-run" type="button">▶ Ishga tushirish</button><button class="btn sm a17-stop" type="button" disabled>■ To‘xtatish</button>'+
+    (o.ee?'<button class="btn sm a17-pw" type="button" title="SRAM tozalanadi, EEPROM saqlanadi">↻ Quvvatni o‘chirib-yoqish</button>':'')+
+    (o.missions&&o.missions.length?'<button class="btn sm a17-chk" type="button">:ik-tekshir: Tekshirish</button>':'')+
+    (o.sol?'<button class="btn sm a17-sol" type="button">:ik-yechim: Yechim</button>':'')+
+    '<button class="btn sm a17-rst" type="button">↺ Asl kod</button><select class="a17-spd" aria-label="Tezlik"><option value="1">×1 real vaqt</option><option value="5">×5 tez</option><option value="20">×20 tez</option></select></div>'+
+    '<div class="a17-msg"></div><div class="a17-res"></div></div>'+
+    '<div class="a17-rt"><div class="a17-brd"></div><div class="a17-mon"><div class="a17-mh"><b>Serial Monitor</b><select class="a17-baud" aria-label="Baud"><option>9600</option><option>115200</option><option>4800</option><option>19200</option><option>57600</option></select><button class="btn sm a17-clr" type="button">:ik-axlat:</button></div><pre class="a17-out"></pre>'+
+    '<div class="a17-in"><input type="text" placeholder="Platanga yuborish (Enter)" aria-label="Serial kiritish"><select class="a17-le" aria-label="Qator oxiri"><option value="\n">Newline</option><option value="">No line ending</option><option value="\r">Carriage return</option><option value="\r\n">Both NL &amp; CR</option></select><button class="btn sm a17-send" type="button">Yuborish</button></div></div></div></div>';
+  var ta=q('.a17-ta'), outEl=q('.a17-out'), msg=q('.a17-msg'), resEl=q('.a17-res'), ee=o.eeShared||ARD.newEE(), cur=null, hw=o.hwMake(q('.a17-brd'),ee), baudSel=q('.a17-baud');
+  ta.value=o.code.replace(/^\n/,''); if(o.baud) baudSel.value=String(o.baud);
+  ta.addEventListener('keydown',function(e){ if(e.key==='Tab'){ e.preventDefault(); var s=ta.selectionStart; ta.value=ta.value.slice(0,s)+'  '+ta.value.slice(ta.selectionEnd); ta.selectionStart=ta.selectionEnd=s+2; } if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){ e.preventDefault(); start(); } });
+  function lnInfo(){ q('.a17-ln').textContent=ta.value.split('\n').length+' qator'; } ta.addEventListener('input',lnInfo); lnInfo();
+  function say(h,cls){ msg.className='a17-msg '+(cls||''); msg.innerHTML=h; }
+  function esc(s){ return String(s).replace(/[&<>]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c]; }); }
+  function showErr(r){ var h=''; if(r.errs&&r.errs.length) h+='<b>Kompilyatsiya xatosi</b> (Arduino IDE ham shunday to‘xtaydi):<br>'+r.errs.slice(0,6).map(function(e){ return (e.line?e.line+'-qator: ':'')+esc(e.msg); }).join('<br>');
+    if(r.error) h+=(h?'<br>':'')+'<b>Xato:</b> '+esc(r.error); return h; }
+  var pend='', ptm=0; function serOut(t){ pend+=t; if(!ptm) ptm=setTimeout(function(){ ptm=0; outEl.textContent=(outEl.textContent+pend).slice(-8000); pend=''; outEl.scrollTop=outEl.scrollHeight; },60); }
+  function stopCur(){ if(cur){ cur.stop(); } }
+  function start(){
+    stopCur(); outEl.textContent=''; resEl.innerHTML=''; say('Kompilyatsiya…');
+    var wl=[];
+    cur=ARD.run(ta.value,{hw:hw,fast:false,speed:+q('.a17-spd').value,ee:ee,onSerial:serOut,monBaud:function(){ return +baudSel.value; },
+      onWarn:function(m){ wl.push(m); say(':ik-ijro: Ishlayapti…<br><span class="a17-w">Ogohlantirish: '+esc(m)+'</span>','run'); },onState:function(st){ if(hw.render) hw.render(st); },onTime:hw.onTime?function(ms,st,R){ hw.onTime(ms,st,R); }:null});
+    var c0=cur;
+    if(c0.res.errs.length){ say(showErr(c0.res),'bad'); cur=null; return; }
+    var ww=c0.res.warns.map(function(w){ return '<span class="a17-w">Ogohlantirish ('+w.line+'-qator): '+esc(w.msg)+'</span>'; }).join('<br>');
+    say(':ik-ijro: Ishlayapti… (to‘xtatish uchun ■)'+(ww?'<br>'+ww:''),'run'); q('.a17-stop').disabled=false; q('.a17-run').textContent='↻ Qayta';
+    if(o.onStart) o.onStart(c0);
+    c0.done.then(function(r){ if(cur===c0){ cur=null; } q('.a17-stop').disabled=true; q('.a17-run').textContent='▶ Ishga tushirish';
+      if(r.error||r.errs.length) say(showErr(r),'bad'); else if(r.stopped) say('■ To‘xtatildi. Virtual vaqt: '+(r.T/1000).toFixed(2)+' s'+(wl.length?'<br><span class="a17-w">'+esc(wl.join(' | '))+'</span>':''));
+      if(hw.render) hw.render(r.st); if(hw.stopped) hw.stopped(r.st); });
+  }
+  q('.a17-run').addEventListener('click',start);
+  q('.a17-stop').addEventListener('click',function(){ stopCur(); });
+  q('.a17-rst').addEventListener('click',function(){ stopCur(); ta.value=o.code.replace(/^\n/,''); lnInfo(); say('Asl kod qaytarildi.'); });
+  if(o.sol) q('.a17-sol').addEventListener('click',function(){ if(!confirm('Yechimni ko‘rsatamizmi? Avval o‘zingiz urinib ko‘rganingiz ma’qul.')) return; stopCur(); ta.value=o.sol.replace(/^\n/,''); lnInfo(); say('Namuna yechim qo‘yildi — ishga tushirib, kodni tahlil qiling.'); });
+  if(o.ee) q('.a17-pw').addEventListener('click',function(){ var was=!!cur; stopCur(); setTimeout(function(){ say('Quvvat o‘chirildi: SRAM (o‘zgaruvchilar) tozalandi, EEPROM saqlanib qoldi. Qayta yoqilmoqda…'); if(hw.powerCycle) hw.powerCycle(); setTimeout(start,350); },60); });
+  q('.a17-clr').addEventListener('click',function(){ outEl.textContent=''; });
+  function send(){ var inp=q('.a17-in input'); var t=inp.value+q('.a17-le').value; if(cur){ cur.R.pushIn(t); serOut(''); } else say('Avval sketchni ishga tushiring — plata o‘chiq.','bad'); inp.value=''; }
+  q('.a17-send').addEventListener('click',send); q('.a17-in input').addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); send(); } });
+  if(o.missions&&o.missions.length) q('.a17-chk').addEventListener('click',async function(){
+    stopCur(); var btn=this; btn.disabled=true; resEl.innerHTML='<div class="a17-ri">Tekshirilmoqda…</div>'; var rows=[], okAll=true;
+    for(var k=0;k<o.missions.length;k++){ var M=o.missions[k], hh=o.hwMake(null,null), ee2=M.ee?M.ee():ARD.newEE();
+      var r=await ARD.run(ta.value,{hw:hh,fast:true,limitMs:M.ms||5000,ee:ee2,inputs:(M.inputs||[]).slice(),monBaud:function(){ return 0; },onTime:M.scen?function(ms,st,R){ M.scen(ms,st,R,hh); }:(hh.onTime?function(ms,st,R){ hh.onTime(ms,st,R); }:null)}).done;
+      var r2=null; if(M.again&&!(r.errs.length||r.error)){ var A=M.again, hh2=o.hwMake(null,null); r2=await ARD.run(ta.value,{hw:hh2,fast:true,limitMs:A.ms||3000,ee:ee2,inputs:(A.inputs||[]).slice(),monBaud:function(){ return 0; },onTime:A.scen?function(ms,st,R){ A.scen(ms,st,R,hh2); }:null}).done; if(r2.error) r=r2; }
+      var v; if(r.errs.length||r.error){ v={ok:false,m:showErr(r).replace(/<br>/g,' ')}; } else { try{ v=M.check(r,hh,r2); }catch(e){ v={ok:false,m:'Tekshiruvda xato: '+e.message}; } }
+      if(!v.ok) okAll=false; rows.push('<div class="a17-ri '+(v.ok?'ok':'bad')+'">'+(v.ok?'✓':'✗')+' <b>'+M.n+'</b>'+(v.m?' — '+v.m:'')+'</div>');
+      if(r.errs.length||r.error) break; }
+    resEl.innerHTML=rows.join('')+(okAll?'<div class="a17-ri ok big">:ik-kubok: Barcha tekshiruvlardan o‘tdi! Endi Wokwi yoki haqiqiy platada takrorlang.</div>':'');
+    btn.disabled=false; if(okAll&&o.onPass) o.onPass(); });
+  return {ta:ta, hw:hw, ee:ee, start:start, stop:stopCur};
+}
+
+var BTN=2,LED=9,NB=0;
+function px(p){ return 116+(13-p)*11.6; }
+function board(n){
+  var hdr='', i; for(i=13;i>=0;i--){ hdr+='<rect x="'+(px(i)-3.5)+'" y="131" width="7" height="7" fill="#C9A227"/><text x="'+px(i)+'" y="152" font-size="7" fill="#DDEFF0" text-anchor="middle">'+i+'</text>'; }
+  var w=function(p,y,x2,y2,col){ return '<path d="M'+px(p)+' 131 V'+y+' H'+x2+' V'+y2+'" fill="none" stroke="'+col+'" stroke-width="2.4" stroke-linejoin="round"/>'; };
+  return '<svg viewBox="0 0 640 330" role="img" aria-label="Arduino Uno, tugma, LED va EEPROM"><g font-family="Space Mono, monospace">'+
+  '<rect x="330" y="150" width="290" height="168" rx="8" fill="#E9E4D6"/><path d="M336 304 H614" stroke="#3B82F6" stroke-width="2"/><text x="610" y="298" font-size="8" fill="#3B5BA0" text-anchor="end">GND</text>'+
+  '<rect x="14" y="120" width="272" height="190" rx="12" fill="#0F7A82" stroke="#0A5A60" stroke-width="2"/><rect x="0" y="160" width="42" height="44" rx="3" fill="#A7B0B8"/><rect x="4" y="250" width="34" height="40" rx="4" fill="#1F2328"/>'+
+  '<rect x="108" y="128" width="170" height="14" rx="2" fill="#151A1E"/>'+hdr+
+  '<rect class="a17-TX" x="92" y="162" width="11" height="6" rx="1" fill="#F59E0B" fill-opacity=".2"/><text x="78" y="168" font-size="7" fill="#DDEFF0">TX</text>'+
+  '<rect x="150" y="226" width="112" height="30" rx="3" fill="#1A1A1A"/><text x="206" y="245" font-size="9" fill="#C9D1D9" text-anchor="middle">ATmega328P</text><text x="60" y="232" font-size="24" font-weight="700" fill="#E6F7F8" font-family="Space Grotesk, sans-serif">UNO</text>'+
+  '<g class="a17-chip"><rect x="160" y="262" width="92" height="22" rx="3" fill="#0B3B2A" stroke="#4ADE80"/><text x="206" y="277" font-size="8" fill="#4ADE80" text-anchor="middle">EEPROM 1 KB</text></g>'+
+  '<rect x="30" y="20" width="250" height="80" rx="10" fill="#04100A" stroke="#1F3D2B"/><text x="44" y="40" font-size="9" fill="#A8C7B2">SRAM (2 KB) — o‘zgaruvchilar</text><text class="a17-sram" x="44" y="62" font-size="11" fill="#E8F6EC">quvvat: yo‘q</text><text class="a17-wr" x="44" y="86" font-size="10" fill="#FBBF24">EEPROM yozishlar: 0</text>'+
+  w(2,112,400,200,'#FBBF24')+w(9,118,520,200,'#F87171')+
+  '<g class="a17-btn" style="cursor:pointer"><rect x="376" y="200" width="48" height="48" rx="6" fill="#1F2937" stroke="#6B7280" stroke-width="2"/><circle class="a17-cap" cx="400" cy="224" r="15" fill="#334155" stroke="#94A3B8" stroke-width="2"/><text x="400" y="266" font-size="8" fill="#3B3B3B" text-anchor="middle">D2 tugma (bosing)</text></g><path d="M424 240 H450 V304" stroke="#111" stroke-width="2" fill="none"/>'+
+  '<circle class="a17-led" cx="520" cy="224" r="13" fill="#EF4444" fill-opacity=".2" stroke="#EF4444" stroke-width="1.6"/><path d="M520 237 V258" stroke="#B9C2CB" stroke-width="2"/><rect x="517" y="258" width="6" height="22" rx="2" fill="#D9C7A0"/><path d="M520 280 V304" stroke="#111" stroke-width="2"/><text x="520" y="196" font-size="8" fill="#3B3B3B" text-anchor="middle">D9 LED</text>'+
+  '<g class="a17-pwr" opacity="0"><rect x="300" y="12" width="320" height="120" rx="10" fill="rgba(0,0,0,.65)"/><text x="460" y="78" font-size="16" fill="#FBBF24" text-anchor="middle">QUVVAT O‘CHIQ</text></g>'+
+  '</g></svg>';
+}
+function makeHw(el,ee){
+  var S={btn:false,raf:0,st:null,lastSer:0,lastW:{},on:false}; var hw={S:S,classes:{}};
+  hw.read=function(p){ if(p===BTN) return S.btn?0:1; return null; };
+  hw.reset=function(){ S.on=true; };
+  hw.render=function(st){ S.st=st; if(!el||S.raf) return; S.raf=requestAnimationFrame(function(){ S.raf=0; draw(); }); };
+  hw.stopped=function(st){ S.st=st; S.on=false; draw(); };
+  hw.powerCycle=function(){ S.on=false; if(el){ var p=el.querySelector('.a17-pwr'); p.setAttribute('opacity',1); setTimeout(function(){ p.setAttribute('opacity',0); },320); } };
+  if(!el) return hw;
+  NB++; el.innerHTML=board(NB)+'<div class="a17-eeh"><span>EEPROM: 0–63-manzillar (16 lik). Qizil chiziq — ko‘p yozilgan katak; sariq ramka — hozirgina yozilgan.</span><button class="btn sm a17-clr" type="button">EEPROM ni 0xFF bilan tozalash</button></div><div class="a17-hex"></div><div class="a17-eeh"><span class="a17-sum"></span></div>';
+  el.classList.add('a17-brd'); var q=function(s){ return el.querySelector(s); }, hx=q('.a17-hex'), cells=[];
+  for(var a=0;a<64;a++){ var d=document.createElement('div'); d.title='Manzil '+a; hx.appendChild(d); cells.push(d); }
+  var b=q('.a17-btn'); function dn(e){ e.preventDefault(); S.btn=true; q('.a17-cap').setAttribute('fill','#FBBF24'); } function up(){ if(!S.btn) return; S.btn=false; q('.a17-cap').setAttribute('fill','#334155'); }
+  b.addEventListener('mousedown',dn); b.addEventListener('touchstart',dn,{passive:false}); window.addEventListener('mouseup',up); window.addEventListener('touchend',up);
+  q('.a17-clr').addEventListener('click',function(){ ee.d.fill(255); ee.w.fill(0); draw(); });
+  var prevW=new Uint32Array(64), flash={};
+  function draw(){ var st=S.st;
+    var lv=st?(st.pwm[LED]!=null?st.pwm[LED]/255:(st.out[LED]?(st.dim[LED]?0.15:1):0)):0; var e=q('.a17-led'); e.setAttribute('fill-opacity',(0.2+0.8*lv).toFixed(2)); e.style.filter=lv>0.05?'drop-shadow(0 0 '+(3+8*lv).toFixed(0)+'px #EF4444)':'none';
+    var sl=st?st.ser_out.length:0; q('.a17-TX').setAttribute('fill-opacity',sl!==S.lastSer?1:0.2); S.lastSer=sl;
+    q('.a17-sram').textContent=S.on?'quvvat bor — o‘zgaruvchilar xotirada':'quvvat yo‘q — SRAM bo‘sh';
+    var now=performance.now(), tot=0, mx=0, mxa=0; for(var k=0;k<1024;k++){ tot+=ee.w[k]; if(ee.w[k]>mx){ mx=ee.w[k]; mxa=k; } }
+    for(var a2=0;a2<64;a2++){ var c=cells[a2], v=ee.d[a2]; c.textContent=('0'+v.toString(16).toUpperCase()).slice(-2); c.className=v!==255?'w':''; if(ee.w[a2]!==prevW[a2]){ flash[a2]=now; prevW[a2]=ee.w[a2]; } if(flash[a2]&&now-flash[a2]<600) c.classList.add('f');
+      c.title='Manzil '+a2+': '+v+' (0x'+c.textContent+'), yozilgan '+ee.w[a2]+' marta'; var hb=c.querySelector('i'); if(ee.w[a2]>0){ if(!hb){ hb=document.createElement('i'); c.appendChild(hb); } hb.style.width=Math.min(100,ee.w[a2]/50*100)+'%'; } else if(hb) hb.remove(); }
+    q('.a17-wr').textContent='EEPROM yozishlar: '+tot;
+    q('.a17-sum').textContent='Jami yozishlar: '+tot+(mx?' · eng ko‘p: '+mxa+'-manzil, '+mx+' marta (resursning '+(mx/1000).toFixed(3)+' %)':'');
+    if(Object.keys(flash).some(function(k){ return now-flash[k]<600; })) setTimeout(function(){ hw.render(S.st); },300); }
+  draw(); return hw;
+}
+function ser(r,a,b){ return r.st.slog.filter(function(x){ return x[0]>=a&&x[0]<b; }).map(function(x){ return x[1]; }).join(''); }
+function lines(r){ return r.st.ser_out.split('\n').map(function(x){ return x.trim(); }).filter(Boolean); }
+function pinAt(r,p,t){ var v=0; r.st.log.forEach(function(e){ if(e[1]===p&&(e[3]==='d'||e[3]==='pwm')&&e[0]<=t) v=e[3]==='pwm'?e[2]:(e[2]?1:0); }); return v; }
+function inp(list){ return list.map(function(x){ return {ms:x[0],text:x[1]}; }); }
+function presses(times,dur){ return function(ms,st,R,hh){ hh.S.btn=times.some(function(t){ return ms>=t&&ms<t+(dur||80); }); }; }
+function hex(ee,a,n){ var s=[]; for(var k=0;k<n;k++) s.push(('0'+ee.d[a+k].toString(16).toUpperCase()).slice(-2)); return s.join(' '); }
+var M={
+  demo:[],
+  t1:[{n:'1-yoqilish → 1, keyingisi → 2',ms:500,again:{ms:500},check:function(r,h,r2){ var a=lines(r)[0]||'', b=lines(r2)[0]||''; if(a!=='Yoqilish: 1') return {ok:false,m:'1-yoqilishda: «'+a+'» (255 → 0 tekshiruvi bormi?)'}; return b==='Yoqilish: 2'?{ok:true}:{ok:false,m:'qayta yoqilganda: «'+b+'» — EEPROM ga saqlanmadi'}; }}],
+  t2:[{n:'bosish → LED yonadi, qayta yoqilganda saqlanadi',ms:1200,scen:presses([400]),again:{ms:400},check:function(r,h,r2){ if(!pinAt(r,LED,1100)) return {ok:false,m:'tugma bosilgach LED yonmadi'}; if(r.ee.d[1]!==1) return {ok:false,m:'1-manzilda '+r.ee.d[1]+' (1 kutilgan)'}; return pinAt(r2,LED,300)?{ok:true}:{ok:false,m:'quvvat qayta yoqilganda LED o‘chiq boshlandi — EEPROM dan tiklang'}; }},
+      {n:'ikkinchi bosish → o‘chadi va saqlanadi',ms:1500,scen:presses([300,900]),again:{ms:400},check:function(r,h,r2){ if(pinAt(r,LED,1400)) return {ok:false,m:'ikkinchi bosishda LED o‘chmadi'}; return !pinAt(r2,LED,300)?{ok:true}:{ok:false,m:'qayta yoqilganda LED yoniq (0 saqlanishi kerak edi)'}; }}],
+  t3:[{n:'1500 saqlanadi va tiklanadi',ms:1500,inputs:inp([[300,'1500\n']]),again:{ms:500},check:function(r,h,r2){ if(hex(r.ee,10,2)!=='DC 05') return {ok:false,m:'10–11-kataklar: '+hex(r.ee,10,2)+' (DC 05 kutilgan) — EEPROM.put(10, …)'}; if(!/Saqlandi/.test(r.st.ser_out)) return {ok:false,m:'«Saqlandi» javobi yo‘q'}; var b=lines(r2)[0]||''; return b==='Rekord: 1500'?{ok:true}:{ok:false,m:'qayta yoqilganda: «'+b+'»'}; }}],
+  t4:[{n:'yangi chipda 0.00',ms:400,check:function(r){ var a=lines(r)[0]||''; return a==='Siljish: 0.00'?{ok:true}:{ok:false,m:'«'+a+'» — NaN tekshiruvi kerak'}; }},
+      {n:'0.8 saqlanadi va tiklanadi',ms:2000,inputs:inp([[300,'0.8\n']]),again:{ms:500},check:function(r,h,r2){ if(hex(r.ee,20,4)!=='CD CC 4C 3F') return {ok:false,m:'20–23-kataklar: '+hex(r.ee,20,4)+' (float 0.8 = CD CC 4C 3F)'}; var b=lines(r2)[0]||''; return b==='Siljish: 0.80'?{ok:true}:{ok:false,m:'qayta yoqilganda: «'+b+'»'}; }}],
+  t5:[{n:'5 s da 30-katakka ≤ 3 yozish, qiymat to‘g‘ri',ms:5000,inputs:inp([[1000,'B 100\n'],[3000,'B 200\n']]),again:{ms:400},check:function(r,h,r2){ var w=r.ee.w[30]; if(r.ee.d[30]!==200) return {ok:false,m:'30-katakda '+r.ee.d[30]+' (200 kutilgan)'}; if(w>3) return {ok:false,m:'30-katakka '+w+' marta yozildi! update() yoki o‘zgarishni tekshiring'}; return pinAt(r2,LED,300)===200?{ok:true,m:w+' ta yozish'}:{ok:false,m:'qayta yoqilganda yorqinlik '+pinAt(r2,LED,300)}; }}],
+  t6:[{n:'yangi chip → standart, keyin → yuklandi',ms:400,again:{ms:400},check:function(r,h,r2){ var a=lines(r)[0]||'', b=lines(r2)[0]||''; if(a!=='Standart sozlamalar') return {ok:false,m:'1-yoqilish: «'+a+'»'}; if(r.ee.d[0]!==0x42||r.ee.d[1]!==128) return {ok:false,m:'EEPROM: 0-katak '+r.ee.d[0]+', 1-katak '+r.ee.d[1]}; if(pinAt(r,LED,300)!==128) return {ok:false,m:'LED yorqinligi qo‘llanmadi'}; return b==='Sozlamalar yuklandi: 128'?{ok:true}:{ok:false,m:'2-yoqilish: «'+b+'»'}; }},
+      {n:'«axlat» EEPROM (boshqa sketch qoldirgan) → standart',ms:400,ee:function(){ var e=ARD.newEE(); e.d[0]=7; e.d[1]=99; return e; },check:function(r){ var a=lines(r)[0]||''; return a==='Standart sozlamalar'?{ok:true}:{ok:false,m:'«'+a+'» — sehrli bayt 0x42 tekshirilmagan'}; }}],
+  bug:[{n:'qayta yoqilganda Hisob: 1000 Rejim: 3',ms:400,again:{ms:400},check:function(r,h,r2){ var b=lines(r2)[0]||''; return b==='Hisob: 1000 Rejim: 3'?{ok:true}:{ok:false,m:'chiqdi: «'+b+'»'}; }}],
+  boss:[
+    {n:'25 impuls → GET: Jami: 25',ms:4500,scen:presses([200,330,460,590,720,850,980,1110,1240,1370,1500,1630,1760,1890,2020,2150,2280,2410,2540,2670,2800,2930,3060,3190,3320],60),inputs:inp([[3800,'GET\n']]),check:function(r){ var L=lines(r); return L.indexOf('Jami: 25')>=0?{ok:true}:{ok:false,m:'GET javobi: '+(L[L.length-1]||'yo‘q')}; }},
+    {n:'har impulsda emas, har 10 litrda saqlaydi',ms:4500,scen:presses([200,330,460,590,720,850,980,1110,1240,1370,1500,1630,1760,1890,2020,2150,2280,2410,2540,2670,2800,2930,3060,3190,3320],60),check:function(r){ var w=Math.max(r.ee.w[0],r.ee.w[1],r.ee.w[2],r.ee.w[3]); return (w>=1&&w<=3)?{ok:true,m:'0-katakka '+r.ee.w[0]+' marta yozildi'}:{ok:false,m:w===0?'EEPROM ga umuman yozilmadi':'0–3-kataklarga '+w+' marta yozildi — juda ko‘p'}; }},
+    {n:'quvvat o‘chib-yongach: 20 dan davom',ms:4500,scen:presses([200,330,460,590,720,850,980,1110,1240,1370,1500,1630,1760,1890,2020,2150,2280,2410,2540,2670,2800,2930,3060,3190,3320],60),again:{ms:800,inputs:inp([[300,'GET\n']])},check:function(r,h,r2){ var L=lines(r2); return L.indexOf('Jami: 20')>=0?{ok:true}:{ok:false,m:'qayta yoqilgach GET: '+(L[L.length-1]||'yo‘q')+' (20 kutilgan — oxirgi saqlangan qiymat)'}; }},
+    {n:'yangi chip: 0 dan boshlanadi',ms:800,inputs:inp([[300,'GET\n']]),check:function(r){ var L=lines(r); return L.indexOf('Jami: 0')>=0?{ok:true}:{ok:false,m:'GET: '+(L[L.length-1]||'yo‘q')+' (0xFFFFFFFF ni 0 deb olish kerak)'}; }},
+    {n:'RESET nolga tushiradi va saqlaydi',ms:1500,scen:presses([200,330,460],60),inputs:inp([[800,'RESET\n']]),again:{ms:800,inputs:inp([[300,'GET\n']])},ee:function(){ var e=ARD.newEE(); e.d[0]=40; e.d[1]=0; e.d[2]=0; e.d[3]=0; return e; },check:function(r,h,r2){ if(lines(r).indexOf('Jami: 0')<0) return {ok:false,m:'RESET javobi «Jami: 0» emas'}; return lines(r2).indexOf('Jami: 0')>=0?{ok:true}:{ok:false,m:'qayta yoqilganda: '+(lines(r2).pop()||'yo‘q')+' — RESET saqlanmadi'}; }}]
+};
+function init(){
+  document.querySelectorAll('.a17-host').forEach(function(h){ if(h.dataset.ok) return; h.dataset.ok=1;
+    var k=h.querySelector('.a17-kod'), y=h.querySelector('.a17-yechim'), cfg=h.dataset.cfg;
+    ARDUI(h,{code:k?k.textContent:'',sol:y?y.textContent:null,ee:true,hwMake:function(el,ee){ return makeHw(el,ee); },missions:M[cfg]||[],rows:cfg==='demo'?20:16}); });
+}
+if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init); else init();
+})();
+</script>
+</section>

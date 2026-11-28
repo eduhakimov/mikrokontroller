@@ -1,0 +1,1305 @@
+<!--meta
+{
+  "lead": "Andijondagi issiqxonada pomidor suv so‘rayapti, siz esa universitetdasiz. Telefonda bitta tugma — va nasos yoqildi. Bunga sim kerak emas: <b>ESP32</b> chipining ichida mikrokontroller bilan birga <b>Wi-Fi</b> va <b>Bluetooth</b> radiosi bor. Bu darsda ESP32 ning tuzilishini, uni Wi-Fi tarmog‘iga ulashni, Bluetooth Classic va BLE farqini o‘rganasiz va brauzerdagi virtual ESP32 da haqiqiy Arduino kodini ishga tushirasiz.",
+  "goals": [
+    "ESP32 ning asosiy apparat imkoniyatlarini (yadro, xotira, radio, GPIO, ADC, DAC) va pin cheklovlarini tushuntira olasiz",
+    "STA, AP va AP+STA rejimlarini farqlab, ESP32 ni Wi-Fi tarmog‘iga ulovchi sketch yoza olasiz",
+    "WiFi.status() kodlari va RSSI qiymatini tahlil qilib, ulanish muammolarini aniqlay olasiz",
+    "Bluetooth Classic (SPP) va BLE (GATT) ning farqini va qachon qaysi biri tanlanishini izohlay olasiz",
+    "BLE servis va xarakteristikalari tuzilishini o‘qiy olasiz, bayt ko‘rinishidagi qiymatni dekodlay olasiz",
+    "simsiz qurilma uchun qayta ulanish, xavfsizlik va energiya tejash tamoyillarini qo‘llay olasiz"
+  ],
+  "z": "Simsiz dunyoga ilk qadam",
+  "pyto": "Bu darsda ikkita virtual ESP32 bor: biri Wi-Fi’ga ulanadi, ikkinchisi telefon bilan Bluetooth orqali «gaplashadi». Kodni o‘zgartiring, <b>▶ Ishga tushirish</b> ni bosing, router masofasini suring — va xatolarni o‘zingiz «yasab» ko‘ring. Tekshirish tugmasi kodingizni virtual vaqtda tezkor sinaydi."
+}
+-->
+<div class="hook"><b class="q">Nima uchun Arduino Uno bilan «aqlli uy» qilish qiyin, ESP32 bilan esa oson?</b><p>Arduino Uno — ajoyib o‘quv platasi, lekin uning ATmega328P chipida radio yo‘q: Internetga chiqish uchun alohida Wi-Fi moduli, simlar va qo‘shimcha kutubxonalar kerak. ESP32 esa bitta chipda ikki yadroli protsessor, Wi-Fi va Bluetooth ni jamlaydi va narxi ham hamyonbop. Shuning uchun bugungi IoT qurilmalarining katta qismi — aqlli rozetkalar, sensorlar, «aqlli» lampalar — aynan shunday SoC (System on Chip) larda ishlaydi.</p></div>
+
+<section class="sec" data-toc="Tayanch iboralar" data-sub="Lug‘at">
+  <h2>Tayanch iboralar</h2>
+  <p class="lead-p">Atamaning ma’nosini avval o‘zingiz eslab ko‘ring, keyin kartani bosib tekshiring.</p>
+  <div class="w-flip" data-title="10 ta asosiy atama"><script type="application/json">
+  [
+   {"t":"SoC (System on Chip)","d":"Protsessor, xotira, periferiya va radio bitta kristallda joylashgan mikrosxema. ESP32 — Wi-Fi va Bluetooth li SoC."},
+   {"t":"STA rejimi (Station)","d":"ESP32 mavjud routerga oddiy mijoz sifatida ulanadi va undan IP manzil oladi — xuddi telefoningiz kabi."},
+   {"t":"AP rejimi (SoftAP)","d":"ESP32 o‘zi kirish nuqtasiga aylanadi: telefon to‘g‘ridan-to‘g‘ri ESP32 tarmog‘iga ulanadi (odatda 192.168.4.1)."},
+   {"t":"SSID","d":"Wi-Fi tarmog‘ining nomi (Service Set Identifier), masalan «Issiqxona_WiFi». Katta-kichik harf farqlanadi."},
+   {"t":"RSSI","d":"Qabul qilinayotgan signal kuchi (Received Signal Strength Indicator), dBm da va manfiy son: −45 kuchli, −85 juda kuchsiz."},
+   {"t":"DHCP","d":"Routerning qurilmaga avtomatik IP manzil, shlyuz va DNS berish xizmati. Ulanishning oxirgi bosqichi."},
+   {"t":"Bluetooth Classic (BR/EDR)","d":"Uzluksiz oqim uchun «klassik» Bluetooth: SPP (virtual ketma-ket port), audio (A2DP)."},
+   {"t":"BLE (Bluetooth Low Energy)","d":"Kam energiyali Bluetooth: qisqa paketlar, uzoq batareya umri. Ma’lumot GATT jadvali orqali almashinadi."},
+   {"t":"GATT","d":"Generic Attribute Profile: BLE qurilma ma’lumotlarini servislar va xarakteristikalar ko‘rinishida tashkil etadi."},
+   {"t":"Xarakteristika (characteristic)","d":"GATT dagi bitta qiymat (harorat, nasos holati) va uning xossalari: Read, Write, Notify. UUID bilan aniqlanadi."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="ESP32 tavsifi" data-sub="12.1-mavzu">
+  <h2>ESP32 mikrokontrollerining umumiy tavsifi</h2>
+  <p class="lead-p">ESP32 — Xitoyning Espressif Systems kompaniyasi 2016-yilda chiqargan mikrokontroller oilasi. U ESP8266 ning davomchisi bo‘lib, IoT qurilmalari uchun eng ommabop chiplardan biriga aylandi.</p>
+  <div class="callout def"><span class="ct">Ta’rif</span><p><strong>ESP32</strong> — ikki yadroli 32 bitli protsessor, ichki SRAM, 2,4 GGs Wi-Fi va Bluetooth (Classic + BLE) radiosi hamda boy periferiya (ADC, DAC, PWM, UART, SPI, I2C, sensorli kirishlar) jamlangan SoC. Arduino IDE’da u «ESP32 Dev Module» kabi plata sifatida dasturlanadi.</p></div>
+
+  <div class="table-wrap"><div class="cap">12.1-jadval. ESP32 (klassik ESP32 chipi) va ATmega328P (Arduino Uno) solishtirmasi</div>
+  <table><thead><tr><th>Ko‘rsatkich</th><th>ATmega328P (Uno)</th><th>ESP32</th></tr></thead><tbody>
+    <tr><td>Protsessor</td><td>8 bitli AVR, 1 yadro</td><td>32 bitli Xtensa LX6, 2 yadro (+ kam quvvatli ULP yordamchi protsessor)</td></tr>
+    <tr><td>Takt chastotasi</td><td>16 MGs</td><td>240 MGs gacha</td></tr>
+    <tr><td>Operativ xotira (SRAM)</td><td>2 KB</td><td>520 KB</td></tr>
+    <tr><td>Dastur xotirasi</td><td>32 KB Flash (ichki)</td><td>tashqi SPI Flash (modullarda ko‘pincha 4 MB)</td></tr>
+    <tr><td>Doimiy xotira</td><td>1 KB EEPROM</td><td>Flash ichida NVS / Preferences</td></tr>
+    <tr><td>ADC</td><td>10 bit (0…1023)</td><td>12 bit (0…4095), 18 kanalgacha</td></tr>
+    <tr><td>DAC (haqiqiy analog chiqish)</td><td>yo‘q</td><td>2 ta, 8 bit (GPIO25, GPIO26)</td></tr>
+    <tr><td>Simsiz aloqa</td><td>yo‘q</td><td>Wi-Fi 802.11 b/g/n (2,4 GGs), Bluetooth 4.2 (Classic + BLE)</td></tr>
+    <tr><td>Mantiqiy kuchlanish</td><td>5 V</td><td>3,3 V (pinlar 5 V ga chidamli emas!)</td></tr>
+  </tbody></table></div>
+
+  <figure class="fig">
+    <svg viewBox="0 0 680 230" role="img" aria-label="ESP32 ichki tuzilishi blok-sxemasi">
+      <g font-family="Space Mono, monospace" font-size="12">
+        <rect x="10" y="10" width="660" height="210" rx="14" fill="#0C1D14" stroke="#4ADE80" stroke-width="1.5"/>
+        <text x="24" y="32" fill="#4ADE80" font-size="13">ESP32 SoC</text>
+        <rect x="30" y="48" width="150" height="70" rx="10" fill="#12301F" stroke="#4ADE80"/><text x="105" y="76" fill="#E8F6EC" text-anchor="middle">CPU 0 · CPU 1</text><text x="105" y="96" fill="#A8C7B2" text-anchor="middle" font-size="11">Xtensa LX6 ≤240 MGs</text>
+        <rect x="30" y="132" width="150" height="70" rx="10" fill="#12301F" stroke="#6E8F78"/><text x="105" y="160" fill="#E8F6EC" text-anchor="middle">ULP</text><text x="105" y="180" fill="#A8C7B2" text-anchor="middle" font-size="11">uyquda ishlaydi</text>
+        <rect x="200" y="48" width="140" height="154" rx="10" fill="#12301F" stroke="#FBBF24"/><text x="270" y="80" fill="#FDE68A" text-anchor="middle">Xotira</text><text x="270" y="104" fill="#E8F6EC" text-anchor="middle" font-size="11">SRAM 520 KB</text><text x="270" y="124" fill="#E8F6EC" text-anchor="middle" font-size="11">ROM</text><text x="270" y="144" fill="#E8F6EC" text-anchor="middle" font-size="11">RTC xotira</text><text x="270" y="170" fill="#A8C7B2" text-anchor="middle" font-size="10">+ tashqi Flash</text>
+        <rect x="360" y="48" width="140" height="154" rx="10" fill="#12301F" stroke="#60A5FA"/><text x="430" y="80" fill="#93C5FD" text-anchor="middle">Radio 2,4 GGs</text><text x="430" y="108" fill="#E8F6EC" text-anchor="middle" font-size="11">Wi-Fi b/g/n</text><text x="430" y="130" fill="#E8F6EC" text-anchor="middle" font-size="11">BT Classic</text><text x="430" y="152" fill="#E8F6EC" text-anchor="middle" font-size="11">BLE</text><text x="430" y="180" fill="#A8C7B2" text-anchor="middle" font-size="10">bitta antenna</text>
+        <rect x="520" y="48" width="135" height="154" rx="10" fill="#12301F" stroke="#A78BFA"/><text x="587" y="76" fill="#C4B5FD" text-anchor="middle">Periferiya</text><text x="587" y="98" fill="#E8F6EC" text-anchor="middle" font-size="11">GPIO · PWM</text><text x="587" y="118" fill="#E8F6EC" text-anchor="middle" font-size="11">ADC 12 bit · DAC</text><text x="587" y="138" fill="#E8F6EC" text-anchor="middle" font-size="11">UART · SPI · I2C</text><text x="587" y="158" fill="#E8F6EC" text-anchor="middle" font-size="11">Touch · taymer</text><text x="587" y="178" fill="#E8F6EC" text-anchor="middle" font-size="11">I2S · RMT</text>
+      </g>
+    </svg>
+    <figcaption><b>12.1-rasm.</b> ESP32 SoC ning soddalashtirilgan blok-sxemasi: hisoblash, xotira, radio va periferiya bitta chipda</figcaption>
+  </figure>
+
+  <h3>ESP32 oilasi: bitta nom — bir nechta chip</h3>
+  <p>«ESP32» deganda ko‘pincha klassik ESP32 chipi tushuniladi, lekin Espressif keyinroq boshqa variantlarni ham chiqardi. Loyiha uchun chip tanlashda farqlarni bilish muhim:</p>
+  <div class="table-wrap"><div class="cap">12.2-jadval. ESP32 oilasining asosiy vakillari</div>
+  <table><thead><tr><th>Chip</th><th>Yadro</th><th>Simsiz aloqa</th><th>E’tibor bering</th></tr></thead><tbody>
+    <tr><td>ESP32 (klassik)</td><td>2 × Xtensa LX6</td><td>Wi-Fi 4, Bluetooth Classic + BLE</td><td>Bluetooth Classic (SPP, audio) faqat shu chipda</td></tr>
+    <tr><td>ESP32-S2</td><td>1 × Xtensa LX7</td><td>faqat Wi-Fi</td><td>Bluetooth yo‘q, USB OTG bor</td></tr>
+    <tr><td>ESP32-S3</td><td>2 × Xtensa LX7</td><td>Wi-Fi 4, BLE 5</td><td>sun’iy intellekt uchun vektor buyruqlari; Classic yo‘q</td></tr>
+    <tr><td>ESP32-C3</td><td>1 × RISC-V</td><td>Wi-Fi 4, BLE 5</td><td>arzon, kichik; Classic yo‘q</td></tr>
+    <tr><td>ESP32-C6</td><td>1 × RISC-V</td><td>Wi-Fi 6, BLE 5, 802.15.4 (Thread/Zigbee)</td><td>aqlli uy standartlari uchun</td></tr>
+  </tbody></table></div>
+
+  <h3>Laboratoriya: ESP32 pinlari xaritasi</h3>
+  <p>ESP32 ning pinlari Uno’dagidek «hammasi bir xil» emas: ba’zilari faqat kirish, ba’zilari yuklanish (boot) paytida muhim, ba’zilarining ADC si Wi-Fi bilan birga ishlamaydi. Pin ustiga bosing va uning «pasporti»ni o‘qing. So‘ng <b>Vazifa</b> rejimida har bir qurilma uchun to‘g‘ri pinni tanlang.</p>
+  <div class="card" id="m12-pin">
+    <style>
+      #m12-pin .m12p-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px;margin:10px 0}
+      #m12-pin .m12p-g button{font:700 .8rem var(--f-mono);padding:8px 4px;border-radius:9px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--text);cursor:pointer;position:relative}
+      #m12-pin .m12p-g button.adc1{border-color:#4ADE80}#m12-pin .m12p-g button.inp{background:rgba(96,165,250,.15)}#m12-pin .m12p-g button.str{border-style:dashed;border-color:#FBBF24}#m12-pin .m12p-g button.no{opacity:.4}
+      #m12-pin .m12p-g button.sel{outline:2px solid var(--accent);outline-offset:1px}
+      #m12-pin .m12p-i{padding:10px 14px;border-radius:12px;background:var(--surface-2);min-height:64px}
+      #m12-pin .m12p-tags span{display:inline-block;font:700 .72rem var(--f-mono);padding:2px 7px;border-radius:6px;margin:2px 4px 2px 0;background:rgba(var(--accent-rgb),.15);color:var(--accent)}
+      #m12-pin .m12p-task{margin-top:12px;padding:10px 14px;border-radius:12px;border:1px solid var(--line-2)}
+      #m12-pin .m12p-leg{font-size:.8rem;color:var(--text-2)}
+    </style>
+    <h4 style="margin-top:0">:ik-xarita: ESP32 GPIO pasportlari</h4>
+    <div class="m12p-leg">yashil hoshiya — ADC1 · ko‘k fon — faqat kirish · sariq punktir — strapping (yuklanishga ta’sir qiladi) · xira — band (Flash)</div>
+    <div class="m12p-g"></div>
+    <div class="m12p-i">Pinni tanlang…</div>
+    <div class="m12p-task"><b>Vazifa rejimi:</b> <span class="m12p-q"></span><div class="row" style="margin-top:8px"><button type="button" class="btn sm m12p-next">Keyingi vazifa →</button><span class="m12p-sc" style="font-family:var(--f-mono)"></span></div></div>
+  </div>
+  <script>
+  (function(){
+    var w = document.getElementById('m12-pin'); if (!w) return;
+    var P = {
+      0: ['ADC2_CH1', 'TOUCH1', 'strapping'], 1: ['UART0 TX', 'USB-Serial'], 2: ['ADC2_CH2', 'TOUCH2', 'strapping', 'ko‘p platalarda LED'], 3: ['UART0 RX', 'USB-Serial'], 4: ['ADC2_CH0', 'TOUCH0'], 5: ['strapping', 'VSPI SS'],
+      6: ['Flash'], 7: ['Flash'], 8: ['Flash'], 9: ['Flash'], 10: ['Flash'], 11: ['Flash'],
+      12: ['ADC2_CH5', 'TOUCH5', 'strapping (flash kuchlanishi)'], 13: ['ADC2_CH4', 'TOUCH4'], 14: ['ADC2_CH6', 'TOUCH6'], 15: ['ADC2_CH3', 'TOUCH3', 'strapping'], 16: ['UART2 RX'], 17: ['UART2 TX'], 18: ['VSPI SCK'], 19: ['VSPI MISO'],
+      21: ['I2C SDA (sukut)'], 22: ['I2C SCL (sukut)'], 23: ['VSPI MOSI'], 25: ['ADC2_CH8', 'DAC1'], 26: ['ADC2_CH9', 'DAC2'], 27: ['ADC2_CH7', 'TOUCH7'],
+      32: ['ADC1_CH4', 'TOUCH9'], 33: ['ADC1_CH5', 'TOUCH8'], 34: ['ADC1_CH6', 'faqat kirish'], 35: ['ADC1_CH7', 'faqat kirish'], 36: ['ADC1_CH0', 'faqat kirish', 'VP'], 39: ['ADC1_CH3', 'faqat kirish', 'VN']
+    };
+    var NOTE = {
+      0: 'Yuklanishda LOW bo‘lsa, chip proshivka yuklash rejimiga o‘tadi (BOOT tugmasi shu pinda). Tugma yoki LED ulash tavsiya etilmaydi.',
+      1: 'USB orqali Serial Monitor shu pin orqali ishlaydi. Boshqa qurilmaga ishlatsangiz, Serial chalkashadi.', 3: 'USB-Serial qabul qilish pini. Bo‘sh qoldiring.',
+      2: 'Yuklanishda ma’lum holatda bo‘lishi kerak; ko‘p DevKit platalarida ko‘k LED shu pinga ulangan. LED uchun mos, lekin muhim tashqi qurilmalarga ehtiyot bo‘ling.',
+      5: 'Strapping pin: yuklanish vaqtidagi holati muhim. Oddiy ishlarda ehtiyotkorlik bilan.', 12: 'Yuklanishda HIGH bo‘lsa, flash kuchlanishi noto‘g‘ri tanlanib, plata yuklanmasligi mumkin. Imkon bo‘lsa ishlatmang.', 15: 'Strapping pin: yuklanishdagi log chiqishiga ta’sir qiladi.',
+      6: 'GPIO 6–11 platadagi SPI Flash xotiraga ulangan. Ularga hech narsa ulamang — plata ishlamay qoladi.',
+      21: 'Arduino yadrosida Wire (I2C) sukut bo‘yicha SDA = 21, SCL = 22.', 22: 'Arduino yadrosida Wire (I2C) sukut bo‘yicha SCL = 22.',
+      25: 'DAC1: haqiqiy analog kuchlanish (8 bit) chiqara oladi — tovush, oddiy signal generatori.', 26: 'DAC2: haqiqiy analog kuchlanish (8 bit).',
+      34: 'Faqat kirish: chiqishga ishlamaydi va ichki pull-up/pull-down rezistori yo‘q. Analog datchiklar uchun juda qulay (ADC1).'
+    };
+    [35, 36, 39].forEach(function(p){ NOTE[p] = NOTE[34]; }); [7, 8, 9, 10, 11].forEach(function(p){ NOTE[p] = NOTE[6]; });
+    var T = [
+      {q: 'Tuproq namligi datchigi (analog), Wi-Fi doimo yoqiq bo‘ladi. Qaysi pin?', ok: [32, 33, 34, 35, 36, 39], why: 'Wi-Fi ishlayotganda ADC2 dan foydalanib bo‘lmaydi — faqat ADC1 (GPIO 32–39).'},
+      {q: 'Rele (nasos) uchun chiqish pini. Xavfsiz tanlov?', ok: [4, 13, 14, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33], why: '34–39 faqat kirish; 6–11 Flash; 0, 2, 5, 12, 15 strapping; 1, 3 USB-Serial — ulardan qoching.'},
+      {q: 'Ichki pull-up bilan ulanadigan tugma. Qaysi pin?', ok: [4, 13, 14, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33], why: 'GPIO 34–39 da ichki pull-up yo‘q, strapping va Flash pinlaridan qochamiz.'},
+      {q: 'Haqiqiy analog kuchlanish (DAC) bilan ovoz signali. Qaysi pin?', ok: [25, 26], why: 'ESP32 da DAC faqat GPIO25 va GPIO26 da.'},
+      {q: 'Sensorli (touch) yoqish tugmasi, strapping bo‘lmagan pin?', ok: [4, 13, 14, 27, 32, 33], why: 'Touch kanallari: 4, 0, 2, 15, 13, 12, 14, 27, 33, 32; ulardan 0, 2, 12, 15 strapping.'},
+      {q: 'OLED displeyning I2C SDA chizig‘i (sukut bo‘yicha). Qaysi pin?', ok: [21], why: 'Arduino yadrosida Wire.begin() sukut bo‘yicha SDA = 21, SCL = 22.'}
+    ];
+    var g = w.querySelector('.m12p-g'), info = w.querySelector('.m12p-i'), qi = 0, score = 0, done = {};
+    Object.keys(P).forEach(function(k){
+      var p = +k, t = P[k], b = document.createElement('button'); b.type = 'button'; b.textContent = 'GPIO' + p;
+      if (t.some(function(x){ return /^ADC1/.test(x); })) b.classList.add('adc1');
+      if (t.indexOf('faqat kirish') >= 0) b.classList.add('inp');
+      if (t.some(function(x){ return /strapping/.test(x); })) b.classList.add('str');
+      if (t[0] === 'Flash') b.classList.add('no');
+      b.onclick = function(){ g.querySelectorAll('button').forEach(function(x){ x.classList.remove('sel'); }); b.classList.add('sel');
+        info.innerHTML = '<b style="font-family:var(--f-mono)">GPIO' + p + '</b><div class="m12p-tags">' + t.map(function(x){ return '<span>' + x + '</span>'; }).join('') + '</div><p style="margin:.3em 0 0">' + (NOTE[p] || 'Umumiy maqsadli kirish/chiqish pini. Oddiy raqamli vazifalar uchun mos.') + '</p>';
+        var q = T[qi];
+        if (q && !done[qi]){ var ok = q.ok.indexOf(p) >= 0; done[qi] = true; if (ok) score++;
+          w.querySelector('.m12p-q').innerHTML = q.q + '<br><b style="color:' + (ok ? 'var(--ok)' : 'var(--bad)') + '">' + (ok ? ':ik-ok: To‘g‘ri! ' : ':ik-yoq: Mos emas. ') + '</b>' + q.why;
+          w.querySelector('.m12p-sc').textContent = 'ball: ' + score + ' / ' + T.length;
+          if (Object.keys(done).length === T.length && window.KG) window.KG.setScore('m12-pin', score, T.length, 'ESP32 pin tanlash');
+        }
+      };
+      g.appendChild(b);
+    });
+    function ask(){ w.querySelector('.m12p-q').textContent = (qi + 1) + '/' + T.length + '. ' + T[qi].q; }
+    w.querySelector('.m12p-next').onclick = function(){ if (qi < T.length - 1){ qi++; ask(); } else { w.querySelector('.m12p-q').textContent = 'Barcha vazifalar tugadi. Natija: ' + score + ' / ' + T.length + '.'; } };
+    ask();
+  })();
+  </script>
+  <div class="callout warn"><span class="ct">Diqqat: 3,3 V</span><p>ESP32 pinlariga 5 V berish chipni ishdan chiqarishi mumkin. 5 V li datchik (masalan, ba’zi HC-SR04 modullari) chiqishini <b>kuchlanish bo‘luvchi</b> yoki <b>sath o‘zgartirgich</b> (level shifter) orqali ulang. LED uchun rezistor ham 3,3 V bo‘yicha hisoblanadi: R = (3,3 − 2,0) / 0,010 ≈ 130 Om → amalda 150–220 Om.</p></div>
+  <div class="w-tf" data-title="Tez tekshiruv: 12.1-mavzu"><script type="application/json">
+  [{"s":"ESP32 ning ADC si 12 bitli, ya’ni 0…4095 oraliqda qiymat beradi.","a":true,"e":"2^12 = 4096 ta pog‘ona: 0 dan 4095 gacha."},
+   {"s":"GPIO 34–39 pinlariga LED ulab, digitalWrite() bilan yoqish mumkin.","a":false,"e":"Bu pinlar faqat kirish (input-only), chiqish drayveri yo‘q."},
+   {"s":"Bluetooth Classic (SPP) ESP32-C3 va ESP32-S3 da ham bor.","a":false,"e":"Bu chiplarda faqat BLE 5. Classic faqat klassik ESP32 da."},
+   {"s":"ESP32 Wi-Fi radiosi 5 GGs tarmoqlarni ko‘rmaydi.","a":true,"e":"Klassik ESP32 faqat 2,4 GGs diapazonda ishlaydi. «Uy_5G» kabi tarmoqlar ro‘yxatda chiqmaydi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Wi-Fi bilan ishlash" data-sub="12.2-mavzu">
+  <h2>ESP32 da Wi-Fi texnologiyasidan foydalanish</h2>
+  <p class="lead-p">Telefoningiz kafedagi Wi-Fi’ga qanday ulansa, ESP32 ham xuddi shunday ulanadi: tarmoqni topadi, parolni tekshiradi, routerdan IP manzil oladi. Farqi — buni siz kod bilan boshqarasiz.</p>
+  <div class="grid c3">
+    <div class="feature"><div class="ic">STA</div><h4>Mijoz (Station)</h4><p>ESP32 uy yoki issiqxona routeriga ulanadi va Internetga chiqadi. IoT dagi eng ko‘p rejim: <code>WiFi.mode(WIFI_STA)</code>.</p></div>
+    <div class="feature"><div class="ic">AP</div><h4>Kirish nuqtasi (SoftAP)</h4><p>ESP32 o‘z tarmog‘ini yaratadi: router yo‘q joyda (dalada) telefon to‘g‘ridan-to‘g‘ri ulanadi: <code>WiFi.softAP("Nasos", "12345678")</code>.</p></div>
+    <div class="feature"><div class="ic">AP+STA</div><h4>Ikkalasi birga</h4><p>Masalan, birinchi sozlash: ESP32 o‘z tarmog‘ini ochadi, siz telefon orqali uy Wi-Fi parolini kiritasiz, keyin u routerga ulanadi.</p></div>
+  </div>
+
+  <h3>Ulanish qanday bosqichlardan o‘tadi?</h3>
+  <p><code>WiFi.begin(ssid, parol)</code> chaqirilgach, radio orqada bir nechta bosqichni bajaradi. Bu vaqtda <code>WiFi.status()</code> hali <code>WL_CONNECTED</code> emas, shuning uchun dastur kutishi kerak. Bosqichlarni to‘g‘ri tartibga keltiring:</p>
+  <div class="w-order" data-title="Wi-Fi ga ulanish bosqichlari" data-desc="Qatorlarni sudrab yoki ↑ ↓ tugmalari bilan to‘g‘ri tartibga keltiring."><script type="application/json">
+  ["Skanerlash: atrofdagi tarmoqlar ichidan berilgan SSID ni topish","Autentifikatsiya va assotsiatsiya: router bilan «tanishish»","WPA2 kalit almashuvi (4 bosqichli handshake): parol to‘g‘riligi tekshiriladi","DHCP: routerdan IP manzil, shlyuz va DNS olish","WiFi.status() == WL_CONNECTED — endi Internetga chiqish mumkin"]
+  </script></div>
+
+  <pre class="code"><span class="code-cap">ESP32 ni Wi-Fi ga ulashning klassik sketchi</span><span class="tk">#include</span> <span class="ts">&lt;WiFi.h&gt;</span>
+
+<span class="tk">const char</span>* ssid     = <span class="ts">"Issiqxona_WiFi"</span>;
+<span class="tk">const char</span>* password = <span class="ts">"pomidor2026"</span>;
+
+<span class="tk">void</span> <span class="tb">setup</span>() {
+  Serial.<span class="tb">begin</span>(<span class="tn">115200</span>);
+  WiFi.<span class="tb">mode</span>(WIFI_STA);              <span class="tc">// mijoz rejimi</span>
+  WiFi.<span class="tb">begin</span>(ssid, password);       <span class="tc">// ulanishni boshlash (bloklamaydi!)</span>
+  <span class="tk">while</span> (WiFi.<span class="tb">status</span>() != WL_CONNECTED) {
+    <span class="tb">delay</span>(<span class="tn">500</span>);
+    Serial.<span class="tb">print</span>(<span class="ts">"."</span>);
+  }
+  Serial.<span class="tb">println</span>();
+  Serial.<span class="tb">print</span>(<span class="ts">"IP manzil: "</span>);
+  Serial.<span class="tb">println</span>(WiFi.<span class="tb">localIP</span>());   <span class="tc">// masalan 192.168.1.137</span>
+}
+
+<span class="tk">void</span> <span class="tb">loop</span>() { }</pre>
+
+  <div class="table-wrap"><div class="cap">12.3-jadval. WiFi.status() qaytaradigan asosiy kodlar (Arduino WiFi kutubxonasi)</div>
+  <table><thead><tr><th>Konstanta</th><th>Qiymat</th><th>Ma’nosi va nima qilish kerak</th></tr></thead><tbody>
+    <tr><td><code>WL_IDLE_STATUS</code></td><td>0</td><td>Radio yoqilgan, hali hech narsa boshlanmagan</td></tr>
+    <tr><td><code>WL_NO_SSID_AVAIL</code></td><td>1</td><td>Bunday nomli tarmoq topilmadi: SSID yozilishi, 2,4 GGs ekanini, masofani tekshiring</td></tr>
+    <tr><td><code>WL_CONNECTED</code></td><td>3</td><td>Ulandi, IP olindi</td></tr>
+    <tr><td><code>WL_CONNECT_FAILED</code></td><td>4</td><td>Ulanish muvaffaqiyatsiz (ko‘pincha parol xato)</td></tr>
+    <tr><td><code>WL_CONNECTION_LOST</code></td><td>5</td><td>Aloqa uzildi (router o‘chdi, signal yo‘qoldi)</td></tr>
+    <tr><td><code>WL_DISCONNECTED</code></td><td>6</td><td>Ulanmagan yoki ulanish jarayonida</td></tr>
+  </tbody></table></div>
+  <div class="callout note"><span class="ct">Amaliyotda</span><p>Haqiqiy ESP32 da noto‘g‘ri parol bilan ba’zan <code>WL_CONNECT_FAILED</code> emas, uzoq vaqt <code>WL_DISCONNECTED</code> qaytishi mumkin — bu Arduino-ESP32 yadrosi versiyasiga bog‘liq. Shuning uchun kutish sikliga albatta <b>vaqt chegarasi (timeout)</b> qo‘ying.</p></div>
+
+  <h3>Virtual ESP32: issiqxona Wi-Fi’siga ulaning</h3>
+  <p>Quyida brauzerda ishlaydigan virtual ESP32. Kod — haqiqiy Arduino C++ (simulyator uning xavfsiz qismini JavaScript’ga o‘girib bajaradi). Router yorlig‘ida yozilgan haqiqiy parol: <code>pomidor2026</code>. <b>Topshiriq:</b> (1) sketchni ishga tushirib, nima bo‘layotganini Serial Monitor’da ko‘ring; (2) xatoni tuzating; (3) ulanish kutilayotganda GPIO2 dagi LED miltillasin, ulangach — doimiy yonsin. Keyin <b>Tekshirish</b> ni bosing. Router masofasini 40–60 m ga surib yoki routerni o‘chirib, RSSI va holat qanday o‘zgarishini kuzating.</p>
+  <div id="m12-ide1"></div>
+  <script type="text/plain" id="m12-c1">#include <WiFi.h>
+
+const char* ssid = "Issiqxona_WiFi";
+const char* password = "pomidor2025";   // eski parol!
+const int LED = 2;
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(LED, OUTPUT);
+  WiFi.mode(WIFI_STA);
+  WiFi.begin(ssid, password);
+  Serial.print("Ulanmoqda");
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(500);
+    Serial.print(".");
+    // TODO: kutish paytida LED miltillasin
+  }
+  Serial.println();
+  Serial.print("IP manzil: ");
+  Serial.println(WiFi.localIP());
+  digitalWrite(LED, HIGH);
+}
+
+void loop() {
+  Serial.print("RSSI: ");
+  Serial.print(WiFi.RSSI());
+  Serial.println(" dBm");
+  delay(2000);
+}
+</script>
+  <script type="text/plain" id="m12-y1">#include <WiFi.h>
+
+const char* ssid = "Issiqxona_WiFi";
+const char* password = "pomidor2026";
+const int LED = 2;
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(LED, OUTPUT);
+  WiFi.mode(WIFI_STA);
+  WiFi.begin(ssid, password);
+  Serial.print("Ulanmoqda");
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(500);
+    Serial.print(".");
+    digitalWrite(LED, !digitalRead(LED));
+  }
+  Serial.println();
+  Serial.print("IP manzil: ");
+  Serial.println(WiFi.localIP());
+  digitalWrite(LED, HIGH);
+}
+
+void loop() {
+  Serial.print("RSSI: ");
+  Serial.print(WiFi.RSSI());
+  Serial.println(" dBm");
+  delay(2000);
+}
+</script>
+
+  <h3>RSSI: signal qanchalik kuchli?</h3>
+  <p>RSSI dBm (desibel-milliVatt) da o‘lchanadi va logarifmik: har −3 dB — quvvat taxminan 2 marta kam, −10 dB — 10 marta kam. Shuning uchun −50 va −80 dBm orasidagi farq «30 birlik» emas, balki <b>1000 marta</b>. Amaliyotda quyidagi taxminiy chegaralar keng qo‘llaniladi (aniq qiymatlar antenna, devorlar va shovqinga bog‘liq):</p>
+  <div class="table-wrap"><div class="cap">12.4-jadval. RSSI bo‘yicha signal sifati (taxminiy)</div>
+  <table><thead><tr><th>RSSI, dBm</th><th>Sifat</th><th>IoT uchun</th></tr></thead><tbody>
+    <tr><td>−50 va undan yuqori</td><td>A’lo</td><td>har qanday vazifa</td></tr>
+    <tr><td>−51 … −60</td><td>Yaxshi</td><td>barqaror ishlash</td></tr>
+    <tr><td>−61 … −70</td><td>O‘rtacha</td><td>sensor ma’lumotlari uchun yetarli</td></tr>
+    <tr><td>−71 … −80</td><td>Kuchsiz</td><td>uzilishlar bo‘lishi mumkin</td></tr>
+    <tr><td>−80 dan past</td><td>Aloqa yo‘q darajada</td><td>antennani, joyni o‘zgartiring</td></tr>
+  </tbody></table></div>
+  <div class="w-py" data-title="RSSI tasniflagich" data-desc="RSSI (butun son, dBm) kiritiladi. Jadval bo‘yicha sifatni chiqaring: «A’lo», «Yaxshi», «O‘rtacha», «Kuchsiz» yoki «Aloqa yo‘q». Chegaralar: −50, −60, −70, −80 (har biri yuqori guruhga kiradi)." data-stdin="-65">
+  <script type="text/plain" class="kod">
+rssi = int(input())
+# shart operatorlari bilan sifatni aniqlang
+  </script>
+  <script type="application/json" class="testlar">[{"in":"-45","out":"A’lo"},{"in":"-50","out":"A’lo","nom":"chegara −50"},{"in":"-51","out":"Yaxshi"},{"in":"-60","out":"Yaxshi","nom":"chegara −60"},{"in":"-65","out":"O‘rtacha"},{"in":"-70","out":"O‘rtacha","nom":"chegara −70"},{"in":"-80","out":"Kuchsiz","nom":"chegara −80"},{"in":"-81","out":"Aloqa yo‘q"},{"in":"-95","out":"Aloqa yo‘q"}]</script>
+  <script type="text/plain" class="yechim">
+rssi = int(input())
+if rssi >= -50:
+    print("A’lo")
+elif rssi >= -60:
+    print("Yaxshi")
+elif rssi >= -70:
+    print("O‘rtacha")
+elif rssi >= -80:
+    print("Kuchsiz")
+else:
+    print("Aloqa yo‘q")
+  </script></div>
+  <div class="callout info"><span class="ct">Bilasizmi?</span><p>Wi-Fi uzatish paytida ESP32 qisqa muddat yuzlab milliamper tok tortadi. Sifatsiz USB kabel yoki kuchsiz manbada kuchlanish «cho‘kadi» va Serial Monitor’da <code>Brownout detector was triggered</code> xabari chiqib, plata qayta yuklanadi. Davo — sifatli kabel, alohida 3,3 V stabilizator va plata yonidagi kondensator.</p></div>
+</section>
+
+<section class="sec" data-toc="Bluetooth Classic va BLE" data-sub="12.3-mavzu">
+  <h2>ESP32 da Bluetooth (Classic va BLE) texnologiyalari</h2>
+  <p class="lead-p">Simsiz quloqchinda musiqa tinglaysiz — bu Bluetooth Classic. Fitnes bilaguzuk bir haftalab quvvatlanmasdan qadamlaringizni telefonga yuboradi — bu BLE. Ikkalasi ham «Bluetooth», lekin ichki ishlashi butunlay boshqa.</p>
+  <div class="table-wrap"><div class="cap">12.5-jadval. Bluetooth Classic va BLE ni taqqoslash</div>
+  <table><thead><tr><th>Xususiyat</th><th>Bluetooth Classic (BR/EDR)</th><th>BLE (Low Energy)</th></tr></thead><tbody>
+    <tr><td>Asosiy g‘oya</td><td>doimiy ulanish, uzluksiz oqim</td><td>qisqa paketlar, ko‘p vaqt «uxlash»</td></tr>
+    <tr><td>Energiya</td><td>yuqoriroq</td><td>juda past — tangali batareyada oylab ishlash mumkin</td></tr>
+    <tr><td>Ma’lumot tuzilishi</td><td>profillar: SPP (virtual COM port), A2DP (audio), HFP</td><td>GATT: servis → xarakteristika → qiymat</td></tr>
+    <tr><td>ESP32 kutubxonasi</td><td><code>BluetoothSerial</code></td><td><code>BLEDevice</code>, <code>BLEServer</code> (yoki NimBLE)</td></tr>
+    <tr><td>Telefon ilovasi</td><td>Android: «Serial Bluetooth Terminal» kabi</td><td>Android va iPhone: nRF Connect, LightBlue kabi</td></tr>
+    <tr><td>Tipik misol</td><td>ovoz, katta oqim, «matn terminali»</td><td>sensorlar, bilaguzuklar, aqlli qulf, mayoq (beacon)</td></tr>
+  </tbody></table></div>
+  <div class="callout warn"><span class="ct">iPhone va SPP</span><p>iOS umumiy ilovalarga Bluetooth Classic SPP orqali ishlashga ruxsat bermaydi (maxsus MFi sertifikatlashsiz). Shuning uchun <code>BluetoothSerial</code> asosidagi loyiha odatda faqat Android bilan ishlaydi. Har ikkala platforma uchun BLE ni tanlang.</p></div>
+
+  <h3>BLE ichida nima bor: GATT jadvali</h3>
+  <p>BLE qurilma o‘zini kichik «ma’lumotlar bazasi» sifatida ko‘rsatadi. Qurilma (ESP32) — <b>server</b> va odatda <b>periferiya</b> (peripheral), telefon — <b>mijoz</b> va <b>markaziy</b> (central). Server ichida <b>servislar</b>, servis ichida <b>xarakteristikalar</b>. Har biri UUID bilan aniqlanadi: Bluetooth SIG tomonidan standartlashtirilganlari qisqa (16 bit), o‘zingiz yaratganlar uzun (128 bit) bo‘ladi.</p>
+  <figure class="fig">
+    <svg viewBox="0 0 680 210" role="img" aria-label="BLE GATT ierarxiyasi">
+      <g font-family="Space Mono, monospace" font-size="12">
+        <rect x="10" y="10" width="200" height="190" rx="14" fill="#0C1D14" stroke="#60A5FA"/><text x="110" y="34" fill="#93C5FD" text-anchor="middle">GATT server (ESP32)</text>
+        <rect x="26" y="50" width="168" height="60" rx="10" fill="#12301F" stroke="#4ADE80"/><text x="110" y="72" fill="#E8F6EC" text-anchor="middle">Servis 0x181A</text><text x="110" y="92" fill="#A8C7B2" text-anchor="middle" font-size="10">Environmental Sensing</text>
+        <rect x="26" y="124" width="168" height="60" rx="10" fill="#12301F" stroke="#FBBF24"/><text x="110" y="146" fill="#E8F6EC" text-anchor="middle">Servis 4fafc201…</text><text x="110" y="166" fill="#A8C7B2" text-anchor="middle" font-size="10">o‘zimizniki (128 bit)</text>
+        <path d="M194 80 H260" stroke="#4ADE80"/><path d="M194 154 H260" stroke="#FBBF24"/>
+        <rect x="260" y="40" width="200" height="34" rx="8" fill="#12301F" stroke="#4ADE80"/><text x="360" y="62" fill="#E8F6EC" text-anchor="middle" font-size="11">0x2A6E Harorat · R N</text>
+        <rect x="260" y="84" width="200" height="34" rx="8" fill="#12301F" stroke="#4ADE80"/><text x="360" y="106" fill="#E8F6EC" text-anchor="middle" font-size="11">0x2A6F Namlik · R N</text>
+        <rect x="260" y="138" width="200" height="34" rx="8" fill="#12301F" stroke="#FBBF24"/><text x="360" y="160" fill="#E8F6EC" text-anchor="middle" font-size="11">beb5483e… Nasos · W</text>
+        <path d="M460 57 H520" stroke="#6E8F78"/><text x="530" y="61" fill="#A8C7B2" font-size="11">qiymat: E9 09</text>
+        <path d="M460 155 H520" stroke="#6E8F78"/><text x="530" y="159" fill="#A8C7B2" font-size="11">qiymat: 01</text>
+        <text x="530" y="196" fill="#6E8F78" font-size="10">R — Read, W — Write, N — Notify</text>
+      </g>
+    </svg>
+    <figcaption><b>12.2-rasm.</b> BLE GATT ierarxiyasi: server → servis → xarakteristika → qiymat (baytlar)</figcaption>
+  </figure>
+
+  <h3>Laboratoriya: BLE skaner (telefon ilovasi simulyatori)</h3>
+  <p>Telefoningizda nRF Connect kabi ilova ochilgan deb tasavvur qiling. Avval efirni <b>skanerlang</b> — qurilmalar o‘zini <b>advertising</b> (e’lon) paketlari bilan ko‘rsatadi. «Issiqxona-BLE» ga ulaning, haroratni o‘qing, <b>Notify</b> ga obuna bo‘ling va nasos xarakteristikasiga <code>01</code> yozing. O‘ngdagi jurnalda har bir amal qanday paket bo‘lib ketayotganini kuzating.</p>
+  <div class="card" id="m12-ble">
+    <style>
+      #m12-ble .m12b-g{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+      @media (max-width:700px){#m12-ble .m12b-g{grid-template-columns:1fr}}
+      #m12-ble .m12b-ph{border-radius:22px;border:2px solid var(--line-2);padding:12px;background:var(--bg-2);min-height:300px}
+      #m12-ble .m12b-ph h5{margin:0 0 8px;font:700 .9rem var(--f-display)}
+      #m12-ble .m12b-dev,#m12-ble .m12b-ch{padding:8px 10px;border-radius:10px;background:var(--surface-2);margin:6px 0;font-size:.88rem}
+      #m12-ble .m12b-dev button,#m12-ble .m12b-ch button{margin:4px 4px 0 0}
+      #m12-ble .m12b-log{font:12px/1.5 var(--f-mono);background:#050A07;color:#B8F7C8;border-radius:12px;padding:10px;height:230px;overflow:auto;white-space:pre-wrap}
+      #m12-ble .m12b-esp{margin-top:10px;padding:10px;border-radius:12px;border:1px dashed var(--line-2);font-size:.88rem}
+      #m12-ble .m12b-pump{display:inline-block;width:14px;height:14px;border-radius:50%;background:#333;vertical-align:middle;margin-right:6px}
+      #m12-ble .m12b-pump.on{background:#4ADE80;box-shadow:0 0 10px #4ADE80}
+      #m12-ble code{font-size:.82rem}
+    </style>
+    <div class="m12b-g">
+      <div class="m12b-ph"><h5>:ik-telefon: BLE skaner</h5><div class="row"><button type="button" class="btn sm primary m12b-scan">:ik-qidiruv: Skanerlash</button></div><div class="m12b-list"></div></div>
+      <div><div class="m12b-log">Jurnal: amallar shu yerda ko‘rinadi.</div>
+        <div class="m12b-esp"><b>ESP32 tomoni</b> · issiqxona harorati: <input type="range" min="-5" max="45" step="0.01" value="25.37" aria-label="Issiqxona harorati"> <b class="m12b-t">25.37</b> °C<br><span class="m12b-pump"></span>nasos (GPIO26): <b class="m12b-ps">o‘chiq</b></div></div>
+    </div>
+  </div>
+  <script>
+  (function(){
+    var w = document.getElementById('m12-ble'); if (!w) return;
+    var log = w.querySelector('.m12b-log'), list = w.querySelector('.m12b-list'), tIn = w.querySelector('input'), conn = false, notif = null, pump = 0, steps = {};
+    function L(s){ log.textContent += '\n' + s; log.scrollTop = log.scrollHeight; }
+    function hex(n){ return ('0' + (n & 255).toString(16).toUpperCase()).slice(-2); }
+    function tBytes(){ var v = Math.round(+tIn.value * 100); if (v < 0) v += 65536; return [v & 255, (v >> 8) & 255]; }
+    function hBytes(){ var v = 5500; return [v & 255, v >> 8]; }
+    function mark(k){ steps[k] = 1; var n = Object.keys(steps).length; if (window.KG) window.KG.setScore('m12-ble', n, 5, 'BLE skaner amallari'); }
+    tIn.oninput = function(){ w.querySelector('.m12b-t').textContent = (+tIn.value).toFixed(2); };
+    w.querySelector('.m12b-scan').onclick = function(){
+      list.innerHTML = '<p style="color:var(--text-2)">Skanerlanmoqda…</p>'; L('SCAN: advertising paketlarini tinglash (37, 38, 39-kanallar)');
+      setTimeout(function(){
+        var D = [['Issiqxona-BLE', -58, 'Servis: 0x181A · ulanish mumkin', 1], ['Mi Smart Band', -71, 'Servis: 0xFEE0', 0], ['(nomsiz) mayoq', -84, 'iBeacon formatidagi e’lon', 0]];
+        list.innerHTML = D.map(function(d, i){ return '<div class="m12b-dev"><b>' + d[0] + '</b> <span style="font-family:var(--f-mono);color:var(--text-2)">' + d[1] + ' dBm</span><br><small>' + d[2] + '</small><br>' + (d[3] ? '<button type="button" class="btn sm m12b-con">Ulanish</button>' : '<small style="color:var(--muted)">bu darsda ulanmaymiz</small>') + '</div>'; }).join('');
+        L('ADV  Issiqxona-BLE  RSSI -58  flags=06  uuid16=181A'); mark('scan');
+        list.querySelector('.m12b-con').onclick = connect;
+      }, 700);
+    };
+    function connect(){
+      conn = true; L('CONNECT → Issiqxona-BLE (ESP32)'); L('Servislar qidirilmoqda (service discovery)…'); mark('conn');
+      list.innerHTML = '<div class="m12b-ch"><b>Servis 0x181A</b> — Environmental Sensing</div>' +
+        '<div class="m12b-ch">0x2A6E <b>Harorat</b> · READ, NOTIFY<br><button type="button" class="btn sm" data-a="rt">Read</button><button type="button" class="btn sm" data-a="nt">Notify: yoqish</button><div class="m12b-v1" style="font-family:var(--f-mono)"></div></div>' +
+        '<div class="m12b-ch">0x2A6F <b>Namlik</b> · READ<br><button type="button" class="btn sm" data-a="rh">Read</button><div class="m12b-v2" style="font-family:var(--f-mono)"></div></div>' +
+        '<div class="m12b-ch"><b>Servis 4fafc201-1fb5-459e-8fcc-c5c9c331914b</b><br><code>beb5483e-36e1-4688-b7f5-ea07361b26a8</code> <b>Nasos</b> · WRITE<br><button type="button" class="btn sm" data-a="w1">Write 01</button><button type="button" class="btn sm" data-a="w0">Write 00</button></div>' +
+        '<div class="row"><button type="button" class="btn sm" data-a="dc">Uzish</button></div>';
+      list.querySelectorAll('button[data-a]').forEach(function(b){ b.onclick = function(){ act(b.getAttribute('data-a'), b); }; });
+    }
+    function showT(el, by){ var raw = by[0] | (by[1] << 8); if (raw > 32767) raw -= 65536; el.innerHTML = 'baytlar: ' + by.map(hex).join(' ') + ' → sint16 = ' + raw + ' → <b>' + (raw / 100).toFixed(2) + ' °C</b>'; }
+    function act(a, b){
+      if (!conn) return;
+      if (a === 'rt'){ var by = tBytes(); L('READ 0x2A6E → ' + by.map(hex).join(' ')); showT(list.querySelector('.m12b-v1'), by); mark('read'); }
+      if (a === 'rh'){ var hb = hBytes(); L('READ 0x2A6F → ' + hb.map(hex).join(' ')); list.querySelector('.m12b-v2').innerHTML = 'baytlar: ' + hb.map(hex).join(' ') + ' → uint16 = 5500 → <b>55.00 %</b>'; }
+      if (a === 'nt'){
+        if (notif){ clearInterval(notif); notif = null; b.textContent = 'Notify: yoqish'; L('WRITE CCCD 00 00 → bildirishnomalar o‘chdi'); return; }
+        L('WRITE CCCD 01 00 → bildirishnomalarga obuna'); b.textContent = 'Notify: o‘chirish'; mark('notify');
+        notif = setInterval(function(){ if (!conn || !document.body.contains(w)){ clearInterval(notif); return; } var by = tBytes(); L('NOTIFY 0x2A6E ← ' + by.map(hex).join(' ') + '  (' + (+tIn.value).toFixed(2) + ' °C)'); showT(list.querySelector('.m12b-v1'), by); }, 1500);
+      }
+      if (a === 'w1' || a === 'w0'){ pump = a === 'w1' ? 1 : 0; L('WRITE beb5483e… ← ' + (pump ? '01' : '00') + '  → ESP32: onWrite() → digitalWrite(26, ' + (pump ? 'HIGH' : 'LOW') + ')'); var ps = w.querySelector('.m12b-pump'); ps.classList.toggle('on', !!pump); w.querySelector('.m12b-ps').textContent = pump ? 'yoqiq' : 'o‘chiq'; if (pump) mark('write'); }
+      if (a === 'dc'){ conn = false; if (notif){ clearInterval(notif); notif = null; } L('DISCONNECT'); list.innerHTML = '<p style="color:var(--text-2)">Uzildi. Qayta skanerlang.</p>'; }
+    }
+  })();
+  </script>
+  <p>Jurnalga qarang: harorat <code>25.37 °C</code> o‘rniga ikki bayt <code>E9 09</code> yuborildi. Standart <b>Temperature (0x2A6E)</b> xarakteristikasi qiymatni ishorali 16 bitli butun son (sint16) sifatida, <b>0,01 °C</b> birligida va <b>kichik bayt oldinda</b> (little-endian) saqlaydi: <code>0x09E9 = 2537</code> → 25,37 °C. Endi buni o‘zingiz dekodlang:</p>
+  <div class="w-py" data-title="BLE harorat baytlarini dekodlash" data-desc="Ikki bayt o‘n oltilik ko‘rinishda, bo‘sh joy bilan kiritiladi (kichik bayt oldinda). sint16 qiymatini topib, 100 ga bo‘ling va «25.37 °C» ko‘rinishida (2 xona) chiqaring. Maslahat: int('E9', 16); 32767 dan katta bo‘lsa — 65536 ni ayiring." data-stdin="E9 09">
+  <script type="text/plain" class="kod">
+b0, b1 = input().split()
+# qiymat = b0 + b1 * 256 (little-endian)
+  </script>
+  <script type="application/json" class="testlar">[{"in":"E9 09","out":"25.37 °C"},{"in":"C4 09","out":"25.00 °C"},{"in":"00 00","out":"0.00 °C"},{"in":"38 FF","out":"-2.00 °C","nom":"manfiy harorat (qish kechasi)"},{"in":"BC 02","out":"7.00 °C"}]</script>
+  <script type="text/plain" class="yechim">
+b0, b1 = input().split()
+qiymat = int(b0, 16) + int(b1, 16) * 256
+if qiymat > 32767:
+    qiymat -= 65536
+print(f"{qiymat / 100:.2f} °C")
+  </script></div>
+  <pre class="code"><span class="code-cap">ESP32 BLE server (qisqartirilgan, BLEDevice kutubxonasi)</span><span class="tk">#include</span> <span class="ts">&lt;BLEDevice.h&gt;</span>
+<span class="tk">#include</span> <span class="ts">&lt;BLEServer.h&gt;</span>
+<span class="tk">#include</span> <span class="ts">&lt;BLE2902.h&gt;</span>
+
+BLECharacteristic* tempChar;
+
+<span class="tk">void</span> <span class="tb">setup</span>() {
+  BLEDevice::<span class="tb">init</span>(<span class="ts">"Issiqxona-BLE"</span>);
+  BLEServer* server = BLEDevice::<span class="tb">createServer</span>();
+  BLEService* env = server-&gt;<span class="tb">createService</span>(BLEUUID((uint16_t)<span class="tn">0x181A</span>));
+  tempChar = env-&gt;<span class="tb">createCharacteristic</span>(BLEUUID((uint16_t)<span class="tn">0x2A6E</span>),
+      BLECharacteristic::PROPERTY_READ | BLECharacteristic::PROPERTY_NOTIFY);
+  tempChar-&gt;<span class="tb">addDescriptor</span>(<span class="tk">new</span> BLE2902());   <span class="tc">// Notify uchun CCCD</span>
+  env-&gt;<span class="tb">start</span>();
+  BLEDevice::<span class="tb">getAdvertising</span>()-&gt;<span class="tb">addServiceUUID</span>(BLEUUID((uint16_t)<span class="tn">0x181A</span>));
+  BLEDevice::<span class="tb">startAdvertising</span>();
+}
+
+<span class="tk">void</span> <span class="tb">loop</span>() {
+  int16_t t = <span class="tb">round</span>(<span class="tb">olchanganHarorat</span>() * <span class="tn">100</span>);   <span class="tc">// 25.37 → 2537</span>
+  tempChar-&gt;<span class="tb">setValue</span>((uint8_t*)&amp;t, <span class="tn">2</span>);     <span class="tc">// 2 bayt, little-endian</span>
+  tempChar-&gt;<span class="tb">notify</span>();
+  <span class="tb">delay</span>(<span class="tn">2000</span>);
+}</pre>
+  <div class="w-match" data-title="BLE atamalarini juftlang"><script type="application/json">
+  [["Advertising","Qurilmaning «men shu yerdaman» degan e’lon paketlari"],["Servis (service)","Bog‘liq xarakteristikalar guruhi, UUID bilan"],["Xarakteristika","Bitta qiymat va uning xossalari (Read/Write/Notify)"],["Notify","Server qiymat o‘zgarganda mijozga o‘zi yuboradi"],["CCCD (0x2902)","Mijoz Notify ni yoqish uchun yozadigan deskriptor"],["Central","Skanerlab ulanadigan tomon (odatda telefon)"]]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Simsiz qurilmalarni dasturlash" data-sub="12.4-mavzu">
+  <h2>ESP32 asosida simsiz qurilmalarni dasturlash</h2>
+  <p class="lead-p">«Ulanib qolsa bas» — havaskorlik. Haqiqiy qurilma esa router qayta yuklanganda ham, signal zaiflashganda ham, telefon uzilganda ham o‘zini to‘g‘ri tutishi kerak. Buning uchun bir nechta qoida bor.</p>
+  <div class="grid c2">
+    <div class="card"><h4 style="margin-top:0">:ik-takror: 1. Bloklamaydigan qayta ulanish</h4><p><code>while</code> bilan cheksiz kutish o‘rniga <code>millis()</code> bilan vaqti-vaqti bilan tekshiring: aloqa yo‘q paytda ham datchik o‘qilsin, nasos xavfsiz holatda tursin.</p></div>
+    <div class="card"><h4 style="margin-top:0">:ik-qulf: 2. Parollar koddan tashqarida</h4><p>SSID va parolni <code>secrets.h</code> faylida saqlang va uni GitHub’ga yuklamang (<code>.gitignore</code>). Ommaviy qurilmada <b>WiFiManager</b> kabi kutubxona bilan parol telefon orqali kiritiladi.</p></div>
+    <div class="card"><h4 style="margin-top:0">:ik-qalqon: 3. Xavfsiz holat (fail-safe)</h4><p>Aloqa uzilsa, aktuator xavfli holatda qolmasin: masalan, buyruq kelmay qolsa nasos 10 daqiqadan so‘ng o‘zi o‘chsin.</p></div>
+    <div class="card"><h4 style="margin-top:0">:ik-wifi: 4. Bitta radio — ikki texnologiya</h4><p>Wi-Fi va Bluetooth bitta 2,4 GGs radio va antennadan navbatma-navbat foydalanadi (coexistence). Ikkalasi birga ishlaganda tezlik pasayishi mumkin — buni loyihalashda hisobga oling.</p></div>
+  </div>
+  <pre class="code"><span class="code-cap">millis() bilan bloklamaydigan qayta ulanish</span><span class="tk">unsigned long</span> oxirgiUrinish = <span class="tn">0</span>;
+
+<span class="tk">void</span> <span class="tb">loop</span>() {
+  <span class="tk">if</span> (WiFi.<span class="tb">status</span>() != WL_CONNECTED &amp;&amp; <span class="tb">millis</span>() - oxirgiUrinish &gt; <span class="tn">5000</span>) {
+    oxirgiUrinish = <span class="tb">millis</span>();
+    Serial.<span class="tb">println</span>(<span class="ts">"Aloqa yo‘q, qayta ulanmoqda..."</span>);
+    WiFi.<span class="tb">reconnect</span>();
+  }
+  datchiklarniOqish();      <span class="tc">// aloqa bo‘lmasa ham ishlayveradi</span>
+}</pre>
+  <div class="callout tip"><span class="ct">Hodisalar (events)</span><p>Arduino-ESP32 yadrosida Wi-Fi hodisalariga obuna bo‘lish ham mumkin: <code>WiFi.onEvent(funksiya)</code> va <code>ARDUINO_EVENT_WIFI_STA_GOT_IP</code>, <code>ARDUINO_EVENT_WIFI_STA_DISCONNECTED</code> kabi hodisalar. Bunda <code>loop()</code> da doimiy tekshirish shart emas.</p></div>
+
+  <h3>Virtual ESP32: Bluetooth orqali nasosni boshqarish</h3>
+  <p>Issiqxona qorovuli Android telefonidagi Bluetooth terminal orqali nasosni boshqaradi. <b>Topshiriq:</b> telefondan <code>1</code> kelsa — nasos (GPIO26) yonsin va <code>Nasos: YONIQ</code> javobi qaytsin; <code>0</code> — o‘chsin va <code>Nasos: O‘CHIQ</code>; <code>?</code> — joriy holat <code>Holat: YONIQ</code> yoki <code>Holat: O‘CHIQ</code> ko‘rinishida yuborilsin. Avval o‘zingiz sinab ko‘ring: ishga tushiring, «ulanish» ni bosing, so‘ng 1 / 0 / ? tugmalarini bosing.</p>
+  <div id="m12-ide2"></div>
+  <script type="text/plain" id="m12-c2">#include "BluetoothSerial.h"
+
+BluetoothSerial SerialBT;
+const int NASOS = 26;
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(NASOS, OUTPUT);
+  SerialBT.begin("Issiqxona-ESP32");
+  Serial.println("Bluetooth tayyor, telefondan ulaning");
+}
+
+void loop() {
+  if (SerialBT.available()) {
+    char c = SerialBT.read();
+    if (c == '1') {
+      digitalWrite(NASOS, HIGH);
+      SerialBT.println("Nasos: YONIQ");
+    }
+    // TODO: '0' - o‘chirish, '?' - holatni yuborish
+  }
+  delay(20);
+}
+</script>
+  <script type="text/plain" id="m12-y2">#include "BluetoothSerial.h"
+
+BluetoothSerial SerialBT;
+const int NASOS = 26;
+bool yoniq = false;
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(NASOS, OUTPUT);
+  SerialBT.begin("Issiqxona-ESP32");
+  Serial.println("Bluetooth tayyor, telefondan ulaning");
+}
+
+void loop() {
+  if (SerialBT.available()) {
+    char c = SerialBT.read();
+    if (c == '1') {
+      yoniq = true;
+      digitalWrite(NASOS, HIGH);
+      SerialBT.println("Nasos: YONIQ");
+    } else if (c == '0') {
+      yoniq = false;
+      digitalWrite(NASOS, LOW);
+      SerialBT.println("Nasos: O‘CHIQ");
+    } else if (c == '?') {
+      SerialBT.println(yoniq ? "Holat: YONIQ" : "Holat: O‘CHIQ");
+    }
+  }
+  delay(20);
+}
+</script>
+  <style>.m12-ide{border:1px solid var(--line-2);border-radius:18px;background:var(--surface);padding:14px;margin:18px 0}
+.m12-top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;font-family:var(--f-display)}
+.m12-st{font:700 .78rem var(--f-mono);padding:3px 10px;border-radius:99px;background:var(--surface-2);color:var(--text-2)}
+.m12-st.run{color:#0B0D14;background:var(--accent-2)}.m12-st.ok{color:#0B0D14;background:var(--ok)}.m12-st.bad{color:#fff;background:var(--bad)}.m12-st.warn{color:#0B0D14;background:var(--warn)}
+.m12-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:12px}
+@media (max-width:860px){.m12-grid{grid-template-columns:1fr}}
+.m12-ed textarea{width:100%;min-height:300px;resize:vertical;box-sizing:border-box;background:var(--code-bg);color:#D7F5DF;border:1px solid var(--code-line);border-radius:12px;padding:12px;font:13px/1.55 var(--f-mono);tab-size:2;white-space:pre;overflow:auto}
+.m12-bar{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}
+.m12-spd{font-size:.82rem;color:var(--text-2);margin-left:auto}
+.m12-spd select{background:var(--surface-2);color:var(--text);border:1px solid var(--line-2);border-radius:8px;padding:3px 6px}
+.m12-side{display:flex;flex-direction:column;gap:10px;min-width:0}
+.m12-board{border-radius:14px;background:#06100A;border:1px solid rgba(74,222,128,.25);padding:8px;min-height:120px;color:#D7F5DF;overflow:hidden}
+[data-theme="light"] .m12-board{background:#0B1A11}
+.m12-mon{border-radius:12px;background:#050A07;border:1px solid var(--code-line);overflow:hidden}
+.m12-mh{display:flex;align-items:center;gap:8px;padding:6px 10px;font:700 .75rem var(--f-mono);color:#9FD9B0;background:rgba(74,222,128,.08)}
+.m12-baud{color:#6E8F78;font-weight:400}
+.m12-clr{margin-left:auto;background:none;border:1px solid rgba(255,255,255,.15);color:#9FD9B0;border-radius:6px;font:.7rem var(--f-mono);cursor:pointer;padding:1px 6px}
+.m12-out{margin:0;height:150px;overflow:auto;padding:8px 10px;font:12px/1.45 var(--f-mono);color:#B8F7C8;white-space:pre-wrap;word-break:break-word;background:transparent}
+.m12-in{display:flex;gap:6px;padding:6px;border-top:1px solid var(--code-line)}
+.m12-in input{flex:1;min-width:0;background:#0B1510;color:#D7F5DF;border:1px solid var(--code-line);border-radius:8px;padding:5px 8px;font:12px var(--f-mono)}
+.m12-res{margin-top:8px}
+.m12-err{padding:9px 12px;border-radius:10px;border:1px solid var(--bad);background:rgba(251,113,133,.08);font-size:.92rem}
+.m12-t{padding:6px 10px;border-radius:9px;margin:4px 0;font-size:.9rem;border-left:4px solid}
+.m12-t.ok{border-color:var(--ok);background:rgba(52,211,153,.08)}.m12-t.bad{border-color:var(--bad);background:rgba(251,113,133,.08)}
+.m12-sum{font:700 .92rem var(--f-mono);margin-top:6px;color:var(--accent)}
+.m12-pnl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font:12px var(--f-mono);color:#B8F7C8;margin-top:6px}
+.m12-pnl input[type=range]{accent-color:#4ADE80;width:120px}
+.m12-pnl button{background:#12301F;color:#D7F5DF;border:1px solid rgba(74,222,128,.35);border-radius:8px;padding:4px 10px;font:12px var(--f-mono);cursor:pointer}
+.m12-pnl button:active,.m12-pnl button.on{background:#4ADE80;color:#06100A}
+.m12-svg{width:100%;height:auto;display:block}
+@keyframes m12spin{to{transform:rotate(360deg)}}
+</style>
+  <script>
+window.m12Ard = (function(){
+var TYPES = 'unsigned\\s+long\\s+long|unsigned\\s+long|unsigned\\s+int|unsigned\\s+char|unsigned\\s+short|unsigned|long\\s+long|long\\s+int|long|int|short|float|double|bool|boolean|byte|char|uint8_t|uint16_t|uint32_t|uint64_t|int8_t|int16_t|int32_t|int64_t|String|size_t|word|void';
+var INTT = /^(unsigned|long|int|short|byte|uint|int\d|size_t|word)/;
+function Err(msg){ var e = new Error(msg); e.uz = true; return e; }
+function charCode(body){
+var map = {'n':10,'t':9,'r':13,'0':0,'\\':92,"'":39,'"':34};
+if (body.charAt(0) === '\\') return map[body.charAt(1)] != null ? map[body.charAt(1)] : body.charCodeAt(1);
+return body.charCodeAt(0);
+}
+function protect(src){
+var out = '', strs = [], i = 0, n = src.length;
+while (i < n){
+var c = src[i], d = src[i+1];
+if (c === '/' && d === '/'){ while (i < n && src[i] !== '\n') i++; continue; }
+if (c === '/' && d === '*'){ var j = src.indexOf('*/', i+2); if (j < 0) j = n; var chunk = src.slice(i, j+2); out += chunk.replace(/[^\n]/g, ''); i = j+2; continue; }
+if (c === 'R' && d === '"' && !/[\w]/.test(src[i-1] || '')){
+var k = src.indexOf('(', i); var delim = src.slice(i+2, k); var endTok = ')' + delim + '"'; var e2 = src.indexOf(endTok, k);
+if (k > 0 && e2 > 0){ var raw = src.slice(k+1, e2); strs.push(raw); out += '__S' + (strs.length-1) + '__' + raw.replace(/[^\n]/g, ''); i = e2 + endTok.length; continue; }
+}
+if (c === '"'){
+var s = '', j2 = i+1;
+while (j2 < n && src[j2] !== '"'){ if (src[j2] === '\\'){ s += src[j2] + src[j2+1]; j2 += 2; } else { if (src[j2] === '\n') throw Err('Qo‘shtirnoq yopilmagan: "' + s.slice(0, 20) + '…'); s += src[j2++]; } }
+if (j2 >= n) throw Err('Qo‘shtirnoq yopilmagan: "' + s.slice(0, 20) + '…');
+strs.push(JSON.parse('"' + s.replace(/\\'/g, "'") + '"')); out += '__S' + (strs.length-1) + '__'; i = j2+1; continue;
+}
+if (c === "'"){
+var j3 = src.indexOf("'", i + (src[i+1] === '\\' ? 3 : 2) - 1 + 1);
+var body = src.slice(i+1, j3);
+if (j3 < 0 || body.length > 2 || body.length === 0) throw Err("Belgi (char) yozuvi xato: bitta belgini '' ichida yozing, matn uchun \"\" ishlating.");
+out += String(charCode(body)); i = j3+1; continue;
+}
+out += c; i++;
+}
+return {code: out, strs: strs};
+}
+function restore(code, strs){ return code.replace(/__S(\d+)__/g, function(m, k){ return JSON.stringify(strs[+k]); }); }
+function exprEnd(code, i){
+var d = 0;
+for (; i < code.length; i++){
+var c = code[i];
+if (c === '(' || c === '[' || c === '{') d++;
+else if (c === ')' || c === ']' || c === '}'){ if (d === 0) return i; d--; }
+else if ((c === ';' || c === ',') && d === 0) return i;
+}
+return i;
+}
+function matchParen(code, i){ var d = 0; for (; i < code.length; i++){ if (code[i] === '(') d++; else if (code[i] === ')'){ d--; if (d === 0) return i; } } return -1; }
+function lint(code){
+var L = code.split('\n');
+var ob = (code.match(/\{/g) || []).length, cb = (code.match(/\}/g) || []).length;
+if (ob !== cb) throw Err('Figurali qavslar soni mos emas: «{» — ' + ob + ' ta, «}» — ' + cb + ' ta.');
+var op = (code.match(/\(/g) || []).length, cp = (code.match(/\)/g) || []).length;
+if (op !== cp) throw Err('Oddiy qavslar soni mos emas: «(» — ' + op + ' ta, «)» — ' + cp + ' ta.');
+for (var i = 0; i < L.length; i++){
+var t = L[i].trim(); if (!t || t[0] === '#') continue;
+if (/[;{}:,(]$/.test(t) || /(&&|\|\||[+\-*\/%=<>!?&|])$/.test(t)) continue;
+if (/^(if|else|for|while|switch|do)\b/.test(t) || /\belse$/.test(t) || /^\}\s*else\b/.test(t)) continue;
+var nx = ''; for (var j = i+1; j < L.length; j++){ if (L[j].trim()){ nx = L[j].trim(); break; } }
+if (/^(\{|&&|\|\||[+\-*\/?:.)]|__S\d)/.test(nx)) continue;
+if (/^(void|int|float|bool|String|long|byte|double|char|unsigned)\b.*\)$/.test(t) && nx[0] === '{') continue;
+throw Err((i+1) + '-qator: oxirida «;» tushib qolgan: ' + t.slice(0, 50));
+}
+}
+function translate(src, opt){
+opt = opt || {};
+if (opt.pre) src = opt.pre(src);
+var p = protect(src.replace(/\r/g, '')), code = p.code, strs = p.strs;
+lint(code);
+var info = {ints: {}, floats: {}, chars: {}, rtc: [], fns: []};
+code = code.replace(/^[ \t]*#[ \t]*define[ \t]+([A-Za-z_]\w*)[ \t]+(.+)$/gm, 'const $1 = $2;');
+code = code.replace(/^[ \t]*#.*$/gm, '');
+code = code.replace(/\b(volatile|IRAM_ATTR|PROGMEM|inline|register)\b\s*/g, '');
+code = code.replace(/->/g, '.').replace(/::/g, '.');
+code = code.replace(/\bF\(/g, '(');
+code = code.replace(/__S(\d+)__\s+(?=__S\d+__)/g, '__S$1__ + ');
+code = code.replace(/\b(\d+\.\d*|\.\d+)[fF]\b/g, '$1').replace(/\b(\d+)(ULL|ull|UL|ul|LL|ll|L|l|U|u)\b/g, '$1');
+code = code.replace(/\bsizeof\s*\(\s*(\w+)\s*\)\s*\/\s*sizeof\s*\(\s*\1\s*\[\s*0\s*\]\s*\)/g, '$1.length');
+code = code.replace(/\bboolean\b/g, 'bool').replace(/\bNULL\b|\bnullptr\b/g, 'null');
+code = code.replace(new RegExp('^[ \\t]*(?:' + TYPES + ')[ \\t]*[*&]?[ \\t]+[A-Za-z_]\\w*[ \\t]*\\([^(){};]*\\)[ \\t]*;', 'gm'), '');
+var fre = new RegExp('\\b(?:static\\s+)?(?:const\\s+)?(?:' + TYPES + ')\\b\\s*[*&]?\\s*([A-Za-z_]\\w*)\\s*\\(([^()]*)\\)\\s*\\{', 'g');
+code = code.replace(fre, function(m, name, params){
+info.fns.push(name);
+var ps = params.trim() === '' || params.trim() === 'void' ? [] : params.split(',').map(function(x){ x = x.replace(/=.*$/, '').replace(/\[\s*\d*\s*\]/g, '').replace(/[*&]/g, ' ').trim(); var w = x.split(/\s+/); return w[w.length-1]; });
+return 'async function ' + name + '(' + ps.join(', ') + ') {';
+});
+code = code.replace(/\[[^\[\]]*\]\s*\(([^()]*)\)\s*\{/g, function(m, params){
+var ps = params.trim() === '' ? [] : params.split(',').map(function(x){ x = x.replace(/[*&]/g, ' ').trim(); var w = x.split(/\s+/); return w[w.length-1]; });
+return 'async (' + ps.join(', ') + ') => {';
+});
+var cls = Object.keys(opt.classes || {});
+if (cls.length){
+var cre = new RegExp('\\b(' + cls.join('|') + ')\\s*\\*?\\s+([A-Za-z_]\\w*)\\s*(?:\\(([^;]*)\\))?\\s*;', 'g');
+code = code.replace(cre, function(m, c, name, args){ return 'let ' + name + ' = __new("' + c + '", [' + (args || '') + ']);'; });
+}
+code = code.replace(/\(\s*(unsigned\s+long|unsigned\s+int|long|int|byte|unsigned|uint8_t|uint16_t|uint32_t|int16_t|int32_t|float|double|char)\s*\)\s*/g, function(m, t){ return t === 'char' ? '@@C' : /float|double/.test(t) ? '@@F' : '@@I'; });
+code = code.replace(/@@([CFI])(\(|[A-Za-z_][\w.]*(?:\[[^\]]*\])?(?:\([^()]*\))?|\d+(?:\.\d+)?)/g, function(m, k, op){
+var fn = k === 'C' ? '__chr' : k === 'F' ? 'Number' : '__i';
+return op === '(' ? fn + '(' : fn + '(' + op + ')';
+});
+var dre = new RegExp('(^|[;{}(\\n])(\\s*)(static\\s+)?(RTC_DATA_ATTR\\s+)?(const\\s+)?(' + TYPES + ')\\b\\s*(\\*?)\\s*(?=[A-Za-z_])', 'g');
+var out = '', last = 0, m;
+var statics = [];
+while ((m = dre.exec(code))){
+var start = m.index + m[1].length + m[2].length;
+var type = m[6].replace(/\s+/g, ' ');
+if (type === 'void'){ continue; }
+var declStart = m.index + m[0].length;
+var end = declStart, depth = 0;
+for (; end < code.length; end++){ var ch = code[end]; if ('([{'.indexOf(ch) >= 0) depth++; else if (')]}'.indexOf(ch) >= 0){ if (depth === 0) break; depth--; } else if (ch === ';' && depth === 0) break; }
+var body = code.slice(declStart, end);
+var parts = [], d2 = 0, cur = '';
+for (var q = 0; q < body.length; q++){ var cc = body[q]; if ('([{'.indexOf(cc) >= 0) d2++; if (')]}'.indexOf(cc) >= 0) d2--; if (cc === ',' && d2 === 0){ parts.push(cur); cur = ''; } else cur += cc; }
+parts.push(cur);
+var isPtr = m[7] === '*';
+var res = parts.map(function(dcl){
+var mm = /^\s*([A-Za-z_]\w*)\s*((?:\[[^\]]*\])*)\s*(?:=([\s\S]*))?$/.exec(dcl);
+if (!mm) return dcl;
+var name = mm[1], arr = mm[2], init = mm[3];
+var isInt = INTT.test(type) && !isPtr && !arr, isStr = type === 'String' || (type === 'char' && (isPtr || arr));
+if (isInt) info.ints[name] = 1;
+if (/float|double/.test(type) && !arr) info.floats[name] = 1;
+if (type === 'char' && !isPtr && !arr) info.chars[name] = 1;
+if (init !== undefined){
+init = init.trim();
+if (init[0] === '{') init = init.replace(/\{/g, '[').replace(/\}/g, ']');
+else if (isInt) init = '__i(' + init + ')';
+} else {
+if (arr && !isStr){ var dims = arr.match(/\[([^\]]*)\]/g).map(function(x){ return x.slice(1, -1) || '0'; }); init = '__arr([' + dims.join(',') + '], ' + (type === 'bool' ? 'false' : '0') + ')'; }
+else init = isStr ? '""' : type === 'bool' ? 'false' : '0';
+}
+if (m[4]){ info.rtc.push(name); return name + ' = (__rtc.' + name + ' !== undefined ? __rtc.' + name + ' : ' + init + ')'; }
+return name + ' = ' + init;
+}).join(', ');
+var kw = m[5] ? 'const ' : 'let ';
+if (m[3] && /^[\s\S]*\{/.test(code.slice(0, start)) && depthAt(code, start) > 0){ statics.push('let ' + res + ';'); out += code.slice(last, start); last = end + 1; dre.lastIndex = end; continue; }
+out += code.slice(last, start) + kw + res; last = end; dre.lastIndex = end;
+}
+code = out + code.slice(last);
+function depthAt(c, idx){ var d = 0; for (var z = 0; z < idx; z++){ if (c[z] === '{') d++; else if (c[z] === '}') d--; } return d; }
+var ints = Object.keys(info.ints);
+if (ints.length){
+var are = new RegExp('(^|[^\\w.])(' + ints.join('|') + ')\\s*(\\/=|\\*=|=(?!=))', 'g'), o2 = '', l2 = 0, a;
+while ((a = are.exec(code))){
+var pre = code.slice(Math.max(0, a.index - 8), a.index + a[1].length);
+if (/(let|const)\s*$/.test(pre) && false) {}
+var vs = a.index + a[0].length, ve = exprEnd(code, vs), ex = code.slice(vs, ve);
+if (/^\s*__i\(/.test(ex) && a[3] === '=') continue;
+var rhs = a[3] === '=' ? ex : a[2] + ' ' + a[3][0] + ' (' + ex + ')';
+o2 += code.slice(l2, a.index) + a[1] + a[2] + ' = __i(' + rhs + ')'; l2 = ve; are.lastIndex = ve;
+}
+code = o2 + code.slice(l2);
+}
+code = code.replace(/\.length\(\)/g, '.length').replace(/\.c_str\(\)/g, '').replace(/\.toInt\(\)/g, '.__toInt()').replace(/\.toFloat\(\)/g, '.__toFloat()');
+code = code.replace(/(\b[A-Za-z_]\w*)\.(trim|toUpperCase|toLowerCase)\(\)\s*;/g, '$1 = $1.$2();');
+code = code.replace(/(\b[A-Za-z_][\w.]*)\.equals\(([^()]*)\)/g, '($1 == $2)');
+code = guardLoops(code);
+var asyncNames = ['delay', 'delayMicroseconds', 'yield', 'pulseIn'].concat(info.fns);
+code = code.replace(new RegExp('(^|[^\\w.])(' + asyncNames.join('|') + ')\\s*\\(', 'g'), function(m0, pre, nm, off, all){
+if (/function\s*$/.test(all.slice(Math.max(0, off - 12), off + pre.length))) return m0;
+return pre + 'await ' + nm + '(';
+});
+if (opt.asyncMethods && opt.asyncMethods.length){
+code = code.replace(new RegExp('(\\b[A-Za-z_]\\w*)\\.(' + opt.asyncMethods.join('|') + ')\\s*\\(', 'g'), 'await $1.$2(');
+}
+code = code.replace(/(\.print(?:ln)?\s*\(\s*)([A-Za-z_]\w*)\s*([,)])/g, function(m0, a1, nm, a3){
+if (info.floats[nm]) return a1 + '__F(' + nm + ')' + a3;
+if (info.chars[nm]) return a1 + '__chr(' + nm + ')' + a3;
+return m0;
+});
+if (statics.length) code = statics.join('\n') + '\n' + code;
+code = restore(code, strs);
+info.js = code;
+return info;
+}
+function guardLoops(code){
+var re = /\b(for|while)\s*\(/g, m, out = '', last = 0;
+while ((m = re.exec(code))){
+var po = code.indexOf('(', m.index), pc = matchParen(code, po);
+if (pc < 0) break;
+var k = pc + 1; while (/\s/.test(code[k])) k++;
+if (m[1] === 'while' && code[k] === ';'){
+var before = code.slice(0, m.index).replace(/\s+$/, '');
+if (before[before.length-1] === '}') continue; // do..while
+out += code.slice(last, k) + '{ await __g(); }'; last = k + 1; re.lastIndex = k + 1; continue;
+}
+if (code[k] === '{'){ out += code.slice(last, k+1) + ' await __g();'; last = k+1; }
+else { var e = exprEnd(code, k); out += code.slice(last, k) + '{ await __g(); ' + code.slice(k, e+1) + ' }'; last = e+1; }
+re.lastIndex = last;
+}
+code = out + code.slice(last);
+return code.replace(/\bdo\s*\{/g, 'do { await __g();');
+}
+function Runner(opt){
+this.opt = opt; this.running = false;
+}
+Runner.prototype.stop = function(){ this.stopReq = true; };
+Runner.prototype.run = function(src, ro){
+var self = this, opt = this.opt; ro = ro || {};
+if (this.running){ this.stop(); }
+var STOP = {stop: 1}, DONE = {done: 1}, SLEEP = {sleep: 1};
+var rt = self.rt = {vt: 0, fast: !!ro.fast, until: ro.until || Infinity, speed: ro.speed || 1, log: [], serial: '', inq: [], events: (ro.events || []).slice().sort(function(a, b){ return a.t - b.t; }),
+t0: performance.now(), calls: 0, pending: [], rtc: {}, wake: null, boots: 0, sleepMs: 0, activeMs: 0};
+self.stopReq = false; self.running = true;
+var info;
+try { info = translate(src, {classes: opt.classes, asyncMethods: opt.asyncMethods, pre: opt.pre}); }
+catch (e){ self.running = false; return Promise.resolve({ok: false, err: e.uz ? e.message : ('Tarjima xatosi: ' + e.message), rt: rt}); }
+function sleepReal(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+async function pace(){
+if (self.stopReq) throw STOP;
+while (rt.events.length && rt.events[0].t <= rt.vt){ var ev = rt.events.shift(); try { ev.fn(api, rt); } catch (e){} }
+while (rt.pending.length){ var f = rt.pending.shift(); await f(); }
+if (rt.vt > rt.until) throw DONE;
+rt.calls++;
+if (rt.fast){ if (rt.calls % 400 === 0) await sleepReal(0); return; }
+var target = rt.t0 + rt.vt / rt.speed, now = performance.now();
+if (target - now > 2) await sleepReal(Math.min(target - now, 1000));
+else if (rt.calls % 150 === 0) await sleepReal(0);
+if (self.stopReq) throw STOP;
+}
+rt.pace = pace;
+function fmt(v, d){
+if (v && v.__f !== undefined){ v = v.__f; return (typeof d === 'number' ? Number(v).toFixed(d) : Number(v).toFixed(2)); }
+if (d && d.base) return typeof v === 'number' ? Math.trunc(v).toString(d.base).toUpperCase() : String(v);
+if (typeof v === 'number'){ if (typeof d === 'number') return v.toFixed(d); return Number.isInteger(v) ? String(v) : v.toFixed(2); }
+if (typeof v === 'boolean') return v ? '1' : '0';
+return String(v);
+}
+function serialOut(s){ rt.serial += s; rt.slog.push({t: rt.vt, s: s}); if (opt.onSerial) opt.onSerial(s, rt); }
+function printf(f){ var a = Array.prototype.slice.call(arguments, 1), k = 0;
+return String(f).replace(/%(-?\d*)(?:\.(\d+))?l*([dfscuxX%])/g, function(m, w, pr, c){ if (c === '%') return '%'; var v = a[k++]; var r;
+if (c === 'd' || c === 'u') r = String(Math.trunc(v)); else if (c === 'f') r = Number(v).toFixed(pr == null ? 6 : +pr); else if (c === 'c') r = String.fromCharCode(v); else if (c === 'x') r = Math.trunc(v).toString(16); else if (c === 'X') r = Math.trunc(v).toString(16).toUpperCase(); else r = String(v);
+var wd = parseInt(w, 10); if (wd > 0 && r.length < wd) r = (/^0/.test(w) ? '0'.repeat(wd - r.length) : ' '.repeat(wd - r.length)) + r; return r; }); }
+var Serial = {
+begin: function(b){ rt.baud = b; rt.log.push({t: rt.vt, k: 'baud', v: b}); },
+print: function(v, d){ serialOut(fmt(v, d)); },
+println: function(v, d){ serialOut((v === undefined ? '' : fmt(v, d)) + '\n'); },
+printf: function(){ serialOut(printf.apply(null, arguments)); },
+write: function(v){ serialOut(typeof v === 'number' ? String.fromCharCode(v) : String(v)); },
+available: function(){ return rt.inq.length; },
+read: function(){ return rt.inq.length ? rt.inq.shift() : -1; },
+peek: function(){ return rt.inq.length ? rt.inq[0] : -1; },
+readString: function(){ var s = String.fromCharCode.apply(null, rt.inq); rt.inq = []; return s; },
+readStringUntil: function(ch){ var i = rt.inq.indexOf(ch); var take = i < 0 ? rt.inq.length : i; var s = String.fromCharCode.apply(null, rt.inq.slice(0, take)); rt.inq = rt.inq.slice(i < 0 ? take : take + 1); return s; },
+parseInt: function(){ var s = Serial.readString(); var v = parseInt(s, 10); return isNaN(v) ? 0 : v; },
+parseFloat: function(){ var s = Serial.readString(); var v = parseFloat(s); return isNaN(v) ? 0 : v; },
+flush: function(){}, setTimeout: function(){}, toString: function(){ return 'Serial'; }
+};
+var B = opt.board || {};
+var api = {
+HIGH: 1, LOW: 0, INPUT: 0, OUTPUT: 1, INPUT_PULLUP: 2, INPUT_PULLDOWN: 3, RISING: 'RISING', FALLING: 'FALLING', CHANGE: 'CHANGE',
+LED_BUILTIN: opt.ledBuiltin == null ? 13 : opt.ledBuiltin, A0: opt.a0 == null ? 14 : opt.a0, A1: (opt.a0 == null ? 14 : opt.a0) + 1, A2: (opt.a0 == null ? 14 : opt.a0) + 2, A3: (opt.a0 == null ? 14 : opt.a0) + 3, A4: (opt.a0 == null ? 14 : opt.a0) + 4, A5: (opt.a0 == null ? 14 : opt.a0) + 5,
+HEX: {base: 16}, BIN: {base: 2}, OCT: {base: 8}, DEC: {base: 10}, PI: Math.PI,
+Serial: Serial,
+pinMode: function(p, m){ rt.log.push({t: rt.vt, k: 'mode', p: p, v: m}); if (B.pinMode) B.pinMode(p, m, rt); },
+digitalWrite: function(p, v){ v = v ? 1 : 0; rt.log.push({t: rt.vt, k: 'dw', p: p, v: v}); if (B.digitalWrite) B.digitalWrite(p, v, rt); },
+digitalRead: function(p){ return B.digitalRead ? (B.digitalRead(p, rt) ? 1 : 0) : 0; },
+analogRead: function(p){ return B.analogRead ? Math.round(B.analogRead(p, rt)) : 0; },
+analogWrite: function(p, v){ v = Math.max(0, Math.min(255, Math.trunc(v))); rt.log.push({t: rt.vt, k: 'aw', p: p, v: v}); if (B.analogWrite) B.analogWrite(p, v, rt); },
+analogReadResolution: function(){}, analogSetAttenuation: function(){},
+tone: function(p, f, d){ rt.log.push({t: rt.vt, k: 'tone', p: p, v: f, d: d}); if (B.tone) B.tone(p, f, d, rt); },
+noTone: function(p){ rt.log.push({t: rt.vt, k: 'tone', p: p, v: 0}); if (B.noTone) B.noTone(p, rt); },
+delay: async function(ms){ ms = +ms || 0; if (ms < 0) ms = 0; rt.vt += ms; rt.activeMs += ms; await pace(); },
+delayMicroseconds: async function(us){ rt.vt += (+us || 0) / 1000; rt.activeMs += (+us || 0) / 1000; await pace(); },
+yield: async function(){ await pace(); },
+millis: function(){ return Math.floor(rt.vt); }, micros: function(){ return Math.floor(rt.vt * 1000); },
+map: function(x, a, b, c, d){ return Math.trunc((x - a) * (d - c) / (b - a) + c); },
+constrain: function(x, a, b){ return x < a ? a : x > b ? b : x; },
+min: Math.min, max: Math.max, abs: Math.abs, sqrt: Math.sqrt, pow: Math.pow, sq: function(x){ return x * x; }, round: Math.round, floor: Math.floor, ceil: Math.ceil, fabs: Math.abs, isnan: function(x){ return isNaN(x); }, isinf: function(x){ return !isFinite(x); },
+sin: Math.sin, cos: Math.cos, log: Math.log, exp: Math.exp,
+random: function(a, b){ if (b === undefined){ b = a; a = 0; } return a + Math.floor(Math.random() * (b - a)); }, randomSeed: function(){},
+bitRead: function(v, b){ return (v >> b) & 1; }, lowByte: function(v){ return v & 255; }, highByte: function(v){ return (v >> 8) & 255; },
+digitalPinToInterrupt: function(p){ return p; },
+attachInterrupt: function(p, fn, mode){ (rt.isr = rt.isr || {})[p] = {fn: fn, mode: mode}; rt.log.push({t: rt.vt, k: 'isr', p: p, v: mode}); },
+detachInterrupt: function(p){ if (rt.isr) delete rt.isr[p]; },
+noInterrupts: function(){}, interrupts: function(){},
+String: function(v, d){ if (v === undefined) return ''; if (typeof v === 'number'){ if (d && d.base) return Math.trunc(v).toString(d.base).toUpperCase(); if (typeof d === 'number') return v.toFixed(d); return Number.isInteger(v) ? '' + v : v.toFixed(2); } if (v && v.__f !== undefined) return Number(v.__f).toFixed(2); return '' + v; },
+__i: function(v){ if (typeof v === 'boolean') return v ? 1 : 0; if (typeof v !== 'number') { var n = Number(v); return isNaN(n) ? v : Math.trunc(n); } return Math.trunc(v); },
+__chr: function(v){ return typeof v === 'number' ? String.fromCharCode(v) : v; },
+__F: function(v){ return {__f: v, toString: function(){ return Number(v).toFixed(2); }}; },
+__arr: function arr(dims, def){ var n = +dims[0] || 0, a = []; for (var i = 0; i < n; i++) a.push(dims.length > 1 ? arr(dims.slice(1), def) : def); return a; },
+__g: async function(){ var dg = rt.fast ? 0.05 : 0.002; rt.vt += dg; rt.activeMs += dg; if (++rt.gc % 50 === 0) await pace(); else if (self.stopReq) throw STOP; },
+__rtc: rt.rtc,
+esp_sleep_enable_timer_wakeup: function(us){ rt.wake = {t: us / 1000}; },
+esp_sleep_enable_ext0_wakeup: function(pin, lvl){ rt.wake = {pin: pin, lvl: lvl}; },
+esp_deep_sleep_start: function(){ throw SLEEP; },
+esp_sleep_get_wakeup_cause: function(){ return rt.wakeCause || 0; },
+ESP_SLEEP_WAKEUP_TIMER: 4, ESP_SLEEP_WAKEUP_EXT0: 2, ESP_SLEEP_WAKEUP_UNDEFINED: 0, GPIO_NUM_33: 33, GPIO_NUM_27: 27, GPIO_NUM_4: 4,
+__new: function(c, args){ var f = opt.classes[c]; return f(args, api, rt); }
+};
+rt.gc = 0; rt.slog = [];
+String.prototype.__toInt = function(){ var v = parseInt(this, 10); return isNaN(v) ? 0 : v; };
+String.prototype.__toFloat = function(){ var v = parseFloat(this); return isNaN(v) ? 0 : v; };
+if (opt.api) { var ex = opt.api(api, rt, self); for (var k in ex) api[k] = ex[k]; }
+rt.api = api;
+rt.input = function(pin, v){ // tashqi o'zgarish: uzilishni chaqirish
+if (!rt.isr || !rt.isr[pin]) return;
+var r = rt.isr[pin]; if ((r.mode === 'RISING' && !v) || (r.mode === 'FALLING' && v)) return; rt.pending.push(r.fn);
+};
+rt.fmt = fmt;
+var fnNames = info.fns;
+var reserved = {};
+fnNames.forEach(function(n){ reserved[n] = 1; });
+var m2, dre = /\b(?:let|const)\s+([A-Za-z_]\w*)/g; while ((m2 = dre.exec(info.js))) reserved[m2[1]] = 1;
+var keys = Object.keys(api).filter(function(k){ return !reserved[k] && /^[A-Za-z_]\w*$/.test(k) ; });
+var rtcSave = info.rtc.map(function(n){ return '__rtc.' + n + ' = ' + n + ';'; }).join(' ');
+var body = 'const {' + keys.join(', ') + '} = __api;\n' + info.js + '\n;return {setup: (typeof setup === "function" ? setup : null), loop: (typeof loop === "function" ? loop : null), __save: function(){ ' + rtcSave + ' }, __fns: {' + fnNames.map(function(n){ return n + ': (typeof ' + n + ' === "function" ? ' + n + ' : null)'; }).join(', ') + '}};';
+var factory;
+try { factory = new Function('__api', 'return (async function(){\n' + body + '\n})();'); }
+catch (e){ self.running = false; return Promise.resolve({ok: false, err: 'Sintaksis xatosi: ' + e.message + '. Qavslar, «;» va operatorlarni tekshiring.', rt: rt, js: info.js}); }
+function uzErr(e){
+var s = String(e && e.message || e);
+var r = /^(\w+) is not defined/.exec(s); if (r) return '«' + r[1] + '» nomi topilmadi: e’lon qilinmagan, xato yozilgan yoki bu simulyatorda qo‘llab-quvvatlanmaydi.';
+r = /([\w.]+) is not a function/.exec(s); if (r) return '«' + r[1] + '» — funksiya emas yoki simulyatorda mavjud emas.';
+r = /Assignment to constant variable/.exec(s); if (r) return 'const (o‘zgarmas) qiymatni o‘zgartirib bo‘lmaydi.';
+r = /Cannot access '(\w+)' before initialization/.exec(s); if (r) return '«' + r[1] + '» e’lon qilinishidan oldin ishlatilgan.';
+r = /has already been declared/.exec(s); if (r) return 'Bir nom ikki marta e’lon qilingan: ' + s;
+return 'Bajarishda xato: ' + s;
+}
+async function main(){
+var maxLoops = ro.maxLoops || Infinity, loops = 0;
+while (true){
+var prog = await factory(api);
+if (!prog.setup || !prog.loop) throw Err('Sketchda ikkala funksiya ham bo‘lishi shart: void setup() { … } va void loop() { … }.');
+self.prog = prog; rt.boots++;
+if (opt.onBoot) opt.onBoot(rt);
+try {
+await prog.setup();
+while (true){
+var t0 = rt.vt; await prog.loop(); loops++;
+if (rt.vt === t0){ var di = rt.fast ? 1 : 0.01; rt.vt += di; rt.activeMs += di; }
+await pace();
+if (loops >= maxLoops) throw DONE;
+}
+} catch (e){
+if (e !== SLEEP) throw e;
+prog.__save(); rt.log.push({t: rt.vt, k: 'sleep'});
+if (opt.onSleep) opt.onSleep(true, rt);
+var w = rt.wake; rt.wake = null;
+if (!w) throw Err('Uyqu boshlandi, lekin uyg‘otish manbai sozlanmagan: qurilma «abadiy» uxlab qoldi.');
+if (w.t != null){ var tEnd = rt.vt + w.t; while (rt.vt < tEnd){ var st = Math.min(tEnd - rt.vt, rt.fast ? 1000 : 50); rt.vt += st; rt.sleepMs += st; await pace(); } rt.wakeCause = 4; }
+else { while ((B.digitalRead ? (B.digitalRead(w.pin, rt) ? 1 : 0) : 0) !== w.lvl){ rt.vt += rt.fast ? 100 : 20; rt.sleepMs += rt.fast ? 100 : 20; await pace(); } rt.wakeCause = 2; }
+if (opt.onSleep) opt.onSleep(false, rt);
+}
+}
+}
+return main().then(function(){ return {ok: true, rt: rt}; }, function(e){
+self.running = false;
+if (opt.onEnd) opt.onEnd(rt);
+if (e === STOP) return {ok: true, stopped: true, rt: rt};
+if (e === DONE) return {ok: true, done: true, rt: rt};
+return {ok: false, err: e && e.uz ? e.message : uzErr(e), rt: rt, js: info.js};
+}).then(function(r){ self.running = false; return r; });
+};
+function esc(s){ return String(s).replace(/[&<>]/g, function(c){ return {'&': '&amp;', '<': '&lt;', '>': '&gt;'}[c]; }); }
+function IDE(root, o){
+var self = this; this.o = o; this.root = root;
+var orig = o.code;
+root.classList.add('m12-ide');
+root.innerHTML = '<div class="m12-top"><b>' + (o.title || 'Sketch') + '</b><span class="m12-st">tayyor</span></div>' +
+'<div class="m12-grid"><div class="m12-ed"><textarea spellcheck="false" aria-label="Arduino kodi"></textarea>' +
+'<div class="m12-bar"><button type="button" class="btn sm primary m12-run">▶ Ishga tushirish</button><button type="button" class="btn sm m12-stop">:ik-toxta: To‘xtatish</button>' +
+'<button type="button" class="btn sm m12-rst">:ik-takror: Asl kod</button>' + (o.missions && o.missions.length ? '<button type="button" class="btn sm m12-chk">:ik-tekshir: Tekshirish</button>' : '') +
+(o.yechim ? '<button type="button" class="btn sm m12-sol">:ik-yechim: Yechim</button>' : '') +
+'<label class="m12-spd">tezlik <select><option value="1">1×</option><option value="4">4×</option><option value="20">20×</option></select></label></div></div>' +
+'<div class="m12-side"><div class="m12-board"></div><div class="m12-mon"><div class="m12-mh">Serial Monitor <span class="m12-baud"></span><button type="button" class="m12-clr" aria-label="Tozalash">tozalash</button></div><pre class="m12-out"></pre>' +
+(o.serialInput ? '<div class="m12-in"><input type="text" placeholder="Serial’ga yuborish (Enter)" aria-label="Serial kiritish"><button type="button" class="btn sm">Yuborish</button></div>' : '') + '</div></div></div>' +
+'<div class="m12-res"></div>';
+var ta = root.querySelector('textarea'); ta.value = orig; this.ta = ta;
+ta.addEventListener('keydown', function(e){ if (e.key === 'Tab'){ e.preventDefault(); var s = ta.selectionStart; ta.value = ta.value.slice(0, s) + '  ' + ta.value.slice(ta.selectionEnd); ta.selectionStart = ta.selectionEnd = s + 2; } if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)){ e.preventDefault(); self.start(); } });
+this.out = root.querySelector('.m12-out'); this.st = root.querySelector('.m12-st'); this.res = root.querySelector('.m12-res');
+this.boardEl = root.querySelector('.m12-board');
+this.board = o.board(this.boardEl, this);
+var ropt = {board: this.board.pins, classes: this.board.classes || {}, asyncMethods: this.board.asyncMethods || [], api: this.board.api, pre: this.board.pre, ledBuiltin: this.board.ledBuiltin, a0: this.board.a0,
+onSerial: function(s){ self.serialAdd(s); }, onSleep: this.board.onSleep, onBoot: this.board.onBoot, onEnd: this.board.onEnd};
+this.runner = new Runner(ropt);
+root.querySelector('.m12-run').onclick = function(){ self.start(); };
+root.querySelector('.m12-stop').onclick = function(){ self.runner.stop(); };
+root.querySelector('.m12-rst').onclick = function(){ ta.value = orig; };
+root.querySelector('.m12-clr').onclick = function(){ self.out.textContent = ''; };
+var sol = root.querySelector('.m12-sol'); if (sol) sol.onclick = function(){ if (confirm('Yechimni ko‘rsataymi? Avval o‘zingiz urinib ko‘ring.')) ta.value = o.yechim; };
+var chk = root.querySelector('.m12-chk'); if (chk) chk.onclick = function(){ self.check(); };
+var inp = root.querySelector('.m12-in input');
+if (inp){ var send = function(){ if (!self.runner.rt || !self.runner.running) { self.status('avval sketchni ishga tushiring', 'warn'); return; } var v = inp.value + '\n'; for (var i = 0; i < v.length; i++) self.runner.rt.inq.push(v.charCodeAt(i)); self.serialAdd(''); inp.value = ''; }; inp.addEventListener('keydown', function(e){ if (e.key === 'Enter') send(); }); root.querySelector('.m12-in button').onclick = send; }
+this.spd = root.querySelector('.m12-spd select');
+}
+IDE.prototype.serialAdd = function(s){ if (this.quiet) return; var o = this.out; o.textContent += s; if (o.textContent.length > 6000) o.textContent = o.textContent.slice(-5000); o.scrollTop = o.scrollHeight; };
+IDE.prototype.status = function(t, k){ this.st.textContent = t; this.st.className = 'm12-st ' + (k || ''); };
+IDE.prototype.start = function(){
+var self = this;
+if (self.runner.running){ self.runner.stop(); setTimeout(function(){ self.start(); }, 60); return; }
+self.out.textContent = ''; self.res.innerHTML = ''; if (self.board.reset) self.board.reset();
+self.status('ishlayapti…', 'run');
+var p = self.runner.run(self.ta.value, {speed: +self.spd.value});
+var bd = self.root.querySelector('.m12-baud');
+setTimeout(function(){ if (self.runner.rt && self.runner.rt.baud) bd.textContent = '· ' + self.runner.rt.baud + ' baud'; }, 300);
+p.then(function(r){
+if (!r.ok){ self.status('xato', 'bad'); self.res.innerHTML = '<div class="m12-err">:ik-xato: ' + esc(r.err) + '</div>'; }
+else self.status(r.stopped ? 'to‘xtatildi' : 'tugadi', '');
+});
+};
+IDE.prototype.check = async function(){
+var self = this, ms = self.o.missions, got = 0, html = '';
+if (self.runner.running){ self.runner.stop(); await new Promise(function(r){ setTimeout(r, 80); }); }
+self.status('tekshirilmoqda…', 'run'); self.res.innerHTML = '<div class="m12-err" style="border-color:var(--line)">Testlar virtual vaqtda tezkor rejimda ishlayapti…</div>';
+for (var i = 0; i < ms.length; i++){
+var M = ms[i];
+if (self.board.reset) self.board.reset(M.setup);
+self.out.textContent = '';
+var r = await self.runner.run(self.ta.value, {fast: true, until: M.until || 5000, events: M.events || []});
+var ok, msg;
+if (!r.ok){ ok = false; msg = r.err; }
+else { try { var c = M.check(r.rt, self.board); ok = c[0]; msg = c[1]; } catch (e){ ok = false; msg = 'Tekshiruvda xato: ' + e.message; } }
+if (ok) got++;
+html += '<div class="m12-t ' + (ok ? 'ok' : 'bad') + '">' + (ok ? ':ik-ok: ' : ':ik-yoq: ') + '<b>' + M.nom + '</b> — ' + esc(msg || '') + '</div>';
+if (!r.ok) break;
+}
+if (ms.some(function(m){ return m.setup; }) && self.board.reset) self.board.reset(ms[0].setup || {});
+self.res.innerHTML = html + '<div class="m12-sum">' + got + ' / ' + ms.length + ' test o‘tdi' + (got === ms.length ? ' — a’lo, topshiriq bajarildi!' : '') + '</div>';
+self.status(got === ms.length ? 'hammasi to‘g‘ri' : 'qayta urinib ko‘ring', got === ms.length ? 'ok' : 'bad');
+if (window.KG && window.KG.setScore) window.KG.setScore(self.o.id, got, ms.length, self.o.title || 'Sketch topshiriq');
+};
+function edges(rt, pin){ return rt.log.filter(function(x){ return x.k === 'dw' && x.p === pin; }); }
+function toggles(rt, pin){ var e = edges(rt, pin), out = [], last = null; e.forEach(function(x){ if (x.v !== last){ out.push(x); last = x.v; } }); return out; }
+function stime(rt, re){ var acc = '', i; for (i = 0; i < rt.slog.length; i++){ acc += rt.slog[i].s; if (re.test(acc)) return rt.slog[i].t; } return null; }
+return {translate: translate, Runner: Runner, IDE: IDE, edges: edges, toggles: toggles, esc: esc, stime: stime};
+})();
+window.m12Esp = (function(){
+var A = window.m12Ard, esc = A.esc;
+function h(tag, cls, html){ var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+function matchTopic(f, t){ var a = f.split('/'), b = t.split('/'); for (var i = 0; i < a.length; i++){ if (a[i] === '#') return true; if (i >= b.length) return false; if (a[i] !== '+' && a[i] !== b[i]) return false; } return a.length === b.length; }
+function boardSvg(cfg){
+var pins = (cfg.leds || []).map(function(l){ return l.pin; }).concat((cfg.buttons || []).map(function(b){ return b.pin; }), (cfg.pots || []).map(function(p){ return p.pin; }), cfg.dht ? [cfg.dht.pin] : []);
+var L = [3, 'EN', 36, 39, 34, 35, 32, 33, 25, 26, 27, 14, 12, 13], R = [23, 22, 'TX', 'RX', 21, 19, 18, 5, 17, 16, 4, 0, 2, 15];
+var s = '<svg class="m12-svg" viewBox="0 0 300 150" role="img" aria-label="ESP32 DevKit platasi">' +
+'<rect x="40" y="8" width="220" height="134" rx="8" fill="#10261A" stroke="#2E6B45"/>' +
+'<rect x="105" y="40" width="90" height="66" rx="4" fill="#1B1F24" stroke="#4B5563"/><text x="150" y="70" fill="#CBD5E1" font-size="10" text-anchor="middle" font-family="monospace">ESP32</text><text x="150" y="84" fill="#7C8BA0" font-size="7" text-anchor="middle" font-family="monospace">WROOM-32</text>' +
+'<path d="M112 16 h76 v18 h-8 v-10 h-12 v10 h-12 v-10 h-12 v10 h-12 v-10 h-12 v10 h-8 z" fill="none" stroke="#D4A84B" stroke-width="2"/>' +
+'<rect x="135" y="118" width="30" height="18" rx="3" fill="#9CA3AF"/><text x="150" y="130" font-size="6" text-anchor="middle" fill="#111">USB</text>' +
+'<circle class="m12-led2" cx="210" cy="122" r="5" fill="#1E3A8A" stroke="#93C5FD" stroke-width=".8"/><text x="222" y="125" font-size="6" fill="#93C5FD" font-family="monospace">IO2</text>' +
+'<circle class="m12-pwr" cx="84" cy="122" r="4" fill="#EF4444"/><text x="56" y="125" font-size="6" fill="#FCA5A5" font-family="monospace">PWR</text>' +
+'<g class="m12-wifi" opacity=".25"><path d="M228 30 q12 -12 24 0" fill="none" stroke="#4ADE80" stroke-width="2"/><path d="M232 35 q8 -8 16 0" fill="none" stroke="#4ADE80" stroke-width="2"/><circle cx="240" cy="39" r="2" fill="#4ADE80"/></g>';
+function col(arr, x, anchor, tx){ arr.forEach(function(p, i){ var y = 16 + i * 9.2, on = pins.indexOf(p) >= 0;
+s += '<rect x="' + (x - 3) + '" y="' + (y - 3) + '" width="6" height="6" fill="' + (on ? '#FBBF24' : '#9CA3AF') + '"/><text x="' + tx + '" y="' + (y + 2.5) + '" font-size="6.5" text-anchor="' + anchor + '" fill="' + (on ? '#FDE68A' : '#9FB7A6') + '" font-family="monospace">' + (typeof p === 'number' ? 'D' + p : p) + '</text>'; }); }
+col(L, 46, 'end', 37); col(R, 254, 'start', 263);
+return s + '</svg>';
+}
+function make(cfg){
+return function(el, ide){
+var st = {pins: {}, modes: {}, wifi: null, bt: null};
+el.innerHTML = '';
+var top = h('div', 'm12-btop'); top.style.cssText = 'display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:start';
+var sv = h('div', '', boardSvg(cfg)); top.appendChild(sv);
+var parts = h('div', ''); parts.style.cssText = 'display:flex;flex-direction:column;gap:6px;font:12px var(--f-mono)';
+top.appendChild(parts); el.appendChild(top);
+var ledEls = {};
+(cfg.leds || []).forEach(function(l){
+var d = h('div', '', '<span class="m12-dot" style="display:inline-block;width:14px;height:14px;border-radius:50%;background:#333;border:1px solid #555;vertical-align:middle;margin-right:6px;transition:.1s"></span>' + esc(l.name) + ' <small style="color:#6E8F78">GPIO' + l.pin + '</small>');
+parts.appendChild(d); ledEls[l.pin] = {el: d.querySelector('.m12-dot'), c: l.color || '#4ADE80', kind: l.kind};
+});
+(cfg.buttons || []).forEach(function(b){
+var d = h('div', 'm12-pnl'); d.innerHTML = '<button type="button">' + esc(b.name) + '</button><small>GPIO' + b.pin + (b.pullup ? ' (pull-up)' : '') + '</small>';
+var bt = d.querySelector('button'); st.pins[b.pin] = b.pullup ? 1 : 0;
+function set(v){ var nv = b.pullup ? (v ? 0 : 1) : (v ? 1 : 0); if (st.pins[b.pin] !== nv){ st.pins[b.pin] = nv; bt.classList.toggle('on', !!v); if (ide.runner.rt && ide.runner.running) ide.runner.rt.input(b.pin, nv); } }
+bt.addEventListener('pointerdown', function(){ set(1); }); bt.addEventListener('pointerup', function(){ set(0); }); bt.addEventListener('pointerleave', function(){ set(0); });
+parts.appendChild(d); b._set = set;
+});
+var potVals = {};
+(cfg.pots || []).forEach(function(p){
+var d = h('div', 'm12-pnl'); d.innerHTML = '<span>' + esc(p.name) + '</span><input type="range" min="0" max="4095" value="' + (p.v || 2048) + '" aria-label="' + esc(p.name) + '"><b>' + (p.v || 2048) + '</b>';
+var r = d.querySelector('input'); potVals[p.pin] = +r.value; r.oninput = function(){ potVals[p.pin] = +r.value; d.querySelector('b').textContent = r.value; };
+parts.appendChild(d); p._r = r;
+});
+var dht = null;
+if (cfg.dht){
+dht = {t: cfg.dht.t, h: cfg.dht.h, off: false};
+var d = h('div', 'm12-pnl'); d.innerHTML = '<span>DHT22 · GPIO' + cfg.dht.pin + '</span><span>T <input type="range" min="-10" max="50" step="0.1" value="' + dht.t + '" aria-label="Harorat"><b class="t">' + dht.t + '</b>°C</span><span>H <input type="range" min="0" max="100" step="0.1" value="' + dht.h + '" aria-label="Namlik"><b class="h">' + dht.h + '</b>%</span><label><input type="checkbox"> sensor uzildi</label>';
+var rs = d.querySelectorAll('input[type=range]');
+rs[0].oninput = function(){ dht.t = +rs[0].value; d.querySelector('b.t').textContent = rs[0].value; };
+rs[1].oninput = function(){ dht.h = +rs[1].value; d.querySelector('b.h').textContent = rs[1].value; };
+d.querySelector('input[type=checkbox]').onchange = function(e){ dht.off = e.target.checked; };
+parts.appendChild(d);
+}
+var ext = h('div', ''); ext.style.cssText = 'display:flex;flex-direction:column;gap:8px;margin-top:8px'; el.appendChild(ext);
+var led2 = sv.querySelector('.m12-led2'), wsv = sv.querySelector('.m12-wifi');
+function drawPin(p){
+var v = st.pins[p], pw = st.pwm && st.pwm[p];
+if (p === 2 && led2) led2.setAttribute('fill', v ? '#60A5FA' : '#1E3A8A');
+var L2 = ledEls[p]; if (!L2) return;
+var lvl = pw != null ? pw / 255 : (v ? 1 : 0);
+L2.el.style.background = lvl ? L2.c : '#333'; L2.el.style.opacity = lvl ? (0.35 + 0.65 * lvl) : 1; L2.el.style.boxShadow = lvl ? '0 0 ' + (4 + 10 * lvl) + 'px ' + L2.c : 'none';
+if (L2.kind === 'pump') L2.el.style.animation = lvl ? 'm12spin .6s linear infinite' : 'none';
+}
+var B = {
+ledBuiltin: 2, a0: 36,
+pins: {
+pinMode: function(p, m){ st.modes[p] = m; if (m === 2 && st.pins[p] === undefined) st.pins[p] = 1; },
+digitalWrite: function(p, v){ st.pins[p] = v; if (st.pwm) delete st.pwm[p]; drawPin(p); },
+digitalRead: function(p){ if (st.pins[p] === undefined) return st.modes[p] === 2 ? 1 : 0; return st.pins[p]; },
+analogRead: function(p){ if (potVals[p] != null){ var n = potVals[p] + Math.round((Math.random() - 0.5) * 8); return Math.max(0, Math.min(4095, n)); } return 0; },
+analogWrite: function(p, v){ (st.pwm = st.pwm || {})[p] = v; st.pins[p] = v > 0 ? 1 : 0; drawPin(p); }
+},
+classes: {}, asyncMethods: [], st: st, dht: dht, cfg: cfg,
+reset: function(setup){ st.pins = {}; st.modes = {}; st.pwm = {}; (cfg.buttons || []).forEach(function(b){ st.pins[b.pin] = b.pullup ? 1 : 0; }); Object.keys(ledEls).forEach(function(p){ drawPin(+p); }); drawPin(2); hooks.forEach(function(f){ f(setup); }); },
+onSleep: function(on){ sv.style.opacity = on ? .45 : 1; var pw = sv.querySelector('.m12-pwr'); if (pw) pw.setAttribute('fill', on ? '#7F1D1D' : '#EF4444'); }
+};
+var hooks = [], apis = [];
+B.api = function(api, rt){ var o = {}; apis.forEach(function(f){ var x = f(api, rt); for (var k in x) o[k] = x[k]; }); return o; };
+B.ext = ext; B.hooks = hooks; B.apis = apis; B.ide = ide; B.btn = cfg.buttons; B.pots = cfg.pots;
+B.setPot = function(pin, v){ potVals[pin] = v; (cfg.pots || []).forEach(function(p){ if (p.pin === pin && p._r){ p._r.value = v; } }); };
+B.press = function(pin, v){ (cfg.buttons || []).forEach(function(b){ if (b.pin === pin) b._set(v); }); };
+if (dht){
+B.classes.DHT = function(args){ return {begin: function(){}, readTemperature: function(f){ if (dht.off) return NaN; var t = Math.round((dht.t + (Math.random() - .5) * .2) * 10) / 10; return f ? t * 9 / 5 + 32 : t; }, readHumidity: function(){ return dht.off ? NaN : Math.round((dht.h + (Math.random() - .5) * .4) * 10) / 10; }}; };
+apis.push(function(){ return {DHT22: 22, DHT11: 11}; });
+}
+(cfg.feats || []).forEach(function(f){ FEAT[f] && FEAT[f](B, el, ide, cfg); });
+return B;
+};
+}
+var FEAT = {};
+//@@F:wifi
+FEAT.wifi = function(B, el, ide, cfg){
+var nets = cfg.nets || [{ssid: 'Issiqxona_WiFi', pass: 'pomidor2026', base: -42, enc: 'WPA2', band: 2.4}, {ssid: 'ADU_Talaba', pass: '', base: -63, enc: 'ochiq', band: 2.4}, {ssid: 'Uy_5G', pass: '12345678', base: -50, enc: 'WPA2', band: 5}, {ssid: 'Uzum_Market_Guest', pass: '', base: -79, enc: 'ochiq', band: 2.4}];
+var W = {router: true, dist: 3}; B.wifi = W;
+var p = h('div', 'm12-pnl'); p.style.cssText += ';padding:8px;border:1px dashed rgba(74,222,128,.35);border-radius:10px;flex-direction:column;align-items:stretch';
+p.innerHTML = '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>:ik-wifi: Router «' + esc(nets[0].ssid) + '»</b><button type="button" class="m12-rt on">yoqilgan</button><span>masofa <input type="range" min="1" max="60" value="3" aria-label="Routergacha masofa"> <b class="d">3</b> m</span></div><div class="m12-ws" style="color:#9FD9B0">ESP32: ulanmagan</div>';
+B.ext.appendChild(p);
+var rb = p.querySelector('.m12-rt'), ws = p.querySelector('.m12-ws'), dr = p.querySelector('input');
+rb.onclick = function(){ W.router = !W.router; rb.textContent = W.router ? 'yoqilgan' : 'o‘chirilgan'; rb.classList.toggle('on', W.router); };
+dr.oninput = function(){ W.dist = +dr.value; p.querySelector('b.d').textContent = dr.value; };
+B.setRouter = function(on){ W.router = on; rb.textContent = on ? 'yoqilgan' : 'o‘chirilgan'; rb.classList.toggle('on', on); };
+B.setDist = function(d){ W.dist = d; dr.value = d; p.querySelector('b.d').textContent = d; };
+function rssi(n){ var d = n === nets[0] ? W.dist : 1; return Math.round(n.base - 30 * Math.log10(Math.max(1, d)) + (Math.random() - .5) * 3); }
+function visible(n){ if (n.band !== 2.4) return false; if (n === nets[0] && !W.router) return false; return rssi(n) > -92; }
+B.hooks.push(function(su){ ws.textContent = 'ESP32: ulanmagan'; if (su){ B.setRouter(su.router !== false); B.setDist(su.dist || 3); } });
+B.apis.push(function(api, rt){
+var S = {s: 6, ssid: null, pass: null, at: 0, ip: null, auto: true, scan: [], mode: 1, ap: null};
+rt.wifi = S;
+function ui(){ var w = B.ide.boardEl.querySelector('.m12-wifi'); if (w) w.setAttribute('opacity', S.s === 3 ? 1 : .25); }
+function upd(){
+var n = nets.filter(function(x){ return x.ssid === S.ssid; })[0];
+if (S.s === 3){ if (!n || !visible(n)){ S.s = 5; S.ip = null; rt.log.push({t: rt.vt, k: 'wifi', v: 'lost'}); ws.textContent = 'ESP32: aloqa uzildi (WL_CONNECTION_LOST)'; S.at = rt.vt + 2500; ui(); } return; }
+if (S.ssid == null) return;
+if (S.s === 5 || S.s === 6 || S.s === 1 || S.s === 4){
+if (rt.vt < S.at) return;
+if (S.s === 5 && !S.auto) return;
+if (!n || !visible(n)){ if (S.s !== 5){ S.s = 1; } S.at = rt.vt + 2000; ws.textContent = S.s === 5 ? 'ESP32: aloqa uzildi, qayta urinmoqda…' : 'ESP32: «' + S.ssid + '» topilmadi (WL_NO_SSID_AVAIL)'; return; }
+if ((n.pass || '') !== (S.pass || '')){ S.s = 4; S.at = Infinity; ws.textContent = 'ESP32: parol noto‘g‘ri (WL_CONNECT_FAILED)'; rt.log.push({t: rt.vt, k: 'wifi', v: 'fail'}); return; }
+if (S.s !== 6 || !S.pend){ S.pend = true; S.s = 6; S.at = rt.vt + 1400 + Math.random() * 900; ws.textContent = 'ESP32: «' + S.ssid + '» ga ulanmoqda…'; return; }
+S.pend = false; S.s = 3; S.ip = '192.168.1.' + (100 + (S.ipn = S.ipn || (2 + Math.floor(Math.random() * 90)))); rt.log.push({t: rt.vt, k: 'wifi', v: 'connected'});
+ws.textContent = 'ESP32: ulandi · IP ' + S.ip + ' · RSSI ' + rssi(n) + ' dBm'; ui();
+}
+}
+rt.wifiUpd = upd;
+function ipObj(ip){ return {toString: function(){ return ip || '0.0.0.0'; }}; }
+var WiFi = {
+mode: function(m){ S.mode = m; }, setHostname: function(){}, setAutoReconnect: function(v){ S.auto = !!v; }, persistent: function(){}, setSleep: function(v){ rt.wifiSleep = v; },
+begin: function(ssid, pass){ S.ssid = String(ssid); S.pass = pass == null ? '' : String(pass); S.s = 6; S.pend = false; S.at = rt.vt + 300; rt.log.push({t: rt.vt, k: 'wifi', v: 'begin', ssid: S.ssid}); rt.wifiOn = true; ws.textContent = 'ESP32: WiFi.begin("' + S.ssid + '")…'; return S.s; },
+status: function(){ upd(); return S.s; },
+isConnected: function(){ upd(); return S.s === 3; },
+localIP: function(){ upd(); return ipObj(S.s === 3 ? S.ip : null); },
+gatewayIP: function(){ return ipObj(S.s === 3 ? '192.168.1.1' : null); },
+macAddress: function(){ return '24:0A:C4:3F:9B:1C'; },
+RSSI: function(i){ if (i !== undefined) return S.scan[i] ? S.scan[i].r : 0; upd(); var n = nets.filter(function(x){ return x.ssid === S.ssid; })[0]; return S.s === 3 && n ? rssi(n) : 0; },
+SSID: function(i){ if (i !== undefined) return S.scan[i] ? S.scan[i].ssid : ''; return S.s === 3 ? S.ssid : ''; },
+encryptionType: function(i){ return S.scan[i] && S.scan[i].enc === 'ochiq' ? 0 : 3; },
+channel: function(){ return 6; },
+scanNetworks: function(){ rt.vt += 2200; S.scan = nets.filter(visible).map(function(n){ return {ssid: n.ssid, r: rssi(n), enc: n.enc}; }).sort(function(a, b){ return b.r - a.r; }); rt.log.push({t: rt.vt, k: 'scan', v: S.scan.length}); return S.scan.length; },
+scanDelete: function(){ S.scan = []; },
+disconnect: function(){ S.s = 6; S.ssid = null; S.ip = null; ui(); ws.textContent = 'ESP32: uzildi (disconnect)'; rt.log.push({t: rt.vt, k: 'wifi', v: 'disconnect'}); return true; },
+reconnect: function(){ if (S.ssid){ S.s = 6; S.pend = false; S.at = rt.vt + 300; } return true; },
+softAP: function(ssid, pass){ if (pass && String(pass).length < 8){ ws.textContent = 'softAP xato: WPA2 paroli kamida 8 belgi bo‘lishi kerak'; rt.log.push({t: rt.vt, k: 'apfail'}); return false; } S.ap = String(ssid); ws.textContent = 'ESP32 kirish nuqtasi: «' + S.ap + '» · 192.168.4.1'; rt.log.push({t: rt.vt, k: 'ap', v: S.ap}); return true; },
+softAPIP: function(){ return ipObj('192.168.4.1'); },
+toString: function(){ return 'WiFi'; }
+};
+return {WiFi: WiFi, WL_IDLE_STATUS: 0, WL_NO_SSID_AVAIL: 1, WL_SCAN_COMPLETED: 2, WL_CONNECTED: 3, WL_CONNECT_FAILED: 4, WL_CONNECTION_LOST: 5, WL_DISCONNECTED: 6,
+WIFI_STA: 1, WIFI_AP: 2, WIFI_AP_STA: 3, WIFI_OFF: 0, WIFI_AUTH_OPEN: 0};
+});
+B.classes.WiFiClient = function(){ return {connected: function(){ return true; }, stop: function(){}}; };
+};
+//@@E:wifi
+//@@F:bt
+FEAT.bt = function(B, el, ide, cfg){
+var p = h('div', 'm12-pnl'); p.style.cssText += ';padding:8px;border:1px dashed rgba(96,165,250,.45);border-radius:10px;flex-direction:column;align-items:stretch';
+p.innerHTML = '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>:ik-telefon: Telefon · Bluetooth terminal</b><button type="button" class="m12-pair">ulanish</button><span class="m12-bn" style="color:#93C5FD">qurilma ko‘rinmayapti</span></div>' +
+'<pre class="m12-bo" style="margin:0;height:80px;overflow:auto;background:#050A07;border-radius:8px;padding:6px;color:#BFDBFE;font:11px var(--f-mono)"></pre>' +
+'<div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" data-v="1">1</button><button type="button" data-v="0">0</button><button type="button" data-v="?">?</button><input type="text" style="flex:1;min-width:60px;background:#0B1510;color:#D7F5DF;border:1px solid #1B2440;border-radius:8px;padding:3px 6px;font:12px var(--f-mono)" placeholder="matn" aria-label="Telefondan yuborish"><button type="button" class="m12-bs">yuborish</button></div>';
+B.ext.appendChild(p);
+var bo = p.querySelector('.m12-bo'), bn = p.querySelector('.m12-bn'), pair = p.querySelector('.m12-pair');
+var T = {name: null, conn: false, q: []}; B.bt = T;
+function out(s){ bo.textContent += s; bo.scrollTop = bo.scrollHeight; }
+B.phoneSend = function(s){ if (!T.conn){ out('[ulanmagan]\n'); return; } out('> ' + s + '\n'); for (var i = 0; i < s.length; i++) T.q.push(s.charCodeAt(i)); };
+B.phonePair = function(on){ if (!T.name){ out('[ESP32 topilmadi: SerialBT.begin() chaqirilmagan]\n'); return; } T.conn = on; pair.classList.toggle('on', on); pair.textContent = on ? 'ulangan' : 'ulanish'; out(on ? '[ulandi: ' + T.name + ']\n' : '[uzildi]\n'); if (B.rt) B.rt.log.push({t: B.rt.vt, k: 'bt', v: on ? 'pair' : 'unpair'}); };
+pair.onclick = function(){ B.phonePair(!T.conn); };
+p.querySelectorAll('button[data-v]').forEach(function(b){ b.onclick = function(){ B.phoneSend(b.getAttribute('data-v')); }; });
+p.querySelector('.m12-bs').onclick = function(){ var i = p.querySelector('input'); B.phoneSend(i.value); i.value = ''; };
+B.hooks.push(function(){ T.name = null; T.conn = false; T.q = []; bo.textContent = ''; bn.textContent = 'qurilma ko‘rinmayapti'; pair.textContent = 'ulanish'; pair.classList.remove('on'); });
+B.btOut = '';
+B.classes.BluetoothSerial = function(args, api, rt){
+B.rt = rt; rt.btOut = '';
+function w(s){ rt.btOut += s; out(s); }
+return {
+begin: function(name){ T.name = String(name || 'ESP32'); bn.textContent = 'ko‘rinadi: «' + T.name + '»'; rt.log.push({t: rt.vt, k: 'bt', v: 'begin', name: T.name}); rt.btOn = true; return true; },
+available: function(){ return T.conn ? T.q.length : 0; }, read: function(){ return T.q.length ? T.q.shift() : -1; },
+readStringUntil: function(ch){ var i = T.q.indexOf(ch), n = i < 0 ? T.q.length : i; var s = String.fromCharCode.apply(null, T.q.slice(0, n)); T.q = T.q.slice(i < 0 ? n : n + 1); return s; },
+readString: function(){ var s = String.fromCharCode.apply(null, T.q); T.q = []; return s; },
+hasClient: function(){ return T.conn; }, connected: function(){ return T.conn; },
+write: function(c){ w(typeof c === 'number' ? String.fromCharCode(c) : String(c)); },
+print: function(v, d){ w(rt.fmt(v, d)); }, println: function(v, d){ w((v === undefined ? '' : rt.fmt(v, d)) + '\n'); }, end: function(){ T.name = null; }
+};
+};
+};
+//@@E:bt
+return {make: make, matchTopic: matchTopic, boardSvg: boardSvg};
+})();
+  (function(){
+    var A = window.m12Ard, E = window.m12Esp; if (!A || !E) return;
+    var el1 = document.getElementById('m12-ide1'), el2 = document.getElementById('m12-ide2');
+    function wifiCon(rt){ var c = rt.log.filter(function(x){ return x.k === 'wifi' && x.v === 'connected'; }); return c.length ? c[0].t : null; }
+    new A.IDE(el1, {id: 'm12-ide1', title: 'Wi-Fi ga ulanish · ESP32', code: document.getElementById('m12-c1').textContent, yechim: document.getElementById('m12-y1').textContent,
+      board: E.make({feats: ['wifi'], leds: [{pin: 2, name: 'LED (plata)', color: '#60A5FA'}]}),
+      missions: [
+        {nom: 'Wi-Fi tarmog‘iga ulanish', until: 9000, check: function(rt){ var t = wifiCon(rt); if (t != null) return [true, 'ulandi (' + (t / 1000).toFixed(1) + ' s)']; var f = rt.log.some(function(x){ return x.k === 'wifi' && x.v === 'fail'; }); return [false, f ? 'parol noto‘g‘ri — router yorlig‘idagi parolni yozing' : 'ulanish bo‘lmadi: WiFi.begin(ssid, password) bormi?']; }},
+        {nom: 'IP manzil Serial Monitor’ga chiqadi', until: 9000, check: function(rt){ return /IP manzil: 192\.168\.1\.\d+/.test(rt.serial) ? [true, 'IP chiqarildi'] : [false, '«IP manzil: …» qatori topilmadi']; }},
+        {nom: 'Kutish paytida LED miltillaydi', until: 9000, check: function(rt){ var t = wifiCon(rt) || 1e9; var n = A.toggles(rt, 2).filter(function(x){ return x.t < t; }).length; return n >= 3 ? [true, n + ' marta holat almashdi'] : [false, 'ulanishdan oldin GPIO2 kamida 2–3 marta yonib-o‘chishi kerak (hozir ' + n + ')']; }},
+        {nom: 'Ulangach LED doimiy yonadi', until: 9000, check: function(rt, b){ var t = wifiCon(rt); if (t == null) return [false, 'ulanish bo‘lmadi']; return b.st.pins[2] === 1 ? [true, 'LED yoniq'] : [false, 'oxirida GPIO2 HIGH bo‘lishi kerak']; }}
+      ]});
+    var ide2;
+    var ev = [{t: 400, fn: function(){ ide2.board.phonePair(true); }}, {t: 1000, fn: function(){ ide2.board.phoneSend('1'); }}, {t: 1800, fn: function(api, rt){ rt.s1 = ide2.board.st.pins[26]; }},
+      {t: 2000, fn: function(){ ide2.board.phoneSend('0'); }}, {t: 2800, fn: function(api, rt){ rt.s2 = ide2.board.st.pins[26]; }}, {t: 3000, fn: function(){ ide2.board.phoneSend('?'); }},
+      {t: 3500, fn: function(){ ide2.board.phoneSend('1'); }}, {t: 4000, fn: function(){ ide2.board.phoneSend('?'); }}];
+    ide2 = new A.IDE(el2, {id: 'm12-ide2', title: 'Bluetooth Classic · nasos pulti', code: document.getElementById('m12-c2').textContent, yechim: document.getElementById('m12-y2').textContent,
+      board: E.make({feats: ['bt'], leds: [{pin: 26, name: 'Nasos (rele)', color: '#4ADE80', kind: 'pump'}]}),
+      missions: [
+        {nom: '«1» — nasos yonadi va javob keladi', until: 4800, events: ev, check: function(rt){ return rt.s1 === 1 && /Nasos: YONIQ/.test(rt.btOut) ? [true, 'GPIO26 = HIGH, javob yuborildi'] : [false, '«1» dan keyin GPIO26 HIGH va «Nasos: YONIQ» bo‘lishi kerak']; }},
+        {nom: '«0» — nasos o‘chadi', until: 4800, events: ev, check: function(rt){ return rt.s2 === 0 && /Nasos: O‘CHIQ/.test(rt.btOut) ? [true, 'GPIO26 = LOW, javob yuborildi'] : [false, '«0» dan keyin GPIO26 LOW va «Nasos: O‘CHIQ» javobi kerak']; }},
+        {nom: '«?» — holat to‘g‘ri yuboriladi', until: 4800, events: ev, check: function(rt){ var s = rt.btOut || ''; var a = s.indexOf('Holat: O‘CHIQ'), b = s.indexOf('Holat: YONIQ'); return a >= 0 && b > a ? [true, 'avval O‘CHIQ, keyin YONIQ holati yuborildi'] : [false, '«?» ga «Holat: YONIQ» / «Holat: O‘CHIQ» javobi joriy holatga mos bo‘lishi kerak']; }}
+      ]});
+  })();
+  </script>
+  <div class="callout info"><span class="ct">Haqiqiy platada takrorlang</span><p>1) Arduino IDE → <i>File → Preferences</i> da Espressif plata manzilini qo‘shing va <i>Boards Manager</i> dan «esp32» paketini o‘rnating. 2) <i>Tools → Board → ESP32 Dev Module</i>, portni tanlang. 3) Sketchni yuklang, Serial Monitor’ni <b>115200</b> baud ga qo‘ying. Bluetooth uchun Android’da «Serial Bluetooth Terminal» kabi ilova bilan «Issiqxona-ESP32» ga ulaning. Brauzerda esa <a href="https://wokwi.com/" rel="noopener">wokwi.com</a> → <i>New Project → ESP32</i>: Wi-Fi sketchlari u yerda maxsus <code>Wokwi-GUEST</code> tarmog‘i (parolsiz) bilan ishlaydi.</p></div>
+  <div class="w-trials" data-title="Bashorat qiling: simsiz qurilma vaziyatlari"><script type="application/json">
+  [{"t":"ADC2 va Wi-Fi","task":"<p>Tuproq namligi datchigi GPIO4 ga ulangan. Sketchda avval <code>WiFi.begin()</code>, keyin <code>analogRead(4)</code> chaqiriladi.</p>","predict":{"q":"Nima bo‘ladi?","o":["Datchik normal o‘qiladi","ADC2 Wi-Fi bilan band — to‘g‘ri qiymat olinmaydi","Plata qayta yuklanadi","Wi-Fi uziladi"],"a":1},"result":"O‘qish muvaffaqiyatsiz yoki noto‘g‘ri qiymat","why":"GPIO4 — ADC2_CH0. Wi-Fi drayveri ADC2 dan foydalanadi, shuning uchun Wi-Fi yoqilganda ADC2 kanallari ishonchli ishlamaydi.","more":"Datchikni ADC1 pinlaridan biriga (32–39) ko‘chiring."},
+   {"t":"5 GGs router","task":"<p>Uyda faqat «Uy_5G» (5 GGs) tarmog‘i bor. ESP32 sketchida SSID va parol to‘g‘ri yozilgan.</p>","predict":{"q":"WiFi.status() qanday natija beradi?","o":["WL_CONNECTED","WL_NO_SSID_AVAIL — tarmoq topilmaydi","WL_CONNECT_FAILED — parol xato","IP 192.168.4.1"],"a":1},"result":"<code>WL_NO_SSID_AVAIL</code>","why":"Klassik ESP32 radiosi faqat 2,4 GGs da ishlaydi va 5 GGs tarmoqni umuman «ko‘rmaydi».","more":"Routerda 2,4 GGs tarmog‘ini yoqing (ko‘p routerlar ikkalasini birga tarqatadi)."},
+   {"t":"iPhone va BluetoothSerial","task":"<p>Talaba <code>BluetoothSerial</code> bilan sketch yozdi va iPhone’dagi Bluetooth sozlamalaridan ESP32 ni qidiryapti.</p>","predict":{"q":"Natija?","o":["Darhol ulanadi","Odatda umumiy ilovalar orqali SPP bilan ishlab bo‘lmaydi","ESP32 ishdan chiqadi","Faqat BLE rejimida ulanadi"],"a":1},"result":"SPP orqali ishlash odatda mumkin emas","why":"iOS Classic SPP ga umumiy ilovalarni qo‘ymaydi. Android’da esa bunday terminal ilovalar bemalol ishlaydi.","more":"Ikkala platforma uchun BLE ni (GATT) tanlang."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Ko‘p uchraydigan xatolar" data-sub="Ogohlantirish">
+  <h2>Ko‘p uchraydigan xatolar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Belgisi</th><th>Sababi</th><th>Yechim</th></tr></thead><tbody>
+    <tr><td>Serial Monitor’da faqat <code>.....</code></td><td>parol yoki SSID xato (katta-kichik harf!), tarmoq 5 GGs</td><td>SSID ni nusxa ko‘chirib yozing, 2,4 GGs ni yoqing, timeout qo‘ying</td></tr>
+    <tr><td>Serial’da tushunarsiz belgilar</td><td>Serial Monitor tezligi sketchdagidan farq qiladi</td><td>ikkalasini 115200 baud qiling</td></tr>
+    <tr><td><code>Brownout detector was triggered</code></td><td>Wi-Fi yoqilganda tok yetmayapti</td><td>sifatli kabel/manba, kondensator</td></tr>
+    <tr><td>Yuklashda <code>Failed to connect… Timed out</code></td><td>plata yuklash rejimiga o‘tmadi</td><td>yuklash paytida BOOT tugmasini bosib turing</td></tr>
+    <tr><td>Analog datchik Wi-Fi bilan ishlamaydi</td><td>ADC2 pini tanlangan</td><td>ADC1 (GPIO 32–39)</td></tr>
+    <tr><td>Plata yuklanmaydi, tashqi qurilma ulangach</td><td>strapping pin (0, 2, 12, 15) noto‘g‘ri holatda</td><td>qurilmani boshqa pinga ko‘chiring</td></tr>
+    <tr><td>BLE ilova qiymatni «tushunarsiz baytlar» deb ko‘rsatadi</td><td>format (little-endian, birlik) hisobga olinmagan</td><td>standart xarakteristika formatiga amal qiling</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Mustahkamlash" data-sub="Mashqlar">
+  <h2>Mustahkamlash</h2>
+  <div class="minut"><h4>// 1 DAQIQADA ESLAB QOLING</h4><ol>
+    <li>ESP32 — SoC: 2 yadro (≤240 MGs), 520 KB SRAM, Wi-Fi 2,4 GGs + Bluetooth Classic + BLE, 3,3 V mantiq.</li>
+    <li>Pinlar: 34–39 faqat kirish; 6–11 Flash; 0, 2, 5, 12, 15 strapping; Wi-Fi bilan faqat ADC1.</li>
+    <li>Rejimlar: STA (mijoz), AP (o‘z tarmog‘i, 192.168.4.1), AP+STA.</li>
+    <li><code>WiFi.begin()</code> bloklamaydi — <code>WiFi.status() == WL_CONNECTED</code> ni kuting, timeout bilan.</li>
+    <li>RSSI — manfiy dBm: −50 a’lo, −80 kuchsiz.</li>
+    <li>Classic — oqim (SPP, audio); BLE — kam energiya, GATT: servis → xarakteristika (Read/Write/Notify).</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">:ik-uy:</span><b>Aqlli uy</b>Wi-Fi rozetka va lampalar routerga STA rejimida ulanadi va bulut orqali boshqariladi.</div>
+    <div><span class="e">:ik-yurak:</span><b>Fitnes bilaguzuk</b>Puls va qadamlarni BLE Notify orqali telefonga yuboradi — batareya bir necha kun yetadi.</div>
+    <div><span class="e">:ik-daraxt:</span><b>Dala nasosi</b>Router yo‘q dalada ESP32 SoftAP ochadi, fermer telefon brauzeridan nasosni yoqadi.</div>
+  </div>
+  <div class="w-tf" data-title="To‘g‘rimi yoki noto‘g‘rimi?"><script type="application/json">
+  [{"s":"WiFi.begin() chaqirilgandan keyingi qatorda ESP32 allaqachon ulangan bo‘ladi.","a":false,"e":"Ulanish orqada bir-ikki soniya davom etadi; status() ni kutish kerak."},
+   {"s":"SoftAP rejimida ESP32 ning IP manzili odatda 192.168.4.1 bo‘ladi.","a":true,"e":"Arduino-ESP32 da sukut bo‘yicha shunday."},
+   {"s":"RSSI = −40 dBm signal RSSI = −70 dBm dan kuchsizroq.","a":false,"e":"Manfiy sonlarda nolga yaqinrog‘i kuchliroq: −40 > −70."},
+   {"s":"BLE da Notify yoqilsa, telefon har safar Read so‘rovi yuborishi shart emas.","a":true,"e":"Server qiymat o‘zgarganda o‘zi bildirishnoma yuboradi."},
+   {"s":"Wi-Fi va Bluetooth ESP32 da alohida-alohida antennalarga ega.","a":false,"e":"Ikkalasi bitta 2,4 GGs radio va antennani navbat bilan ishlatadi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Yakuniy test" data-sub="Nazorat">
+  <h2>Yakuniy test</h2>
+  <div class="w-quiz" data-title="12-ma’ruza bo‘yicha yakuniy test"><script type="application/json">
+  [{"q":"Klassik ESP32 qaysi protsessor yadrosiga asoslangan?","o":["2 yadroli Xtensa LX6","1 yadroli AVR","ARM Cortex-M0","2 yadroli RISC-V"],"a":0,"e":"Klassik ESP32 — 2 × Xtensa LX6, 240 MGs gacha."},
+   {"q":"Wi-Fi yoqilgan paytda analog datchikni qaysi pinga ulash to‘g‘ri?","o":["GPIO34 (ADC1)","GPIO4 (ADC2)","GPIO2 (ADC2)","GPIO7 (Flash)"],"a":0,"e":"Wi-Fi bilan faqat ADC1 kanallari (GPIO 32–39) ishonchli ishlaydi."},
+   {"q":"ESP32 o‘zi Wi-Fi tarmog‘i yaratadigan rejim qanday ataladi?","o":["AP (SoftAP)","STA","BLE","SPP"],"a":0,"e":"WiFi.softAP() — kirish nuqtasi rejimi."},
+   {"q":"<code>WiFi.status()</code> qaysi qiymati muvaffaqiyatli ulanishni bildiradi?","o":["WL_CONNECTED","WL_IDLE_STATUS","WL_DISCONNECTED","WL_NO_SSID_AVAIL"],"a":0,"e":"WL_CONNECTED (3) — ulandi va IP olindi."},
+   {"q":"Qaysi RSSI eng kuchli signalni bildiradi?","o":["−48 dBm","−67 dBm","−79 dBm","−91 dBm"],"a":0,"e":"Nolga eng yaqin manfiy qiymat — eng kuchli signal."},
+   {"q":"Bluetooth Classic SPP profilining vazifasi nima?","o":["Simsiz virtual ketma-ket (COM) port","Audio uzatish","Mayoq e’lonlari","IP manzil berish"],"a":0,"e":"SPP — Serial Port Profile; BluetoothSerial shuni ishlatadi."},
+   {"q":"BLE GATT ierarxiyasining to‘g‘ri tartibi qaysi?","o":["Server → servis → xarakteristika → qiymat","Xarakteristika → server → servis","Servis → IP → port","Profil → kanal → paket"],"a":0,"e":"GATT server ichida servislar, ular ichida xarakteristikalar."},
+   {"q":"0x2A6E harorat xarakteristikasida <code>C4 09</code> baytlari qanday qiymatni bildiradi?","o":["25.00 °C","196.09 °C","50.20 °C","−25.00 °C"],"a":0,"e":"Little-endian: 0x09C4 = 2500 → 0,01 °C birlikda 25,00 °C."},
+   {"q":"Nega <code>BluetoothSerial</code> loyihasi odatda iPhone bilan ishlamaydi?","o":["iOS umumiy ilovalarga Classic SPP ni bermaydi","iPhone’da Bluetooth yo‘q","ESP32 faqat BLE ni qo‘llaydi","SPP faqat 5 GGs da ishlaydi"],"a":0,"e":"iOS da SPP faqat maxsus sertifikatlangan qurilmalar uchun; BLE esa ochiq."},
+   {"q":"Aloqa uzilganda ham datchik o‘qilishda davom etishi uchun qayta ulanish qanday yoziladi?","o":["millis() bilan vaqti-vaqti tekshirib, WiFi.reconnect()","loop() ichida while(WiFi.status() != WL_CONNECTED){}","delay(60000) bilan kutish","ESP.restart() ni har siklda chaqirish"],"a":0,"e":"Bloklamaydigan yondashuv: millis() bilan tekshirib, reconnect qilish."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Nazorat savollari" data-sub="Savol-javob">
+  <h2>Nazorat savollari</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>ESP32 ning Arduino Uno (ATmega328P) dan asosiy farqlari nimada?</summary><p>32 bitli 2 yadroli protsessor (240 MGs gacha), 520 KB SRAM, 12 bitli ADC, DAC, Wi-Fi va Bluetooth radiosi bir chipda; mantiq 3,3 V. Uno: 8 bit, 16 MGs, 2 KB SRAM, 10 bitli ADC, radio yo‘q, 5 V.</p></details>
+    <details class="qa"><summary>ESP32 da qaysi pinlardan ehtiyot bo‘lish kerak va nima uchun?</summary><p>6–11 (SPI Flash bilan band), 34–39 (faqat kirish, pull-up yo‘q), 0, 2, 5, 12, 15 (strapping — yuklanishga ta’sir qiladi), 1 va 3 (USB-Serial).</p></details>
+    <details class="qa"><summary>Nima uchun Wi-Fi yoqilganda ADC2 pinlaridan foydalanib bo‘lmaydi?</summary><p>ADC2 bloki Wi-Fi drayveri tomonidan ishlatiladi. Shuning uchun analog datchiklar ADC1 kanallariga (GPIO 32–39) ulanadi.</p></details>
+    <details class="qa"><summary>STA, AP va AP+STA rejimlarini misol bilan tushuntiring.</summary><p>STA — issiqxona routeriga ulanish; AP — router yo‘q dalada ESP32 o‘z tarmog‘ini ochadi; AP+STA — birinchi sozlashda telefon ESP32 tarmog‘iga ulanib, uy Wi-Fi parolini kiritadi.</p></details>
+    <details class="qa"><summary>Wi-Fi ga ulanish qanday bosqichlardan iborat?</summary><p>Skanerlash → autentifikatsiya va assotsiatsiya → WPA2 kalit almashuvi → DHCP orqali IP olish → WL_CONNECTED.</p></details>
+    <details class="qa"><summary>RSSI nima va uning qiymatlari qanday talqin qilinadi?</summary><p>Qabul qilinayotgan signal kuchi, dBm da manfiy son. Taxminan: −50 dan yuqori a’lo, −60 yaxshi, −70 o‘rtacha, −80 kuchsiz, undan past — aloqa deyarli yo‘q.</p></details>
+    <details class="qa"><summary>Bluetooth Classic va BLE qachon tanlanadi?</summary><p>Classic — uzluksiz oqim (audio, SPP terminal, Android). BLE — kam energiya, qisqa sensor ma’lumotlari, Android va iOS uchun universal.</p></details>
+    <details class="qa"><summary>GATT da servis, xarakteristika va deskriptor nima?</summary><p>Servis — bog‘liq ma’lumotlar guruhi; xarakteristika — bitta qiymat va uning xossalari (Read/Write/Notify); deskriptor — xarakteristika haqidagi qo‘shimcha ma’lumot (masalan, Notify ni yoqadigan CCCD 0x2902).</p></details>
+    <details class="qa"><summary>Ishonchli simsiz qurilma yaratishning 3 ta qoidasini ayting.</summary><p>Bloklamaydigan qayta ulanish (millis), parollarni koddan alohida saqlash, aloqa uzilganda aktuatorning xavfsiz holatga o‘tishi (fail-safe).</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Mustaqil ish" data-sub="Topshiriq">
+  <h2>Mustaqil ish</h2>
+  <p>Fan dasturidagi mustaqil ta’lim mavzusi: <b>«ESP32 Bluetooth imkoniyatlaridan foydalanib qurilmani masofadan boshqarish.»</b> (6 soat). Variantingiz bo‘yicha qurilmani Wokwi’da (yoki haqiqiy ESP32 da) yarating: Bluetooth Classic (SerialBT) yoki BLE orqali kamida <b>3 ta buyruq</b> qabul qilsin, har biriga javob qaytarsin va aloqa uzilganda xavfsiz holatga o‘tsin.</p>
+  <ol class="num-list">
+    <li>Ulanish sxemasi: pin → komponent jadvali, rezistor hisobi (3,3 V uchun).</li>
+    <li>Sketch: buyruqlar jadvali (buyruq → amal → javob matni), izohlar bilan.</li>
+    <li>Sinov jadvali: har bir buyruq va noto‘g‘ri buyruq uchun kutilgan va olingan natija.</li>
+    <li>Telefon ilovasidan (yoki virtual terminaldan) ekran rasmlari va qisqa video.</li>
+  </ol>
+  <div class="w-variant" data-title="Individual topshiriq"><script type="application/json">
+  ["Issiqxona nasosi: «1/0/?» buyruqlari, 10 daqiqadan keyin nasos o‘zi o‘chsin (fail-safe).","Aqlli uy yorug‘i: 3 ta LED (yotoqxona, oshxona, koridor) — «Y1», «O0» kabi buyruqlar va «HAMMASI» buyrug‘i.","Garaj darvozasi modeli: servo motorni «OCH» / «YOP» buyruqlari bilan boshqarish va holatni qaytarish.","Maktab qo‘ng‘irog‘i: buzzer’ni «QONGIROQ» buyrug‘i bilan 3 soniya chalish, «TEST» — qisqa signal.","Uzum yetkazish shkafchasi: «KOD:1234» to‘g‘ri bo‘lsa qulf (LED/servo) 5 soniya ochilsin, 3 marta xato — bloklash.","Ferma suv nasosi (BLE): Write xarakteristikasi 01/00, holat xarakteristikasi Notify bilan.","Issiqxona shamollatgichi: DC motor (tranzistor orqali) PWM tezligi «T0…T9» buyruqlari bilan.","Metro turniketi modeli: «KARTA» buyrug‘ida yashil LED va servo 2 soniya ochiladi, aks holda qizil LED.","Aqlli rozetka (rele): «ON», «OFF», «TIMER 30» (30 soniyadan keyin o‘chirish) buyruqlari.","Svetofor masofadan: «AUTO» rejimi va «QIZIL», «YASHIL» qo‘lda boshqarish buyruqlari.","Akvarium yoritgichi (BLE): yorqinlik 0–255 Write qilinadi, joriy qiymat Read bilan o‘qiladi.","Bluetooth termometr: DHT22 qiymatlarini «T?» va «H?» buyruqlariga javoban yuborish, «AUTO 5» — har 5 soniyada."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Baholash mezonlari (individual topshiriq)</div>
+  <table><thead><tr><th>Mezon</th><th>Ball</th></tr></thead><tbody>
+    <tr><td>Qurilma barcha buyruqlarni to‘g‘ri bajaradi va javob qaytaradi</td><td>2</td></tr>
+    <tr><td>Noto‘g‘ri buyruq va aloqa uzilishi to‘g‘ri qayta ishlanadi (fail-safe)</td><td>1</td></tr>
+    <tr><td>Sxema va pin tanlovi to‘g‘ri (3,3 V, strapping va faqat-kirish pinlari hisobga olingan)</td><td>1</td></tr>
+    <tr><td>Kod izohlangan, sinov jadvali va ekran rasmlari bor</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Xulosa" data-sub="Yakun">
+  <h2>Xulosa</h2>
+  <div class="takeaways">
+    <div><b>ESP32 = SoC</b>2 yadro, 520 KB SRAM, Wi-Fi + Bluetooth bitta chipda; 3,3 V mantiq.</div>
+    <div><b>Pinlarni tanlang</b>34–39 faqat kirish, 6–11 band, strapping pinlardan qoching, Wi-Fi bilan ADC1.</div>
+    <div><b>Uch rejim</b>STA — routerga ulanish, AP — o‘z tarmog‘i, AP+STA — sozlash uchun.</div>
+    <div><b>Kutish va timeout</b>WiFi.begin() dan keyin status() ni kuting, cheksiz siklsiz.</div>
+    <div><b>RSSI</b>Manfiy dBm, logarifmik: −50 a’lo, −80 kuchsiz.</div>
+    <div><b>Classic vs BLE</b>Oqim va SPP — Classic; kam energiya va GATT — BLE.</div>
+    <div><b>GATT</b>Servis → xarakteristika → baytlar; formatni (little-endian, birlik) biling.</div>
+    <div><b>Ishonchlilik</b>millis() bilan qayta ulanish, parollar alohida, fail-safe holat.</div>
+  </div>
+</section>
