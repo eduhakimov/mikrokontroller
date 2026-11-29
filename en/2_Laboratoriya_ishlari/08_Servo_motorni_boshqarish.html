@@ -1,0 +1,1724 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laboratory work 8 Servo motor control Microcontroller and programming</title>
+<meta name="description" content="A parking garage spigot, a grapevine lock, the mechanism that turns a solar panel behind the sun -- all powered by a servo motor. In this lab you plug in the servo, calibrate it (find true min/max pulses), control it with commands from the potentiometer, buttons and Serial Monitor.">
+<meta name="author" content="Hakimov Bahtiyorjon Muzaffar o‘g‘li">
+<link rel="canonical" href="https://eduhakimov.github.io/mikrokontroller/en/2_Laboratoriya_ishlari/08_Servo_motorni_boshqarish.html">
+<meta name="theme-color" content="#07130D">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=IBM+Plex+Sans:wght@400;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<script>try{document.documentElement.setAttribute('data-theme',localStorage.getItem('mk26:theme')||'dark')}catch(e){}</script>
+<script src="../../sayt.js" data-ks-ulangan></script>
+<style>
+/* ===== Kompyuter grafikasi — interaktiv dars dizayn tizimi ===== */
+:root{
+  --accent:#8B7CFF; --accent-2:#5EE6D0; --accent-rgb:139,124,255;
+  --bg:#0B0D14; --bg-2:#11141F; --surface:rgba(255,255,255,.045); --surface-2:rgba(255,255,255,.075);
+  --line:rgba(255,255,255,.10); --line-2:rgba(255,255,255,.18);
+  --text:#ECEEF6; --text-2:#B4B9CC; --muted:#7D8399;
+  --ok:#3DDC97; --bad:#FF6B7A; --warn:#FFC145; --info:#52B6FF;
+  --radius:18px; --radius-sm:12px;
+  --shadow:0 10px 40px rgba(0,0,0,.35);
+  --f-display:"Bahnschrift","Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+  --f-body:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+  --f-mono:"Cascadia Code","Cascadia Mono",Consolas,"SFMono-Regular",Menlo,monospace;
+  color-scheme:dark;
+}
+:root[data-theme="light"]{
+  --bg:#F5F6FA; --bg-2:#FFFFFF; --surface:rgba(255,255,255,.75); --surface-2:rgba(20,24,40,.045);
+  --line:rgba(20,24,40,.10); --line-2:rgba(20,24,40,.18);
+  --text:#151826; --text-2:#41465A; --muted:#6B7085;
+  --shadow:0 10px 30px rgba(30,35,60,.10);
+  color-scheme:light;
+}
+/* dastur ranglari */
+body[data-prog="ps"]{--accent:#31A8FF;--accent-2:#7FD0FF;--accent-rgb:49,168,255}
+body[data-prog="ai"]{--accent:#FF9A00;--accent-2:#FFC766;--accent-rgb:255,154,0}
+body[data-prog="cdr"]{--accent:#3DD68C;--accent-2:#A6F0C6;--accent-rgb:61,214,140}
+body[data-prog="id"]{--accent:#FF3D7F;--accent-2:#FF9EBF;--accent-rgb:255,61,127}
+body[data-prog="gd"]{--accent:#8B7CFF;--accent-2:#5EE6D0;--accent-rgb:139,124,255}
+:root[data-theme="light"] body[data-prog="ps"]{--accent:#0A84D6}
+:root[data-theme="light"] body[data-prog="ai"]{--accent:#D97B00}
+:root[data-theme="light"] body[data-prog="cdr"]{--accent:#16A866}
+:root[data-theme="light"] body[data-prog="id"]{--accent:#E01F63}
+:root[data-theme="light"] body[data-prog="gd"]{--accent:#6A58F0}
+
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{margin:0;background:var(--bg);color:var(--text);font:16.5px/1.7 var(--f-body);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;
+  background:
+   radial-gradient(900px 600px at 85% -10%,rgba(var(--accent-rgb),.22),transparent 60%),
+   radial-gradient(700px 500px at -10% 30%,rgba(var(--accent-rgb),.10),transparent 60%),
+   radial-gradient(600px 600px at 60% 110%,rgba(94,230,208,.07),transparent 60%);}
+body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.035;
+  background-image:linear-gradient(var(--text) 1px,transparent 1px),linear-gradient(90deg,var(--text) 1px,transparent 1px);background-size:48px 48px;
+  mask-image:radial-gradient(ellipse at 50% 0%,#000 30%,transparent 75%)}
+a{color:var(--accent)}
+img,svg{max-width:100%}
+::selection{background:rgba(var(--accent-rgb),.35)}
+h1,h2,h3,h4{font-family:var(--f-display);line-height:1.2;letter-spacing:-.01em;margin:0}
+h2{font-size:clamp(1.55rem,2.6vw,2.1rem);font-weight:700}
+h3{font-size:1.25rem;font-weight:650;margin:1.8em 0 .6em}
+h4{font-size:1.05rem;font-weight:650;margin:1.4em 0 .4em}
+p{margin:.7em 0}
+strong{color:var(--text);font-weight:650}
+kbd{font:600 .82em var(--f-mono);padding:.15em .5em;border-radius:7px;border:1px solid var(--line-2);border-bottom-width:3px;background:var(--surface-2);color:var(--text);white-space:nowrap}
+code{font:.88em var(--f-mono);background:var(--surface-2);padding:.1em .4em;border-radius:6px;overflow-wrap:anywhere}
+.menu{font:600 .86em var(--f-mono);color:var(--accent);background:rgba(var(--accent-rgb),.10);padding:.1em .5em;border-radius:6px;white-space:normal;overflow-wrap:anywhere;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+hr{border:0;border-top:1px solid var(--line);margin:2.5em 0}
+
+/* ===== Top bar ===== */
+.topbar{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:14px;padding:10px clamp(14px,3vw,28px);
+  background:color-mix(in srgb,var(--bg) 72%,transparent);backdrop-filter:blur(16px) saturate(1.4);-webkit-backdrop-filter:blur(16px) saturate(1.4);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--text);font:700 .95rem var(--f-display);white-space:nowrap}
+.brand .logo{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#0B0D14;font-weight:800;font-size:.8rem}
+.topbar .crumb{color:var(--muted);font-size:.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
+.topbar .actions{display:flex;gap:8px;margin-left:auto}
+.topbar .brand{min-width:0;flex:0 1 auto;overflow:hidden}.topbar .brand>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.topbar .brand .logo{flex:none}.topbar .actions{flex:none}
+.icon-btn{width:38px;height:38px;border-radius:11px;border:1px solid var(--line);background:var(--surface);color:var(--text);display:grid;place-items:center;cursor:pointer;transition:.2s}
+.icon-btn:hover{border-color:rgba(var(--accent-rgb),.6);background:rgba(var(--accent-rgb),.12)}
+.icon-btn svg{width:18px;height:18px}
+.read-progress{position:absolute;left:0;bottom:-1px;height:2px;width:0;background:linear-gradient(90deg,var(--accent),var(--accent-2));transition:width .1s}
+@media (max-width:640px){.topbar .crumb{display:none}}
+
+/* ===== Layout ===== */
+.layout{display:grid;grid-template-columns:270px minmax(0,1fr);gap:clamp(20px,3vw,44px);max-width:1320px;margin:0 auto;padding:0 clamp(14px,3vw,28px) 80px}
+@media (max-width:1020px){.layout{grid-template-columns:1fr}}
+.toc{position:sticky;top:76px;align-self:start;max-height:calc(100vh - 96px);overflow:auto;padding:18px 6px 18px 0;scrollbar-width:thin}
+.toc .toc-title{font:700 .72rem var(--f-display);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0 0 10px 12px}
+.toc a{display:flex;gap:10px;align-items:flex-start;padding:7px 12px;border-radius:10px;color:var(--text-2);text-decoration:none;font-size:.9rem;line-height:1.4;border-left:2px solid transparent;transition:.15s}
+.toc a:hover{background:var(--surface);color:var(--text)}
+.toc a.active{color:var(--text);background:rgba(var(--accent-rgb),.10);border-left-color:var(--accent)}
+.toc a .dot{flex:none;width:18px;height:18px;margin-top:1px;border-radius:50%;border:1.5px solid var(--line-2);display:grid;place-items:center;font-size:.6rem;color:transparent;transition:.2s}
+.toc a.seen .dot{background:var(--accent);border-color:var(--accent);color:#0B0D14}
+.toc .toc-progress{margin:16px 12px 0;padding:14px;border-radius:14px;background:var(--surface);border:1px solid var(--line);font-size:.82rem;color:var(--text-2)}
+.toc .bar{height:6px;border-radius:9px;background:var(--surface-2);overflow:hidden;margin-top:8px}
+.toc .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent-2));transition:width .4s}
+@media (max-width:1020px){.toc{position:fixed;inset:0 auto 0 0;width:min(320px,86vw);top:0;max-height:none;z-index:60;background:var(--bg-2);padding:20px 10px;transform:translateX(-102%);transition:transform .3s;box-shadow:var(--shadow)}
+  .toc.open{transform:none}}
+.toc-toggle{display:none}
+@media (max-width:1020px){.toc-toggle{display:grid}}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:55;opacity:0;pointer-events:none;transition:.3s}
+.scrim.show{opacity:1;pointer-events:auto}
+main{min-width:0}
+
+/* ===== Hero ===== */
+.hero{position:relative;margin:28px 0 10px;padding:clamp(26px,4vw,48px);border-radius:28px;overflow:hidden;border:1px solid var(--line);
+  background:linear-gradient(140deg,rgba(var(--accent-rgb),.20),rgba(var(--accent-rgb),.03) 55%),var(--surface)}
+.hero::after{content:"";position:absolute;right:-80px;top:-80px;width:340px;height:340px;border-radius:50%;
+  background:conic-gradient(from 200deg,var(--accent),var(--accent-2),transparent 70%);filter:blur(60px);opacity:.35;pointer-events:none}
+.hero .kicker{display:inline-flex;align-items:center;gap:8px;font:700 .76rem var(--f-display);letter-spacing:.14em;text-transform:uppercase;color:var(--accent);
+  padding:6px 12px;border-radius:99px;background:rgba(var(--accent-rgb),.12);border:1px solid rgba(var(--accent-rgb),.3)}
+.hero h1{font-size:clamp(1.9rem,4.4vw,3.2rem);font-weight:750;margin:18px 0 12px;max-width:22ch;position:relative;z-index:1}
+.hero .lead{font-size:1.1rem;color:var(--text-2);max-width:62ch;position:relative;z-index:1}
+.hero .meta{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px;position:relative;z-index:1}
+.chip{display:inline-flex;align-items:center;gap:7px;padding:7px 13px;border-radius:99px;background:var(--surface);border:1px solid var(--line);font-size:.85rem;color:var(--text-2)}
+.chip b{color:var(--text);font-weight:650}
+.hero .num{position:absolute;right:clamp(16px,4vw,44px);bottom:-30px;font:800 clamp(7rem,16vw,12rem)/1 var(--f-display);color:transparent;-webkit-text-stroke:1.5px rgba(var(--accent-rgb),.35);pointer-events:none;user-select:none}
+
+/* ===== Sections ===== */
+.sec{margin-top:clamp(44px,6vw,72px);scroll-margin-top:80px}
+.sec-head{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.sec-head .sec-no{flex:none;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font:750 1rem var(--f-display);color:#0B0D14;background:linear-gradient(135deg,var(--accent),var(--accent-2));box-shadow:0 6px 24px rgba(var(--accent-rgb),.35)}
+.sec-head .sec-sub{display:block;font:600 .75rem var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:clamp(18px,2.6vw,28px);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.card + .card{margin-top:16px}
+.grid{display:grid;gap:16px}
+.grid.c2{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.grid.c3{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+.grid.c4{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.feature{padding:20px;border-radius:var(--radius);background:var(--surface);border:1px solid var(--line);transition:.25s;position:relative;overflow:hidden}
+.feature:hover{transform:translateY(-3px);border-color:rgba(var(--accent-rgb),.45)}
+.feature .ic{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:rgba(var(--accent-rgb),.14);color:var(--accent);font:700 1.1rem var(--f-display);margin-bottom:12px}
+.feature h4{margin:0 0 6px}
+.feature p{margin:0;color:var(--text-2);font-size:.94rem}
+.lead-p{font-size:1.08rem;color:var(--text-2)}
+ul.clean,ol.clean{padding-left:1.2em}
+ul.clean li,ol.clean li{margin:.35em 0}
+ol.num-list{counter-reset:n;list-style:none;padding:0;margin:1em 0;display:grid;gap:10px}
+ol.num-list>li{counter-increment:n;position:relative;padding:14px 16px 14px 58px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+ol.num-list>li::before{content:counter(n);position:absolute;left:14px;top:13px;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:rgba(var(--accent-rgb),.15);color:var(--accent);font:700 .9rem var(--f-display)}
+
+/* goals / plan */
+.plan{display:grid;gap:8px;counter-reset:p;margin:0;padding:0;list-style:none}
+.plan li{counter-increment:p;display:flex;gap:12px;align-items:center;padding:10px 14px;border-radius:12px;background:var(--surface);border:1px solid var(--line)}
+.plan li::before{content:counter(p,decimal-leading-zero);font:700 .85rem var(--f-mono);color:var(--accent)}
+
+/* ===== Callouts ===== */
+.callout{position:relative;margin:22px 0;padding:18px 20px 18px 64px;border-radius:var(--radius);border:1px solid var(--line);background:var(--surface)}
+.callout::before{position:absolute;left:18px;top:17px;width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font:700 1rem var(--f-display)}
+.callout .ct{display:block;font:700 .74rem var(--f-display);letter-spacing:.13em;text-transform:uppercase;margin-bottom:4px}
+.callout p:first-of-type{margin-top:0}.callout p:last-child{margin-bottom:0}
+.callout.def{border-color:rgba(var(--accent-rgb),.4);background:linear-gradient(120deg,rgba(var(--accent-rgb),.12),var(--surface))}
+.callout.def::before{content:"✎";background:rgba(var(--accent-rgb),.2);color:var(--accent)}.callout.def .ct{color:var(--accent)}
+.callout.tip{border-color:rgba(61,220,151,.35)}.callout.tip::before{content:"✓";background:rgba(61,220,151,.16);color:var(--ok)}.callout.tip .ct{color:var(--ok)}
+.callout.warn{border-color:rgba(255,193,69,.4)}.callout.warn::before{content:"!";background:rgba(255,193,69,.16);color:var(--warn)}.callout.warn .ct{color:var(--warn)}
+.callout.info{border-color:rgba(82,182,255,.35)}.callout.info::before{content:"?";background:rgba(82,182,255,.16);color:var(--info)}.callout.info .ct{color:var(--info)}
+.callout.note::before{content:"i";background:var(--surface-2);color:var(--text-2)}.callout.note .ct{color:var(--text-2)}
+.callout.bad{border-color:rgba(255,107,122,.4)}.callout.bad::before{content:"✕";background:rgba(255,107,122,.16);color:var(--bad)}.callout.bad .ct{color:var(--bad)}
+
+/* ===== Tables ===== */
+.table-wrap{overflow-x:auto;margin:20px 0;border-radius:var(--radius);border:1px solid var(--line);background:var(--surface)}
+.table-wrap .cap{padding:14px 18px 0;font:650 .9rem var(--f-display);color:var(--text-2)}
+table{width:100%;border-collapse:collapse;font-size:.94rem}
+th,td{padding:12px 16px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+th{font:650 .78rem var(--f-display);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);background:var(--surface-2)}
+tr:last-child td{border-bottom:0}
+tbody tr{transition:background .15s}
+tbody tr:hover{background:rgba(var(--accent-rgb),.06)}
+td:first-child{font-weight:600;color:var(--text)}
+
+/* ===== Figures ===== */
+figure.fig{margin:26px 0;padding:clamp(14px,2vw,22px);border-radius:var(--radius);background:var(--surface);border:1px solid var(--line)}
+figure.fig svg{display:block;width:100%;height:auto}
+figure.fig figcaption{margin-top:12px;font-size:.88rem;color:var(--muted);text-align:center}
+figure.fig figcaption b{color:var(--accent)}
+.svg-text{fill:var(--text);font-family:var(--f-body)}
+.svg-muted{fill:var(--muted);font-family:var(--f-body)}
+.svg-accent{fill:var(--accent)}
+.svg-stroke{stroke:var(--line-2)}
+.svg-surface{fill:var(--surface-2)}
+
+/* ===== Tabs ===== */
+.tabs{margin:22px 0;border-radius:var(--radius);border:1px solid var(--line);background:var(--surface);overflow:hidden}
+.tabs .tab-list{display:flex;gap:4px;padding:6px;overflow-x:auto;border-bottom:1px solid var(--line);background:var(--surface-2);scrollbar-width:none}
+.tabs .tab-btn{flex:none;padding:9px 16px;border-radius:11px;border:0;background:transparent;color:var(--text-2);font:600 .9rem var(--f-body);cursor:pointer;transition:.2s}
+.tabs .tab-btn:hover{color:var(--text)}
+.tabs .tab-btn[aria-selected="true"]{background:var(--bg-2);color:var(--text);box-shadow:0 2px 10px rgba(0,0,0,.2),inset 0 -2px 0 var(--accent)}
+.tabs .tab{padding:clamp(16px,2.4vw,24px);display:none;animation:fade .3s}
+.tabs .tab.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* ===== Accordion / QA ===== */
+details.acc,details.qa{margin:10px 0;border-radius:14px;border:1px solid var(--line);background:var(--surface);overflow:hidden;transition:border-color .2s}
+details.acc[open],details.qa[open]{border-color:rgba(var(--accent-rgb),.45)}
+details.acc summary,details.qa summary{cursor:pointer;list-style:none;padding:14px 50px 14px 18px;font-weight:600;position:relative}
+details summary::-webkit-details-marker{display:none}
+details.acc summary::after,details.qa summary::after{content:"+";position:absolute;right:16px;top:50%;transform:translateY(-50%);width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:var(--surface-2);color:var(--accent);font-weight:700;transition:.25s}
+details[open] summary::after{transform:translateY(-50%) rotate(45deg)}
+details.acc .acc-body,details.qa .acc-body{padding:0 18px 16px;color:var(--text-2)}
+details.qa summary{padding-left:56px}
+details.qa summary::before{content:attr(data-n);position:absolute;left:16px;top:13px;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:rgba(var(--accent-rgb),.14);color:var(--accent);font:700 .8rem var(--f-display)}
+details.qa .acc-body::before{content:"Javob namunasi";display:block;font:700 .7rem var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--ok);margin-bottom:4px}
+
+/* ===== Buttons ===== */
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:12px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--text);font:600 .92rem var(--f-body);cursor:pointer;transition:.2s;text-decoration:none}
+.btn:hover{border-color:var(--accent);background:rgba(var(--accent-rgb),.12)}
+.btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#0B0D14;border:0;box-shadow:0 6px 22px rgba(var(--accent-rgb),.35)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.sm{padding:7px 12px;font-size:.84rem;border-radius:10px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+
+/* ===== Widget shell ===== */
+.widget{margin:26px 0;border-radius:22px;border:1px solid rgba(var(--accent-rgb),.3);background:linear-gradient(160deg,rgba(var(--accent-rgb),.09),var(--surface) 50%);padding:clamp(18px,2.6vw,28px);position:relative}
+.widget .w-head{display:flex;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.widget .w-badge{font:700 .7rem var(--f-display);letter-spacing:.13em;text-transform:uppercase;color:var(--accent);padding:5px 10px;border-radius:99px;background:rgba(var(--accent-rgb),.13)}
+.widget .w-title{font:700 1.12rem var(--f-display)}
+.widget .w-score{margin-left:auto;font:600 .88rem var(--f-body);color:var(--text-2)}
+.widget .w-desc{color:var(--text-2);margin:-6px 0 16px;font-size:.95rem}
+.fb{margin-top:12px;padding:12px 14px;border-radius:12px;font-size:.93rem;display:none}
+.fb.show{display:block;animation:fade .3s}
+.fb.ok{background:rgba(61,220,151,.12);border:1px solid rgba(61,220,151,.35)}
+.fb.no{background:rgba(255,107,122,.10);border:1px solid rgba(255,107,122,.35)}
+
+/* quiz */
+.q-item{display:none}.q-item.on{display:block;animation:fade .3s}
+.q-num{font:600 .8rem var(--f-display);color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+.q-text{font:650 1.12rem/1.45 var(--f-display);margin:6px 0 16px}
+.q-opts{display:grid;gap:10px}
+.q-opt{display:flex;gap:12px;align-items:flex-start;text-align:left;padding:13px 15px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--text);font:inherit;font-size:.97rem;cursor:pointer;transition:.18s;line-height:1.45}
+.q-opt:hover:not(:disabled){border-color:rgba(var(--accent-rgb),.6);transform:translateX(3px)}
+.q-opt .k{flex:none;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:var(--surface-2);font:700 .8rem var(--f-display);color:var(--text-2)}
+.q-opt.right{border-color:var(--ok);background:rgba(61,220,151,.12)}.q-opt.right .k{background:var(--ok);color:#0B0D14}
+.q-opt.wrong{border-color:var(--bad);background:rgba(255,107,122,.10)}.q-opt.wrong .k{background:var(--bad);color:#0B0D14}
+.q-opt:disabled{cursor:default}
+.q-nav{display:flex;justify-content:space-between;align-items:center;margin-top:18px;gap:10px;flex-wrap:wrap}
+.q-dots{display:flex;gap:5px;flex-wrap:wrap}
+.q-dots i{width:9px;height:9px;border-radius:50%;background:var(--surface-2);border:1px solid var(--line-2)}
+.q-dots i.cur{background:var(--accent);border-color:var(--accent)}.q-dots i.ok{background:var(--ok);border-color:var(--ok)}.q-dots i.no{background:var(--bad);border-color:var(--bad)}
+.q-result{text-align:center;padding:16px 0;display:none}
+.q-result.on{display:block;animation:fade .4s}
+.q-ring{--p:0;width:130px;height:130px;margin:0 auto 14px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--accent) calc(var(--p)*1%),var(--surface-2) 0)}
+.q-ring span{width:104px;height:104px;border-radius:50%;background:var(--bg-2);display:grid;place-items:center;font:750 1.8rem var(--f-display)}
+
+/* flip cards */
+.flip-grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+.flip{perspective:1000px;height:170px;cursor:pointer;outline:none}
+.flip .fi{position:relative;width:100%;height:100%;transition:transform .55s cubic-bezier(.2,.8,.2,1);transform-style:preserve-3d}
+.flip.on .fi{transform:rotateY(180deg)}
+.flip .ff,.flip .fbk{position:absolute;inset:0;border-radius:16px;padding:18px;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;flex-direction:column;justify-content:center;border:1px solid var(--line)}
+.flip .ff{background:linear-gradient(145deg,rgba(var(--accent-rgb),.18),var(--surface));text-align:center;align-items:center}
+.flip .ff b{font:700 1.12rem var(--f-display)}
+.flip .ff small{margin-top:8px;color:var(--muted);font-size:.75rem}
+.flip .fbk{transform:rotateY(180deg);background:var(--bg-2);font-size:.9rem;color:var(--text-2);line-height:1.5;overflow:auto}
+.flip:focus-visible .fi{outline:2px solid var(--accent);border-radius:16px}
+
+/* match */
+.match-cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:560px){.match-cols{grid-template-columns:1fr}}
+.match-cols .mc{display:grid;gap:9px;align-content:start}
+.m-item{padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--text);font:inherit;font-size:.93rem;text-align:left;cursor:pointer;transition:.18s;line-height:1.4}
+.m-item:hover:not(:disabled){border-color:rgba(var(--accent-rgb),.6)}
+.m-item.sel{border-color:var(--accent);background:rgba(var(--accent-rgb),.16);box-shadow:0 0 0 3px rgba(var(--accent-rgb),.18)}
+.m-item.done{border-color:var(--ok);background:rgba(61,220,151,.1);opacity:.75;cursor:default}
+.m-item.shake{animation:shake .4s;border-color:var(--bad)}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+
+/* true/false */
+.tf-item{display:flex;gap:14px;align-items:center;padding:13px 15px;border-radius:14px;border:1px solid var(--line);background:var(--surface);margin:9px 0;flex-wrap:wrap}
+.tf-item .tf-s{flex:1;min-width:220px}
+.tf-item .tf-b{display:flex;gap:6px}
+.tf-item.ok{border-color:var(--ok)}.tf-item.no{border-color:var(--bad)}
+.tf-item .tf-e{flex-basis:100%;font-size:.88rem;color:var(--text-2);display:none}
+.tf-item.ok .tf-e,.tf-item.no .tf-e{display:block}
+
+/* order */
+.ord-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.ord-list li{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--surface);cursor:grab;user-select:none;transition:border-color .2s,background .2s}
+.ord-list li.drag{opacity:.4}
+.ord-list li.ok{border-color:var(--ok);background:rgba(61,220,151,.08)}
+.ord-list li.no{border-color:var(--bad)}
+.ord-list .grip{color:var(--muted);font-size:1.1rem;letter-spacing:-2px}
+.ord-list .t{flex:1;font-size:.94rem}
+.ord-list .mv{display:flex;gap:4px}
+.ord-list .mv button{width:28px;height:28px;border-radius:8px;border:1px solid var(--line);background:var(--surface-2);color:var(--text);cursor:pointer}
+
+/* kbd trainer */
+.kt-q{font:650 1.2rem var(--f-display);margin:4px 0 14px}
+.kt-opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kt-opts button{padding:14px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--text);cursor:pointer;font:600 .95rem var(--f-mono);transition:.18s}
+.kt-opts button:hover:not(:disabled){border-color:var(--accent)}
+.kt-opts button.right{border-color:var(--ok);background:rgba(61,220,151,.12)}
+.kt-opts button.wrong{border-color:var(--bad);background:rgba(255,107,122,.1)}
+.kt-stats{display:flex;gap:16px;font-size:.88rem;color:var(--text-2);margin-top:14px;flex-wrap:wrap}
+.kt-stats b{color:var(--text)}
+
+/* hotspot map */
+.hs-wrap{position:relative;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:var(--bg-2)}
+.hs-wrap svg{display:block;width:100%;height:auto}
+.hs-dot{position:absolute;transform:translate(-50%,-50%);width:28px;height:28px;border-radius:50%;border:2px solid #fff;background:var(--accent);color:#0B0D14;font:800 .75rem var(--f-display);cursor:pointer;display:grid;place-items:center;box-shadow:0 0 0 0 rgba(var(--accent-rgb),.6);animation:pulse 2.2s infinite;padding:0}
+.hs-dot.on{background:#fff;animation:none;box-shadow:0 0 0 6px rgba(var(--accent-rgb),.35)}
+.hs-dot.seen{background:var(--ok)}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(var(--accent-rgb),.6)}70%{box-shadow:0 0 0 14px rgba(var(--accent-rgb),0)}100%{box-shadow:0 0 0 0 rgba(var(--accent-rgb),0)}}
+.hs-info{margin-top:14px;padding:16px 18px;border-radius:14px;background:var(--surface);border:1px solid var(--line);min-height:76px}
+.hs-info b{font:700 1.05rem var(--f-display);color:var(--accent)}
+.hs-info p{margin:4px 0 0;color:var(--text-2);font-size:.94rem}
+
+/* steps (practical) */
+.steps{list-style:none;margin:20px 0;padding:0;counter-reset:s;position:relative}
+.steps>li{counter-increment:s;position:relative;padding:0 0 22px 62px}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:var(--surface-2);border:1px solid var(--line-2);font:750 1rem var(--f-display);color:var(--text-2);transition:.25s;z-index:1}
+.steps>li::after{content:"";position:absolute;left:20px;top:46px;bottom:4px;width:2px;background:var(--line)}
+.steps>li:last-child::after{display:none}
+.steps>li.done::before{content:"✓";background:var(--ok);border-color:var(--ok);color:#0B0D14}
+.steps>li.done::after{background:var(--ok)}
+.steps .st-card{padding:16px 18px;border-radius:16px;background:var(--surface);border:1px solid var(--line);transition:.25s}
+.steps>li.done .st-card{border-color:rgba(61,220,151,.4)}
+.steps .st-title{font:700 1.05rem var(--f-display);margin:0 0 6px;display:flex;gap:10px;align-items:center;justify-content:space-between}
+.steps .st-check{flex:none;font:600 .78rem var(--f-body);padding:6px 10px;border-radius:9px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--text-2);cursor:pointer;white-space:nowrap}
+.steps>li.done .st-check{background:rgba(61,220,151,.15);color:var(--ok);border-color:rgba(61,220,151,.4)}
+.steps .st-card p{margin:.4em 0;color:var(--text-2)}
+
+/* checklist */
+.checklist{list-style:none;padding:0;margin:16px 0;display:grid;gap:8px}
+.checklist li{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:12px;background:var(--surface);border:1px solid var(--line);cursor:pointer;transition:.2s}
+.checklist li .box{flex:none;width:22px;height:22px;margin-top:2px;border-radius:7px;border:2px solid var(--line-2);display:grid;place-items:center;font-size:.75rem;color:transparent;transition:.2s}
+.checklist li.on{border-color:rgba(61,220,151,.4)}
+.checklist li.on .box{background:var(--ok);border-color:var(--ok);color:#0B0D14}
+.checklist li .pts{margin-left:auto;font:600 .8rem var(--f-mono);color:var(--muted);white-space:nowrap}
+.cl-sum{display:flex;align-items:center;gap:12px;margin-top:10px;font-size:.92rem;color:var(--text-2)}
+.cl-sum .bar{flex:1;height:8px;border-radius:9px;background:var(--surface-2);overflow:hidden}
+.cl-sum .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--ok));transition:width .3s}
+
+/* variant picker */
+.vp-in{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.vp-in input{width:120px;padding:11px 14px;border-radius:12px;border:1px solid var(--line-2);background:var(--bg-2);color:var(--text);font:600 1rem var(--f-body)}
+.vp-out{margin-top:14px;padding:18px;border-radius:16px;background:linear-gradient(135deg,rgba(var(--accent-rgb),.2),var(--surface));border:1px solid rgba(var(--accent-rgb),.4);display:none}
+.vp-out.on{display:block;animation:fade .35s}
+.vp-out .vn{font:700 .78rem var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+.vp-out .vt{font:700 1.35rem var(--f-display);margin-top:4px}
+.vp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;margin-top:14px}
+.vp-grid div{padding:9px 12px;border-radius:10px;background:var(--surface);border:1px solid var(--line);font-size:.86rem;color:var(--text-2)}
+.vp-grid div.hl{border-color:var(--accent);color:var(--text);background:rgba(var(--accent-rgb),.12)}
+.vp-grid div b{color:var(--accent);margin-right:6px}
+
+/* timer */
+.timer{display:inline-flex;align-items:center;gap:12px;padding:10px 14px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+.timer .tv{font:700 1.4rem var(--f-mono);min-width:5ch}
+
+/* notes */
+.notes-box textarea{width:100%;min-height:150px;padding:14px 16px;border-radius:14px;border:1px solid var(--line-2);background:var(--bg-2);color:var(--text);font:inherit;resize:vertical}
+.notes-box .saved{font-size:.8rem;color:var(--muted);margin-top:6px}
+
+/* summary / key takeaways */
+.takeaways{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.takeaways div{padding:16px;border-radius:14px;background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--accent);font-size:.94rem;color:var(--text-2)}
+.takeaways div b{display:block;color:var(--text);font-family:var(--f-display);margin-bottom:4px}
+
+/* do / dont */
+.dodont{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:20px 0}
+.dodont>div{padding:18px;border-radius:16px;border:1px solid var(--line);background:var(--surface)}
+.dodont .do{border-top:3px solid var(--ok)}.dodont .dont{border-top:3px solid var(--bad)}
+.dodont h4{margin:0 0 8px}.dodont .do h4{color:var(--ok)}.dodont .dont h4{color:var(--bad)}
+.dodont ul{margin:0;padding-left:1.1em;color:var(--text-2);font-size:.94rem}
+
+/* timeline */
+.timeline{position:relative;margin:22px 0;padding-left:28px}
+.timeline::before{content:"";position:absolute;left:8px;top:6px;bottom:6px;width:2px;background:linear-gradient(var(--accent),var(--accent-2))}
+.timeline .tl{position:relative;margin-bottom:18px;padding:14px 16px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+.timeline .tl::before{content:"";position:absolute;left:-26px;top:18px;width:14px;height:14px;border-radius:50%;background:var(--bg);border:3px solid var(--accent)}
+.timeline .tl .yr{font:700 .82rem var(--f-mono);color:var(--accent)}
+.timeline .tl h4{margin:2px 0 4px}
+.timeline .tl p{margin:0;color:var(--text-2);font-size:.93rem}
+
+/* demo playground */
+.demo{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:760px){.demo{grid-template-columns:1fr}}
+.demo .stage{border-radius:16px;border:1px solid var(--line);background:var(--bg-2);min-height:240px;display:grid;place-items:center;overflow:hidden;position:relative}
+.demo .controls{display:grid;gap:14px}
+.ctrl label{display:flex;justify-content:space-between;font-size:.86rem;color:var(--text-2);margin-bottom:5px}
+.ctrl label output{font:600 .84rem var(--f-mono);color:var(--accent)}
+input[type=range]{width:100%;accent-color:var(--accent)}
+select,.inp{padding:9px 12px;border-radius:10px;border:1px solid var(--line-2);background:var(--bg-2);color:var(--text);font:inherit;font-size:.92rem}
+input[type=color]{width:44px;height:36px;border:1px solid var(--line-2);border-radius:10px;background:none;padding:2px;cursor:pointer}
+.seg{display:inline-flex;padding:4px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);flex-wrap:wrap;gap:2px}
+.seg button{padding:7px 12px;border-radius:9px;border:0;background:transparent;color:var(--text-2);font:600 .85rem var(--f-body);cursor:pointer}
+.seg button.on{background:var(--bg-2);color:var(--text);box-shadow:0 1px 6px rgba(0,0,0,.2)}
+
+/* result panel */
+.final{margin-top:60px;padding:clamp(22px,3vw,34px);border-radius:26px;border:1px solid rgba(var(--accent-rgb),.4);background:linear-gradient(140deg,rgba(var(--accent-rgb),.18),var(--surface) 60%)}
+.final h2{margin-bottom:6px}
+.final .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:18px 0}
+.final .stat{padding:16px;border-radius:16px;background:var(--surface);border:1px solid var(--line)}
+.final .stat b{display:block;font:750 1.7rem var(--f-display)}
+.final .stat span{font-size:.84rem;color:var(--muted)}
+.pager{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:26px}
+.pager a{display:block;min-width:0;overflow-wrap:anywhere;padding:18px 20px;border-radius:18px;background:var(--surface);border:1px solid var(--line);text-decoration:none;color:var(--text);transition:.2s}
+.pager a:hover{border-color:var(--accent);transform:translateY(-2px)}
+.pager a small{display:block;color:var(--muted);font-size:.78rem;text-transform:uppercase;letter-spacing:.1em;margin-bottom:4px}
+.pager a b{font-family:var(--f-display);font-weight:650}
+.pager a.next{text-align:right}
+.pager .ph{visibility:hidden}
+@media (max-width:480px){.pager{grid-template-columns:minmax(0,1fr)}.pager .ph{display:none}.pager a.next{text-align:left}}
+.checklist li{flex-wrap:wrap;min-width:0;overflow-wrap:anywhere}.checklist li>*{min-width:0}.checklist li .pts{min-width:0}.checklist li code{white-space:normal}.checklist li>.ct{flex:1 1 0;min-width:0}
+.pager a b{overflow-wrap:anywhere}
+footer.foot{text-align:center;color:var(--muted);font-size:.82rem;padding:30px 0 10px}
+
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,40px);opacity:0;padding:12px 18px;border-radius:14px;background:var(--bg-2);border:1px solid var(--line-2);box-shadow:var(--shadow);z-index:100;transition:.35s;font-size:.92rem}
+.toast.show{transform:translate(-50%,0);opacity:1}
+.to-top{position:fixed;right:18px;bottom:18px;z-index:40;opacity:0;pointer-events:none;transition:.3s}
+.to-top.show{opacity:1;pointer-events:auto}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+@media print{.topbar,.toc,.to-top,.widget .btn,.pager{display:none!important}.layout{display:block}body{background:#fff;color:#000}}
+@media (max-width:600px){.menu,kbd{white-space:normal}}
+.demo .controls,.demo .stage{min-width:0}code{overflow-wrap:anywhere}
+
+/* ===== Sinov ishlari (Predict–Observe–Explain) ===== */
+.trials{display:grid;gap:16px}
+.tr-card{border-radius:20px;border:1px solid var(--line);background:var(--surface);overflow:hidden;transition:border-color .25s}
+.tr-card.done{border-color:rgba(61,220,151,.45)}
+.tr-head{display:flex;align-items:center;gap:12px;padding:14px 18px;cursor:pointer;background:var(--surface-2)}
+.tr-no{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font:750 .95rem var(--f-display);color:#0B0D14;background:linear-gradient(135deg,var(--accent),var(--accent-2))}
+.tr-card.done .tr-no{background:var(--ok)}
+.tr-ttl{flex:1;min-width:0;font:700 1.03rem/1.35 var(--f-display)}
+.tr-ttl small{display:block;font:600 .7rem var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+.tr-tog{flex:none;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:var(--surface);color:var(--accent);font-weight:700;transition:transform .25s}
+.tr-card.open .tr-tog{transform:rotate(45deg)}
+.tr-body{display:none;padding:6px 18px 18px}
+.tr-card.open .tr-body{display:block;animation:fade .3s}
+.tr-part{margin-top:14px}
+.tr-lab{display:inline-flex;align-items:center;gap:6px;font:700 .7rem var(--f-display);letter-spacing:.13em;text-transform:uppercase;margin-bottom:6px}
+.tr-lab.t1{color:var(--accent)}.tr-lab.t2{color:var(--info)}.tr-lab.t3{color:var(--warn)}.tr-lab.t4{color:var(--ok)}.tr-lab.t5{color:var(--text-2)}
+.tr-part p{margin:.35em 0;color:var(--text-2)}
+.tr-part ol,.tr-part ul{margin:.3em 0;padding-left:1.25em;color:var(--text-2)}
+.tr-part li{margin:.25em 0}
+.tr-pred{display:grid;gap:8px}
+.tr-pred button{text-align:left;padding:10px 13px;border-radius:12px;border:1px solid var(--line);background:var(--bg-2);color:var(--text);font:inherit;font-size:.93rem;cursor:pointer;line-height:1.4}
+.tr-pred button:hover:not(:disabled){border-color:var(--accent)}
+.tr-pred button.right{border-color:var(--ok);background:rgba(61,220,151,.12)}
+.tr-pred button.wrong{border-color:var(--bad);background:rgba(255,107,122,.1)}
+.tr-reveal{display:none;margin-top:14px;padding:16px 18px;border-radius:16px;background:linear-gradient(140deg,rgba(61,220,151,.10),var(--surface));border:1px solid rgba(61,220,151,.3)}
+.tr-card.shown .tr-reveal{display:block;animation:fade .35s}
+.tr-reveal .tr-part:first-child{margin-top:0}
+.tr-note textarea{width:100%;min-height:74px;padding:10px 12px;border-radius:12px;border:1px solid var(--line-2);background:var(--bg-2);color:var(--text);font:inherit;font-size:.93rem;resize:vertical}
+.tr-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.tr-sum{display:flex;align-items:center;gap:12px;margin-bottom:14px;font-size:.92rem;color:var(--text-2);flex-wrap:wrap}
+.tr-sum .bar{flex:1;min-width:120px;height:8px;border-radius:9px;background:var(--surface-2);overflow:hidden}
+.tr-sum .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--ok));transition:width .3s}
+
+/* telefon (375px) uchun himoya — vidjet ichidagi flex/grid bolalari toshmasin */
+.sec-head>div{min-width:0}.sec .card div,.sec .card label{min-width:0}.sec .card select,.sec .card input,.sec .card textarea{min-width:0;max-width:100%}.hook{overflow-wrap:anywhere}
+/* 390px: uzun variant/identifikatorlar katakni kengaytirmasin (tarjima-4 QA) */
+.ord-list{grid-template-columns:minmax(0,1fr)}
+.ord-list li>*{min-width:0}.ord-list li .t{min-width:0;overflow-wrap:anywhere}
+.q-opts{grid-template-columns:minmax(0,1fr)}
+.q-opt{min-width:0;overflow-wrap:anywhere}
+
+:root{--code-bg:#0B1020;--code-line:#1B2440}
+/* --- statik kod bloklari --- */
+pre.code,pre.pe-static{margin:14px 0;padding:14px 16px;border-radius:14px;background:var(--code-bg);border:1px solid var(--code-line);color:#E6EAFF;font:14px/1.6 var(--f-mono);overflow:auto;white-space:pre;tab-size:4}
+pre.code .cap,.code-cap{display:block;font:600 11px/1 var(--f-mono);color:#7A84A8;text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px}
+.tc{color:#6B7699;font-style:italic}.ts{color:#FDE68A}.tk{color:#C4B5FD;font-weight:600}.tb{color:#5EEAD4}.tn{color:#FDBA74}
+/* terminal ko'rinishidagi natija */
+.term{margin:12px 0;border-radius:14px;overflow:hidden;border:1px solid var(--code-line);background:#05080F}
+.term .tbar{display:flex;gap:6px;align-items:center;padding:8px 12px;background:#0E1426;font:600 12px var(--f-mono);color:#7A84A8}
+.term .tbar i{width:10px;height:10px;border-radius:50%;background:#FF5F57}.term .tbar i:nth-child(2){background:#FEBC2E}.term .tbar i:nth-child(3){background:#28C840}
+.term .tbar span{margin-left:8px}
+.term pre{margin:0;padding:12px 16px;color:#CFFFE3;font:14px/1.55 var(--f-mono);white-space:pre-wrap}
+
+/* --- Python vidjeti --- */
+.pyw .pe-wrap{display:flex;border-radius:14px;overflow:hidden;border:1px solid var(--code-line);background:var(--code-bg);font:14px/1.55 var(--f-mono)}
+.pe-gut{flex:0 0 auto;padding:.65em .55em;text-align:right;color:#4B5577;background:#080D1C;user-select:none;overflow:hidden;min-width:2.6em}
+.pe-gut span{display:block;line-height:1.55}
+.pe-box{position:relative;flex:1;min-width:0}
+.pe-hl,.pe-ta{position:absolute;inset:0;margin:0;padding:.65em .9em;font:inherit;line-height:1.55;white-space:pre;overflow:auto;tab-size:4;border:0;letter-spacing:0;word-spacing:0}
+.pe-hl{color:#E6EAFF;pointer-events:none}
+.pe-ta{background:transparent;color:transparent;caret-color:var(--accent);resize:none;outline:none;-webkit-text-fill-color:transparent}
+.pe-ta::selection{background:rgba(var(--accent-rgb),.25);-webkit-text-fill-color:#fff}
+.pe-wrap:focus-within{border-color:rgba(var(--accent-rgb),.55);box-shadow:0 0 0 3px rgba(var(--accent-rgb),.12)}
+.pe-stdin{margin-top:10px}
+.pe-stdin label{display:block;font-size:.85rem;color:var(--text-2);margin-bottom:4px}
+.pe-stdin label small{color:var(--muted)}
+.pe-stdin textarea{width:100%;box-sizing:border-box;border-radius:10px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--text);font:14px/1.5 var(--f-mono);padding:8px 10px;resize:vertical}
+.pe-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0 10px}
+.pe-bar .btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent));color:var(--bg);border-color:transparent;font-weight:700}
+.py-holat{font-size:.85rem;color:var(--muted);font-family:var(--f-mono)}
+.pe-out{margin:0;min-height:2.6em;max-height:340px;overflow:auto;padding:10px 14px;border-radius:12px;background:#05080F;border:1px solid var(--code-line);color:#CFFFE3;font:14px/1.55 var(--f-mono);white-space:pre-wrap;word-break:break-word}
+.pe-out .pe-err{color:#FF8FA3}.pe-out .pe-in{color:#FACC15}.pe-ph{color:#4B5577;font-style:italic}
+.pe-hint{margin-top:10px;padding:10px 14px;border-radius:12px;background:rgba(250,204,21,.08);border:1px solid rgba(250,204,21,.35);font-size:.94rem}
+.pe-hint .pe-q{color:var(--warn);font-weight:600}
+.pe-gui{margin-top:12px}
+.pe-turtle{display:block;margin:12px auto 0;max-width:100%;border-radius:12px;border:1px solid var(--line-2);background:#fff}
+.pe-tests{margin-top:10px}
+.pe-tsum{padding:10px 14px;border-radius:12px;font-weight:600;margin-bottom:8px}
+.pe-tsum.ok{background:rgba(var(--accent-rgb),.10);border:1px solid rgba(var(--accent-rgb),.45);color:var(--ok)}
+.pe-tsum.no{background:rgba(255,92,122,.08);border:1px solid rgba(255,92,122,.4);color:var(--bad)}
+details.pe-t{border:1px solid var(--line);border-radius:10px;margin:6px 0;background:var(--surface)}
+details.pe-t summary{cursor:pointer;padding:8px 12px;font-weight:600}
+details.pe-t.ok summary{color:var(--ok)}details.pe-t.no summary{color:var(--bad)}
+details.pe-t div{padding:0 12px 10px;display:grid;gap:4px}
+details.pe-t code{display:block;white-space:pre-wrap;padding:6px 10px;color:var(--text)}
+/* qadamma-qadam */
+.pe-iz{margin-top:14px;border:1px solid var(--line-2);border-radius:14px;padding:12px;background:var(--surface)}
+.iz-top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.iz-n{font:600 .85rem var(--f-mono);color:var(--accent)}
+.iz-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:12px}
+@media (max-width:760px){.iz-grid{grid-template-columns:1fr}}
+.iz-kod{max-height:320px;overflow:auto;border-radius:10px;background:var(--code-bg);padding:8px 0;font:13.5px/1.6 var(--f-mono);color:#E6EAFF}
+.iz-l{display:flex;gap:10px;padding:0 10px;border-left:3px solid transparent;white-space:pre}
+.iz-l code{background:none;padding:0;color:inherit;font:inherit}
+.iz-l.on{background:rgba(var(--accent-rgb),.14);border-left-color:var(--accent)}
+.iz-l.on .iz-no:before{content:"➜ ";color:var(--accent)}
+.iz-no{color:#4B5577;min-width:2.4em;text-align:right;user-select:none}
+.iz-stek{font-size:.85rem;color:var(--text-2);margin-bottom:6px}
+.iz-var{width:100%;border-collapse:collapse;font:13px var(--f-mono)}
+.iz-var th,.iz-var td{border:1px solid var(--line);padding:5px 8px;text-align:left}
+.iz-var th{background:var(--surface-2);font-family:var(--f-body);font-size:.8rem}
+.iz-var tr.yangi td{background:rgba(250,204,21,.14);transition:background .3s}
+.iz-var tr.glob td{background:var(--surface-2);color:var(--muted);font-size:.75rem}
+.iz-lab{margin:8px 0 4px;font-size:.8rem;color:var(--muted)}
+.iz-out{margin:0;padding:8px 10px;border-radius:8px;background:#05080F;color:#CFFFE3;font:13px/1.5 var(--f-mono);min-height:2em;max-height:140px;overflow:auto;white-space:pre-wrap}
+.iz-nav{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.iz-nav input[type=range]{flex:1;min-width:120px;accent-color:var(--accent)}
+/* tkinter oynasi */
+.tk-oyna{display:inline-block;max-width:100%;border-radius:10px;overflow:hidden;border:1px solid #9aa3b5;box-shadow:0 10px 30px rgba(0,0,0,.35);background:#f0f0f0;color:#111;font:14px "Segoe UI",system-ui,sans-serif;margin:0 12px 12px 0;vertical-align:top}
+.tk-sarl{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:6px 10px;background:#fff;border-bottom:1px solid #d5d8de;font-size:12.5px}
+.tk-b{display:flex;gap:12px}.tk-b i{display:block;width:10px;height:10px;border-radius:2px;border:1.5px solid #666}.tk-b i:last-child{border-color:#c33}
+.tk-ich{padding:10px;min-width:220px;min-height:60px;box-sizing:border-box;position:relative}
+.tk-ich.tk-grid,.tk-frame.tk-grid{display:grid;align-items:center;justify-items:start}
+.tkw{box-sizing:border-box;font:inherit;color:inherit}
+.tk-label{padding:2px 4px}
+.tk-btn{padding:5px 14px;border:1px solid #adadad;border-radius:3px;background:#e1e1e1;color:#111;cursor:pointer}
+.tk-btn:hover{background:#e5f1fb;border-color:#0078d7}.tk-btn:active{background:#cce4f7}
+.tk-entry,.tk-text,.tk-list,.tk-check input{font:inherit}
+.tk-entry{padding:4px 6px;border:1px solid #7a7a7a;background:#fff;color:#111;border-radius:2px}
+.tk-text{border:1px solid #7a7a7a;background:#fff;color:#111;padding:4px;min-width:30ch}
+.tk-list{border:1px solid #7a7a7a;background:#fff;color:#111;min-width:16ch}
+.tk-frame{display:block;padding:2px}
+.tk-lframe{border:1px solid #c6c6c6;border-radius:4px;padding:14px 8px 8px;position:relative;margin-top:8px}
+.tk-lframe:before{content:attr(data-t);position:absolute;top:-9px;left:8px;background:#f0f0f0;padding:0 4px;font-size:12px}
+.tk-check{display:inline-flex;align-items:center;gap:2px;cursor:pointer}
+.tk-canvas{border:1px solid #bbb;background:#fff}
+/* Z-avlod elementlari */
+.hook{position:relative;margin:4px 0 22px;padding:18px 20px 18px 64px;border-radius:18px;background:linear-gradient(135deg,rgba(var(--accent-rgb),.10),rgba(167,139,250,.12));border:1px solid rgba(var(--accent-rgb),.28)}
+.hook:before{content:"";display:inline-block;width:1em;height:1em;vertical-align:-.15em;background-color:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M13 2 4 14h7l-1 8 9-12h-7z%22/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M13 2 4 14h7l-1 8 9-12h-7z%22/%3E%3C/svg%3E") center/contain no-repeat;position:absolute;left:18px;top:16px;font-size:28px}
+.hook b.q{display:block;font-family:var(--f-display);font-size:1.08rem;margin-bottom:4px}
+.hook p{margin:.2em 0 0}
+.minut{margin:22px 0;padding:18px 20px;border-radius:18px;border:1px dashed rgba(var(--accent-rgb),.5);background:rgba(var(--accent-rgb),.05)}
+.minut h4{margin:0 0 8px;font-family:var(--f-mono);color:var(--accent);font-size:.95rem;letter-spacing:.04em}
+.minut ol{margin:0;padding-left:1.3em}.minut li{margin:4px 0}
+.hayot{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:16px 0}
+.hayot>div{padding:14px 16px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+.hayot>div b{display:block;margin-bottom:4px}
+.hayot>div .e{font-size:1.6rem;line-height:1;display:block;margin-bottom:6px}
+.pyto{display:flex;gap:12px;align-items:flex-start;margin:16px 0;padding:12px 16px;border-radius:16px;background:var(--surface-2);border:1px solid var(--line)}
+.pyto:before{content:"";display:inline-block;width:1em;height:1em;vertical-align:-.15em;background-color:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Cpath d=%22M14.25.18l.9.2.73.26.59.3.45.32.34.34.25.34.16.33.1.3.04.26.02.2-.01.13V8.5l-.05.63-.13.55-.21.46-.26.38-.3.31-.33.25-.35.19-.35.14-.33.1-.3.07-.26.04-.21.02H8.77l-.69.05-.59.14-.5.22-.41.27-.33.32-.27.35-.2.36-.15.37-.1.35-.07.32-.04.27-.02.21v3.06H3.17l-.21-.03-.28-.07-.32-.12-.35-.18-.36-.26-.36-.36-.35-.46-.32-.59-.28-.73-.21-.88-.14-1.05-.05-1.23.06-1.22.16-1.04.24-.87.32-.71.36-.57.4-.44.42-.33.42-.24.4-.16.36-.1.32-.05.24-.01h.16l.06.01h8.16v-.83H6.18l-.01-2.75-.02-.37.05-.34.11-.31.17-.28.25-.26.31-.23.38-.2.44-.18.51-.15.58-.12.64-.1.71-.06.77-.04.84-.02 1.27.05zm-6.3 1.98l-.23.33-.08.41.08.41.23.34.33.22.41.09.41-.09.33-.22.23-.34.08-.41-.08-.41-.23-.33-.33-.22-.41-.09-.41.09zm13.09 3.95l.28.06.32.12.35.18.36.27.36.35.35.47.32.59.28.73.21.88.14 1.04.05 1.23-.06 1.23-.16 1.04-.24.86-.32.71-.36.57-.4.45-.42.33-.42.24-.4.16-.36.09-.32.05-.24.02-.16-.01h-8.22v.82h5.84l.01 2.76.02.36-.05.34-.11.31-.17.29-.25.25-.31.24-.38.2-.44.17-.51.15-.58.13-.64.09-.71.07-.77.04-.84.01-1.27-.04-1.07-.14-.9-.2-.73-.25-.59-.3-.45-.33-.34-.34-.25-.34-.16-.33-.1-.3-.04-.25-.02-.2.01-.13v-5.34l.05-.64.13-.54.21-.46.26-.38.3-.32.33-.24.35-.2.35-.14.33-.1.3-.06.26-.04.21-.02.13-.01h5.84l.69-.05.59-.14.5-.21.41-.28.33-.32.27-.35.2-.36.15-.36.1-.35.07-.32.04-.28.02-.21V6.07h2.09l.14.01zm-6.47 14.25l-.23.33-.08.41.08.41.23.33.33.23.41.08.41-.08.33-.23.23-.33.08-.41-.08-.41-.23-.33-.33-.23-.41-.08-.41.08z%22/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Cpath d=%22M14.25.18l.9.2.73.26.59.3.45.32.34.34.25.34.16.33.1.3.04.26.02.2-.01.13V8.5l-.05.63-.13.55-.21.46-.26.38-.3.31-.33.25-.35.19-.35.14-.33.1-.3.07-.26.04-.21.02H8.77l-.69.05-.59.14-.5.22-.41.27-.33.32-.27.35-.2.36-.15.37-.1.35-.07.32-.04.27-.02.21v3.06H3.17l-.21-.03-.28-.07-.32-.12-.35-.18-.36-.26-.36-.36-.35-.46-.32-.59-.28-.73-.21-.88-.14-1.05-.05-1.23.06-1.22.16-1.04.24-.87.32-.71.36-.57.4-.44.42-.33.42-.24.4-.16.36-.1.32-.05.24-.01h.16l.06.01h8.16v-.83H6.18l-.01-2.75-.02-.37.05-.34.11-.31.17-.28.25-.26.31-.23.38-.2.44-.18.51-.15.58-.12.64-.1.71-.06.77-.04.84-.02 1.27.05zm-6.3 1.98l-.23.33-.08.41.08.41.23.34.33.22.41.09.41-.09.33-.22.23-.34.08-.41-.08-.41-.23-.33-.33-.22-.41-.09-.41.09zm13.09 3.95l.28.06.32.12.35.18.36.27.36.35.35.47.32.59.28.73.21.88.14 1.04.05 1.23-.06 1.23-.16 1.04-.24.86-.32.71-.36.57-.4.45-.42.33-.42.24-.4.16-.36.09-.32.05-.24.02-.16-.01h-8.22v.82h5.84l.01 2.76.02.36-.05.34-.11.31-.17.29-.25.25-.31.24-.38.2-.44.17-.51.15-.58.13-.64.09-.71.07-.77.04-.84.01-1.27-.04-1.07-.14-.9-.2-.73-.25-.59-.3-.45-.33-.34-.34-.25-.34-.16-.33-.1-.3-.04-.25-.02-.2.01-.13v-5.34l.05-.64.13-.54.21-.46.26-.38.3-.32.33-.24.35-.2.35-.14.33-.1.3-.06.26-.04.21-.02.13-.01h5.84l.69-.05.59-.14.5-.21.41-.28.33-.32.27-.35.2-.36.15-.36.1-.35.07-.32.04-.28.02-.21V6.07h2.09l.14.01zm-6.47 14.25l-.23.33-.08.41.08.41.23.33.33.23.41.08.41-.08.33-.23.23-.33.08-.41-.08-.41-.23-.33-.33-.23-.41-.08-.41.08z%22/%3E%3C/svg%3E") center/contain no-repeat;font-size:26px;line-height:1}
+.pyto p{margin:0}
+.xp{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:rgba(250,204,21,.12);border:1px solid rgba(250,204,21,.4);color:var(--warn);font:700 .8rem var(--f-mono)}
+.boss{margin:26px 0;padding:20px 22px;border-radius:20px;background:linear-gradient(135deg,rgba(255,92,122,.12),rgba(167,139,250,.14));border:1px solid rgba(255,92,122,.35)}
+.boss h3{margin-top:0}
+.boss h3:before{content:"";display:inline-block;width:1em;height:1em;vertical-align:-.15em;background-color:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M3 19h18M4 16 3 7l5 4 4-6 4 6 5-4-1 9z%22/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M3 19h18M4 16 3 7l5 4 4-6 4 6 5-4-1 9z%22/%3E%3C/svg%3E") center/contain no-repeat;margin-right:.35em;}
+.xarita{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
+.xarita a,.xarita div{display:block;padding:12px 14px;border-radius:14px;background:var(--surface);border:1px solid var(--line);text-decoration:none;color:var(--text)}
+.xarita small{display:block;color:var(--muted);font-family:var(--f-mono);font-size:.75rem}
+@media (max-width:600px){.pe-out{font-size:13px}.pyw .pe-wrap{font-size:13px}.hook{padding-left:54px}}
+
+/* --- SQL va veb vidjetlari --- */
+.sql-out{margin-top:4px}.sql-nat{margin:0}.sql-nat table{font:13.5px var(--f-mono)}.sql-nat td,.sql-nat th{padding:6px 10px}
+.sql-n{display:block;color:var(--muted);font-size:.8rem;margin-top:4px}.nul{color:var(--muted)}
+.sql-jad{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:.9rem}
+.web-tab{display:flex;gap:6px;margin-bottom:8px}
+.web-natija{display:block;width:100%;border:1px solid var(--line-2);border-radius:12px;background:#fff}
+.web-t{padding:6px 12px;border-radius:10px;margin:4px 0;font-size:.92rem}.web-t.ok{color:var(--ok);background:rgba(var(--accent-rgb),.06)}.web-t.no{color:var(--bad);background:rgba(255,92,122,.06)}
+/* 390px: uzun so'z/identifikatorlar chiqib ketmasin (tarjima-4 QA) */
+.minut li{overflow-wrap:anywhere}
+
+/* --- Moslashuvchanlik himoyasi (telefon 360px dan katta monitorgacha) --- */
+img,video,canvas,iframe{max-width:100%}
+img,video{height:auto}
+.sec{min-width:0;overflow-wrap:break-word}
+.sec .widget,.sec .card,.sec figure,.sec .tabs,.sec .grid>*{min-width:0;max-width:100%}
+.sec .widget,.sec figure{overflow-x:auto}
+.sec button,.sec .btn{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.sec code,.sec kbd,.sec .menu{overflow-wrap:anywhere}
+.sec table{max-width:100%}
+.sec svg{max-width:100%}
+@media (max-width:820px){.sec [style*="width:"]{max-width:100%}.sec pre{max-width:100%}}
+@media (max-width:480px){.steps .st-check{flex:0 1 auto;white-space:normal;text-align:center}.steps>li{flex-wrap:wrap}.sec select{max-width:100%;min-width:0}}
+
+/* «Elektronika ustaxonasi — maket plata va ossillograf» mavzusi */
+:root{--accent:#4ADE80;--accent-2:#FBBF24;--accent-rgb:74,222,128;--bg:#07130D;--bg-2:#0C1D14;--text:#E8F6EC;--text-2:#A8C7B2;--muted:#6E8F78;--code-bg:#0B1020;--code-line:#1B2440;--surface:rgba(255,255,255,.05);--surface-2:rgba(255,255,255,.085);--line:rgba(255,255,255,.12);--line-2:rgba(255,255,255,.22);
+  --ok:#34D399;--bad:#FB7185;--warn:#FBBF24;--info:#60A5FA;
+  --f-display:"Space Grotesk","Segoe UI",system-ui,sans-serif;--f-body:"IBM Plex Sans","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;--f-mono:"Space Mono",Consolas,Menlo,monospace}
+[data-theme="light"]{--accent:#15803D;--accent-2:#B45309;--accent-rgb:21,128,61;--bg:#F4F8F3;--bg-2:#E6EFE5;--text:#0E2116;--text-2:#3A5444;--muted:#6A8272;--code-bg:#0F172A;--code-line:#1B2440;--surface:#FFFFFF;--surface-2:rgba(0,0,0,.035);--line:rgba(20,30,60,.12);--line-2:rgba(20,30,60,.22);
+  --ok:#059669;--bad:#DC2626;--warn:#B45309;--info:#2563EB}
+body{background-image:linear-gradient(rgba(74,222,128,.035) 1px,transparent 1px) 0 0/20px 20px,linear-gradient(90deg,rgba(74,222,128,.035) 1px,transparent 1px) 0 0/20px 20px,radial-gradient(900px 420px at 90% -10%,rgba(74,222,128,.10),transparent 60%);background-attachment:fixed}
+.brand .logo{background:linear-gradient(135deg,var(--accent),var(--accent-2))!important;color:var(--bg)!important;font-weight:800}
+.hero h1{font-size:clamp(1.6rem,3.4vw,2.6rem)!important;line-height:1.15}
+.hero h1.uzun{font-size:clamp(1.35rem,2.6vw,2.05rem)!important}
+code{color:var(--accent)}
+.pyto:before{content:""!important;display:inline-block;width:1.6em;height:1.6em;background:center/contain no-repeat url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234ADE80' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M7 7h10v10H7zM9 3v4M12 3v4M15 3v4M9 17v4M12 17v4M15 17v4M3 9h4M3 12h4M3 15h4M17 9h4M17 12h4M17 15h4'/></svg>")}
+[data-theme="light"] .pyto:before{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2315803D' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M7 7h10v10H7zM9 3v4M12 3v4M15 3v4M9 17v4M12 17v4M15 17v4M3 9h4M3 12h4M3 15h4M17 9h4M17 12h4M17 15h4'/></svg>")}
+.pe-bar .btn.primary{color:#fff}
+[data-theme="dark"] .pe-bar .btn.primary{color:var(--bg)}
+
+
+</style>
+<link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/mikrokontroller/2_Laboratoriya_ishlari/08_Servo_motorni_boshqarish.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/mikrokontroller/en/2_Laboratoriya_ishlari/08_Servo_motorni_boshqarish.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/mikrokontroller/ru/2_Laboratoriya_ishlari/08_Servo_motorni_boshqarish.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/mikrokontroller/zh/2_Laboratoriya_ishlari/08_Servo_motorni_boshqarish.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/mikrokontroller/2_Laboratoriya_ishlari/08_Servo_motorni_boshqarish.html">
+</head>
+<body data-prog="mk">
+<script type="application/json" id="lesson-meta">{"id": "A08", "kind": "laboratoriya", "num": 8, "prog": "mk", "title": "Control of the servo motor", "lead": "The parking garage shlagbaum, the Grapevine padlock, the mechanism that turns a solar panel behind the sun -- all powered by servo motors. In this lab, you plug in the servo, calibrate it (find true min/max pulses), control it with potentiometer, buttons and Serial Monitor commands. Missions are automatically checked on a virtual Arduino.", "duration": "2 academic hours (80 minutes)", "goals": ["you can connect the servo motor directly to the Arduino and choose its power supply", "Servo.h kutubxonasining attach(), write(), writeMicroseconds() va read() funksiyalaridan foydalana olasiz", "servoning haqiqiy impuls chegaralarini kalibrlab, attach(pin, min, max) ni sozlay olasiz", "You can write programs that control the servo with potentiometers, buttons and serial commands", "You can smoothly (step by step) move the servo to protect the mechanism from impact", "You can analyze the results on a logical analyzer graph and make reports."], "plan": ["Control of the servo motor"], "file": "08_Servo_motorni_boshqarish.html"}</script>
+<header class="topbar">
+  <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="Contents"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
+  <a class="brand" href="../index.html"><span class="logo">μC or</span><span>Microcontroller and programming</span></a>
+  <span class="crumb">/ Laboratory work / Laboratory work 8</span>
+  <div class="actions">
+    <a class="icon-btn" href="../index.html" aria-label="Home" title="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" type="button" aria-label="Switch color theme" title="Dark / light mode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+  </div>
+  <div class="read-progress"></div>
+</header>
+<div class="scrim"></div>
+<div class="layout">
+<aside class="toc" aria-label="Contents">
+  <div class="toc-title">Contents</div>
+  <nav id="tocList"></nav>
+  <div class="toc-progress">Mastery: <span id="tocPct"></span><div class="bar"><i id="tocBar"></i></div></div>
+</aside>
+<main>
+<header class="hero">
+  <span class="kicker">Lab work · Microcontrollers · Arduino</span>
+  <h1>Control of the servo motor</h1>
+  <p class="lead">The parking garage shlagbaum, the Grapevine padlock, the mechanism that turns a solar panel behind the sun -- all powered by servo motors. In this lab, you plug in the servo, calibrate it (find true min/max pulses), control it with potentiometer, buttons and Serial Monitor commands. Missions are automatically checked on a virtual Arduino.</p>
+  <div class="meta">
+    <span class="chip">- two books: <b>Laboratory work 8</b></span>
+    <span class="chip">⏱ <b>2 academic hours (80 minutes)</b></span>
+    <span class="chip">: two- computer: <b>Simulators of the plate</b> · in the browser</span>
+    <span class="chip">Order the angle</span>
+  </div>
+  <div class="num">08</div>
+</header>
+<section class="sec" data-toc="Goals and plan" data-no="★"><h2>Lesson goals and plan</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">By the end of the lesson you will…</h4><ul class="clean"><li>you can connect the servo motor directly to the Arduino and choose its power supply</li><li>Servo.h kutubxonasining attach(), write(), writeMicroseconds() va read() funksiyalaridan foydalana olasiz</li><li>servoning haqiqiy impuls chegaralarini kalibrlab, attach(pin, min, max) ni sozlay olasiz</li><li>You can write programs that control the servo with potentiometers, buttons and serial commands</li><li>You can smoothly (step by step) move the servo to protect the mechanism from impact</li><li>You can analyze the results on a logical analyzer graph and make reports.</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">Plan (according to the syllabus)</h4><ol class="plan"><li>Control of the servo motor</li></ol></div></div><div class="pyto"><p>The golden rule of working with servo is: <b>calibrate first, then program</b>Every servo is a little bit different: someone's turning at 0 degrees, somebody's not reaching 180 degrees.</p></div></section>
+<div class="hook"><b class="q">Why does the low-cost servo stay stuck at 0°?</b><p>In the student project, a servo was supposed to close the door. <code>write ((0))</code> The reason: the servo library sends out 544 mx pulses for 0°, whereas the mechanical limit of the servo is, say, 620 mx. Today, you'll learn to find the true limits of wealth and manage it properly.</p></div>
+
+<section class="sec" data-toc="Key terms" data-sub="Glossary">
+  <h2>Key terms</h2>
+  <div class="w-flip" data-title="8 terms"><script type="application/json">
+  [
+   {"t":"Servo.h","d":"The Arduino servo library, which controls up to 12 servos on the Unoid using Timer1."},
+   {"t":"attach(pin, min, max)","d":"Servoni pinga ulaydi; min/max — 0° va 180° ga mos impuls kengliklari (sukut bo‘yicha 544 va 2400 mks)."},
+   {"t":"write(burchak)","d":"A value greater than 200 is considered a microsecond."},
+   {"t":"writeMicroseconds(us)","d":"Directly provides the pulse width for precise calibration."},
+   {"t":"Mechanical end stop","d":"It's a brake on the servo reducer, and if you give it an order to move away from that, the motor will fire up, the current will go up, the servo will heat up."},
+   {"t":"Kalibrlash","d":"Experimentally find the true impulse widths of 0° and 180° for this servo."},
+   {"t":"Silliq harakat","d":"Changing the angle in small steps, rather than all at once, protects both mechanism and source from impact."},
+   {"t":"Tashqi ta’minot","d":"Servolar uchun alohida 5–6 V manba; uning GND si Arduino GND bilan albatta umumiy."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Theory note" data-sub="Review">
+  <h2>Theory note</h2>
+  <div class="table-wrap"><div class="cap">Table 8.1: Servo control signals from the</div>
+  <table><thead><tr><th>Parameter</th><th>Value</th><th>Note</th></tr></thead><tbody>
+    <tr><td>Period</td><td>≈ 20 ms (50 Hz)</td><td>one pulse every 20 ms</td></tr>
+    <tr><td>Classical impulse</td><td>1 ms → 0°, 1.5 ms → 90°, 2 ms → 180° and so on</td><td>many servos receive 0.52.5 ms</td></tr>
+    <tr><td>Servo.h is silent</td><td>544 mx → 0°, 2400 mx → 180°</td><td><code>attach ((pin, min, max)</code> is amended as follows:</td></tr>
+    <tr><td>Angle to impulse</td><td><code>where us = min + angle × (max − min) / 180</code></td><td>Calculated with map (()) inside servo.h</td></tr>
+  </tbody></table></div>
+  <pre class="code"><span class="code-cap">Minimal dastur</span><span class="tk">#include</span> &lt;Servo.h&gt;
+Servo s;
+
+<span class="tk">void</span> <span class="tb">setup</span>() {
+  s.<span class="tb">attach</span>(<span class="tn">9</span>);       <span class="tc">// yoki s.attach(9, 600, 2350) — kalibrlangan</span>
+  s.<span class="tb">write</span>(<span class="tn">90</span>);      <span class="tc">// o‘rta holat</span>
+}
+
+<span class="tk">void</span> <span class="tb">loop</span>() { }</pre>
+  <div class="w-tf" data-title="Warm-up: 4 ideas"><script type="application/json">
+  [{"s":"A PWM (~) pin is required for the servo signal wire.","a":false,"e":"Servo.h impulslarni taymer uzilishlari orqali istalgan raqamli pinda hosil qiladi."},
+   {"s":"<code>s.write(1500)</code> servoni 1500 mks impulsga o‘rnatadi.","a":true,"e":"200 dan katta qiymat mikrosekund deb qabul qilinadi (Servo.h xususiyati)."},
+   {"s":"Servo.h ishlatilganda Uno’ning 9 va 10-pinlarida analogWrite ishlamaydi.","a":true,"e":"The library occupies Timer1."},
+   {"s":"<code>s.read()</code> servoning haqiqiy holatini datchikdan o‘qiydi.","a":false,"e":"It only returns the angle from which the last command was given."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Control of the servo motor" data-sub="Lab 8">
+  <h2>Control of the servo motor</h2>
+  <div class="grid c2">
+    <div class="card"><h4 style="margin-top:0;color:var(--accent)">:ik-maqsad: Aim of the work</h4><p style="margin:0">Studying the control signal of a servo motor, calibrating it, using Servo.h library to create programs for controlling angles based on potentiometers, buttons, Serial commands and keys, as well as smooth and safe movement.</p></div>
+    <div class="card"><h4 style="margin-top:0;color:var(--accent)">:ik-asbob: Equipment and software</h4><p style="margin:0">Arduino Uno (or virtual board), micro servo such as the SG90, 10 kΩ potentiometer, 2 buttons, 2 photoresistors + 2 10 kΩ resistors (for the boss), model board, wires; optional external 5 V supply. <b>This is wokwi.com</b>the browser.</p></div>
+  </div>
+  <div class="table-wrap"><div class="cap">Table 8.2 Connecting: pin → component</div>
+  <table><thead><tr><th>The Arduino</th><th>Component</th><th>Note</th></tr></thead><tbody>
+    <tr><td><code>9</code></td><td>servo signal wire (brownish yellow)</td><td>red wire → 5V, brown wire → GND</td></tr>
+    <tr><td><code>A0</code></td><td>the middle leg of a potentiometer</td><td>edges → 5V and GND</td></tr>
+    <tr><td><code>2</code>, <code>3</code></td><td>tugmalar</td><td>second leg → GND, <code>INPUT_PULLUP</code></td></tr>
+    <tr><td><code>A1</code>, <code>A2</code></td><td>left and right photoresistors (divider)</td><td>for boss assignment</td></tr>
+  </tbody></table></div>
+
+  <h3>Procedure</h3>
+  <ol class="steps">
+    <li><div class="st-title">Connect the server</div><p>Signal → 9-pin, red → 5V, maroon → GND. USB is sufficient for one micro-servo; external 5 V source with 2 or more servos, GND common.</p></li>
+    <li><div class="st-title">Calibrate</div><p>Find the actual minimum and maximum impulses of a servo in the "calibration" box below. <code>writeMicroseconds()</code> And with Serial Monitor, you're going to do that: the ticking point is border.</p></li>
+    <li><div class="st-title">Test the sample program</div><p>Run Sweep on the virtual board; in the logic parser, the purple line is servo angle.</p></li>
+    <li><div class="st-title">Complete the missions</div><p>6 missions and a Boss level in Independent Tasks.</p></li>
+    <li><div class="st-title">Wacky and True Plates</div><p>wokwi.com → Arduino Uno → + → This is the <i>The Servo</i>, <i>The potentiometer</i>, <i>The pushbutton</i>Enter the code, click ▶. Manually check the temperature of the servo on the actual plate.</p></li>
+    <li><div class="st-title">Report</div><p>Please complete the Report form items.</p></li>
+  </ol>
+
+  <h3>Calibration stand</h3>
+  <p>The mechanical limits of this servo are unknown (a new servo every time!). <b>is going to be</b> Find the smallest and largest stress-free pulses, and enter them.</p>
+  <div class="card" id="a08-cal">
+    <style>
+      #a08-cal .c-g{display:grid;grid-template-columns:220px 1fr;gap:14px;align-items:center}
+      @media(max-width:640px){#a08-cal .c-g{grid-template-columns:1fr}}
+      #a08-cal input[type=range]{width:100%;accent-color:#FB923C}
+      #a08-cal .c-v{font:700 1.3rem var(--f-mono);color:#FDBA74}
+      #a08-cal .c-bar{height:14px;border-radius:7px;background:var(--surface-2);overflow:hidden;border:1px solid var(--line)}
+      #a08-cal .c-bar i{display:block;height:100%;width:5%;background:var(--ok);transition:width .15s}
+      #a08-cal .c-in{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+      #a08-cal .c-in input{width:90px;padding:6px 8px;border-radius:8px;border:1px solid var(--line-2);background:var(--bg-2);color:var(--text);font:14px var(--f-mono)}
+      #a08-cal .c-msg{margin-top:8px;padding:8px 12px;border-radius:10px;background:var(--surface-2);font-size:.92rem}
+      #a08-cal .shake{animation:a08sh .08s infinite}
+      @keyframes a08sh{0%{transform:translate(0,0)}50%{transform:translate(1.5px,-1px)}100%{transform:translate(-1.5px,1px)}}
+    </style>
+    <h4 style="margin-top:0">Equipment: Servo calibration stand is provided</h4>
+    <div class="c-g">
+      <svg viewBox="0 0 200 150" width="100%" aria-label="The Servo"><g class="c-body"><rect x="45" y="70" width="110" height="60" rx="8" fill="#1d4ed8"/><text x="100" y="122" fill="#bfdbfe" font-size="11" text-anchor="middle">What is SERVO #?</text><path d="M30 80 A70 70 0 0 1 170 80" fill="none" stroke="rgba(255,255,255,.15)" stroke-width="2"/><g class="c-arm"><rect x="96" y="76" width="70" height="9" rx="4.5" fill="#f8fafc"/></g><circle cx="100" cy="80" r="11" fill="#e5e7eb"/></g></svg>
+      <div>
+        <div>writeMicroseconds( <span class="c-v">1500</span> )</div>
+        <input type="range" class="c-p" min="400" max="2600" step="5" value="1500" aria-label="pulse, mx">
+        <div style="margin-top:8px;font-size:.88rem">Consumption is: <b class="c-i">≈ 10 mA</b></div><div class="c-bar"><i></i></div>
+        <div class="c-st" style="margin-top:6px;font-size:.9rem;color:var(--text-2)">state: peaceful</div>
+      </div>
+    </div>
+    <div class="c-in"><span>Min collected:</span><input class="c-mn" inputmode="numeric" aria-label="min, mx"><span>Max is:</span><input class="c-mx" inputmode="numeric" aria-label="max, mx"><button class="btn sm primary c-chk" type="button">:ik-tekshir: Check</button><button class="btn sm c-new" type="button">: mix: Other servo</button></div>
+    <div class="c-msg" aria-live="polite">Slowly slide the slider left and right, finding points where tension begins.</div>
+  </div>
+  <script>
+  (function(){
+    var w=document.getElementById('a08-cal'); if(!w) return;
+    var MN, MX, sl=w.querySelector('.c-p'), cur=90, tgt=90, last=performance.now(), anim=false;
+    function nov(){ MN=560+5*Math.floor(Math.random()*29); MX=2250+5*Math.floor(Math.random()*31); w.querySelector('text').textContent='SERVO #'+(100+Math.floor(Math.random()*900)); sl.value=1500; w.querySelector('.c-mn').value=''; w.querySelector('.c-mx').value=''; w.querySelector('.c-msg').textContent='A new servo has been installed. Find its boundaries.'; upd(); }
+    function upd(){
+      var us=+sl.value, lim=Math.max(MN,Math.min(MX,us)), over=us<MN?MN-us:(us>MX?us-MX:0);
+      w.querySelector('.c-v').textContent=us; tgt=(lim-MN)*180/(MX-MN);
+      var I=over>0?Math.min(650,180+over*3):10; w.querySelector('.c-i').textContent='≈ '+I+' mA';
+      var b=w.querySelector('.c-bar i'); b.style.width=Math.max(3,I/650*100)+'%'; b.style.background=over>0?'var(--bad)':'var(--ok)';
+      w.querySelector('.c-st').innerHTML=over>0?'<span style="color:var(--bad)">condition: RUN engine is pushing the mechanical brake (buzz)</span>':'state: quiet (servo is holding the corner)';
+      w.querySelector('.c-body').setAttribute('class','c-body'+(over>0?' shake':''));
+      if(!anim){ anim=true; last=performance.now(); requestAnimationFrame(step); }
+    }
+    function step(){ var now=performance.now(), v=600*(now-last)/1000; last=now; if(Math.abs(tgt-cur)<=v) cur=tgt; else cur+=tgt>cur?v:-v; w.querySelector('.c-arm').setAttribute('transform','rotate('+(-cur).toFixed(1)+' 100 80) translate(0,-4.5)'); if(cur!==tgt) requestAnimationFrame(step); else anim=false; }
+    sl.addEventListener('input',upd);
+    w.querySelector('.c-new').addEventListener('click',nov);
+    w.querySelector('.c-chk').addEventListener('click',function(){ var a=parseInt(w.querySelector('.c-mn').value,10), b=parseInt(w.querySelector('.c-mx').value,10), m=w.querySelector('.c-msg');
+      if(isNaN(a)||isNaN(b)){ m.innerHTML=':ik-ogoh: Ikkala qiymatni ham kiriting.'; return; }
+      var ea=Math.abs(a-MN), eb=Math.abs(b-MX);
+      if(ea<=15&&eb<=15) m.innerHTML=':ik-kubok: Aniq! Haqiqiy chegaralar: '+MN+' va '+MX+' mks. Dasturda: <code>s.attach(9, '+MN+', '+MX+');</code> — endi write(0) va write(180) servoni zo‘riqtirmaydi.';
+      else m.innerHTML=':ik-xato: Hali aniq emas: min xatosi '+ea+' mks, max error is '+eb+' mks (within ± 15 mks) '+(a<MN?'A thousand is very small that\'s where the servo goes. ':'')+(b>MX?'Max is very large that\'s where the servo goes.':''); });
+    nov();
+  })();
+  </script>
+
+  <h3>Sample task: Sweep</h3>
+  <pre class="code"><span class="code-cap">sweep.ino</span><span class="tk">#include</span> &lt;Servo.h&gt;
+Servo s;
+
+<span class="tk">void</span> <span class="tb">setup</span>() {
+  s.<span class="tb">attach</span>(<span class="tn">9</span>);
+}
+
+<span class="tk">void</span> <span class="tb">loop</span>() {
+  <span class="tk">for</span> (<span class="tk">int</span> a = <span class="tn">0</span>; a &lt;= <span class="tn">180</span>; a++) {   <span class="tc">// 0° → 180°</span>
+    s.<span class="tb">write</span>(a);
+    <span class="tb">delay</span>(<span class="tn">15</span>);                         <span class="tc">// servo yetib olishi uchun</span>
+  }
+  <span class="tk">for</span> (<span class="tk">int</span> a = <span class="tn">180</span>; a &gt;= <span class="tn">0</span>; a--) {   <span class="tc">// 180° → 0°</span>
+    s.<span class="tb">write</span>(a);
+    <span class="tb">delay</span>(<span class="tn">15</span>);
+  }
+}</pre>
+  <div id="a08-b0"></div>
+<script>
+window.a08MK = (function(){
+"use strict";
+var TY='unsigned\\s+long\\s+long|unsigned\\s+long|unsigned\\s+int|unsigned\\s+char|unsigned\\s+short|long\\s+long|long\\s+int|long|unsigned|int|short|float|double|boolean|bool|byte|char|word|uint8_t|int8_t|uint16_t|int16_t|uint32_t|int32_t|size_t|String';
+var PWMP=[3,5,6,9,10,11], STOP={s:1}, END={e:1};
+var AF=Object.getPrototypeOf(async function(){}).constructor;
+try{ if(!String.prototype.toInt) Object.defineProperty(String.prototype,'toInt',{value:function(){var n=parseInt(this,10);return isNaN(n)?0:n;},configurable:true});
+if(!String.prototype.toFloat) Object.defineProperty(String.prototype,'toFloat',{value:function(){var n=parseFloat(this);return isNaN(n)?0:n;},configurable:true}); }catch(e){}
+function uerr(m){var e=new Error(m);e.uz=1;return e;}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function sleep(ms){return new Promise(function(r){setTimeout(r,ms);});}
+function chr(lit){var b=lit.slice(1,-1);var M={'\\n':10,'\\t':9,'\\r':13,'\\0':0,'\\\\':92,"\\'":39,'\\"':34};if(b in M)return M[b];return b.charCodeAt(0)||0;}
+function translate(src){
+var S=[], s=String(src).replace(/\r/g,'').replace(/\t/g,'  ').replace(/Serial\.(print|println|write)\(\s*'(\\.|[^'\\])'\s*\)/g,'Serial.$1("$2")');
+s=s.replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'/g,function(m){
+if(m[0]==='/') return m[1]==='*'?m.replace(/[^\n]/g,' '):'';
+if(m[0]==="'") return String(chr(m));
+S.push(m); return '\u0001'+(S.length-1)+'\u0002';});
+var L=s.split('\n'), i, j, m;
+for(i=0;i<L.length;i++){ if(/["']/.test(L[i])) throw uerr((i+1)+'-the column is not closed.'); if(/\/\*/.test(L[i])) throw uerr((i+1)+'The /* comment */ in the -line is not closed.'); }
+var cnt=function(a,b){return [(s.match(a)||[]).length,(s.match(b)||[]).length];};
+var c1=cnt(/\{/g,/\}/g); if(c1[0]!==c1[1]) throw uerr('Figurali qavslar soni teng emas: «{» — '+c1[0]+' ta, «}» — '+c1[1]+' ta.');
+var c2=cnt(/\(/g,/\)/g); if(c2[0]!==c2[1]) throw uerr('The number of regular parentheses is not equal: ( '+c2[0]+' ta, «)» — '+c2[1]+' ta.');
+for(i=0;i<L.length;i++){
+var ln=L[i].trim(); if(!ln||ln[0]==='#') continue;
+if(!/([\w\)\]]|\+\+|--)$/.test(ln)) continue;
+if(/^(if|for|while|switch|else|do)\b/.test(ln)||/^\}?\s*else\b/.test(ln)) continue;
+j=i+1; while(j<L.length&&!L[j].trim()) j++;
+var nx=j<L.length?L[j].trim():'';
+if(nx[0]==='}'&&!(/(\)|\+\+|--)$/.test(ln)||/=/.test(ln)||/^return\b/.test(ln))) continue;
+if(nx[0]==='{'||nx[0]===')'||/^(&&|\|\||[+\-*\/%?:.,])/.test(nx)) continue;
+throw uerr((i+1)+'-qator oxirida nuqta-vergul (;) yo‘q: «'+ln.replace(/\u0001\d+\u0002/g,'"…"')+'The Arduino compiler detects this as an error.');
+}
+var info={servo:false,funcs:[],ints:{},floats:{},bytes:{},chars:{},types:{}};
+function rec(t,n){ info.types[n]=t; if(/float|double/.test(t)) info.floats[n]=1; else if(/bool|String/.test(t)) {} else if(/^char/.test(t)) {info.chars[n]=1;info.ints[n]=1;} else if(/byte|uint8_t|unsigned\s+char/.test(t)) {info.bytes[n]=1;} else info.ints[n]=1; }
+s=s.replace(/^[ \t]*#[ \t]*include[^\n]*/gm,function(mm){ if(/Servo/.test(mm)) info.servo=true; return '';});
+s=s.replace(/^[ \t]*#[ \t]*define[ \t]+(\w+)[ \t]+([^\n]+)/gm,'const $1 = $2;');
+s=s.replace(/^[ \t]*#[^\n]*/gm,'');
+s=s.replace(new RegExp('^[ \\t]*(?:static\\s+|inline\\s+)*(?:void|'+TY+')\\s+\\w+\\s*\\([^()]*\\)\\s*;','gm'),'');
+s=s.replace(new RegExp('(^|[;}\\n])([ \\t]*)(?:static\\s+|inline\\s+)*(?:void|'+TY+')\\s+(\\w+)\\s*\\(([^()]*)\\)\\s*\\{','g'),function(mm,a,ind,name,params){
+info.funcs.push(name);
+var ps=params.trim()==='void'?'':params.split(',').map(function(p){p=p.trim(); if(!p) return '';
+var tm=p.match(new RegExp('^(?:const\\s+)?('+TY+')\\s*&?\\s*(\\w+)'));
+if(tm){ rec(tm[1],tm[2]); var dv=p.match(/=(.*)$/); return tm[2]+(dv?' ='+dv[1]:''); }
+return p;}).join(', ');
+return a+ind+'async function '+name+'('+ps+') {';
+});
+s=s.replace(/\bServo\s+(\w+(?:\s*,\s*\w+)*)\s*;/g,function(mm,l){return 'let '+l.split(',').map(function(n){return n.trim()+' = new Servo()';}).join(', ')+';';});
+s=s.replace(new RegExp('\\b(const\\s+)?(?:static\\s+|volatile\\s+)*(?:const\\s+)?('+TY+')\\s+(\\w+)\\s*\\[[^\\]]*\\]\\s*=\\s*\\{([^}]*)\\}','g'),function(mm,c,t,n,l){info.types[n]=t;return (c?'const ':'let ')+n+' = ['+l+']';});
+s=s.replace(new RegExp('\\b(?:static\\s+|volatile\\s+)*('+TY+')\\s+(\\w+)\\s*\\[([^\\]]+)\\]\\s*;','g'),function(mm,t,n,k){info.types[n]=t;return 'let '+n+' = __arr('+k+');';});
+s=s.replace(/\(\s*(?:float|double)\s*\)/g,'');
+s=s.replace(new RegExp('\\(\\s*(?:'+TY+')\\s*\\)\\s*(\\w+\\s*\\([^()]*\\)|\\w+|\\([^()]*\\))','g'),'__i($1)');
+var reD=new RegExp('\\b(const\\s+)?(?:static\\s+|volatile\\s+)*(const\\s+)?('+TY+')\\s+(?=[A-Za-z_])','g'), ed=[];
+while((m=reD.exec(s))){
+ed.push([m.index,reD.lastIndex,(m[1]||m[2])?'const ':'let ']);
+var p=reD.lastIndex, d=0, t=m[3];
+while(true){
+var im=/^[A-Za-z_]\w*/.exec(s.slice(p)); if(!im) break; rec(t,im[0]); p+=im[0].length;
+var q=p; while(/[ \t]/.test(s[q]||''))q++;
+if(s[q]===','||s[q]===';'){ ed.push([p,p,/bool/.test(t)?' = false':(/String/.test(t)?' = ""':' = 0')]); }
+d=0;
+while(p<s.length){var ch=s[p]; if(ch==='('||ch==='['||ch==='{')d++; else if(ch===')'||ch===']'||ch==='}'){if(d===0)break;d--;} else if((ch===';'||ch===',')&&d===0)break; p++;}
+if(s[p]===','){p++; while(/\s/.test(s[p]||''))p++; continue;} break;
+}
+}
+var out='', last=0; ed.forEach(function(e){ out+=s.slice(last,e[0])+e[2]; last=e[1]; }); s=out+s.slice(last);
+function wrap(s,names,fn){ names=names.filter(function(n){return !info.floats[n];}); if(!names.length) return s;
+var re=new RegExp('(^|[^\\w.$])('+names.join('|')+')\\s*(=(?!=)|\\+=|-=|\\*=|\\/=|%=)','g'), o='', la=0, mm;
+while((mm=re.exec(s))){
+var st=mm.index+mm[1].length, oe=mm.index+mm[0].length, dd=0, k=oe;
+for(;k<s.length;k++){var c=s[k]; if(c==='('||c==='['||c==='{')dd++; else if(c===')'||c===']'||c==='}'){if(dd===0)break;dd--;} else if((c===';'||c===',')&&dd===0)break;}
+var ex=s.slice(oe,k), nm=mm[2], op=mm[3];
+o+=s.slice(la,st)+(op==='='?nm+' = '+fn+'('+ex+')':nm+' = '+fn+'('+nm+' '+op[0]+' ('+ex+'))'); la=k; re.lastIndex=k;
+}
+return o+s.slice(la);
+}
+s=wrap(s,Object.keys(info.ints),'__i');
+s=wrap(s,Object.keys(info.bytes),'__b');
+var re=/\b(while|for)\s*\(|\bdo\s*\{/g, res='', ix=0;
+while((m=re.exec(s))){
+if(m[0].indexOf('do')===0){res+=s.slice(ix,m.index+m[0].length)+'await __g();'; ix=m.index+m[0].length; re.lastIndex=ix; continue;}
+var q2=m.index+m[0].length, dp=1; while(q2<s.length&&dp>0){if(s[q2]==='(')dp++; else if(s[q2]===')')dp--; q2++;}
+var r=q2; while(r<s.length&&/\s/.test(s[r]))r++;
+if(s[r]==='{'){res+=s.slice(ix,r+1)+'await __g();'; ix=r+1;}
+else if(s[r]===';'){ var bf=s.slice(0,m.index).replace(/\s+$/,''); if(m[1]==='while'&&bf[bf.length-1]==='}'){res+=s.slice(ix,r+1);} else {res+=s.slice(ix,r)+'{await __g();}';} ix=r+1;}
+else { var e2=r,d2=0; while(e2<s.length){var c3=s[e2]; if(c3==='('||c3==='{'||c3==='[')d2++; else if(c3===')'||c3==='}'||c3===']')d2--; else if(c3===';'&&d2===0)break; e2++;} res+=s.slice(ix,r)+'{await __g(); '+s.slice(r,e2+1)+'}'; ix=e2+1; }
+re.lastIndex=ix;
+}
+s=res+s.slice(ix);
+var aw=info.funcs.concat(['delay','delayMicroseconds','pulseIn']);
+s=s.replace(new RegExp('(^|[^\\w.$])('+aw.join('|')+')\\s*\\(','g'),function(mm,a,n,off,str){ if(/function\s*$/.test(str.slice(Math.max(0,off-14),off+a.length))) return mm; return a+'await '+n+'(';});
+var fl=Object.keys(info.floats), chs=Object.keys(info.chars);
+if(fl.length) s=s.replace(new RegExp('Serial\\.(print|println)\\(\\s*('+fl.join('|')+')\\s*([,)])','g'),'Serial.$1(__F($2)$3');
+if(chs.length) s=s.replace(new RegExp('Serial\\.(print|println)\\(\\s*('+chs.join('|')+')\\s*\\)','g'),'Serial.$1(__C($2))');
+s=s.replace(/\.length\s*\(\s*\)/g,'.length');
+s=s.replace(/sizeof\s*\(\s*(\w+)\s*\)\s*\/\s*sizeof\s*\(\s*\1\s*\[\s*0\s*\]\s*\)/g,'$1.length');
+s=s.replace(/\u0001(\d+)\u0002/g,function(mm,k){return S[+k];});
+return {js:s,info:info};
+}
+var NAMES=['HIGH','LOW','INPUT','OUTPUT','INPUT_PULLUP','LED_BUILTIN','A0','A1','A2','A3','A4','A5','DEC','HEX','BIN','OCT','PI','pinMode','digitalWrite','digitalRead','analogRead','analogWrite','delay','delayMicroseconds','millis','micros','map','constrain','min','max','abs','sq','sqrt','pow','round','floor','ceil','sin','cos','random','randomSeed','tone','noTone','pulseIn','Serial','Servo','__i','__b','__arr','__g','__F','__C'];
+function compile(src){
+var t=translate(src), f;
+try{ f=new AF(NAMES.join(','),'"use strict";\n'+t.js+'\n;return {setup:(typeof setup==="function")?setup:null, loop:(typeof loop==="function")?loop:null};'); }
+catch(e){ throw uerr('Sintaksis xatosi: '+e.message+'. Qavslar, nuqta-vergul va kalit so‘zlarni tekshiring (simulyator C++ ning soddalashtirilgan qismini tushunadi).'); }
+return {f:f,info:t.info,js:t.js};
+}
+function uzErr(e){
+if(e&&e.uz) return e.message;
+var m=String(e&&e.message||e), r;
+if((r=/^(\w+) is not defined/.exec(m))) return '«'+r[1]+'name not found: the variable is undeclared, its name is misspelled or this function does not exist in the simulator.';
+if((r=/(\S+) is not a function/.exec(m))) return '«'+r[1]+'is not a function or isn\'t supported in the simulator.';
+if(/Assignment to constant/.test(m)) return 'const (or #define) cannot be changed.';
+if(/before initialization/.test(m)) return 'Variable used before declaration: '+m;
+return 'Run time error: '+m;
+}
+function makeRT(B, opt){
+var rt={T:0,stop:false,k:0,ops:0,loops:0,fast:!!opt.fast,speed:opt.speed||1,mode:[],val:[],pwm:[],log:[],ser:'',serOn:false,baud:0,sin:[],warn:{},maxT:opt.maxT||1e15,script:(opt.script||[]).slice().sort(function(a,b){return a.t-b.t;}),servos:[]};
+for(var i=0;i<20;i++){rt.mode[i]='INPUT';rt.val[i]=0;rt.pwm[i]=-1;}
+var t0=performance.now();
+rt.setSpeed=function(v){rt.speed=v;t0=performance.now()-rt.T/v;};
+function scr(){ while(rt.script.length&&rt.script[0].t<=rt.T){ var e=rt.script.shift(); if(e.an) for(var a in e.an) B.st.an[a]=e.an[a]; if(e.btn) for(var b in e.btn) B.st.btn[b]=e.btn[b]; if(e.ser){ for(var c=0;c<e.ser.length;c++) rt.sin.push(e.ser.charCodeAt(c)); } } }
+function chk(){ if(rt.stop) throw STOP; if(rt.fast&&rt.T>=rt.maxT) throw END; }
+async function sync(){ chk(); scr();
+if(rt.fast){ if(++rt.k%400===0){ await sleep(0); chk(); } return; }
+var tg=t0+rt.T/rt.speed, now=performance.now();
+if(tg-now>3){ await sleep(Math.min(tg-now,250)); } else if(++rt.k%60===0){ await sleep(0); }
+chk(); }
+function W(key,msg){ if(rt.warn[key]) return; rt.warn[key]=1; B.note(msg); }
+function pinOk(p){ p=Number(p); if(!(p>=0&&p<20&&Math.floor(p)===p)) throw uerr('No such pin: '+p+' (Uno’da 0–13 raqamli va A0–A5 analog pinlar bor).'); return p; }
+function lg(p,k,v){ rt.log.push({t:rt.T,p:p,k:k,v:v}); if(rt.log.length>60000) rt.log.splice(0,10000); }
+function fmt(x,f){
+if(x&&x.__f!==undefined){ return Number(x.__f).toFixed(f===undefined?2:f); }
+if(x&&x.__c!==undefined){ return String.fromCharCode(x.__c); }
+if(typeof x==='number'){ if(f===2||f===8||f===16){ if(Number.isInteger(x)) return (x>>>0).toString(f).toUpperCase(); } if(f===10&&Number.isInteger(x)) return String(x); if(!Number.isInteger(x)||f!==undefined) return x.toFixed(f===undefined?2:f); return String(x); }
+if(typeof x==='boolean') return x?'1':'0';
+return String(x); }
+function sout(t){ if(!rt.serOn){ W('ser','Serial.begin() chaqirilmagan — haqiqiy platada Serial Monitor’da hech narsa chiqmaydi. setup() ichiga Serial.begin(9600); yozing.'); return; }
+rt.ser+=t; if(rt.ser.length>40000) rt.ser=rt.ser.slice(-30000); B.serial(t); rt.T+=t.length*10000/(rt.baud||9600); }
+var Serial={begin:function(b){rt.serOn=true;rt.baud=b||9600;},end:function(){rt.serOn=false;},
+print:function(x,f){sout(fmt(x,f));},println:function(x,f){sout((x===undefined?'':fmt(x,f))+'\r\n');},write:function(c){sout(typeof c==='number'?String.fromCharCode(c):String(c));},
+available:function(){scr();return rt.sin.length;},read:function(){scr();return rt.sin.length?rt.sin.shift():-1;},peek:function(){return rt.sin.length?rt.sin[0]:-1;},
+parseInt:function(){scr();var s='',c;while(rt.sin.length&&!/[-\d]/.test(String.fromCharCode(rt.sin[0])))rt.sin.shift();while(rt.sin.length&&/[-\d]/.test(c=String.fromCharCode(rt.sin[0]))){s+=c;rt.sin.shift();}return s?parseInt(s,10):0;},
+readStringUntil:function(t){scr();var s='';while(rt.sin.length){var c=rt.sin.shift();if(c===t)break;s+=String.fromCharCode(c);}return s;},
+readString:function(){scr();var s='';while(rt.sin.length)s+=String.fromCharCode(rt.sin.shift());return s;},flush:function(){},setTimeout:function(){}};
+function Servo(){this.pin=-1;this.a=90;this.mn=544;this.mx=2400;}
+Servo.prototype.attach=function(p,mn,mx){this.pin=pinOk(p);if(mn)this.mn=mn;if(mx)this.mx=mx;rt.mode[this.pin]='SERVO';if(rt.servos.indexOf(this)<0)rt.servos.push(this);lg(this.pin,'s',this.a);return 1;};
+Servo.prototype.write=function(v){v=Number(v); if(v>=200){ this.writeMicroseconds(v); return; } this.a=Math.max(0,Math.min(180,Math.trunc(v))); if(this.pin<0){W('sv','Servo.write() attach() dan oldin chaqirildi — servo hali pinga ulanmagan.');return;} lg(this.pin,'s',this.a);};
+Servo.prototype.writeMicroseconds=function(us){us=Math.max(this.mn,Math.min(this.mx,Number(us)));this.a=(us-this.mn)*180/(this.mx-this.mn);if(this.pin>=0)lg(this.pin,'s',this.a);};
+Servo.prototype.read=function(){return Math.round(this.a);};
+Servo.prototype.attached=function(){return this.pin>=0;};
+Servo.prototype.detach=function(){if(this.pin>=0){rt.mode[this.pin]='INPUT';lg(this.pin,'s',-1);}this.pin=-1;};
+var api={HIGH:1,LOW:0,INPUT:'INPUT',OUTPUT:'OUTPUT',INPUT_PULLUP:'INPUT_PULLUP',LED_BUILTIN:13,A0:14,A1:15,A2:16,A3:17,A4:18,A5:19,DEC:10,HEX:16,BIN:2,OCT:8,PI:Math.PI,
+pinMode:function(p,m){p=pinOk(p); if(['INPUT','OUTPUT','INPUT_PULLUP'].indexOf(m)<0) throw uerr('pinMode: the mode should be INPUT, OUTPUT or INPUT_PULLUP.'); rt.mode[p]=m; lg(p,'m',m);},
+digitalWrite:function(p,v){p=pinOk(p); v=v?1:0; if(rt.mode[p]==='SERVO') return; if(rt.mode[p]!=='OUTPUT'){ W('dw'+p,p+'-pin OUTPUT qilinmagan (pinMode('+p+', OUTPUT) no) On the actual board, the LED lights up very dimly or not at all.'); }
+if(rt.val[p]!==v||rt.pwm[p]>=0){ rt.val[p]=v; rt.pwm[p]=-1; lg(p,'d',v); } },
+digitalRead:function(p){p=pinOk(p); scr(); rt.T+=0.004; if(rt.mode[p]==='OUTPUT') return rt.val[p]; var r=B.read(p,rt.mode[p]); if(r===undefined||r===null){ if(rt.mode[p]==='INPUT_PULLUP') return 1; W('fl'+p,p+'-to a input that has nothing attached to it is floating, with a random value.'); return Math.random()<.5?1:0; } return r?1:0;},
+analogRead:function(p){ p=Number(p); if(p>=0&&p<=5) p+=14; if(!(p>=14&&p<=19)) throw uerr('analogRead works only on pins A0A5 (given: '+p+').'); scr(); rt.T+=0.112; var v=B.analog(p-14); return Math.round(Math.max(0,Math.min(1023,v||0)));},
+analogWrite:function(p,v){ p=pinOk(p); v=Math.trunc(Number(v)); if(!isFinite(v)) v=0; if(v<0)v=0; if(v>255)v=255; if(rt.mode[p]==='SERVO') return; rt.mode[p]='OUTPUT';
+if(PWMP.indexOf(p)<0){ W('pw'+p,p+'-pin PWM emas (Uno’da PWM: 3, 5, 6, 9, 10, 11). analogWrite bu yerda faqat LOW (<128) yoki HIGH (≥128) beradi.'); var dv=v<128?0:1; if(rt.val[p]!==dv||rt.pwm[p]>=0){rt.val[p]=dv;rt.pwm[p]=-1;lg(p,'d',dv);} return; }
+if(rt.pwm[p]!==v){ rt.pwm[p]=v; rt.val[p]=v>=128?1:0; lg(p,'a',v);} },
+delay:async function(ms){ ms=Number(ms)||0; if(ms<0) ms=0; var end=rt.T+ms; while(rt.T<end){ var st=Math.min(end-rt.T, rt.fast?1e9:40); rt.T+=st; if(rt.fast&&rt.T>=rt.maxT){rt.T=rt.maxT;} await sync(); } },
+delayMicroseconds:async function(us){ rt.T+=Number(us)/1000; await sync(); },
+millis:function(){return Math.floor(rt.T);}, micros:function(){return Math.floor(rt.T*1000);},
+map:function(x,a,b,c,d){ if(b===a) return c; return Math.trunc((x-a)*(d-c)/(b-a))+c; },
+constrain:function(x,a,b){return x<a?a:(x>b?b:x);}, min:Math.min, max:Math.max, abs:Math.abs, sq:function(x){return x*x;}, sqrt:Math.sqrt, pow:Math.pow, round:Math.round, floor:Math.floor, ceil:Math.ceil, sin:Math.sin, cos:Math.cos,
+random:function(a,b){ if(b===undefined){b=a;a=0;} return a+Math.floor(Math.random()*(b-a)); }, randomSeed:function(){},
+tone:function(p,f,d){ p=pinOk(p); rt.mode[p]='OUTPUT'; lg(p,'t',f); if(B.tone) B.tone(p,f,d); },
+noTone:function(p){ lg(pinOk(p),'t',0); if(B.tone) B.tone(p,0); },
+pulseIn:async function(p){ var r=B.pulse?B.pulse(pinOk(p)):0; rt.T+=r/1000+0.05; await sync(); return r; },
+Serial:Serial, Servo:Servo,
+__i:function(x){ x=Number(x); return isFinite(x)?Math.trunc(x):0; }, __b:function(x){ return (Math.trunc(Number(x))%256+256)%256; },
+__arr:function(n){ var a=[]; for(var q=0;q<n;q++) a.push(0); return a; },
+__g:async function(){ chk(); rt.ops++; rt.T+=0.001; if(rt.ops%300===0) await sync(); },
+__F:function(x){return {__f:x};}, __C:function(x){return {__c:x};}};
+rt.level=function(p){ if(rt.pwm[p]>=0) return rt.pwm[p]/255; return rt.mode[p]==='OUTPUT'?rt.val[p]:(rt.val[p]?0.12:0); };
+rt.go=async function(prog){
+var args=NAMES.map(function(n){return api[n];});
+var P=await prog.f.apply(null,args);
+if(!P.setup) throw uerr('setup() funksiyasi topilmadi. Har bir Arduino dasturida void setup() { … } bo‘lishi shart.');
+if(!P.loop) throw uerr('loop() funksiyasi topilmadi. Har bir Arduino dasturida void loop() { … } bo‘lishi shart.');
+try{ await P.setup(); while(true){ await P.loop(); rt.loops++; rt.T+=0.004; if(rt.loops%25===0) await sync(); else chk(); } }
+catch(e){ if(e===STOP||e===END) return; throw e; }
+};
+return rt;
+}
+function helpers(rt){
+var H={T:rt.T,ser:rt.ser.replace(/\r/g,''),log:rt.log,rt:rt};
+H.lines=H.ser.split('\n').map(function(x){return x.trim();}).filter(function(x){return x;});
+H.ev=function(p,k){return rt.log.filter(function(e){return e.p===p&&(!k||e.k===k);});};
+H.edges=function(p){return H.ev(p).filter(function(e){return e.k==='d'||e.k==='a';}).map(function(e){return {t:e.t,v:e.k==='a'?(e.v>=128?1:0):e.v,a:e.k==='a'?e.v:(e.v?255:0)};});};
+H.pwm=function(p){return H.ev(p).filter(function(e){return e.k==='a'||e.k==='d';}).map(function(e){return e.k==='a'?e.v:(e.v?255:0);});};
+H.servo=function(p){return H.ev(p,'s').map(function(e){return e.v;});};
+H.servoAt=function(p,t){var a=null;H.ev(p,'s').forEach(function(e){if(e.t<=t)a=e.v;});return a;};
+H.at=function(p,t){var v=0;rt.log.forEach(function(e){if(e.p===p&&e.t<=t){if(e.k==='d')v=e.v?255:0;else if(e.k==='a')v=e.v;}});return v;};
+H.nums=function(){return H.lines.map(function(l){var mm=l.match(/-?\d+(\.\d+)?/g);return mm?mm.map(Number):[];});};
+H.mode=function(p){return rt.mode[p];};
+return H;
+}
+var CSS='.mkb{border:1px solid var(--line-2);border-radius:16px;padding:14px;background:linear-gradient(180deg,rgba(74,222,128,.05),transparent);margin:18px 0}'+
+'.mkb h4{margin:0 0 8px}.mkb-top{display:grid;grid-template-columns:minmax(240px,320px) 1fr;gap:14px;align-items:start}@media(max-width:820px){.mkb-top{grid-template-columns:1fr}}'+
+'.mkb-uno svg{width:100%;height:auto;display:block}.mkb-parts{display:flex;flex-wrap:wrap;gap:10px}.mkb-part{flex:1 1 150px;min-width:140px;border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--surface);font-size:.86rem}'+
+'.mkb-part b{display:block;font-size:.8rem;color:var(--text-2);margin-bottom:6px;font-weight:600}.mkb-led{width:34px;height:34px;border-radius:50%;margin:4px auto;border:2px solid rgba(255,255,255,.25)}'+
+'.mkb-part input[type=range]{width:100%;accent-color:var(--accent)}.mkb-v{font-family:var(--f-mono);font-size:.78rem;color:var(--muted);text-align:center}'+
+'.mkb-btn{display:block;margin:6px auto;width:52px;height:52px;border-radius:50%;border:3px solid #555;background:radial-gradient(circle at 40% 35%,#666,#222);cursor:pointer;touch-action:none;user-select:none}.mkb-btn.on{background:radial-gradient(circle at 40% 35%,#4ADE80,#14532d);transform:scale(.94)}'+
+'.mkb-ed{display:grid;grid-template-columns:1.25fr 1fr;gap:12px;margin-top:12px}@media(max-width:820px){.mkb-ed{grid-template-columns:1fr}}'+
+'.mkb textarea{width:100%;min-height:300px;box-sizing:border-box;resize:vertical;background:var(--code-bg);color:#D6FFE4;border:1px solid var(--code-line);border-radius:10px;padding:10px;font:13px/1.5 var(--f-mono);tab-size:2}'+
+'.mkb-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}.mkb select{padding:6px 8px;border-radius:9px;border:1px solid var(--line-2);background:var(--bg-2);color:var(--text);font:600 .85rem var(--f-body)}'+
+'.mkb-ser{height:170px;overflow:auto;background:#050b08;color:#9CF5B9;border:1px solid var(--code-line);border-radius:10px;padding:8px;font:12.5px/1.45 var(--f-mono);white-space:pre-wrap;word-break:break-all}'+
+'.mkb-in{display:flex;gap:6px;margin-top:6px}.mkb-in input{flex:1;min-width:0;padding:6px 8px;border-radius:8px;border:1px solid var(--line-2);background:var(--bg-2);color:var(--text);font:13px var(--f-mono)}'+
+'.mkb-msg{margin-top:8px;padding:8px 12px;border-radius:10px;background:var(--surface-2);font-size:.9rem;min-height:20px}.mkb-msg.ok{border:1px solid var(--ok)}.mkb-msg.bad{border:1px solid var(--bad)}'+
+'.mkb canvas{width:100%;display:block;background:#050b08;border:1px solid var(--code-line);border-radius:10px;margin-top:8px}.mkb-ms{display:flex;flex-direction:column;gap:6px;margin-top:10px}'+
+'.mkb-mi{border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--surface)}.mkb-mi.done{border-color:var(--ok);background:rgba(52,211,153,.07)}.mkb-mi p{margin:4px 0;font-size:.9rem}.mkb-tag{font:700 .72rem var(--f-mono);color:var(--accent)}';
+function board(root,cfg){
+if(!root) return;
+if(!document.getElementById('mkb-css')){var st=document.createElement('style');st.id='mkb-css';st.textContent=CSS;document.head.appendChild(st);}
+var parts=cfg.parts||[], B={st:{an:{},btn:{}}}, rt=null, running=false, motorAng={}, last=performance.now(), laWin=4000;
+parts.forEach(function(p){ if(p.t==='pot'||p.t==='ldr'||p.t==='lm35') B.st.an[p.ch]=p.v!==undefined?p.v:512; });
+root.classList.add('mkb');
+var h='<h4>'+(cfg.title||':ik-kompyuter: Virtual Arduino Uno')+'</h4><div class="mkb-top"><div class="mkb-uno">'+unoSVG()+'</div><div class="mkb-parts">';
+parts.forEach(function(p,i){ h+='<div class="mkb-part" data-i="'+i+'"><b>'+(p.n||p.t)+'</b>'+partHTML(p)+'</div>'; });
+h+='</div></div><div class="mkb-ed"><div><div class="mkb-bar">'+
+'<button class="btn sm primary mkb-run" type="button">:ik-ijro: Ishga tushirish</button><button class="btn sm mkb-stop" type="button" disabled>:ik-toxta: To‘xtatish</button>'+
+'<select class="mkb-sp" aria-label="Tezlik"><option value="1">1× (real vaqt)</option><option value="4">4×</option><option value="20">20×</option></select>'+
+'<button class="btn sm mkb-reset" type="button">:ik-takror: Asl kod</button></div>'+
+'<textarea class="mkb-code" spellcheck="false" aria-label="Arduino kodi"></textarea></div><div>'+
+'<div class="mkb-bar"><b style="font-size:.85rem">Serial Monitor</b><span class="mkb-t mkb-v" style="margin-left:auto">t = 0 ms</span><button class="btn sm mkb-clr" type="button">Tozalash</button></div>'+
+'<div class="mkb-ser" aria-live="polite"></div><div class="mkb-in"><input class="mkb-sin" placeholder="Serial’ga yuborish (Enter)" aria-label="Serial kiritish"><button class="btn sm mkb-send" type="button">Yuborish</button></div>'+
+'<canvas class="mkb-la" width="640" height="150" style="height:'+(cfg.plot?160:Math.max(100,30+36*((cfg.la||[]).length||2)))+'px" aria-label="Mantiqiy analizator"></canvas><div class="mkb-v mkb-lal" style="text-align:left">'+(cfg.plot?'Serial Plotter: plots the first number in each row':'Logic analyzer: last 4 seconds')+'</div></div></div>'+
+'<div class="mkb-msg" aria-live="polite">Click Launch to edit the code (Ctrl+Enter also works).</div>';
+if(cfg.missions&&cfg.missions.length){ h+='<div class="mkb-ms">'; cfg.missions.forEach(function(m,i){ h+='<div class="mkb-mi" data-m="'+i+'"><span class="mkb-tag">MISSIYA '+(i+1)+'</span> <b>'+m.t+'</b><p>'+m.d+'</p><div class="mkb-bar"><button class="btn sm mkb-load" type="button">:ik-kod: Boshlang‘ich kod</button><button class="btn sm primary mkb-chk" type="button">:ik-tekshir: Tekshirish</button><button class="btn sm mkb-sol" type="button">:ik-yechim: Yechim</button></div></div>'; }); h+='</div>'; }
+root.innerHTML=h;
+var $=function(c){return root.querySelector(c);}, ta=$('.mkb-code'), ser=$('.mkb-ser'), msg=$('.mkb-msg'), la=$('.mkb-la'), plot=[], pend='', sbuf='';
+ta.value=cfg.code||'';
+ta.addEventListener('keydown',function(e){ if(e.key==='Tab'){e.preventDefault();var a=ta.selectionStart;ta.value=ta.value.slice(0,a)+'  '+ta.value.slice(ta.selectionEnd);ta.selectionStart=ta.selectionEnd=a+2;} if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();start();} });
+function say(t,c){ msg.className='mkb-msg'+(c?' '+c:''); msg.innerHTML=t; }
+B.note=function(t){ ser.insertAdjacentHTML('beforeend','<span style="color:#FBBF24">[simulyator] '+esc(t)+'</span>\n'); ser.scrollTop=ser.scrollHeight; };
+B.serial=function(t){ if(rt&&rt.fast) return; sbuf+=t; };
+function addPlot(txt){ var ls=(pend+txt).split('\n'); pend=ls.pop(); ls.forEach(function(l){var mm=l.match(/-?\d+(\.\d+)?/); if(mm){plot.push(Number(mm[0])); if(plot.length>300) plot.shift();}}); }
+function flushSer(){ if(!sbuf) return; ser.appendChild(document.createTextNode(sbuf)); if(cfg.plot) addPlot(sbuf); sbuf='';
+if(ser.childNodes.length>400){ while(ser.childNodes.length>300) ser.removeChild(ser.firstChild); } ser.scrollTop=ser.scrollHeight; }
+B.read=function(p,mode){ for(var i=0;i<parts.length;i++){ var q=parts[i]; if(q.t==='btn'&&q.pin===p){ var pr=!!B.st.btn[p]; return q.pull==='up'?(pr?0:1):(q.pull==='down'?(pr?1:0):(mode==='INPUT_PULLUP'?(pr?0:1):(pr?1:undefined))); } } return undefined; };
+B.analog=function(ch){ var p=null; parts.forEach(function(q){ if((q.t==='pot'||q.t==='ldr'||q.t==='lm35')&&q.ch===ch) p=q; }); if(!p) return 0; var v=B.st.an[ch]; if(p.t==='pot') return v; if(p.t==='lm35') return v*0.01/5*1023; if(p.t==='ldr'){ var R=500000*Math.pow(Math.max(v,1),-0.8); return 1023*10000/(10000+R);} return v; };
+B.tone=cfg.tone||null;
+root.querySelectorAll('.mkb-part').forEach(function(el){ var p=parts[+el.dataset.i];
+var r=el.querySelector('input[type=range]'); if(r){ r.addEventListener('input',function(){ B.st.an[p.ch]=+r.value; upd(); }); }
+var b=el.querySelector('.mkb-btn'); if(b){ var dn=function(e){e.preventDefault();B.st.btn[p.pin]=true;b.classList.add('on');upd();}, up=function(){B.st.btn[p.pin]=false;b.classList.remove('on');upd();};
+b.addEventListener('pointerdown',dn); b.addEventListener('pointerup',up); b.addEventListener('pointerleave',up); b.addEventListener('keydown',function(e){if(e.key===' '||e.key==='Enter')dn(e);}); b.addEventListener('keyup',up); } });
+function lv(p){ return rt?rt.level(p):0; }
+function upd(){
+var now=performance.now(), dt=Math.min(100,now-last); last=now;
+root.querySelectorAll('.mkb-part').forEach(function(el){ var p=parts[+el.dataset.i], x;
+if(p.t==='led'){ x=lv(p.pin); var d=el.querySelector('.mkb-led'); d.style.background=x>0.01?p.c:'#2a2a2a'; d.style.opacity=(0.35+0.65*Math.min(1,x*1.3)).toFixed(2); d.style.boxShadow=x>0.01?('0 0 '+Math.round(4+26*x)+'px '+Math.round(2+8*x)+'px '+p.c):'none'; el.querySelector('.mkb-v').textContent=(rt&&rt.pwm[p.pin]>=0)?('PWM '+rt.pwm[p.pin]+'/255'):(x>=1?'HIGH':(x>0?'xira':'LOW')); }
+else if(p.t==='rgb'){ var c=p.pins.map(function(q){return Math.round(255*lv(q));}); var d2=el.querySelector('.mkb-led'); var mx=Math.max(c[0],c[1],c[2]); d2.style.background=mx?'rgb('+c.join(',')+')':'#2a2a2a'; d2.style.boxShadow=mx?('0 0 '+Math.round(6+20*mx/255)+'px rgb('+c.join(',')+')'):'none'; el.querySelector('.mkb-v').textContent='R'+c[0]+' G'+c[1]+' B'+c[2]; }
+else if(p.t==='pot'||p.t==='ldr'||p.t==='lm35'){ var v=B.st.an[p.ch], ad=Math.round(B.analog(p.ch)); el.querySelector('.mkb-v').textContent=(p.t==='pot'?'':p.t==='lm35'?(v+' °C → '):(v+' lx → '))+'A'+p.ch+' ≈ '+ad+' ('+(ad*5/1023).toFixed(2)+' V)'; var kn=el.querySelector('.mkb-kn'); if(kn) kn.setAttribute('transform','rotate('+(-135+270*ad/1023).toFixed(1)+' 30 30)'); var rr=el.querySelector('input[type=range]'); if(rr&&+rr.value!==v) rr.value=v; }
+else if(p.t==='servo'){ var a=null; if(rt) rt.servos.forEach(function(s){ if(s.pin===p.pin) a=s.a; }); var arm=el.querySelector('.mkb-arm'); var aa=(a===null?90:a); arm.setAttribute('transform','rotate('+(-aa).toFixed(1)+' 60 60)'); el.querySelector('.mkb-v').textContent=a===null?'ulanmagan':('burchak: '+Math.round(a)+'°'); }
+else if(p.t==='motor'||p.t==='motorT'){ var sp, dir='';
+if(p.t==='motorT'){ sp=lv(p.pin); dir=sp>0?'aylanmoqda':'to‘xtagan'; }
+else { var e1=p.en===undefined?1:lv(p.en), i1=lv(p.in1)>=0.5, i2=lv(p.in2)>=0.5; if(i1&&!i2){sp=e1;dir='oldinga';} else if(!i1&&i2){sp=-e1;dir='orqaga';} else if(i1&&i2){sp=0;dir='tormoz (IN1=IN2=HIGH)';} else {sp=0;dir='erkin to‘xtash';} if(e1===0&&(i1!==i2)) dir='EN=0, to‘xtagan'; }
+var k=p.n||'m'; motorAng[k]=((motorAng[k]||0)+sp*dt*0.9)%360; el.querySelector('.mkb-rot').setAttribute('transform','rotate('+motorAng[k].toFixed(1)+' 50 50)'); el.querySelector('.mkb-v').textContent=dir+(sp?(' · '+Math.round(Math.abs(sp)*100)+'%'):''); }
+});
+root.querySelectorAll('.mkb-p').forEach(function(c){ var p=+c.getAttribute('data-p'), x=lv(p), m=rt?rt.mode[p]:'INPUT'; c.setAttribute('fill',m==='SERVO'?'#FB923C':(x>0?'rgba(74,222,128,'+(0.3+0.7*x).toFixed(2)+')':(m==='OUTPUT'?'#1f2937':'#111'))); });
+if(rt) $('.mkb-t').textContent='t = '+Math.floor(rt.T)+' ms';
+drawLA();
+}
+function drawLA(){
+var cw=la.clientWidth|0, chh=la.clientHeight|0; if(cw>0&&(la.width!==cw||la.height!==chh)){la.width=cw;la.height=chh;} var g=la.getContext('2d'), W=la.width, Hh=la.height; g.clearRect(0,0,W,Hh); g.font='11px monospace';
+if(cfg.plot){ g.strokeStyle='rgba(255,255,255,.08)'; for(var y=0;y<=4;y++){g.beginPath();g.moveTo(0,10+y*(Hh-20)/4);g.lineTo(W,10+y*(Hh-20)/4);g.stroke();}
+if(plot.length<2){g.fillStyle='#6E8F78';g.fillText('Serial.println(qiymat) chiqargan sonlar shu yerda chiziladi',10,Hh/2);return;}
+var mn=Math.min.apply(null,plot), mx=Math.max.apply(null,plot); if(mx-mn<1){mx+=1;mn-=1;} g.strokeStyle='#4ADE80'; g.lineWidth=2; g.beginPath(); plot.forEach(function(v,i){var x=i*W/299, yy=Hh-10-(v-mn)/(mx-mn)*(Hh-20); if(i)g.lineTo(x,yy);else g.moveTo(x,yy);}); g.stroke(); g.lineWidth=1; g.fillStyle='#A8C7B2'; g.fillText('max '+mx,4,12); g.fillText('min '+mn,4,Hh-3); return; }
+var pins=cfg.la||[]; if(!rt||!pins.length){ g.fillStyle='#6E8F78'; g.fillText('This is where the position of pins are drawn while the program is running',10,Hh/2); return; }
+var t1=Math.max(rt.T,1), t0=Math.max(0,t1-laWin), rowH=(Hh-14)/pins.length;
+var X=function(t){return 40+(t-t0)/(t1-t0||1)*(W-46);};
+pins.forEach(function(p,ri){ var y0=2+ri*rowH, yH=y0+5, yL=y0+rowH-5; g.fillStyle='#6E8F78'; g.fillText(p>=14?('A'+(p-14)):('D'+p),2,y0+rowH/2+3);
+var cur={t:t0,v:0,k:'d'}, segs=[];
+rt.log.forEach(function(e){ if(e.p!==p||(e.k!=='d'&&e.k!=='a'&&e.k!=='s')) return; if(e.t<=t0){cur={t:t0,v:e.v,k:e.k};} else { segs.push({a:cur.t,b:e.t,v:cur.v,k:cur.k}); cur={t:e.t,v:e.v,k:e.k}; } });
+segs.push({a:cur.t,b:t1,v:cur.v,k:cur.k});
+segs.forEach(function(s){ var xa=X(s.a), xb=X(s.b);
+if(s.k==='a'){ var f=s.v/255, ya=yL-(yL-yH)*f; g.fillStyle='rgba(74,222,128,.30)'; g.fillRect(xa,ya,Math.max(1,xb-xa),yL-ya); g.strokeStyle='#4ADE80'; g.beginPath(); g.moveTo(xa,ya); g.lineTo(xb,ya); g.stroke(); if(xb-xa>30){g.fillStyle='#CFFFE3';g.fillText(String(s.v),xa+3,yH+9);} }
+else if(s.k==='s'){ var ys=s.v<0?yL:yL-(yL-yH)*s.v/180; g.strokeStyle='#FB923C'; g.beginPath(); g.moveTo(xa,ys); g.lineTo(xb,ys); g.stroke(); if(xb-xa>30&&s.v>=0){g.fillStyle='#FDBA74';g.fillText(Math.round(s.v)+'°',xa+3,Math.max(yH+9,ys-2));} }
+else { var yd=s.v?yH:yL; g.strokeStyle='#4ADE80'; g.beginPath(); g.moveTo(xa,yH); g.lineTo(xa,yL); g.moveTo(xa,yd); g.lineTo(xb,yd); g.stroke(); }
+});
+});
+g.fillStyle='#6E8F78'; g.fillText((t0/1000).toFixed(1)+' s',40,Hh-2); g.fillText((t1/1000).toFixed(1)+' s',W-50,Hh-2);
+}
+function lal(t){ var e=$('.mkb-lal'); if(e&&!cfg.plot) e.textContent=t; }
+var raf=0; function loopUI(){ flushSer(); upd(); if(running) raf=requestAnimationFrame(loopUI); }
+async function start(){
+if(running) return; var prog;
+try{ prog=compile(ta.value); }catch(e){ say(':ik-xato: '+esc(uzErr(e)),'bad'); return; }
+ser.textContent=''; plot=[]; pend=''; laWin=4000; lal('Logic analyzer: last 4 seconds');
+rt=makeRT(B,{speed:+$('.mkb-sp').value}); running=true; $('.mkb-run').disabled=true; $('.mkb-stop').disabled=false; say(':ik-ijro: Dastur ishlayapti… To‘xtatish uchun «To‘xtatish» tugmasini bosing.');
+loopUI();
+try{ await rt.go(prog); if(!rt.stop) say(':ik-ok: Dastur tugadi.','ok'); else say(':ik-toxta: To‘xtatildi. Virtual vaqt: '+(rt.T/1000).toFixed(2)+' s.'); }
+catch(e){ say(':ik-xato: '+esc(uzErr(e)),'bad'); }
+running=false; $('.mkb-run').disabled=false; $('.mkb-stop').disabled=true; flushSer(); upd();
+}
+$('.mkb-run').addEventListener('click',start);
+$('.mkb-stop').addEventListener('click',function(){ if(rt) rt.stop=true; });
+$('.mkb-sp').addEventListener('change',function(){ if(rt) rt.setSpeed(+this.value); });
+$('.mkb-reset').addEventListener('click',function(){ ta.value=cfg.code||''; say('Original code returned.'); });
+$('.mkb-clr').addEventListener('click',function(){ ser.textContent=''; plot=[]; drawLA(); });
+var send=function(){ var v=$('.mkb-sin').value; if(rt&&running){ for(var i=0;i<v.length;i++) rt.sin.push(v.charCodeAt(i)); rt.sin.push(10); ser.insertAdjacentHTML('beforeend','<span style="color:#60A5FA">&gt; '+esc(v)+'</span>\n'); } else say('First run the program, then send it to Serial.'); $('.mkb-sin').value=''; };
+$('.mkb-send').addEventListener('click',send); $('.mkb-sin').addEventListener('keydown',function(e){ if(e.key==='Enter') send(); });
+async function mission(i){
+var M=cfg.missions[i]; if(running){ if(rt) rt.stop=true; await sleep(80); }
+var prog; try{ prog=compile(ta.value); }catch(e){ say(':ik-xato: '+esc(uzErr(e)),'bad'); return; }
+var save=JSON.stringify(B.st); if(M.st){ var a, b; for(a in (M.st.an||{})) B.st.an[a]=M.st.an[a]; for(b in (M.st.btn||{})) B.st.btn[b]=M.st.btn[b]; }
+say(':ik-kutish: Tekshirilmoqda: dastur virtual '+(M.dur/1000)+' second is used in accelerated mode...');
+ser.textContent='';
+var r=makeRT(B,{fast:true,maxT:M.dur,script:M.script}), er=null;
+try{ await r.go(prog); }catch(e){ er=e; }
+B.st=JSON.parse(save); rt=r; ser.appendChild(document.createTextNode(r.ser.slice(-6000))); ser.scrollTop=ser.scrollHeight; plot=[]; pend=''; if(cfg.plot) addPlot(r.ser.slice(-8000));
+laWin=Math.max(1000,M.dur); lal('Logical analyzer: the whole of a test '+(M.dur/1000)+' soniyasi');
+upd();
+if(er){ say(':ik-xato: '+esc(uzErr(er)),'bad'); return; }
+var res; try{ res=M.check(helpers(r)); }catch(e){ res={ok:false,m:'Tekshiruvda xato: '+e.message}; }
+if(res===true) res={ok:true}; if(res===false||!res) res={ok:false};
+var el=root.querySelector('.mkb-mi[data-m="'+i+'"]');
+if(res.ok){ el.classList.add('done'); say(':ik-kubok: Missiya '+(i+1)+' bajarildi! '+(res.m||''),'ok'); }
+else say(':ik-xato: Hali emas. '+(res.m||'Read the requirements again.'),'bad');
+}
+root.querySelectorAll('.mkb-mi').forEach(function(el){ var i=+el.dataset.m, M=cfg.missions[i];
+el.querySelector('.mkb-load').addEventListener('click',function(){ ta.value=M.start||cfg.code||''; say('Missiya '+(i+1)+' source code is loaded.'); });
+el.querySelector('.mkb-chk').addEventListener('click',function(){ mission(i); });
+el.querySelector('.mkb-sol').addEventListener('click',function(){ ta.value=M.sol; say(':ik-yechim: Namunaviy yechim yuklandi. Avval o‘zingiz urinib ko‘rganingizga ishonch hosil qiling!'); }); });
+upd();
+return {B:B,start:start,code:function(c){ta.value=c;},getRT:function(){return rt;},mission:mission};
+}
+function partHTML(p){
+if(p.t==='led'||p.t==='rgb') return '<div class="mkb-led"></div><div class="mkb-v">LOW</div>';
+if(p.t==='pot'||p.t==='ldr'||p.t==='lm35'){ var mn=0,mx=1023; if(p.t==='ldr'){mn=1;mx=1000;} if(p.t==='lm35'){mn=-10;mx=60;} var v=p.v!==undefined?p.v:512;
+return (p.t==='pot'?'<svg viewBox="0 0 60 60" width="46" height="46" style="display:block;margin:0 auto"><circle cx="30" cy="30" r="24" fill="#1e3a8a" stroke="#93c5fd" stroke-width="2"/><g class="mkb-kn"><line x1="30" y1="30" x2="30" y2="10" stroke="#fff" stroke-width="4" stroke-linecap="round"/></g></svg>':'')+
+'<input type="range" min="'+mn+'" max="'+mx+'" step="1" value="'+v+'" aria-label="'+(p.n||p.t)+'"><div class="mkb-v"></div>'; }
+if(p.t==='btn') return '<button class="mkb-btn" type="button" aria-label="'+(p.n||'tugma')+'"></button><div class="mkb-v">'+(p.pull==='up'?'INPUT_PULLUP: LOW when clicked':(p.pull==='down'?'pull-down 10 kΩ: when pressed HIGH':'bosib turing'))+'</div>';
+if(p.t==='servo') return '<svg viewBox="0 0 120 80" width="100%" height="80"><rect x="30" y="40" width="60" height="34" rx="5" fill="#1d4ed8"/><circle cx="60" cy="60" r="9" fill="#e5e7eb"/><g class="mkb-arm"><rect x="58" y="57" width="46" height="6" rx="3" fill="#f8fafc"/></g><text x="60" y="78" font-size="8" fill="#cbd5e1" text-anchor="middle">SG90</text></svg><div class="mkb-v">ulanmagan</div>';
+if(p.t==='motor'||p.t==='motorT') return '<svg viewBox="0 0 100 100" width="84" height="84" style="display:block;margin:0 auto"><circle cx="50" cy="50" r="40" fill="#334155" stroke="#94a3b8" stroke-width="3"/><g class="mkb-rot"><path d="M50 50 L50 14 A10 10 0 0 1 60 22 Z M50 50 L86 50 A10 10 0 0 1 78 60 Z M50 50 L50 86 A10 10 0 0 1 40 78 Z M50 50 L14 50 A10 10 0 0 1 22 40 Z" fill="#FBBF24"/></g><circle cx="50" cy="50" r="6" fill="#e2e8f0"/></svg><div class="mkb-v">to‘xtagan</div>';
+return '';
+}
+function unoSVG(){
+var s='<svg viewBox="0 0 330 220" role="img" aria-label="Arduino Uno platasi"><rect x="4" y="4" width="322" height="212" rx="12" fill="#0e5e72" stroke="#3fb3c9" stroke-width="2"/>'+
+'<rect x="4" y="52" width="40" height="40" rx="4" fill="#9ca3af"/><text x="24" y="76" font-size="8" fill="#1f2937" text-anchor="middle">USB</text><rect x="4" y="140" width="36" height="40" rx="4" fill="#1f2937"/>'+
+'<rect x="120" y="108" width="150" height="40" rx="3" fill="#111827"/><text x="195" y="133" fill="#9ca3af" font-size="11" text-anchor="middle" font-family="monospace">ATmega328P</text>'+
+'<text x="62" y="124" fill="#e0f2fe" font-size="20" font-weight="700" font-family="sans-serif">UNO</text><circle class="mkb-p" data-p="13" cx="70" cy="62" r="4" fill="#111"/><text x="78" y="65" font-size="8" fill="#e0f2fe">L (13)</text>';
+for(var d=0;d<14;d++){ var x=306-d*18-(d>=8?10:0); s+='<rect x="'+(x-7)+'" y="10" width="14" height="14" fill="#000"/><circle class="mkb-p" data-p="'+d+'" cx="'+x+'" cy="17" r="5" fill="#111"/><text x="'+x+'" y="36" fill="#e0f2fe" font-size="8" text-anchor="middle" font-family="monospace">'+(PWMP.indexOf(d)>=0?'~':'')+d+'</text>'; }
+for(var a=0;a<6;a++){ var xa=210+a*18; s+='<rect x="'+(xa-7)+'" y="196" width="14" height="14" fill="#000"/><circle class="mkb-p" data-p="'+(14+a)+'" cx="'+xa+'" cy="203" r="5" fill="#111"/><text x="'+xa+'" y="190" fill="#e0f2fe" font-size="8" text-anchor="middle" font-family="monospace">A'+a+'</text>'; }
+['5V','GND','GND','Vin'].forEach(function(n,i){ var xp=110+i*22; s+='<rect x="'+(xp-7)+'" y="196" width="14" height="14" fill="#000"/><circle cx="'+xp+'" cy="203" r="4" fill="'+(n==='5V'?'#ef4444':'#64748b')+'"/><text x="'+xp+'" y="190" fill="#e0f2fe" font-size="7" text-anchor="middle" font-family="monospace">'+n+'</text>'; });
+return s+'</svg>';
+}
+return {board:board,compile:compile,translate:translate,makeRT:makeRT,helpers:helpers,uzErr:uzErr};
+})();
+</script>
+  <script>
+  (function(){
+    var K=window.a08MK; if(!K) return;
+    K.board(document.getElementById('a08-b0'),{
+      title:':ik-kompyuter: Virtual Uno: servo (9), potensiometr (A0), tugmalar (2, 3)',
+      parts:[{t:'servo',pin:9,n:'Servo SG90 (9)'},{t:'pot',ch:0,v:512,n:'Potensiometr (A0)'},{t:'btn',pin:2,pull:'up',n:'Tugma (2)'},{t:'btn',pin:3,pull:'up',n:'Tugma (3)'}],
+      la:[9],
+      code:"#include <Servo.h>\nServo s;\n\nvoid setup() {\n  s.attach(9);\n}\n\nvoid loop() {\n  for (int a = 0; a <= 180; a++) {\n    s.write(a);\n    delay(15);\n  }\n  for (int a = 180; a >= 0; a--) {\n    s.write(a);\n    delay(15);\n  }\n}\n"});
+  })();
+  </script>
+
+  <h3>Test cases: predict first, then check</h3>
+  <div class="w-trials" data-title="What does the servo do?"><script type="application/json">
+  [{"t":"Sweep davri","task":"<p>Namunaviy dasturda har qadam 1°, kutish 15 ms; ikki yo‘nalishda 181 tadan qadam.</p>","predict":{"q":"What is the approximate length of one complete cycle (0 → 180 → 0)?","o":["≈ 5,4 s","≈ 2,7 s","≈ 0,5 s","≈ 15 s"],"a":0},"result":"2 × 181 × 15 ms ≈ 5,4 s","why":"181 steps × 15 ms ≈ 2.7 s in each direction, both directions ≈ 5.4 s.","more":"Measure the period of the yellow triangle wave in a logical analyzer."},
+   {"t":"write() dan keyin delay yo‘q","task":"<pre class=\"code\">s.write(0);\ns.write(180);</pre>","predict":{"q":"What does the true hero do?","o":["immediately rotated 180°","It goes to 0 degrees, and then it comes back to 180 degrees.","hech narsa"],"a":0},"result":"servo does not reach 0° last command 180°","why":"write() faqat impuls kengligini o‘zgartiradi va darhol qaytadi. Mexanik harakat vaqt oladi; keyingi buyruq oldingisini «bekor qiladi».","more":"Put a sufficient delay after each state (≈ 0.1 s / 60°)."},
+   {"t":"Katta qiymat","task":"<pre class=\"code\">s.write(1000);</pre>","predict":{"q":"Nima bo‘ladi?","o":["1000 mx of impulse angle ≈ 44°","180° (maximum angle) is","xato chiqadi"],"a":0},"result":"≈ 44°","why":"Servo.h da 200 dan katta qiymat mikrosekund sifatida qabul qilinadi: (1000 − 544) × 180 / (2400 − 544) ≈ 44°.","more":"It works the same way in a simulator check it out."},
+   {"t":"border with attach","task":"<pre class=\"code\">s.attach(9, 1000, 2000);\ns.write(90);</pre>","predict":{"q":"What kind of impulse is being sent?","o":["1500 mks","1472 mks","90 mks"],"a":0},"result":"1500 mks","why":"min = 1000, max = 2000: 1000 + 90 × 1000 / 180 = 1500 mks.","more":"Kalibrlangan chegaralar bilan write(0) va write(180) xavfsiz bo‘ladi."}]
+  </script></div>
+
+  <div class="w-py" id="py-1" data-title="Calculation: pulse in the calibrated power supply" data-desc="Enter three numbers: min, max (mx), and angle. Calculate an integer such as servo.h: us = min + angle × (max − min) // 180 us = 1475" data-stdin="600\n2350\n90">
+  <script type="text/plain" class="kod">
+mn = int(input())
+mx = int(input())
+a = int(input())
+  </script>
+  <script type="application/json" class="testlar">[{"in":"600\n2350\n90","out":"us = 1475"},{"in":"600\n2350\n30","out":"us = 891"},{"in":"544\n2400\n90","out":"us = 1472"},{"in":"1000\n2000\n45","out":"us = 1250"},{"in":"600\n2350\n180","out":"us = 2350"}]</script>
+  <script type="text/plain" class="yechim">
+mn = int(input())
+mx = int(input())
+a = int(input())
+print(f"us = {mn + a * (mx - mn) // 180}")
+  </script></div>
+
+  <h3>Report format</h3>
+  <ul class="checklist">
+    <li data-pts="1">Purpose of work, equipment, connection table and schematic (picture or Walkwi screenshot)</li>
+    <li data-pts="2">Calibration result: min/max found, how to find them <code>attach ((9, min, max)</code> row</li>
+    <li data-pts="1">Sweep period: calculation and comparison of measurements in the logical analyzer</li>
+    <li data-pts="3">6 mission codes (with annotations) and screenshots of performed</li>
+    <li data-pts="1">Conclusion on service provision: when do we need an external source and why is GNI common ?</li>
+    <li data-pts="2">Boss level code and description of operation (or what went wrong)</li>
+  </ul>
+</section>
+
+<section class="sec" data-toc="Independent assignments" data-sub="Practice">
+  <h2>Independent assignments</h2>
+  <p class="lead-p">6 missions from simple cases to Serial commands. The tester turns the potentiometer, presses the buttons and sends a command to the Serial Monitor.</p>
+  <div id="a08-b1"></div>
+  <script>
+  (function(){
+    var K=window.a08MK; if(!K) return;
+    function near(v,a,t){ return v!==null&&Math.abs(v-a)<=t; }
+    function mv(H){ var v=H.servo(9).slice(1).filter(function(x){return x>=0;}), m=0; for(var i=1;i<v.length;i++) m=Math.max(m,Math.abs(v[i]-v[i-1])); return {v:v,mj:m}; }
+    K.board(document.getElementById('a08-b1'),{
+      title:':ik-tekshir: Missiyalar platasi',
+      parts:[{t:'servo',pin:9,n:'Servo (9)'},{t:'pot',ch:0,v:512,n:'Potensiometr (A0)'},{t:'btn',pin:2,pull:'up',n:'Tugma (2)'},{t:'btn',pin:3,pull:'up',n:'Tugma (3)'}],
+      la:[9],
+      code:"#include <Servo.h>\nServo s;\n\nvoid setup() {\n  s.attach(9);\n  Serial.begin(9600);\n}\n\nvoid loop() {\n}\n",
+      missions:[
+        {t:'Uch holat',d:'Turn the servo from 0° to 90° to 180° for 1 second and repeat the cycle.',dur:4000,
+         start:"#include <Servo.h>\nServo s;\n\nvoid setup() {\n  s.attach(9);\n}\n\nvoid loop() {\n  // 0, 90, 180 — har biri 1000 ms\n}\n",
+         sol:"#include <Servo.h>\nServo s;\n\nvoid setup() {\n  s.attach(9);\n}\n\nvoid loop() {\n  s.write(0);\n  delay(1000);\n  s.write(90);\n  delay(1000);\n  s.write(180);\n  delay(1000);\n}\n",
+         check:function(H){ var a=H.servoAt(9,500), b=H.servoAt(9,1500), c=H.servoAt(9,2500), d=H.servoAt(9,3500);
+           if(a===null) return {ok:false,m:'The server is not connected to pin 9.'};
+           if(!near(a,0,1)||!near(b,90,1)||!near(c,180,1)||!near(d,0,1)) return {ok:false,m:'Kutilgan 0° / 90° / 180° / 0°, bor: '+[a,b,c,d].map(function(x){return x===null?'—':Math.round(x)+'°';}).join(' / ')+'.'};
+           return {ok:true,m:'0° → 90° → 180° → 0°.'}; }},
+        {t:'Silliq sweep',d:'Servo 0° ↔ 180° oralig‘ida qadami ko‘pi bilan 2° bo‘lgan silliq harakat qilsin; bitta yo‘nalish 1–3 soniya davom etsin.',dur:6000,
+         start:"#include <Servo.h>\nServo s;\n\nvoid setup() {\n  s.attach(9);\n}\n\nvoid loop() {\n  // ikki for sikli\n}\n",
+         sol:"#include <Servo.h>\nServo s;\n\nvoid setup() {\n  s.attach(9);\n}\n\nvoid loop() {\n  for (int a = 0; a <= 180; a++) {\n    s.write(a);\n    delay(10);\n  }\n  for (int a = 180; a >= 0; a--) {\n    s.write(a);\n    delay(10);\n  }\n}\n",
+         check:function(H){ var r=mv(H), v=r.v; if(v.length<20) return {ok:false,m:'The servo barely moved.'};
+           if(Math.min.apply(null,v)>1||Math.max.apply(null,v)<179) return {ok:false,m:'0180° is incomplete.'};
+           if(r.mj>2.5) return {ok:false,m:'Maximum step '+Math.round(r.mj)+'° (≤ 2° bo‘lsin).'};
+           var ev=H.ev(9,'s'), t0=null, t1=null; ev.forEach(function(e){ if(e.v<=1&&t0===null) t0=e.t; if(t0!==null&&e.v>=179&&t1===null) t1=e.t; });
+           if(t0===null||t1===null) return {ok:false,m:'No full path from 0° to 180°.'};
+           var d=t1-t0; if(d<1000||d>3000) return {ok:false,m:'Bir yo‘nalish '+Math.round(d)+' ms continued (let it be 10003000 ms)'};
+           return {ok:true,m:'Qadam ≤ '+Math.round(r.mj)+'°, bir yo‘nalish '+Math.round(d)+' ms.'}; }},
+        {t:'Knob + Serial',d:'Potensiometr (A0) burchakni boshqarsin (0–1023 → 0–180) va Serial Monitor’ga «Burchak: 90» ko‘rinishida chiqarilsin. Tekshiruv: A0 = 0, 1023, 512.',dur:1600,script:[{t:0,an:{0:0}},{t:500,an:{0:1023}},{t:1000,an:{0:512}}],
+         start:"#include <Servo.h>\nServo s;\n\nvoid setup() {\n  s.attach(9);\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  int x = analogRead(A0);\n  // burchakni hisoblang, servoga bering va chiqaring\n  delay(50);\n}\n",
+         sol:"#include <Servo.h>\nServo s;\n\nvoid setup() {\n  s.attach(9);\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  int x = analogRead(A0);\n  int b = map(x, 0, 1023, 0, 180);\n  s.write(b);\n  Serial.print(\"Burchak: \");\n  Serial.println(b);\n  delay(50);\n}\n",
+         check:function(H){ var a=H.servoAt(9,450), b=H.servoAt(9,950), c=H.servoAt(9,1450);
+           if(!near(a,0,1)||!near(b,180,1)||!near(c,90,2)) return {ok:false,m:'Burchaklar: A0=0 → '+(a===null?'—':Math.round(a))+'°, 1023 → '+(b===null?'—':Math.round(b))+'°, 512 → '+(c===null?'—':Math.round(c))+'° (kutilgan 0, 180, 90).'};
+           var n=['Burchak: 0','Burchak: 180','Burchak: 90']; for(var i=0;i<3;i++) if(H.lines.indexOf(n[i])<0) return {ok:false,m:'Serial’da «'+n[i]+'» qatori topilmadi.'};
+           return {ok:true,m:'Servo and Serial Monitor are compatible.'}; }},
+        {t:'Serial buyruqlari',d:'Serial Monitor’dan 0–180 oralig‘idagi son yuborilsa — servo shu burchakka burilsin va «OK 45» deb javob qaytarsin; oraliqdan tashqari son kelsa — servo qimirlamasin va «Xato» chiqsin. Ko‘rsatma: <code>Serial.readStringUntil(\'\\n\').toInt()</code>. Tekshiruv «45», «200», «120» yuboradi.',dur:1800,script:[{t:300,ser:"45\n"},{t:800,ser:"200\n"},{t:1300,ser:"120\n"}],
+         start:"#include <Servo.h>\nServo s;\n\nvoid setup() {\n  s.attach(9);\n  s.write(90);\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  if (Serial.available() > 0) {\n    String qator = Serial.readStringUntil('\\n');\n    int a = qator.toInt();\n    // tekshiring va bajaring\n  }\n}\n",
+         sol:"#include <Servo.h>\nServo s;\n\nvoid setup() {\n  s.attach(9);\n  s.write(90);\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  if (Serial.available() > 0) {\n    String qator = Serial.readStringUntil('\\n');\n    int a = qator.toInt();\n    if (a >= 0 && a <= 180) {\n      s.write(a);\n      Serial.print(\"OK \");\n      Serial.println(a);\n    } else {\n      Serial.println(\"Xato\");\n    }\n  }\n}\n",
+         check:function(H){ var a=H.servoAt(9,700), b=H.servoAt(9,1200), c=H.servoAt(9,1700);
+           if(!near(a,45,1)) return {ok:false,m:'After 45 the servo should be at 45°, there\'s: '+(a===null?'—':Math.round(a)+'°')+'.'};
+           if(!near(b,45,1)) return {ok:false,m:'200 incorrect command the servo should stay at 45°, there are: '+Math.round(b)+'°.'};
+           if(!near(c,120,1)) return {ok:false,m:'After 120 is expected to be 120°, there are: '+Math.round(c)+'°.'};
+           if(H.lines.indexOf('OK 45')<0||H.lines.indexOf('Error')<0||H.lines.indexOf('OK 120')<0) return {ok:false,m:'Serial answers should be OK 45, Error, OK 120.'};
+           return {ok:true,m:'Commands and validation are working.'}; }},
+        {t:'Avtoturargoh shlagbaumi',d:'When starting at 0°, press the 2-pin button: smoothly raise the shlagbaum to 0° → 90° (step ≤ 3°), stand for 2 seconds and smoothly lower it.',dur:5000,script:[{t:500,btn:{2:true}},{t:650,btn:{2:false}}],
+         start:"#include <Servo.h>\nServo s;\n\nvoid setup() {\n  s.attach(9);\n  s.write(0);\n  pinMode(2, INPUT_PULLUP);\n}\n\nvoid loop() {\n  if (digitalRead(2) == LOW) {\n    // ko‘tarish, kutish, tushirish\n  }\n}\n",
+         sol:"#include <Servo.h>\nServo s;\n\nvoid setup() {\n  s.attach(9);\n  s.write(0);\n  pinMode(2, INPUT_PULLUP);\n}\n\nvoid loop() {\n  if (digitalRead(2) == LOW) {\n    for (int a = 0; a <= 90; a += 2) {\n      s.write(a);\n      delay(15);\n    }\n    delay(2000);\n    for (int a = 90; a >= 0; a -= 2) {\n      s.write(a);\n      delay(15);\n    }\n  }\n}\n",
+         check:function(H){ var r=mv(H), a=H.servoAt(9,400), up=null, dn=null; H.ev(9,'s').slice(1).forEach(function(e){ if(e.v>=89&&up===null) up=e.t; if(up!==null&&e.v>=89) dn=e.t; });
+           if(!near(a,0,1)) return {ok:false,m:'The shlagbaum must be at 0° until the button is pressed.'};
+           if(up===null) return {ok:false,m:'Shlagbaum did not rise to 90°.'};
+           if(r.mj>3.5) return {ok:false,m:'Sharp action: step '+Math.round(r.mj)+'° (≤ 3° bo‘lsin).'};
+           if(dn-up<1800) return {ok:false,m:'Yuqorida '+Math.round(dn-up)+' Let ms be 2 s.'};
+           if(!near(H.servoAt(9,4900),0,1)) return {ok:false,m:'At the end, the slug should drop to 0°.'};
+           return {ok:true,m:'Ko‘tarildi, '+Math.round(dn-up)+' And then it went up, and then it came down.'}; }},
+        {t:'Two- Button Controls',d:'Boshlanishda 90°. 2-pin tugmasi har bosilganda +15°, 3-pin tugmasi −15°; chegaralar 0–180° (constrain). Bosib turish bitta bosish. Tekshiruv: 2-tugma 2 marta, 3-tugma 3 marta, keyin 2-tugma yana 6 marta.',dur:4000,
+         script:[{t:200,btn:{2:true}},{t:300,btn:{2:false}},{t:500,btn:{2:true}},{t:600,btn:{2:false}},{t:900,btn:{3:true}},{t:1000,btn:{3:false}},{t:1200,btn:{3:true}},{t:1300,btn:{3:false}},{t:1500,btn:{3:true}},{t:1600,btn:{3:false}},{t:2000,btn:{2:true}},{t:2100,btn:{2:false}},{t:2250,btn:{2:true}},{t:2350,btn:{2:false}},{t:2500,btn:{2:true}},{t:2600,btn:{2:false}},{t:2750,btn:{2:true}},{t:2850,btn:{2:false}},{t:3000,btn:{2:true}},{t:3100,btn:{2:false}},{t:3250,btn:{2:true}},{t:3350,btn:{2:false}}],
+         start:"#include <Servo.h>\nServo s;\nint burchak = 90;\nint old2 = HIGH, old3 = HIGH;\n\nvoid setup() {\n  s.attach(9);\n  s.write(burchak);\n  pinMode(2, INPUT_PULLUP);\n  pinMode(3, INPUT_PULLUP);\n}\n\nvoid loop() {\n  int b2 = digitalRead(2), b3 = digitalRead(3);\n  // fronlarni ushlang, burchakni o‘zgartiring, constrain\n  old2 = b2;\n  old3 = b3;\n  delay(20);\n}\n",
+         sol:"#include <Servo.h>\nServo s;\nint burchak = 90;\nint old2 = HIGH, old3 = HIGH;\n\nvoid setup() {\n  s.attach(9);\n  s.write(burchak);\n  pinMode(2, INPUT_PULLUP);\n  pinMode(3, INPUT_PULLUP);\n}\n\nvoid loop() {\n  int b2 = digitalRead(2), b3 = digitalRead(3);\n  if (old2 == HIGH && b2 == LOW) burchak += 15;\n  if (old3 == HIGH && b3 == LOW) burchak -= 15;\n  burchak = constrain(burchak, 0, 180);\n  s.write(burchak);\n  old2 = b2;\n  old3 = b3;\n  delay(20);\n}\n",
+         check:function(H){ var a=H.servoAt(9,800), b=H.servoAt(9,1900), c=H.servoAt(9,3900);
+           if(!near(a,120,1)) return {ok:false,m:'Button 2 is expected to be 120° with two presses, and has: '+(a===null?'—':Math.round(a)+'°')+'.'};
+           if(!near(b,75,1)) return {ok:false,m:'Button 3 is expected to be 75° with three presses, so there\'s: '+Math.round(b)+'°.'};
+           if(!near(c,165,1)) return {ok:false,m:'When button 2 is pressed 6 more times , there are 165° expected (75 + 90): '+Math.round(c)+'°.'};
+           return {ok:true,m:'90 → 120 → 75 → 165.The fronts and borders are correct.'}; }}
+      ]});
+  })();
+  </script>
+</section>
+
+<section class="sec" data-toc="Common mistakes" data-sub="Warning">
+  <h2>Common mistakes</h2>
+  <div class="table-wrap"><table><thead><tr><th>Error</th><th>Indicator</th><th>Fix</th></tr></thead><tbody>
+    <tr><td><code>#include &lt;Servo.h is&gt;</code> not written</td><td>compilation error: Servo does not name a type</td><td>connect library</td></tr>
+    <tr><td><code>attach()</code> not called</td><td>servo not moving at all</td><td>in setup <code>c. attached ((9))</code></td></tr>
+    <tr><td>At the uncalibrated servo boundary</td><td>0° or 180° warming, redness</td><td><code>attach ((9, min, max)</code> or limit the angle to 5175°</td></tr>
+    <tr><td>Multiple servos from Arduino 5V</td><td>the plate reloads by itself, the servos vibrate</td><td>external 5 V supply, GND total</td></tr>
+    <tr><td><code>Serial.parseInt()</code> + end of line</td><td>after each command , the servo is set to 0°</td><td>butun qatorni o‘qing: <code>readStringUntil('\n').toInt()</code></td></tr>
+    <tr><td>Servo + LED on the 10th pinWrite</td><td>LED brightness not controlled</td><td>Move the LED to pin 3, 5, 6, 11</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Boss level" data-sub="Project">
+  <h2>Boss level</h2>
+  <div class="boss">
+    <h3>Boss level: solar panel tracker by default</h3>
+    <p>The solar panel on the roof of the greenhouse should face the sun all day long. The left (A1) and right (A2) photoresistors are at the edges of the panel. <span class="xp">+ 60 XP</span></p>
+    <ul>
+      <li>Starting the servo at 90°.</li>
+      <li>Left to right <b>More than 20 units</b> angle every 15 ms when there is light <b>+1°</b>; if right-handed <b>−1°</b>; if the difference is small , it stays at (to avoid confusion with dead zone).</li>
+      <li>The angle should be 0180°.</li>
+    </ul>
+    <p>Check: 02 seconds left light, 25.5 seconds right light, 5.5 seconds both equal.</p>
+    <div id="a08-boss"></div>
+    <script>
+    (function(){
+      var K=window.a08MK; if(!K) return;
+      K.board(document.getElementById('a08-boss'),{
+        title:':ik-toj: Boss platasi: solar tracker',
+        parts:[{t:'servo',pin:9,n:'Panel servosi (9)'},{t:'ldr',ch:1,v:300,n:'Left LDR (A1), lux'},{t:'ldr',ch:2,v:300,n:'Right LDR (A2), lux'}],
+        la:[9],
+        code:"#include <Servo.h>\nServo panel;\nint burchak = 90;\n\nvoid setup() {\n  panel.attach(9);\n  panel.write(burchak);\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  int chap = analogRead(A1);\n  int ong = analogRead(A2);\n  // farqqa qarab burchakni +1 / -1 / 0 o‘zgartiring\n  panel.write(burchak);\n  delay(15);\n}\n",
+        missions:[{t:'Quyosh ortidan',d:'All the conditions have to be met.',dur:7000,script:[{t:0,an:{1:1000,2:20}},{t:2000,an:{1:20,2:1000}},{t:5500,an:{1:400,2:400}}],
+          sol:"#include <Servo.h>\nServo panel;\nint burchak = 90;\n\nvoid setup() {\n  panel.attach(9);\n  panel.write(burchak);\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  int chap = analogRead(A1);\n  int ong = analogRead(A2);\n  if (chap - ong > 20) {\n    burchak++;\n  } else if (ong - chap > 20) {\n    burchak--;\n  }\n  burchak = constrain(burchak, 0, 180);\n  panel.write(burchak);\n  delay(15);\n}\n",
+          check:function(H){ var a=H.servoAt(9,1900), b=H.servoAt(9,5400), c=H.servoAt(9,5600), d=H.servoAt(9,6900), v=H.servo(9).slice(1), mj=0; for(var i=1;i<v.length;i++) mj=Math.max(mj,Math.abs(v[i]-v[i-1]));
+            if(a===null) return {ok:false,m:'The server is not connected to pin 9.'};
+            if(a<170) return {ok:false,m:'The angle must be ≥ 170° for up to 1.9 s with left light, there is: '+Math.round(a)+'°.'};
+            if(b>10) return {ok:false,m:'The angle should drop by ≤ 10° for up to 5.4 s when the right light is on, there are: '+Math.round(b)+'°.'};
+            if(Math.abs(d-c)>1) return {ok:false,m:'The panel should stay in place when the brightness is equal (dead zone), but '+Math.round(c)+'° → '+Math.round(d)+'° o‘zgardi.'};
+            if(mj>1.5) return {ok:false,m:'Step '+Math.round(mj)+'Let ° be 1° each time.'};
+            if(Math.max.apply(null,v)>180||Math.min.apply(null,v)<0) return {ok:false,m:'The angle is out of bounds.'};
+            return {ok:true,m:'The panel rotates smoothly behind the sun and stays still in equal light.'}; }}]});
+    })();
+    </script>
+  </div>
+</section>
+
+<section class="sec" data-toc="Reinforcement" data-sub="Exercises">
+  <h2>Reinforcement</h2>
+  <div class="w-quiz" data-title="5 questions"><script type="application/json">
+  [{"q":"Servo.h sukut bo‘yicha 0° uchun qanday impuls yuboradi?","o":["544 mks","1000 mks","0 mks","1500 mks"],"a":0,"e":"Sukut bo‘yicha min = 544, max = 2400 mks."},
+   {"q":"If the servo is heating up at 0°, what's the best solution?","o":["kalibrlangan attach(9, min, max) yoki burchakni cheklash","Delete the delay","connecting the servo to 3.3 V","analogWrite ishlatish"],"a":0,"e":"The servo is pushing the mechanical limit, so we need to adjust the impulse limit."},
+   {"q":"What's the notation for turning a potentiometer into an angle?","o":["<code>map(x, 0, 1023, 0, 180)</code>","<code>map(x, 0, 180, 0, 1023)</code>","<code>x / 180</code>","<code>x * 180</code>"],"a":0,"e":"0–1023 → 0–180."},
+   {"q":"What should be the supply in a project with three servos?","o":["external 5 V source, common with GND Arduino","all from an Arduino 5V pin","each from a separate Arduino pin","3,3 V pinidan"],"a":0,"e":"Servos run on current pulses you need a separate power source."},
+   {"q":"What is the \"dead zone\" in a solar tracker?","o":["to prevent the servo from vibrating when light is nearly equal","to accelerate the servo","To protect the LDR","To increase the serial speed"],"a":0,"e":"If you don't make small movements, the system is stable."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Review questions" data-sub="Q&A">
+  <h2>Review questions</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>What are the functions and connections of the three wires in a servo?</summary><p>Brown/black GND, red +5 V, orange/yellow signal (digital pin as desired).</p></details>
+    <details class="qa"><summary>What is the signal that defines a servo angle?</summary><p>With a pulse width that comes in every ≈ 20 ms (approximately 0.52.5 ms).</p></details>
+    <details class="qa"><summary>What's the difference between write() and writeMicroseconds (()?</summary><p>write() takes the angle (0180) and converts it to a pulse based on min/max; writeMicroseconds() directly gives the pulse width.</p></details>
+    <details class="qa"><summary>How do you calibrate the power supply?</summary><p>With writeMicroseconds (), you slowly change the pulse to find the smallest and largest values that can be reached without straining the servo; you write them into attach (pin, min, max).</p></details>
+    <details class="qa"><summary>Why do we need a delay after write?</summary><p>The servo takes time to mechanically move (≈ 0.1 s / 60°); the next command cancels the previous one without finishing.</p></details>
+    <details class="qa"><summary>What is the most common error when taking an angle through a series?</summary><p>parseInt() dan keyin qator oxiri belgisi qolib, keyingi o‘qishda 0 qaytadi. Butun qatorni readStringUntil('\n') bilan o‘qib, toInt() qilish va oraliqni tekshirish kerak.</p></details>
+    <details class="qa"><summary>Why is a silent movement necessary, and how does it work?</summary><p>To protect the mechanism, reducer, and source from impact; the angle is changed in small steps within a cycle with short wait times.</p></details>
+    <details class="qa"><summary>Which PWM pins are busy when Servo.h is running?</summary><p>Remember 9 and 10 (Timer1) they don't have analogWrite.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Independent work" data-sub="Assignment">
+  <h2>Independent work</h2>
+  <p>The subject of independent education in the science program is: <b>Preparation of an automatic door model based on a servo motor and sensors.</b> This is a lab where you can <b>the sensor</b> Note: the door should open to the dashboard signal. assemble on a virtual plate or Walkwi; report with connection chart, code, calibration results and operation video (or Walkwi link).</p>
+  <div class="w-variant" data-title="Individual assignment"><script type="application/json">
+  ["Supermarket door: When a shadow falls on the photoresistor (light drops sharply) the servo opens the door at 90°, closing after 4 s.",
+   "Garaj eshigi: potensiometr «masofa datchigi» o‘rnida; qiymat 300 dan kichik (mashina yaqin) bo‘lsa eshik silliq ochiladi.",
+   "Tovuqxona eshigi: kechasi (LDR qorong‘i) avtomatik yopiladi, tongda ochiladi; holat Serial Monitor’ga yoziladi.",
+   "Kafe eshigi: tugma «harakat datchigi» o‘rnida; ketma-ket 3 ta mehmon kelsa eshik ochiq qoladi, 10 s hech kim kelmasa yopiladi.",
+   "Avtoturargoh shlagbaumi: kiruvchi va chiquvchi tugmalar; ichkaridagi mashinalar soni 5 dan oshsa shlagbaum ochilmaydi.",
+   "Pochtamat yacheykasi: Serial’dan 4 xonali kod; to‘g‘ri bo‘lsa servo ochadi, 3 marta xato kiritilsa 30 s bloklanadi.",
+   "Hayvonot bog‘i oziqlantirgichi: har 15 soniyada servo qopqoqni 45° ga 1 soniyaga ochadi; potensiometr porsiyani (ochiq vaqtni) sozlaydi.",
+   "Maktab kirish turniketi: tugma bosilsa servo 90° buriladi; kun davomida o‘tganlar soni Serial’da ko‘rsatiladi.",
+   "Issiqxona darchasi: potensiometr «harorat» o‘rnida (0–1023 → 10–40 °C); 28 °C dan yuqorida darcha harorat bilan proporsional ochiladi.",
+   "Kutubxona kitob qaytarish qutisi: LDR qopqoq ostidagi yorug‘likni sezadi; kitob tushganda (soya) servo ichki to‘siqni 2 s ga ochadi.",
+   "Elevator door: waits 1 s before opening, opens when closed by pressing the close button.",
+   "Smart trash can: the lid is opened with a button (or LDR shadow), and the open time is adjusted by a potentiometer every 28 s."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Assessment criteria (individual assignment)</div>
+  <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
+    <tr><td>The model fully complies with the variant condition</td><td>2</td></tr>
+    <tr><td>Servo calibrated, movement smooth, power supply correct</td><td>1</td></tr>
+    <tr><td>The datch signal is correctly processed (border, gisterezis/taymer)</td><td>1</td></tr>
+    <tr><td>Report: schema, code annotations, video or walk-through link</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Summary" data-sub="Wrap-up">
+  <h2>Summary</h2>
+  <div class="takeaways">
+    <div><b>Connect ...</b>Signal any digital pin; power supply 5 V; GND common.</div>
+    <div><b>Servo.h is</b>attach → write / writeMicroseconds; read only remembers the last command.</div>
+    <div><b>Calibrate the</b>Find the true min/max and write it in attach ((pin, min, max).</div>
+    <div><b>The time</b>The action takes time delay between commands.</div>
+    <div><b>Heat rate</b>Small steps protect the mechanism and the resource.</div>
+    <div><b>Serial command</b>Read the entire row, check the spaces, and answer.</div>
+    <div><b>The switch + the servo</b>Dead zones and restrictions are what stabilize the system.</div>
+  </div>
+</section>
+<section class="final" id="natija">
+  <h2>Your lesson results</h2>
+  <p style="color:var(--text-2);margin:0">Your results are saved in this browser. Read all the sections and complete the exercises and assignments.</p>
+  <div class="stats" id="finalStats"></div>
+  <div id="finalList" class="row"></div>
+  <h3>My personal notes</h3>
+  <div class="notes-box"></div>
+  <div class="row" style="margin-top:16px"><button class="btn sm" id="resetBtn" type="button">↻ Clear results</button></div>
+</section>
+<nav class="pager"><a class="prev" href="07_PWM_yordamida_LED_yorqinligini_boshqarish.html"><small>← Previous lesson</small><b>Laboratory 7 - LED brightness control with PWM</b></a><a class="next" href="09_DC_motorni_tranzistor_yoki_driver_orqali_boshqarish.html"><small>Next class →</small><b>Laboratory work 9.Control of DC motor with transistor or driver</b></a></nav>
+<footer class="foot">© 2026 Hakimov Bahtiyorjon Muzaffar o‘g‘li Based on the science program Microcontroller and Programming (MKD2706) · Andijan State University <a href="../index.html">Course page</a> · <a href="https://eduhakimov.github.io/?lang=en" rel="author">: home: Home page · eduhakimov.github.io</a></footer>
+</main>
+</div>
+<button class="icon-btn to-top" type="button" aria-label="Back to top">↑</button>
+<script>
+/* ===== Dasturlash asoslari — interaktiv dars dvigateli ===== */
+(function(){
+"use strict";
+var META = {};
+try{ META = JSON.parse(document.getElementById('lesson-meta').textContent); }catch(e){}
+var LID = 'mk26:' + (META.id || location.pathname);
+var store = {
+  get:function(k,d){ try{ var v = localStorage.getItem(LID+':'+k); return v===null?d:JSON.parse(v);}catch(e){return d;} },
+  set:function(k,v){ try{ localStorage.setItem(LID+':'+k, JSON.stringify(v)); }catch(e){} }
+};
+window.KG = {store:store, meta:META, toast:toast, shuffle:shuffle, prefix:'mk26:', setScore:function(a,b,c,d){setScore(a,b,c,d);}, refresh:function(){renderFinal();}};
+function $(s,r){return (r||document).querySelector(s);}
+function $$(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));}
+function el(tag,cls,html){var e=document.createElement(tag); if(cls)e.className=cls; if(html!=null)e.innerHTML=html; return e;}
+function shuffle(a){a=a.slice(); for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)); var t=a[i];a[i]=a[j];a[j]=t;} return a;}
+function readJSON(w){ var s=w.querySelector('script[type="application/json"]'); if(!s) return null; try{return JSON.parse(s.textContent);}catch(e){ console.error('JSON xato', w, e); return null;} }
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+var tt;
+function toast(msg){ var t=$('.toast'); if(!t){t=el('div','toast');document.body.appendChild(t);} t.innerHTML=msg; t.classList.add('show'); clearTimeout(tt); tt=setTimeout(function(){t.classList.remove('show');},2200); }
+
+/* ---- theme ---- */
+var root=document.documentElement;
+function applyTheme(t){ root.setAttribute('data-theme',t); try{localStorage.setItem('mk26:theme',t);}catch(e){} }
+var savedTheme='dark'; try{savedTheme=localStorage.getItem('mk26:theme')||'dark';}catch(e){}
+applyTheme(savedTheme);
+var tb=$('#themeBtn'); if(tb) tb.addEventListener('click',function(){applyTheme(root.getAttribute('data-theme')==='light'?'dark':'light');});
+
+/* ---- scores registry ---- */
+var SCORES = {}; // id -> {got,total,label}
+function setScore(id,got,total,label){ SCORES[id]={got:got,total:total,label:label}; store.set('score:'+id,SCORES[id]); renderFinal(); }
+
+/* ---- sections & toc ---- */
+var secs=$$('main .sec');
+var tocList=$('#tocList');
+secs.forEach(function(s,i){
+  if(!s.id) s.id='s'+(i+1);
+  var h=s.querySelector('h2');
+  if(h && !s.querySelector('.sec-head')){
+    var head=el('div','sec-head');
+    var no=el('div','sec-no', s.getAttribute('data-no') || String(i+1));
+    var wrap=el('div');
+    if(s.dataset.sub){ wrap.appendChild(el('span','sec-sub',esc(s.dataset.sub))); }
+    h.parentNode.insertBefore(head,h); wrap.appendChild(h); head.appendChild(no); head.appendChild(wrap);
+  }
+  if(tocList){
+    var a=el('a',null,'<span class="dot">✓</span><span>'+esc(s.dataset.toc || (h?h.textContent:'Section'))+'</span>');
+    a.href='#'+s.id; a.dataset.for=s.id; tocList.appendChild(a);
+  }
+});
+var seen=store.get('seen',{}); store.set('secTotal',secs.length);
+function markSeen(id){ if(!seen[id]){ seen[id]=1; store.set('seen',seen); } var a=$('.toc a[data-for="'+id+'"]'); if(a) a.classList.add('seen'); updateTocProg(); }
+function updateTocProg(){ var n=secs.filter(function(s){return seen[s.id];}).length; var p=secs.length?Math.round(n/secs.length*100):0; var b=$('#tocBar'); if(b) b.style.width=p+'%'; var t=$('#tocPct'); if(t) t.textContent=n+' / '+secs.length+' sections'; renderFinal(); }
+Object.keys(seen).forEach(function(id){var a=$('.toc a[data-for="'+id+'"]'); if(a)a.classList.add('seen');});
+if('IntersectionObserver' in window){
+  var io=new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ $$('.toc a').forEach(function(a){a.classList.toggle('active',a.dataset.for===e.target.id);}); } }); },{rootMargin:'-30% 0px -60% 0px'});
+  secs.forEach(function(s){io.observe(s);});
+  var io2=new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ var s=e.target; s._t=setTimeout(function(){markSeen(s.id);},2500);} else { clearTimeout(e.target._t);} }); },{threshold:.35});
+  secs.forEach(function(s){io2.observe(s);});
+}
+updateTocProg();
+var toc=$('.toc'), scrim=$('.scrim');
+var tg=$('#tocBtn'); if(tg) tg.addEventListener('click',function(){toc.classList.add('open');scrim.classList.add('show');});
+if(scrim) scrim.addEventListener('click',function(){toc.classList.remove('open');scrim.classList.remove('show');});
+$$('.toc a').forEach(function(a){a.addEventListener('click',function(){toc.classList.remove('open');scrim&&scrim.classList.remove('show');});});
+
+/* read progress + to top */
+var rp=$('.read-progress'), top=$('.to-top');
+window.addEventListener('scroll',function(){ var h=document.documentElement; var p=h.scrollTop/(h.scrollHeight-h.clientHeight)*100; if(rp) rp.style.width=p+'%'; if(top) top.classList.toggle('show',h.scrollTop>900); },{passive:true});
+if(top) top.addEventListener('click',function(){window.scrollTo({top:0});});
+
+/* ---- tabs ---- */
+$$('.tabs').forEach(function(t){
+  var tabs=$$(':scope > .tab',t); var list=el('div','tab-list'); list.setAttribute('role','tablist');
+  tabs.forEach(function(tab,i){ var b=el('button','tab-btn',esc(tab.dataset.label||('Tab '+(i+1)))); b.type='button'; b.setAttribute('role','tab');
+    b.addEventListener('click',function(){ tabs.forEach(function(x,j){x.classList.toggle('on',j===i); list.children[j].setAttribute('aria-selected',j===i);}); });
+    list.appendChild(b); });
+  t.insertBefore(list,t.firstChild); if(tabs.length){tabs[0].classList.add('on'); list.children[0].setAttribute('aria-selected','true');}
+});
+/* ---- qa numbering ---- */
+$$('.qa-list').forEach(function(l){ $$('details.qa',l).forEach(function(d,i){ var s=d.querySelector('summary'); if(s) s.setAttribute('data-n',i+1); }); });
+$$('details.qa, details.acc').forEach(function(d){ var s=d.querySelector('summary'); if(!s) return; if(!d.querySelector('.acc-body')){ var b=el('div','acc-body'); while(s.nextSibling) b.appendChild(s.nextSibling); d.appendChild(b);} });
+
+/* ---- widget shell helper ---- */
+var wcount=0;
+function shell(w,badge,defTitle){
+  wcount++; var id=w.id||('w'+wcount); w.id=id; w.classList.add('widget');
+  var head=el('div','w-head','<span class="w-badge">'+esc(badge)+'</span><span class="w-title">'+esc(w.dataset.title||defTitle)+'</span><span class="w-score"></span>');
+  w.insertBefore(head,w.firstChild);
+  if(w.dataset.desc){ head.insertAdjacentElement('afterend',el('p','w-desc',w.dataset.desc)); }
+  return id;
+}
+
+/* ---- QUIZ ---- */
+$$('.w-quiz').forEach(function(w){
+  var data=readJSON(w); if(!data) return; var id=shell(w,'Test','Test your knowledge');
+  var body=el('div'); w.appendChild(body);
+  var L='ABCDEFG'; var answers=[]; var cur=0;
+  var items=data.map(function(q,qi){
+    var it=el('div','q-item'); it.innerHTML='<div class="q-num">Question '+(qi+1)+' / '+data.length+'</div><div class="q-text">'+q.q+'</div>';
+    var opts=el('div','q-opts'); var order=shuffle(q.o.map(function(o,i){return i;}));
+    order.forEach(function(oi,k){ var b=el('button','q-opt','<span class="k">'+L[k]+'</span><span>'+q.o[oi]+'</span>'); b.type='button'; b.dataset.i=oi;
+      b.addEventListener('click',function(){ if(answers[qi]!=null) return; answers[qi]=oi;
+        $$('.q-opt',opts).forEach(function(x){x.disabled=true; if(+x.dataset.i===q.a) x.classList.add('right');});
+        if(oi!==q.a) b.classList.add('wrong');
+        var fb=it.querySelector('.fb'); fb.className='fb show '+(oi===q.a?'ok':'no'); fb.innerHTML=(oi===q.a?'<b>Correct!</b> ':'<b>Incorrect.</b> ')+(q.e||'');
+        dots(); nextBtn.disabled=false; upd(); });
+      opts.appendChild(b); });
+    it.appendChild(opts); it.appendChild(el('div','fb')); body.appendChild(it); return it; });
+  var nav=el('div','q-nav'); var dotsEl=el('div','q-dots'); var prevBtn=el('button','btn sm','← Previous'); var nextBtn=el('button','btn sm primary','Next →');
+  prevBtn.type=nextBtn.type='button';
+  nav.appendChild(prevBtn); nav.appendChild(dotsEl); nav.appendChild(nextBtn); w.appendChild(nav);
+  var res=el('div','q-result'); w.appendChild(res);
+  function dots(){ dotsEl.innerHTML=''; data.forEach(function(q,i){ var d=el('i'); if(answers[i]!=null) d.className=answers[i]===q.a?'ok':'no'; if(i===cur) d.classList.add('cur'); dotsEl.appendChild(d); }); }
+  function show(i){ cur=i; items.forEach(function(x,j){x.classList.toggle('on',j===i);}); prevBtn.disabled=i===0; nextBtn.disabled=answers[i]==null; nextBtn.textContent=i===data.length-1?'Result':'Next →'; dots(); }
+  function upd(){ var got=answers.filter(function(a,i){return a===data[i].a;}).length; var done=answers.filter(function(a){return a!=null;}).length; $('.w-score',w).textContent=got+' / '+data.length; if(done===data.length) setScore(id,got,data.length,w.dataset.title||'Test'); }
+  function finish(){ var got=answers.filter(function(a,i){return a===data[i].a;}).length; var p=Math.round(got/data.length*100);
+    items.forEach(function(x){x.classList.remove('on');}); nav.style.display='none';
+    var msg=p>=86?'Excellent! You have mastered the topic well.':p>=71?'Good result. Review the questions you got wrong.':p>=56?'Satisfactory. Read the topic through once more.':'Reread the topic and take the test again.';
+    res.innerHTML='<div class="q-ring" style="--p:'+p+'"><span>'+p+'%</span></div><h3 style="margin:0">'+got+' correct answers (out of '+data.length+')</h3><p style="color:var(--text-2)">'+msg+'</p><button class="btn" type="button">↻ Try again</button>';
+    res.classList.add('on'); res.querySelector('button').addEventListener('click',reset); }
+  function reset(){ answers=[]; res.classList.remove('on'); nav.style.display=''; items.forEach(function(it){ $$('.q-opt',it).forEach(function(b){b.disabled=false;b.classList.remove('right','wrong');}); var fb=it.querySelector('.fb'); fb.className='fb'; var o=it.querySelector('.q-opts'); shuffle($$('.q-opt',o)).forEach(function(b,k){ b.querySelector('.k').textContent=L[k]; o.appendChild(b);}); }); $('.w-score',w).textContent=''; show(0); }
+  prevBtn.addEventListener('click',function(){ if(cur>0) show(cur-1); });
+  nextBtn.addEventListener('click',function(){ if(cur<data.length-1) show(cur+1); else finish(); });
+  var prev=store.get('score:'+id,null); if(prev){ SCORES[id]=prev; $('.w-score',w).textContent='Previous result: '+prev.got+' / '+prev.total; }
+  show(0);
+});
+
+/* ---- TRUE / FALSE ---- */
+$$('.w-tf').forEach(function(w){
+  var data=readJSON(w); if(!data) return; var id=shell(w,'True / False','Is the statement true?');
+  var got=0, done=0;
+  data.forEach(function(d){ var it=el('div','tf-item','<div class="tf-s">'+d.s+'</div><div class="tf-b"><button class="btn sm" type="button" data-v="1">True</button><button class="btn sm" type="button" data-v="0">False</button></div><div class="tf-e"></div>');
+    $$('button',it).forEach(function(b){ b.addEventListener('click',function(){ if(it.dataset.done) return; it.dataset.done=1; done++; var ok=(b.dataset.v==='1')===!!d.a; if(ok)got++; it.classList.add(ok?'ok':'no'); b.classList.add('primary');
+      $$('button',it).forEach(function(x){x.disabled=true;}); it.querySelector('.tf-e').innerHTML=(ok?'✓ ':'✕ ')+'<b>'+(d.a?'True':'Incorrect')+'.</b> '+(d.e||'');
+      $('.w-score',w).textContent=got+' / '+data.length; if(done===data.length) setScore(id,got,data.length,w.dataset.title||'True/False'); }); });
+    w.appendChild(it); });
+  var r=el('button','btn sm','↻ Again'); r.type='button'; r.style.marginTop='8px'; r.addEventListener('click',function(){ got=0;done=0; $$('.tf-item',w).forEach(function(it){ delete it.dataset.done; it.classList.remove('ok','no'); $$('button',it).forEach(function(x){x.disabled=false;x.classList.remove('primary');}); }); $('.w-score',w).textContent=''; }); w.appendChild(r);
+});
+
+/* ---- MATCH ---- */
+$$('.w-match').forEach(function(w){
+  var data=readJSON(w); if(!data) return; var id=shell(w,'Matching','Find the pair');
+  if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','Click an item in the left column, then the matching item in the right column.'));
+  var cols=el('div','match-cols'); var L=el('div','mc'), R=el('div','mc'); cols.appendChild(L); cols.appendChild(R); w.appendChild(cols);
+  var fb=el('div','fb'); w.appendChild(fb);
+  var sel=null, matched=0, errors=0;
+  function build(){ L.innerHTML='';R.innerHTML=''; sel=null; matched=0; errors=0; fb.className='fb'; $('.w-score',w).textContent='';
+    shuffle(data.map(function(p,i){return i;})).forEach(function(i){ var b=el('button','m-item',data[i][0]); b.type='button'; b.dataset.i=i; b.addEventListener('click',function(){ if(b.disabled)return; $$('.m-item',L).forEach(function(x){x.classList.remove('sel');}); b.classList.add('sel'); sel=b; }); L.appendChild(b); });
+    shuffle(data.map(function(p,i){return i;})).forEach(function(i){ var b=el('button','m-item',data[i][1]); b.type='button'; b.dataset.i=i; b.addEventListener('click',function(){ if(b.disabled)return; if(!sel){ toast('Pick from the left column first'); return; }
+      if(sel.dataset.i===b.dataset.i){ sel.classList.remove('sel'); sel.classList.add('done'); b.classList.add('done'); sel.disabled=b.disabled=true; sel=null; matched++;
+        $('.w-score',w).textContent=matched+' / '+data.length;
+        if(matched===data.length){ var g=Math.max(0,data.length-errors); fb.className='fb show ok'; fb.innerHTML='<b>Well done!</b> Everything is matched. Mistakes: '+errors+'. <button class="btn sm" type="button">↻ Qayta</button>'; fb.querySelector('button').addEventListener('click',build); setScore(id,g,data.length,w.dataset.title||'Matching'); }
+      } else { errors++; b.classList.add('shake'); setTimeout(function(){b.classList.remove('shake');},420); } }); R.appendChild(b); });
+  }
+  build();
+});
+
+/* ---- ORDER ---- */
+$$('.w-order').forEach(function(w){
+  var data=readJSON(w); if(!data) return; var id=shell(w,'Sequence','Put in the correct order');
+  if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','Drag the items or use the ↑ ↓ buttons to put them in the right order, then click “Check”.'));
+  var ul=el('ul','ord-list'); w.appendChild(ul);
+  var row=el('div','row'); row.style.marginTop='14px'; var chk=el('button','btn primary sm','Check'), rs=el('button','btn sm','↻ Shuffle'); chk.type=rs.type='button'; row.appendChild(chk); row.appendChild(rs); w.appendChild(row);
+  var fb=el('div','fb'); w.appendChild(fb); var dragEl=null;
+  function build(){ ul.innerHTML=''; fb.className='fb'; var idx=shuffle(data.map(function(d,i){return i;})); if(data.length>2 && idx.every(function(v,i){return v===i;})) idx.reverse();
+    idx.forEach(function(i){ var li=el('li',null,'<span class="grip">⋮⋮</span><span class="t">'+data[i]+'</span><span class="mv"><button type="button" aria-label="Yuqoriga">↑</button><button type="button" aria-label="Pastga">↓</button></span>'); li.dataset.i=i; li.draggable=true;
+      var bs=$$('.mv button',li); bs[0].addEventListener('click',function(){ if(li.previousElementSibling) ul.insertBefore(li,li.previousElementSibling); clr(); }); bs[1].addEventListener('click',function(){ if(li.nextElementSibling) ul.insertBefore(li.nextElementSibling,li); clr(); });
+      li.addEventListener('dragstart',function(){dragEl=li;li.classList.add('drag');}); li.addEventListener('dragend',function(){li.classList.remove('drag');dragEl=null;clr();});
+      li.addEventListener('dragover',function(e){ e.preventDefault(); if(!dragEl||dragEl===li) return; var r=li.getBoundingClientRect(); ul.insertBefore(dragEl, (e.clientY-r.top)>r.height/2?li.nextSibling:li); });
+      ul.appendChild(li); }); }
+  function clr(){ $$('li',ul).forEach(function(l){l.classList.remove('ok','no');}); fb.className='fb'; }
+  chk.addEventListener('click',function(){ var got=0; $$('li',ul).forEach(function(l,i){ var ok=+l.dataset.i===i; if(ok)got++; l.classList.toggle('ok',ok); l.classList.toggle('no',!ok); });
+    fb.className='fb show '+(got===data.length?'ok':'no'); fb.innerHTML=got===data.length?'<b>Correct order!</b> Great job.':'<b>'+got+' / '+data.length+'</b> items are in the right place. Rearrange the ones marked in red.';
+    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'Sequence'); });
+  rs.addEventListener('click',build); build();
+});
+
+/* ---- FLIP CARDS ---- */
+$$('.w-flip').forEach(function(w){
+  var data=readJSON(w); if(!data) return; shell(w,'Key terms','Click a card to see its definition');
+  var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
+  data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>click — definition</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
+  var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Expand all'), b=el('button','btn sm','Collapse all'), s=el('button','btn sm','↻ Shuffle'); a.type=b.type=s.type='button';
+  a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};
+  row.appendChild(a);row.appendChild(b);row.appendChild(s); w.appendChild(row);
+});
+
+/* ---- KEYBOARD TRAINER ---- */
+$$('.w-kbd').forEach(function(w){
+  var data=readJSON(w); if(!data||data.length<2) return; var id=shell(w,'Trenajyor','Memorize the keyboard shortcuts');
+  var box=el('div'); w.appendChild(box); var right=0, total=0, streak=0, best=0, pool=[];
+  var stats=el('div','kt-stats'); w.appendChild(stats);
+  var tbl=el('details','acc','<summary>All keyboard shortcuts</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Action</th><th>Key</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' yoki ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
+  w.appendChild(tbl);
+  function next(){ if(!pool.length) pool=shuffle(data.map(function(d,i){return i;})); var i=pool.pop(); var d=data[i];
+    var others=shuffle(data.filter(function(x,j){return j!==i && x.k!==d.k;})).slice(0,3).map(function(x){return x.k;}); var opts=shuffle([d.k].concat(others));
+    box.innerHTML='<div class="q-num">Which key?</div><div class="kt-q">'+d.d+'</div>'; var o=el('div','kt-opts'); box.appendChild(o);
+    opts.forEach(function(k){ var b=el('button',null,esc(k)); b.type='button'; b.addEventListener('click',function(){ total++; var ok=k===d.k; if(ok){right++;streak++;best=Math.max(best,streak);} else streak=0;
+      $$('button',o).forEach(function(x){x.disabled=true; if(x.textContent===d.k) x.classList.add('right');}); if(!ok) b.classList.add('wrong');
+      upd(); setTimeout(next, ok?650:1500); }); o.appendChild(b); }); }
+  function upd(){ stats.innerHTML='<span>Correct: <b>'+right+'</b> / '+total+'</span><span>Streak: <b>'+streak+'</b></span><span>Best: <b>'+best+'</b></span>'; $('.w-score',w).textContent=total?Math.round(right/total*100)+'%':''; if(total>=data.length) setScore(id,Math.min(right,data.length),data.length,w.dataset.title||'Keyboard shortcuts'); }
+  upd(); next();
+});
+
+/* ---- HOTSPOT MAP ---- */
+$$('.w-hotspot').forEach(function(w){
+  var data=readJSON(w); if(!data) return; shell(w,'Interface map','Click the dots to explore');
+  var svg=w.querySelector('svg'); var wrap=el('div','hs-wrap'); if(svg){ svg.parentNode.insertBefore(wrap,svg); wrap.appendChild(svg); } else w.appendChild(wrap);
+  var info=el('div','hs-info','<b>Pick a dot</b><p>Click the numbered dots on the image — what each element does will appear here.</p>'); w.appendChild(info);
+  var cnt=0;
+  data.forEach(function(d,i){ var b=el('button','hs-dot',String(i+1)); b.type='button'; b.style.left=d.x+'%'; b.style.top=d.y+'%'; b.title=d.t.replace(/<[^>]+>/g,'');
+    b.addEventListener('click',function(){ $$('.hs-dot',wrap).forEach(function(x){x.classList.remove('on');}); b.classList.add('on'); if(!b.dataset.s){b.dataset.s=1;cnt++;} b.classList.add('seen'); info.innerHTML='<b>'+(i+1)+'. '+d.t+'</b><p>'+d.d+'</p>'; $('.w-score',w).textContent=cnt+' / '+data.length+' learned'; });
+    wrap.appendChild(b); });
+});
+
+/* ---- VARIANT PICKER ---- */
+$$('.w-variant').forEach(function(w){
+  var data=readJSON(w); if(!data) return; shell(w,'Individual assignment','Find your variant');
+  var inp=el('div','vp-in','<label for="'+w.id+'n">Your number in the class register:</label><input id="'+w.id+'n" type="number" min="1" max="99" placeholder="e.g., 7"><button class="btn primary sm" type="button">Show</button>');
+  var out=el('div','vp-out'); var grid=el('div','vp-grid'); w.appendChild(inp); w.appendChild(out); w.appendChild(grid);
+  data.forEach(function(v,i){ grid.appendChild(el('div',null,'<b>'+(i+1)+'</b>'+v)); });
+  function go(){ var n=parseInt(inp.querySelector('input').value,10); if(!n||n<1){toast('Enter a number');return;} var k=(n-1)%data.length; out.innerHTML='<div class="vn">Your variant — '+(k+1)+'</div><div class="vt">'+data[k]+'</div>'+(n>data.length?'<p style="margin:.4em 0 0;color:var(--text-2);font-size:.88rem">'+n+' — as the list repeats, this number matches variant '+(k+1)+'.</p>':''); out.classList.add('on'); $$('div',grid).forEach(function(d,i){d.classList.toggle('hl',i===k);}); store.set('variant',n); }
+  inp.querySelector('button').addEventListener('click',go); inp.querySelector('input').addEventListener('keydown',function(e){if(e.key==='Enter')go();});
+  var sv=store.get('variant',null); if(sv){ inp.querySelector('input').value=sv; go(); }
+});
+
+/* ---- STEPS ---- */
+$$('ol.steps').forEach(function(ol,oi){
+  var key='steps'+oi; var st=store.get(key,{});
+  $$(':scope > li',ol).forEach(function(li,i){ var title=li.querySelector('.st-title'); if(!title) return; var b=el('button','st-check','Done'); b.type='button'; title.appendChild(b);
+    function set(v){ li.classList.toggle('done',v); b.textContent=v?'✓ Done':'Done'; }
+    set(!!st[i]); b.addEventListener('click',function(){ st[i]=!st[i]; store.set(key,st); set(st[i]); renderFinal(); }); });
+});
+
+/* ---- CHECKLIST ---- */
+$$('ul.checklist').forEach(function(ul,ci){
+  var key='cl'+ci; var st=store.get(key,{}); var items=$$(':scope > li',ul); var hasPts=items.some(function(li){return li.dataset.pts;});
+  var sum=el('div','cl-sum','<span class="v"></span><div class="bar"><i></i></div>'); ul.insertAdjacentElement('afterend',sum);
+  function upd(){ var tot=0,got=0,n=0; items.forEach(function(li,i){ var p=+(li.dataset.pts||1); tot+=p; if(st[i]){got+=p;n++;} }); sum.querySelector('.v').textContent=hasPts?(got+' / '+tot+' pts'):(n+' / '+items.length+' done'); sum.querySelector('i').style.width=(tot?got/tot*100:0)+'%'; renderFinal(); }
+  items.forEach(function(li,i){ /* li matnini bitta flex bandga o‘raymiz: ichidagi <code>/<b> alohida flex bo‘lib qolmasin (telefonda toshib ketadi) */
+    var ct=document.createElement('span'); ct.className='ct'; while(li.firstChild) ct.appendChild(li.firstChild); li.appendChild(ct);
+    li.insertAdjacentHTML('afterbegin','<span class="box">✓</span>'); if(li.dataset.pts) li.insertAdjacentHTML('beforeend','<span class="pts">'+li.dataset.pts+' pts</span>'); li.classList.toggle('on',!!st[i]);
+    li.addEventListener('click',function(){ st[i]=!st[i]; store.set(key,st); li.classList.toggle('on',st[i]); upd(); }); });
+  upd();
+});
+
+/* ---- JADVALLAR: .table-wrap siz jadvalni o‘rash (telefonda gorizontal aylantiriladi, sahifa toshmaydi) ---- */
+$$('table').forEach(function(t){ if(t.closest('.table-wrap,.widget,.pyw,pre')) return; var w=el('div','table-wrap',''); t.parentNode.insertBefore(w,t); w.appendChild(t); });
+
+/* ---- TIMER ---- */
+$$('.timer').forEach(function(t){
+  var mins=+(t.dataset.min||10); var left=mins*60, iv=null;
+  t.innerHTML='<span>⏱</span><span class="tv"></span><button class="btn sm" type="button">Start</button><button class="btn sm" type="button">↻</button>'+(t.dataset.label?'<span style="color:var(--text-2);font-size:.88rem">'+esc(t.dataset.label)+'</span>':'');
+  var tv=t.querySelector('.tv'), bs=$$('button',t);
+  function r(){ var m=Math.floor(left/60), s=left%60; tv.textContent=(m<10?'0':'')+m+':'+(s<10?'0':'')+s; tv.style.color=left<60?'var(--bad)':''; }
+  bs[0].addEventListener('click',function(){ if(iv){clearInterval(iv);iv=null;bs[0].textContent='Continue';return;} bs[0].textContent='Pause'; iv=setInterval(function(){ left--; r(); if(left<=0){clearInterval(iv);iv=null;bs[0].textContent='Start';toast('⏰ Time’s up!');left=0;} },1000); });
+  bs[1].addEventListener('click',function(){ clearInterval(iv); iv=null; left=mins*60; bs[0].textContent='Start'; r(); }); r();
+});
+
+/* ---- NOTES ---- */
+$$('.notes-box').forEach(function(n,i){
+  var key='notes'+i; n.innerHTML='<textarea placeholder="Shu darsdan o\'zingiz uchun eslatmalar, savollar va g\'oyalarni yozing — ular shu brauzerda saqlanib qoladi."></textarea><div class="saved"></div>';
+  var ta=n.querySelector('textarea'), sv=n.querySelector('.saved'); ta.value=store.get(key,''); var to;
+  ta.addEventListener('input',function(){ clearTimeout(to); sv.textContent='Saving…'; to=setTimeout(function(){ store.set(key,ta.value); sv.textContent='✓ Saved'; },500); });
+});
+
+/* ---- FINAL PANEL ---- */
+function renderFinal(){
+  var f=$('#finalStats'); if(!f) return;
+  var ids=Object.keys(SCORES); var got=0,tot=0; ids.forEach(function(k){got+=SCORES[k].got; tot+=SCORES[k].total;});
+  var n=secs.filter(function(s){return seen[s.id];}).length;
+  var stepsDone=0, stepsTot=0; $$('ol.steps > li').forEach(function(li){ if(li.querySelector('.st-check')){stepsTot++; if(li.classList.contains('done'))stepsDone++;} });
+  var widgets=$$('.w-quiz,.w-tf,.w-match,.w-order,.w-kbd').length+$$('.w-py').filter(function(w){return w.querySelector('script.testlar');}).length+$$('.w-sql').filter(function(w){return w.querySelector('script.yechim');}).length+$$('.w-web').filter(function(w){return w.querySelector('script.talablar');}).length;
+  var html='<div class="stat"><b>'+n+' / '+secs.length+'</b><span>sections read</span></div>'+
+    '<div class="stat"><b>'+ids.length+' / '+widgets+'</b><span>exercises completed</span></div>'+
+    '<div class="stat"><b>'+(tot?Math.round(got/tot*100):0)+'%</b><span>overall exercise score</span></div>';
+  if(stepsTot) html+='<div class="stat"><b>'+stepsDone+' / '+stepsTot+'</b><span>practical steps completed</span></div>';
+  f.innerHTML=html;
+  var list=$('#finalList'); if(list){ list.innerHTML=ids.map(function(k){var s=SCORES[k]; return '<span class="chip">'+esc(s.label)+': <b>'+s.got+'/'+s.total+'</b></span>';}).join(' '); }
+}
+$$('.w-quiz,.w-tf,.w-match,.w-order,.w-kbd,.w-py,.w-sql,.w-web').forEach(function(w){ if(!w.id) return; var p=store.get('score:'+w.id,null); if(p) SCORES[w.id]=p; });
+renderFinal();
+var rb=$('#resetBtn'); if(rb) rb.addEventListener('click',function(){ if(!confirm('Delete all results and marks for this lesson?')) return; try{ Object.keys(localStorage).forEach(function(k){ if(k.indexOf(LID+':')===0) localStorage.removeItem(k); }); }catch(e){} location.reload(); });
+var pb=$('#printBtn'); if(pb) pb.addEventListener('click',function(){window.print();});
+})();
+
+/* ---- SINOV ISHLARI (w-trials) — Bashorat → Kuzatish → Izoh ---- */
+(function(){
+var LIDp = (function(){ try{ return document.getElementById('lesson-meta') ? JSON.parse(document.getElementById('lesson-meta').textContent).id : location.pathname; }catch(e){ return location.pathname; } })();
+var PFX = (window.KG && window.KG.prefix) || '';
+function sget(k,d){ try{ var v=localStorage.getItem(PFX+LIDp+':'+k); return v===null?d:JSON.parse(v);}catch(e){return d;} }
+function sset(k,v){ try{ localStorage.setItem(PFX+LIDp+':'+k,JSON.stringify(v)); }catch(e){} }
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+var blocks=document.querySelectorAll('.w-trials');
+Array.prototype.forEach.call(blocks,function(w,wi){
+  var sc=w.querySelector('script[type="application/json"]'); if(!sc) return; var data;
+  try{ data=JSON.parse(sc.textContent); }catch(e){ console.error('w-trials JSON xato',e); return; }
+  var key='trials'+wi, st=sget(key,{});
+  w.classList.add('widget');
+  var head=document.createElement('div'); head.className='w-head';
+  head.innerHTML='<span class="w-badge">Experiments</span><span class="w-title">'+esc(w.dataset.title||'Try it and explain')+'</span><span class="w-score"></span>';
+  w.insertBefore(head,w.firstChild);
+  var desc=document.createElement('p'); desc.className='w-desc';
+  desc.innerHTML=w.dataset.desc||'Run each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All your marks are saved in this browser.';
+  head.insertAdjacentElement('afterend',desc);
+  var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Expand all</button>'; w.appendChild(sum);
+  var list=document.createElement('div'); list.className='trials'; w.appendChild(list);
+  function upd(){ var d=0,p=0,pr=0; data.forEach(function(x,i){ var s=st[i]||{}; if(s.done)d++; if(x.predict){p++; if(s.pick!=null && s.pick===x.predict.a) pr++;} });
+    sum.querySelector('.v').innerHTML='Done: <b>'+d+' / '+data.length+'</b>'+(p?' · Correct predictions: <b>'+pr+' / '+p+'</b>':'');
+    sum.querySelector('i').style.width=(d/data.length*100)+'%'; head.querySelector('.w-score').textContent=d+' / '+data.length;
+    if(window.KG && window.KG.setScore && p){ var answered=data.filter(function(x,i){return x.predict && (st[i]||{}).pick!=null;}).length; if(answered===p) window.KG.setScore(w.id||('trials'+wi),pr,p,'Experiment predictions'); }
+    if(window.KG && window.KG.refresh) window.KG.refresh(); }
+  sum.querySelector('button').onclick=function(){ var all=list.querySelectorAll('.tr-card'); var anyClosed=Array.prototype.some.call(all,function(c){return !c.classList.contains('open');}); Array.prototype.forEach.call(all,function(c){c.classList.toggle('open',anyClosed);}); this.textContent=anyClosed?'Collapse all':'Expand all'; };
+  data.forEach(function(x,i){
+    var s=st[i]||(st[i]={});
+    var c=document.createElement('div'); c.className='tr-card'+(s.done?' done':'')+(s.shown?' shown':'');
+    var h='<div class="tr-head"><span class="tr-no">'+(i+1)+'</span><div class="tr-ttl"><small>Experiment '+(i+1)+' / '+data.length+(x.time?' · ⏱ '+esc(x.time):'')+'</small>'+x.t+'</div><span class="tr-tog">+</span></div><div class="tr-body">';
+    h+='<div class="tr-part"><div class="tr-lab t1">▶ Task — complete it</div>'+x.task+'</div>';
+    if(x.observe) h+='<div class="tr-part"><div class="tr-lab t2">◉ Observe</div><p>'+x.observe+'</p></div>';
+    if(x.predict){ h+='<div class="tr-part"><div class="tr-lab t3">? Predict first</div><p>'+x.predict.q+'</p><div class="tr-pred">'+x.predict.o.map(function(o,k){return '<button type="button" data-k="'+k+'">'+o+'</button>';}).join('')+'</div></div>'; }
+    h+='<div class="tr-reveal"><div class="tr-part"><div class="tr-lab t4">✓ Result</div><p>'+(x.result||'')+'</p></div><div class="tr-part"><div class="tr-lab t4">💡 Why is that? — explanation</div>'+(/^\s*</.test(x.why||'')?x.why:'<p>'+(x.why||'')+'</p>')+'</div>'+(x.more?'<div class="tr-part"><div class="tr-lab t5">↻ Try again</div><p>'+x.more+'</p></div>':'')+'</div>';
+    h+='<div class="tr-part tr-note"><div class="tr-lab t5">:ik-qalam: My observations and conclusion</div><textarea placeholder="Nimani koʻrdingiz? Bashoratingiz toʻgʻri chiqdimi? Nima uchun?"></textarea></div>';
+    h+='<div class="tr-actions"><button class="btn sm tr-show" type="button">💡 Show result and explanation</button><button class="btn sm primary tr-done" type="button">'+(s.done?'✓ Done':'Done')+'</button></div></div>';
+    c.innerHTML=h; list.appendChild(c);
+    c.querySelector('.tr-head').onclick=function(){ c.classList.toggle('open'); };
+    var ta=c.querySelector('textarea'); ta.value=s.note||''; var to; ta.oninput=function(){ clearTimeout(to); to=setTimeout(function(){ s.note=ta.value; sset(key,st); },400); };
+    function reveal(){ c.classList.add('shown'); s.shown=1; sset(key,st); }
+    c.querySelector('.tr-show').onclick=function(){ if(x.predict && s.pick==null && !confirm('Predicting first makes learning more effective. Open the explanation anyway?')) return; reveal(); };
+    c.querySelector('.tr-done').onclick=function(){ s.done=!s.done; c.classList.toggle('done',!!s.done); this.textContent=s.done?'✓ Done':'Done'; sset(key,st); upd(); };
+    if(x.predict){ var bs=c.querySelectorAll('.tr-pred button');
+      function mark(){ Array.prototype.forEach.call(bs,function(b){ b.disabled=true; var k=+b.dataset.k; if(k===x.predict.a) b.classList.add('right'); else if(k===s.pick) b.classList.add('wrong'); }); }
+      Array.prototype.forEach.call(bs,function(b){ b.onclick=function(){ if(s.pick!=null) return; s.pick=+b.dataset.k; sset(key,st); mark(); reveal(); upd(); }; });
+      if(s.pick!=null) mark(); }
+  });
+  if(list.firstChild) list.firstChild.classList.add('open');
+  upd();
+});
+})();
+
+</script>
+<script src="../py.js?v=080afe63"></script>
+</body>
+</html>

@@ -1,0 +1,2116 @@
+<!doctype html>
+<html lang="ru" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Доклад No 14: Оптимизация программ микроконтроллеров, энергоэффективность и управление мощностью Микроконтроллер и программирование</title>
+<meta name="description" content="В поле установленный датчик влажности почвы - это всего лишь батарея, находящаяся вдали от электросети. Если программа работает &quot;назад вперед&quot;, то батарея заканчивается через два дня; если она написана правильно, то может работать около месяца. Различие решает код, а не схема. В этом уроке мы будем оптимизировать программу микроконтроллера по скорости и памяти, например">
+<meta name="author" content="Hakimov Bahtiyorjon Muzaffar o‘g‘li">
+<link rel="canonical" href="https://eduhakimov.github.io/mikrokontroller/ru/1_Maruza_darslari/14_Mikrokontroller_dasturlarini_optimallashtirish_energiya_samar.html">
+<meta name="theme-color" content="#07130D">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=IBM+Plex+Sans:wght@400;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<script>try{document.documentElement.setAttribute('data-theme',localStorage.getItem('mk26:theme')||'dark')}catch(e){}</script>
+<script src="../../sayt.js" data-ks-ulangan></script>
+<style>
+/* ===== Kompyuter grafikasi — interaktiv dars dizayn tizimi ===== */
+:root{
+  --accent:#8B7CFF; --accent-2:#5EE6D0; --accent-rgb:139,124,255;
+  --bg:#0B0D14; --bg-2:#11141F; --surface:rgba(255,255,255,.045); --surface-2:rgba(255,255,255,.075);
+  --line:rgba(255,255,255,.10); --line-2:rgba(255,255,255,.18);
+  --text:#ECEEF6; --text-2:#B4B9CC; --muted:#7D8399;
+  --ok:#3DDC97; --bad:#FF6B7A; --warn:#FFC145; --info:#52B6FF;
+  --radius:18px; --radius-sm:12px;
+  --shadow:0 10px 40px rgba(0,0,0,.35);
+  --f-display:"Bahnschrift","Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+  --f-body:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+  --f-mono:"Cascadia Code","Cascadia Mono",Consolas,"SFMono-Regular",Menlo,monospace;
+  color-scheme:dark;
+}
+:root[data-theme="light"]{
+  --bg:#F5F6FA; --bg-2:#FFFFFF; --surface:rgba(255,255,255,.75); --surface-2:rgba(20,24,40,.045);
+  --line:rgba(20,24,40,.10); --line-2:rgba(20,24,40,.18);
+  --text:#151826; --text-2:#41465A; --muted:#6B7085;
+  --shadow:0 10px 30px rgba(30,35,60,.10);
+  color-scheme:light;
+}
+/* dastur ranglari */
+body[data-prog="ps"]{--accent:#31A8FF;--accent-2:#7FD0FF;--accent-rgb:49,168,255}
+body[data-prog="ai"]{--accent:#FF9A00;--accent-2:#FFC766;--accent-rgb:255,154,0}
+body[data-prog="cdr"]{--accent:#3DD68C;--accent-2:#A6F0C6;--accent-rgb:61,214,140}
+body[data-prog="id"]{--accent:#FF3D7F;--accent-2:#FF9EBF;--accent-rgb:255,61,127}
+body[data-prog="gd"]{--accent:#8B7CFF;--accent-2:#5EE6D0;--accent-rgb:139,124,255}
+:root[data-theme="light"] body[data-prog="ps"]{--accent:#0A84D6}
+:root[data-theme="light"] body[data-prog="ai"]{--accent:#D97B00}
+:root[data-theme="light"] body[data-prog="cdr"]{--accent:#16A866}
+:root[data-theme="light"] body[data-prog="id"]{--accent:#E01F63}
+:root[data-theme="light"] body[data-prog="gd"]{--accent:#6A58F0}
+
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{margin:0;background:var(--bg);color:var(--text);font:16.5px/1.7 var(--f-body);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;
+  background:
+   radial-gradient(900px 600px at 85% -10%,rgba(var(--accent-rgb),.22),transparent 60%),
+   radial-gradient(700px 500px at -10% 30%,rgba(var(--accent-rgb),.10),transparent 60%),
+   radial-gradient(600px 600px at 60% 110%,rgba(94,230,208,.07),transparent 60%);}
+body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.035;
+  background-image:linear-gradient(var(--text) 1px,transparent 1px),linear-gradient(90deg,var(--text) 1px,transparent 1px);background-size:48px 48px;
+  mask-image:radial-gradient(ellipse at 50% 0%,#000 30%,transparent 75%)}
+a{color:var(--accent)}
+img,svg{max-width:100%}
+::selection{background:rgba(var(--accent-rgb),.35)}
+h1,h2,h3,h4{font-family:var(--f-display);line-height:1.2;letter-spacing:-.01em;margin:0}
+h2{font-size:clamp(1.55rem,2.6vw,2.1rem);font-weight:700}
+h3{font-size:1.25rem;font-weight:650;margin:1.8em 0 .6em}
+h4{font-size:1.05rem;font-weight:650;margin:1.4em 0 .4em}
+p{margin:.7em 0}
+strong{color:var(--text);font-weight:650}
+kbd{font:600 .82em var(--f-mono);padding:.15em .5em;border-radius:7px;border:1px solid var(--line-2);border-bottom-width:3px;background:var(--surface-2);color:var(--text);white-space:nowrap}
+code{font:.88em var(--f-mono);background:var(--surface-2);padding:.1em .4em;border-radius:6px;overflow-wrap:anywhere}
+.menu{font:600 .86em var(--f-mono);color:var(--accent);background:rgba(var(--accent-rgb),.10);padding:.1em .5em;border-radius:6px;white-space:normal;overflow-wrap:anywhere;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+hr{border:0;border-top:1px solid var(--line);margin:2.5em 0}
+
+/* ===== Top bar ===== */
+.topbar{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:14px;padding:10px clamp(14px,3vw,28px);
+  background:color-mix(in srgb,var(--bg) 72%,transparent);backdrop-filter:blur(16px) saturate(1.4);-webkit-backdrop-filter:blur(16px) saturate(1.4);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--text);font:700 .95rem var(--f-display);white-space:nowrap}
+.brand .logo{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#0B0D14;font-weight:800;font-size:.8rem}
+.topbar .crumb{color:var(--muted);font-size:.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
+.topbar .actions{display:flex;gap:8px;margin-left:auto}
+.topbar .brand{min-width:0;flex:0 1 auto;overflow:hidden}.topbar .brand>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.topbar .brand .logo{flex:none}.topbar .actions{flex:none}
+.icon-btn{width:38px;height:38px;border-radius:11px;border:1px solid var(--line);background:var(--surface);color:var(--text);display:grid;place-items:center;cursor:pointer;transition:.2s}
+.icon-btn:hover{border-color:rgba(var(--accent-rgb),.6);background:rgba(var(--accent-rgb),.12)}
+.icon-btn svg{width:18px;height:18px}
+.read-progress{position:absolute;left:0;bottom:-1px;height:2px;width:0;background:linear-gradient(90deg,var(--accent),var(--accent-2));transition:width .1s}
+@media (max-width:640px){.topbar .crumb{display:none}}
+
+/* ===== Layout ===== */
+.layout{display:grid;grid-template-columns:270px minmax(0,1fr);gap:clamp(20px,3vw,44px);max-width:1320px;margin:0 auto;padding:0 clamp(14px,3vw,28px) 80px}
+@media (max-width:1020px){.layout{grid-template-columns:1fr}}
+.toc{position:sticky;top:76px;align-self:start;max-height:calc(100vh - 96px);overflow:auto;padding:18px 6px 18px 0;scrollbar-width:thin}
+.toc .toc-title{font:700 .72rem var(--f-display);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0 0 10px 12px}
+.toc a{display:flex;gap:10px;align-items:flex-start;padding:7px 12px;border-radius:10px;color:var(--text-2);text-decoration:none;font-size:.9rem;line-height:1.4;border-left:2px solid transparent;transition:.15s}
+.toc a:hover{background:var(--surface);color:var(--text)}
+.toc a.active{color:var(--text);background:rgba(var(--accent-rgb),.10);border-left-color:var(--accent)}
+.toc a .dot{flex:none;width:18px;height:18px;margin-top:1px;border-radius:50%;border:1.5px solid var(--line-2);display:grid;place-items:center;font-size:.6rem;color:transparent;transition:.2s}
+.toc a.seen .dot{background:var(--accent);border-color:var(--accent);color:#0B0D14}
+.toc .toc-progress{margin:16px 12px 0;padding:14px;border-radius:14px;background:var(--surface);border:1px solid var(--line);font-size:.82rem;color:var(--text-2)}
+.toc .bar{height:6px;border-radius:9px;background:var(--surface-2);overflow:hidden;margin-top:8px}
+.toc .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent-2));transition:width .4s}
+@media (max-width:1020px){.toc{position:fixed;inset:0 auto 0 0;width:min(320px,86vw);top:0;max-height:none;z-index:60;background:var(--bg-2);padding:20px 10px;transform:translateX(-102%);transition:transform .3s;box-shadow:var(--shadow)}
+  .toc.open{transform:none}}
+.toc-toggle{display:none}
+@media (max-width:1020px){.toc-toggle{display:grid}}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:55;opacity:0;pointer-events:none;transition:.3s}
+.scrim.show{opacity:1;pointer-events:auto}
+main{min-width:0}
+
+/* ===== Hero ===== */
+.hero{position:relative;margin:28px 0 10px;padding:clamp(26px,4vw,48px);border-radius:28px;overflow:hidden;border:1px solid var(--line);
+  background:linear-gradient(140deg,rgba(var(--accent-rgb),.20),rgba(var(--accent-rgb),.03) 55%),var(--surface)}
+.hero::after{content:"";position:absolute;right:-80px;top:-80px;width:340px;height:340px;border-radius:50%;
+  background:conic-gradient(from 200deg,var(--accent),var(--accent-2),transparent 70%);filter:blur(60px);opacity:.35;pointer-events:none}
+.hero .kicker{display:inline-flex;align-items:center;gap:8px;font:700 .76rem var(--f-display);letter-spacing:.14em;text-transform:uppercase;color:var(--accent);
+  padding:6px 12px;border-radius:99px;background:rgba(var(--accent-rgb),.12);border:1px solid rgba(var(--accent-rgb),.3)}
+.hero h1{font-size:clamp(1.9rem,4.4vw,3.2rem);font-weight:750;margin:18px 0 12px;max-width:22ch;position:relative;z-index:1}
+.hero .lead{font-size:1.1rem;color:var(--text-2);max-width:62ch;position:relative;z-index:1}
+.hero .meta{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px;position:relative;z-index:1}
+.chip{display:inline-flex;align-items:center;gap:7px;padding:7px 13px;border-radius:99px;background:var(--surface);border:1px solid var(--line);font-size:.85rem;color:var(--text-2)}
+.chip b{color:var(--text);font-weight:650}
+.hero .num{position:absolute;right:clamp(16px,4vw,44px);bottom:-30px;font:800 clamp(7rem,16vw,12rem)/1 var(--f-display);color:transparent;-webkit-text-stroke:1.5px rgba(var(--accent-rgb),.35);pointer-events:none;user-select:none}
+
+/* ===== Sections ===== */
+.sec{margin-top:clamp(44px,6vw,72px);scroll-margin-top:80px}
+.sec-head{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.sec-head .sec-no{flex:none;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font:750 1rem var(--f-display);color:#0B0D14;background:linear-gradient(135deg,var(--accent),var(--accent-2));box-shadow:0 6px 24px rgba(var(--accent-rgb),.35)}
+.sec-head .sec-sub{display:block;font:600 .75rem var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:clamp(18px,2.6vw,28px);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.card + .card{margin-top:16px}
+.grid{display:grid;gap:16px}
+.grid.c2{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.grid.c3{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+.grid.c4{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.feature{padding:20px;border-radius:var(--radius);background:var(--surface);border:1px solid var(--line);transition:.25s;position:relative;overflow:hidden}
+.feature:hover{transform:translateY(-3px);border-color:rgba(var(--accent-rgb),.45)}
+.feature .ic{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:rgba(var(--accent-rgb),.14);color:var(--accent);font:700 1.1rem var(--f-display);margin-bottom:12px}
+.feature h4{margin:0 0 6px}
+.feature p{margin:0;color:var(--text-2);font-size:.94rem}
+.lead-p{font-size:1.08rem;color:var(--text-2)}
+ul.clean,ol.clean{padding-left:1.2em}
+ul.clean li,ol.clean li{margin:.35em 0}
+ol.num-list{counter-reset:n;list-style:none;padding:0;margin:1em 0;display:grid;gap:10px}
+ol.num-list>li{counter-increment:n;position:relative;padding:14px 16px 14px 58px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+ol.num-list>li::before{content:counter(n);position:absolute;left:14px;top:13px;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:rgba(var(--accent-rgb),.15);color:var(--accent);font:700 .9rem var(--f-display)}
+
+/* goals / plan */
+.plan{display:grid;gap:8px;counter-reset:p;margin:0;padding:0;list-style:none}
+.plan li{counter-increment:p;display:flex;gap:12px;align-items:center;padding:10px 14px;border-radius:12px;background:var(--surface);border:1px solid var(--line)}
+.plan li::before{content:counter(p,decimal-leading-zero);font:700 .85rem var(--f-mono);color:var(--accent)}
+
+/* ===== Callouts ===== */
+.callout{position:relative;margin:22px 0;padding:18px 20px 18px 64px;border-radius:var(--radius);border:1px solid var(--line);background:var(--surface)}
+.callout::before{position:absolute;left:18px;top:17px;width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font:700 1rem var(--f-display)}
+.callout .ct{display:block;font:700 .74rem var(--f-display);letter-spacing:.13em;text-transform:uppercase;margin-bottom:4px}
+.callout p:first-of-type{margin-top:0}.callout p:last-child{margin-bottom:0}
+.callout.def{border-color:rgba(var(--accent-rgb),.4);background:linear-gradient(120deg,rgba(var(--accent-rgb),.12),var(--surface))}
+.callout.def::before{content:"✎";background:rgba(var(--accent-rgb),.2);color:var(--accent)}.callout.def .ct{color:var(--accent)}
+.callout.tip{border-color:rgba(61,220,151,.35)}.callout.tip::before{content:"✓";background:rgba(61,220,151,.16);color:var(--ok)}.callout.tip .ct{color:var(--ok)}
+.callout.warn{border-color:rgba(255,193,69,.4)}.callout.warn::before{content:"!";background:rgba(255,193,69,.16);color:var(--warn)}.callout.warn .ct{color:var(--warn)}
+.callout.info{border-color:rgba(82,182,255,.35)}.callout.info::before{content:"?";background:rgba(82,182,255,.16);color:var(--info)}.callout.info .ct{color:var(--info)}
+.callout.note::before{content:"i";background:var(--surface-2);color:var(--text-2)}.callout.note .ct{color:var(--text-2)}
+.callout.bad{border-color:rgba(255,107,122,.4)}.callout.bad::before{content:"✕";background:rgba(255,107,122,.16);color:var(--bad)}.callout.bad .ct{color:var(--bad)}
+
+/* ===== Tables ===== */
+.table-wrap{overflow-x:auto;margin:20px 0;border-radius:var(--radius);border:1px solid var(--line);background:var(--surface)}
+.table-wrap .cap{padding:14px 18px 0;font:650 .9rem var(--f-display);color:var(--text-2)}
+table{width:100%;border-collapse:collapse;font-size:.94rem}
+th,td{padding:12px 16px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+th{font:650 .78rem var(--f-display);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);background:var(--surface-2)}
+tr:last-child td{border-bottom:0}
+tbody tr{transition:background .15s}
+tbody tr:hover{background:rgba(var(--accent-rgb),.06)}
+td:first-child{font-weight:600;color:var(--text)}
+
+/* ===== Figures ===== */
+figure.fig{margin:26px 0;padding:clamp(14px,2vw,22px);border-radius:var(--radius);background:var(--surface);border:1px solid var(--line)}
+figure.fig svg{display:block;width:100%;height:auto}
+figure.fig figcaption{margin-top:12px;font-size:.88rem;color:var(--muted);text-align:center}
+figure.fig figcaption b{color:var(--accent)}
+.svg-text{fill:var(--text);font-family:var(--f-body)}
+.svg-muted{fill:var(--muted);font-family:var(--f-body)}
+.svg-accent{fill:var(--accent)}
+.svg-stroke{stroke:var(--line-2)}
+.svg-surface{fill:var(--surface-2)}
+
+/* ===== Tabs ===== */
+.tabs{margin:22px 0;border-radius:var(--radius);border:1px solid var(--line);background:var(--surface);overflow:hidden}
+.tabs .tab-list{display:flex;gap:4px;padding:6px;overflow-x:auto;border-bottom:1px solid var(--line);background:var(--surface-2);scrollbar-width:none}
+.tabs .tab-btn{flex:none;padding:9px 16px;border-radius:11px;border:0;background:transparent;color:var(--text-2);font:600 .9rem var(--f-body);cursor:pointer;transition:.2s}
+.tabs .tab-btn:hover{color:var(--text)}
+.tabs .tab-btn[aria-selected="true"]{background:var(--bg-2);color:var(--text);box-shadow:0 2px 10px rgba(0,0,0,.2),inset 0 -2px 0 var(--accent)}
+.tabs .tab{padding:clamp(16px,2.4vw,24px);display:none;animation:fade .3s}
+.tabs .tab.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* ===== Accordion / QA ===== */
+details.acc,details.qa{margin:10px 0;border-radius:14px;border:1px solid var(--line);background:var(--surface);overflow:hidden;transition:border-color .2s}
+details.acc[open],details.qa[open]{border-color:rgba(var(--accent-rgb),.45)}
+details.acc summary,details.qa summary{cursor:pointer;list-style:none;padding:14px 50px 14px 18px;font-weight:600;position:relative}
+details summary::-webkit-details-marker{display:none}
+details.acc summary::after,details.qa summary::after{content:"+";position:absolute;right:16px;top:50%;transform:translateY(-50%);width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:var(--surface-2);color:var(--accent);font-weight:700;transition:.25s}
+details[open] summary::after{transform:translateY(-50%) rotate(45deg)}
+details.acc .acc-body,details.qa .acc-body{padding:0 18px 16px;color:var(--text-2)}
+details.qa summary{padding-left:56px}
+details.qa summary::before{content:attr(data-n);position:absolute;left:16px;top:13px;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:rgba(var(--accent-rgb),.14);color:var(--accent);font:700 .8rem var(--f-display)}
+details.qa .acc-body::before{content:"Javob namunasi";display:block;font:700 .7rem var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--ok);margin-bottom:4px}
+
+/* ===== Buttons ===== */
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:12px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--text);font:600 .92rem var(--f-body);cursor:pointer;transition:.2s;text-decoration:none}
+.btn:hover{border-color:var(--accent);background:rgba(var(--accent-rgb),.12)}
+.btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#0B0D14;border:0;box-shadow:0 6px 22px rgba(var(--accent-rgb),.35)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.sm{padding:7px 12px;font-size:.84rem;border-radius:10px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+
+/* ===== Widget shell ===== */
+.widget{margin:26px 0;border-radius:22px;border:1px solid rgba(var(--accent-rgb),.3);background:linear-gradient(160deg,rgba(var(--accent-rgb),.09),var(--surface) 50%);padding:clamp(18px,2.6vw,28px);position:relative}
+.widget .w-head{display:flex;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.widget .w-badge{font:700 .7rem var(--f-display);letter-spacing:.13em;text-transform:uppercase;color:var(--accent);padding:5px 10px;border-radius:99px;background:rgba(var(--accent-rgb),.13)}
+.widget .w-title{font:700 1.12rem var(--f-display)}
+.widget .w-score{margin-left:auto;font:600 .88rem var(--f-body);color:var(--text-2)}
+.widget .w-desc{color:var(--text-2);margin:-6px 0 16px;font-size:.95rem}
+.fb{margin-top:12px;padding:12px 14px;border-radius:12px;font-size:.93rem;display:none}
+.fb.show{display:block;animation:fade .3s}
+.fb.ok{background:rgba(61,220,151,.12);border:1px solid rgba(61,220,151,.35)}
+.fb.no{background:rgba(255,107,122,.10);border:1px solid rgba(255,107,122,.35)}
+
+/* quiz */
+.q-item{display:none}.q-item.on{display:block;animation:fade .3s}
+.q-num{font:600 .8rem var(--f-display);color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+.q-text{font:650 1.12rem/1.45 var(--f-display);margin:6px 0 16px}
+.q-opts{display:grid;gap:10px}
+.q-opt{display:flex;gap:12px;align-items:flex-start;text-align:left;padding:13px 15px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--text);font:inherit;font-size:.97rem;cursor:pointer;transition:.18s;line-height:1.45}
+.q-opt:hover:not(:disabled){border-color:rgba(var(--accent-rgb),.6);transform:translateX(3px)}
+.q-opt .k{flex:none;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:var(--surface-2);font:700 .8rem var(--f-display);color:var(--text-2)}
+.q-opt.right{border-color:var(--ok);background:rgba(61,220,151,.12)}.q-opt.right .k{background:var(--ok);color:#0B0D14}
+.q-opt.wrong{border-color:var(--bad);background:rgba(255,107,122,.10)}.q-opt.wrong .k{background:var(--bad);color:#0B0D14}
+.q-opt:disabled{cursor:default}
+.q-nav{display:flex;justify-content:space-between;align-items:center;margin-top:18px;gap:10px;flex-wrap:wrap}
+.q-dots{display:flex;gap:5px;flex-wrap:wrap}
+.q-dots i{width:9px;height:9px;border-radius:50%;background:var(--surface-2);border:1px solid var(--line-2)}
+.q-dots i.cur{background:var(--accent);border-color:var(--accent)}.q-dots i.ok{background:var(--ok);border-color:var(--ok)}.q-dots i.no{background:var(--bad);border-color:var(--bad)}
+.q-result{text-align:center;padding:16px 0;display:none}
+.q-result.on{display:block;animation:fade .4s}
+.q-ring{--p:0;width:130px;height:130px;margin:0 auto 14px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--accent) calc(var(--p)*1%),var(--surface-2) 0)}
+.q-ring span{width:104px;height:104px;border-radius:50%;background:var(--bg-2);display:grid;place-items:center;font:750 1.8rem var(--f-display)}
+
+/* flip cards */
+.flip-grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+.flip{perspective:1000px;height:170px;cursor:pointer;outline:none}
+.flip .fi{position:relative;width:100%;height:100%;transition:transform .55s cubic-bezier(.2,.8,.2,1);transform-style:preserve-3d}
+.flip.on .fi{transform:rotateY(180deg)}
+.flip .ff,.flip .fbk{position:absolute;inset:0;border-radius:16px;padding:18px;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;flex-direction:column;justify-content:center;border:1px solid var(--line)}
+.flip .ff{background:linear-gradient(145deg,rgba(var(--accent-rgb),.18),var(--surface));text-align:center;align-items:center}
+.flip .ff b{font:700 1.12rem var(--f-display)}
+.flip .ff small{margin-top:8px;color:var(--muted);font-size:.75rem}
+.flip .fbk{transform:rotateY(180deg);background:var(--bg-2);font-size:.9rem;color:var(--text-2);line-height:1.5;overflow:auto}
+.flip:focus-visible .fi{outline:2px solid var(--accent);border-radius:16px}
+
+/* match */
+.match-cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:560px){.match-cols{grid-template-columns:1fr}}
+.match-cols .mc{display:grid;gap:9px;align-content:start}
+.m-item{padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--text);font:inherit;font-size:.93rem;text-align:left;cursor:pointer;transition:.18s;line-height:1.4}
+.m-item:hover:not(:disabled){border-color:rgba(var(--accent-rgb),.6)}
+.m-item.sel{border-color:var(--accent);background:rgba(var(--accent-rgb),.16);box-shadow:0 0 0 3px rgba(var(--accent-rgb),.18)}
+.m-item.done{border-color:var(--ok);background:rgba(61,220,151,.1);opacity:.75;cursor:default}
+.m-item.shake{animation:shake .4s;border-color:var(--bad)}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+
+/* true/false */
+.tf-item{display:flex;gap:14px;align-items:center;padding:13px 15px;border-radius:14px;border:1px solid var(--line);background:var(--surface);margin:9px 0;flex-wrap:wrap}
+.tf-item .tf-s{flex:1;min-width:220px}
+.tf-item .tf-b{display:flex;gap:6px}
+.tf-item.ok{border-color:var(--ok)}.tf-item.no{border-color:var(--bad)}
+.tf-item .tf-e{flex-basis:100%;font-size:.88rem;color:var(--text-2);display:none}
+.tf-item.ok .tf-e,.tf-item.no .tf-e{display:block}
+
+/* order */
+.ord-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.ord-list li{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--surface);cursor:grab;user-select:none;transition:border-color .2s,background .2s}
+.ord-list li.drag{opacity:.4}
+.ord-list li.ok{border-color:var(--ok);background:rgba(61,220,151,.08)}
+.ord-list li.no{border-color:var(--bad)}
+.ord-list .grip{color:var(--muted);font-size:1.1rem;letter-spacing:-2px}
+.ord-list .t{flex:1;font-size:.94rem}
+.ord-list .mv{display:flex;gap:4px}
+.ord-list .mv button{width:28px;height:28px;border-radius:8px;border:1px solid var(--line);background:var(--surface-2);color:var(--text);cursor:pointer}
+
+/* kbd trainer */
+.kt-q{font:650 1.2rem var(--f-display);margin:4px 0 14px}
+.kt-opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kt-opts button{padding:14px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--text);cursor:pointer;font:600 .95rem var(--f-mono);transition:.18s}
+.kt-opts button:hover:not(:disabled){border-color:var(--accent)}
+.kt-opts button.right{border-color:var(--ok);background:rgba(61,220,151,.12)}
+.kt-opts button.wrong{border-color:var(--bad);background:rgba(255,107,122,.1)}
+.kt-stats{display:flex;gap:16px;font-size:.88rem;color:var(--text-2);margin-top:14px;flex-wrap:wrap}
+.kt-stats b{color:var(--text)}
+
+/* hotspot map */
+.hs-wrap{position:relative;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:var(--bg-2)}
+.hs-wrap svg{display:block;width:100%;height:auto}
+.hs-dot{position:absolute;transform:translate(-50%,-50%);width:28px;height:28px;border-radius:50%;border:2px solid #fff;background:var(--accent);color:#0B0D14;font:800 .75rem var(--f-display);cursor:pointer;display:grid;place-items:center;box-shadow:0 0 0 0 rgba(var(--accent-rgb),.6);animation:pulse 2.2s infinite;padding:0}
+.hs-dot.on{background:#fff;animation:none;box-shadow:0 0 0 6px rgba(var(--accent-rgb),.35)}
+.hs-dot.seen{background:var(--ok)}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(var(--accent-rgb),.6)}70%{box-shadow:0 0 0 14px rgba(var(--accent-rgb),0)}100%{box-shadow:0 0 0 0 rgba(var(--accent-rgb),0)}}
+.hs-info{margin-top:14px;padding:16px 18px;border-radius:14px;background:var(--surface);border:1px solid var(--line);min-height:76px}
+.hs-info b{font:700 1.05rem var(--f-display);color:var(--accent)}
+.hs-info p{margin:4px 0 0;color:var(--text-2);font-size:.94rem}
+
+/* steps (practical) */
+.steps{list-style:none;margin:20px 0;padding:0;counter-reset:s;position:relative}
+.steps>li{counter-increment:s;position:relative;padding:0 0 22px 62px}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:var(--surface-2);border:1px solid var(--line-2);font:750 1rem var(--f-display);color:var(--text-2);transition:.25s;z-index:1}
+.steps>li::after{content:"";position:absolute;left:20px;top:46px;bottom:4px;width:2px;background:var(--line)}
+.steps>li:last-child::after{display:none}
+.steps>li.done::before{content:"✓";background:var(--ok);border-color:var(--ok);color:#0B0D14}
+.steps>li.done::after{background:var(--ok)}
+.steps .st-card{padding:16px 18px;border-radius:16px;background:var(--surface);border:1px solid var(--line);transition:.25s}
+.steps>li.done .st-card{border-color:rgba(61,220,151,.4)}
+.steps .st-title{font:700 1.05rem var(--f-display);margin:0 0 6px;display:flex;gap:10px;align-items:center;justify-content:space-between}
+.steps .st-check{flex:none;font:600 .78rem var(--f-body);padding:6px 10px;border-radius:9px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--text-2);cursor:pointer;white-space:nowrap}
+.steps>li.done .st-check{background:rgba(61,220,151,.15);color:var(--ok);border-color:rgba(61,220,151,.4)}
+.steps .st-card p{margin:.4em 0;color:var(--text-2)}
+
+/* checklist */
+.checklist{list-style:none;padding:0;margin:16px 0;display:grid;gap:8px}
+.checklist li{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:12px;background:var(--surface);border:1px solid var(--line);cursor:pointer;transition:.2s}
+.checklist li .box{flex:none;width:22px;height:22px;margin-top:2px;border-radius:7px;border:2px solid var(--line-2);display:grid;place-items:center;font-size:.75rem;color:transparent;transition:.2s}
+.checklist li.on{border-color:rgba(61,220,151,.4)}
+.checklist li.on .box{background:var(--ok);border-color:var(--ok);color:#0B0D14}
+.checklist li .pts{margin-left:auto;font:600 .8rem var(--f-mono);color:var(--muted);white-space:nowrap}
+.cl-sum{display:flex;align-items:center;gap:12px;margin-top:10px;font-size:.92rem;color:var(--text-2)}
+.cl-sum .bar{flex:1;height:8px;border-radius:9px;background:var(--surface-2);overflow:hidden}
+.cl-sum .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--ok));transition:width .3s}
+
+/* variant picker */
+.vp-in{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.vp-in input{width:120px;padding:11px 14px;border-radius:12px;border:1px solid var(--line-2);background:var(--bg-2);color:var(--text);font:600 1rem var(--f-body)}
+.vp-out{margin-top:14px;padding:18px;border-radius:16px;background:linear-gradient(135deg,rgba(var(--accent-rgb),.2),var(--surface));border:1px solid rgba(var(--accent-rgb),.4);display:none}
+.vp-out.on{display:block;animation:fade .35s}
+.vp-out .vn{font:700 .78rem var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+.vp-out .vt{font:700 1.35rem var(--f-display);margin-top:4px}
+.vp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;margin-top:14px}
+.vp-grid div{padding:9px 12px;border-radius:10px;background:var(--surface);border:1px solid var(--line);font-size:.86rem;color:var(--text-2)}
+.vp-grid div.hl{border-color:var(--accent);color:var(--text);background:rgba(var(--accent-rgb),.12)}
+.vp-grid div b{color:var(--accent);margin-right:6px}
+
+/* timer */
+.timer{display:inline-flex;align-items:center;gap:12px;padding:10px 14px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+.timer .tv{font:700 1.4rem var(--f-mono);min-width:5ch}
+
+/* notes */
+.notes-box textarea{width:100%;min-height:150px;padding:14px 16px;border-radius:14px;border:1px solid var(--line-2);background:var(--bg-2);color:var(--text);font:inherit;resize:vertical}
+.notes-box .saved{font-size:.8rem;color:var(--muted);margin-top:6px}
+
+/* summary / key takeaways */
+.takeaways{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.takeaways div{padding:16px;border-radius:14px;background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--accent);font-size:.94rem;color:var(--text-2)}
+.takeaways div b{display:block;color:var(--text);font-family:var(--f-display);margin-bottom:4px}
+
+/* do / dont */
+.dodont{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:20px 0}
+.dodont>div{padding:18px;border-radius:16px;border:1px solid var(--line);background:var(--surface)}
+.dodont .do{border-top:3px solid var(--ok)}.dodont .dont{border-top:3px solid var(--bad)}
+.dodont h4{margin:0 0 8px}.dodont .do h4{color:var(--ok)}.dodont .dont h4{color:var(--bad)}
+.dodont ul{margin:0;padding-left:1.1em;color:var(--text-2);font-size:.94rem}
+
+/* timeline */
+.timeline{position:relative;margin:22px 0;padding-left:28px}
+.timeline::before{content:"";position:absolute;left:8px;top:6px;bottom:6px;width:2px;background:linear-gradient(var(--accent),var(--accent-2))}
+.timeline .tl{position:relative;margin-bottom:18px;padding:14px 16px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+.timeline .tl::before{content:"";position:absolute;left:-26px;top:18px;width:14px;height:14px;border-radius:50%;background:var(--bg);border:3px solid var(--accent)}
+.timeline .tl .yr{font:700 .82rem var(--f-mono);color:var(--accent)}
+.timeline .tl h4{margin:2px 0 4px}
+.timeline .tl p{margin:0;color:var(--text-2);font-size:.93rem}
+
+/* demo playground */
+.demo{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:760px){.demo{grid-template-columns:1fr}}
+.demo .stage{border-radius:16px;border:1px solid var(--line);background:var(--bg-2);min-height:240px;display:grid;place-items:center;overflow:hidden;position:relative}
+.demo .controls{display:grid;gap:14px}
+.ctrl label{display:flex;justify-content:space-between;font-size:.86rem;color:var(--text-2);margin-bottom:5px}
+.ctrl label output{font:600 .84rem var(--f-mono);color:var(--accent)}
+input[type=range]{width:100%;accent-color:var(--accent)}
+select,.inp{padding:9px 12px;border-radius:10px;border:1px solid var(--line-2);background:var(--bg-2);color:var(--text);font:inherit;font-size:.92rem}
+input[type=color]{width:44px;height:36px;border:1px solid var(--line-2);border-radius:10px;background:none;padding:2px;cursor:pointer}
+.seg{display:inline-flex;padding:4px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);flex-wrap:wrap;gap:2px}
+.seg button{padding:7px 12px;border-radius:9px;border:0;background:transparent;color:var(--text-2);font:600 .85rem var(--f-body);cursor:pointer}
+.seg button.on{background:var(--bg-2);color:var(--text);box-shadow:0 1px 6px rgba(0,0,0,.2)}
+
+/* result panel */
+.final{margin-top:60px;padding:clamp(22px,3vw,34px);border-radius:26px;border:1px solid rgba(var(--accent-rgb),.4);background:linear-gradient(140deg,rgba(var(--accent-rgb),.18),var(--surface) 60%)}
+.final h2{margin-bottom:6px}
+.final .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:18px 0}
+.final .stat{padding:16px;border-radius:16px;background:var(--surface);border:1px solid var(--line)}
+.final .stat b{display:block;font:750 1.7rem var(--f-display)}
+.final .stat span{font-size:.84rem;color:var(--muted)}
+.pager{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:26px}
+.pager a{display:block;min-width:0;overflow-wrap:anywhere;padding:18px 20px;border-radius:18px;background:var(--surface);border:1px solid var(--line);text-decoration:none;color:var(--text);transition:.2s}
+.pager a:hover{border-color:var(--accent);transform:translateY(-2px)}
+.pager a small{display:block;color:var(--muted);font-size:.78rem;text-transform:uppercase;letter-spacing:.1em;margin-bottom:4px}
+.pager a b{font-family:var(--f-display);font-weight:650}
+.pager a.next{text-align:right}
+.pager .ph{visibility:hidden}
+@media (max-width:480px){.pager{grid-template-columns:minmax(0,1fr)}.pager .ph{display:none}.pager a.next{text-align:left}}
+.checklist li{flex-wrap:wrap;min-width:0;overflow-wrap:anywhere}.checklist li>*{min-width:0}.checklist li .pts{min-width:0}.checklist li code{white-space:normal}.checklist li>.ct{flex:1 1 0;min-width:0}
+.pager a b{overflow-wrap:anywhere}
+footer.foot{text-align:center;color:var(--muted);font-size:.82rem;padding:30px 0 10px}
+
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,40px);opacity:0;padding:12px 18px;border-radius:14px;background:var(--bg-2);border:1px solid var(--line-2);box-shadow:var(--shadow);z-index:100;transition:.35s;font-size:.92rem}
+.toast.show{transform:translate(-50%,0);opacity:1}
+.to-top{position:fixed;right:18px;bottom:18px;z-index:40;opacity:0;pointer-events:none;transition:.3s}
+.to-top.show{opacity:1;pointer-events:auto}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+@media print{.topbar,.toc,.to-top,.widget .btn,.pager{display:none!important}.layout{display:block}body{background:#fff;color:#000}}
+@media (max-width:600px){.menu,kbd{white-space:normal}}
+.demo .controls,.demo .stage{min-width:0}code{overflow-wrap:anywhere}
+
+/* ===== Sinov ishlari (Predict–Observe–Explain) ===== */
+.trials{display:grid;gap:16px}
+.tr-card{border-radius:20px;border:1px solid var(--line);background:var(--surface);overflow:hidden;transition:border-color .25s}
+.tr-card.done{border-color:rgba(61,220,151,.45)}
+.tr-head{display:flex;align-items:center;gap:12px;padding:14px 18px;cursor:pointer;background:var(--surface-2)}
+.tr-no{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font:750 .95rem var(--f-display);color:#0B0D14;background:linear-gradient(135deg,var(--accent),var(--accent-2))}
+.tr-card.done .tr-no{background:var(--ok)}
+.tr-ttl{flex:1;min-width:0;font:700 1.03rem/1.35 var(--f-display)}
+.tr-ttl small{display:block;font:600 .7rem var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+.tr-tog{flex:none;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:var(--surface);color:var(--accent);font-weight:700;transition:transform .25s}
+.tr-card.open .tr-tog{transform:rotate(45deg)}
+.tr-body{display:none;padding:6px 18px 18px}
+.tr-card.open .tr-body{display:block;animation:fade .3s}
+.tr-part{margin-top:14px}
+.tr-lab{display:inline-flex;align-items:center;gap:6px;font:700 .7rem var(--f-display);letter-spacing:.13em;text-transform:uppercase;margin-bottom:6px}
+.tr-lab.t1{color:var(--accent)}.tr-lab.t2{color:var(--info)}.tr-lab.t3{color:var(--warn)}.tr-lab.t4{color:var(--ok)}.tr-lab.t5{color:var(--text-2)}
+.tr-part p{margin:.35em 0;color:var(--text-2)}
+.tr-part ol,.tr-part ul{margin:.3em 0;padding-left:1.25em;color:var(--text-2)}
+.tr-part li{margin:.25em 0}
+.tr-pred{display:grid;gap:8px}
+.tr-pred button{text-align:left;padding:10px 13px;border-radius:12px;border:1px solid var(--line);background:var(--bg-2);color:var(--text);font:inherit;font-size:.93rem;cursor:pointer;line-height:1.4}
+.tr-pred button:hover:not(:disabled){border-color:var(--accent)}
+.tr-pred button.right{border-color:var(--ok);background:rgba(61,220,151,.12)}
+.tr-pred button.wrong{border-color:var(--bad);background:rgba(255,107,122,.1)}
+.tr-reveal{display:none;margin-top:14px;padding:16px 18px;border-radius:16px;background:linear-gradient(140deg,rgba(61,220,151,.10),var(--surface));border:1px solid rgba(61,220,151,.3)}
+.tr-card.shown .tr-reveal{display:block;animation:fade .35s}
+.tr-reveal .tr-part:first-child{margin-top:0}
+.tr-note textarea{width:100%;min-height:74px;padding:10px 12px;border-radius:12px;border:1px solid var(--line-2);background:var(--bg-2);color:var(--text);font:inherit;font-size:.93rem;resize:vertical}
+.tr-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.tr-sum{display:flex;align-items:center;gap:12px;margin-bottom:14px;font-size:.92rem;color:var(--text-2);flex-wrap:wrap}
+.tr-sum .bar{flex:1;min-width:120px;height:8px;border-radius:9px;background:var(--surface-2);overflow:hidden}
+.tr-sum .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--ok));transition:width .3s}
+
+/* telefon (375px) uchun himoya — vidjet ichidagi flex/grid bolalari toshmasin */
+.sec-head>div{min-width:0}.sec .card div,.sec .card label{min-width:0}.sec .card select,.sec .card input,.sec .card textarea{min-width:0;max-width:100%}.hook{overflow-wrap:anywhere}
+/* 390px: uzun variant/identifikatorlar katakni kengaytirmasin (tarjima-4 QA) */
+.ord-list{grid-template-columns:minmax(0,1fr)}
+.ord-list li>*{min-width:0}.ord-list li .t{min-width:0;overflow-wrap:anywhere}
+.q-opts{grid-template-columns:minmax(0,1fr)}
+.q-opt{min-width:0;overflow-wrap:anywhere}
+
+:root{--code-bg:#0B1020;--code-line:#1B2440}
+/* --- statik kod bloklari --- */
+pre.code,pre.pe-static{margin:14px 0;padding:14px 16px;border-radius:14px;background:var(--code-bg);border:1px solid var(--code-line);color:#E6EAFF;font:14px/1.6 var(--f-mono);overflow:auto;white-space:pre;tab-size:4}
+pre.code .cap,.code-cap{display:block;font:600 11px/1 var(--f-mono);color:#7A84A8;text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px}
+.tc{color:#6B7699;font-style:italic}.ts{color:#FDE68A}.tk{color:#C4B5FD;font-weight:600}.tb{color:#5EEAD4}.tn{color:#FDBA74}
+/* terminal ko'rinishidagi natija */
+.term{margin:12px 0;border-radius:14px;overflow:hidden;border:1px solid var(--code-line);background:#05080F}
+.term .tbar{display:flex;gap:6px;align-items:center;padding:8px 12px;background:#0E1426;font:600 12px var(--f-mono);color:#7A84A8}
+.term .tbar i{width:10px;height:10px;border-radius:50%;background:#FF5F57}.term .tbar i:nth-child(2){background:#FEBC2E}.term .tbar i:nth-child(3){background:#28C840}
+.term .tbar span{margin-left:8px}
+.term pre{margin:0;padding:12px 16px;color:#CFFFE3;font:14px/1.55 var(--f-mono);white-space:pre-wrap}
+
+/* --- Python vidjeti --- */
+.pyw .pe-wrap{display:flex;border-radius:14px;overflow:hidden;border:1px solid var(--code-line);background:var(--code-bg);font:14px/1.55 var(--f-mono)}
+.pe-gut{flex:0 0 auto;padding:.65em .55em;text-align:right;color:#4B5577;background:#080D1C;user-select:none;overflow:hidden;min-width:2.6em}
+.pe-gut span{display:block;line-height:1.55}
+.pe-box{position:relative;flex:1;min-width:0}
+.pe-hl,.pe-ta{position:absolute;inset:0;margin:0;padding:.65em .9em;font:inherit;line-height:1.55;white-space:pre;overflow:auto;tab-size:4;border:0;letter-spacing:0;word-spacing:0}
+.pe-hl{color:#E6EAFF;pointer-events:none}
+.pe-ta{background:transparent;color:transparent;caret-color:var(--accent);resize:none;outline:none;-webkit-text-fill-color:transparent}
+.pe-ta::selection{background:rgba(var(--accent-rgb),.25);-webkit-text-fill-color:#fff}
+.pe-wrap:focus-within{border-color:rgba(var(--accent-rgb),.55);box-shadow:0 0 0 3px rgba(var(--accent-rgb),.12)}
+.pe-stdin{margin-top:10px}
+.pe-stdin label{display:block;font-size:.85rem;color:var(--text-2);margin-bottom:4px}
+.pe-stdin label small{color:var(--muted)}
+.pe-stdin textarea{width:100%;box-sizing:border-box;border-radius:10px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--text);font:14px/1.5 var(--f-mono);padding:8px 10px;resize:vertical}
+.pe-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0 10px}
+.pe-bar .btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent));color:var(--bg);border-color:transparent;font-weight:700}
+.py-holat{font-size:.85rem;color:var(--muted);font-family:var(--f-mono)}
+.pe-out{margin:0;min-height:2.6em;max-height:340px;overflow:auto;padding:10px 14px;border-radius:12px;background:#05080F;border:1px solid var(--code-line);color:#CFFFE3;font:14px/1.55 var(--f-mono);white-space:pre-wrap;word-break:break-word}
+.pe-out .pe-err{color:#FF8FA3}.pe-out .pe-in{color:#FACC15}.pe-ph{color:#4B5577;font-style:italic}
+.pe-hint{margin-top:10px;padding:10px 14px;border-radius:12px;background:rgba(250,204,21,.08);border:1px solid rgba(250,204,21,.35);font-size:.94rem}
+.pe-hint .pe-q{color:var(--warn);font-weight:600}
+.pe-gui{margin-top:12px}
+.pe-turtle{display:block;margin:12px auto 0;max-width:100%;border-radius:12px;border:1px solid var(--line-2);background:#fff}
+.pe-tests{margin-top:10px}
+.pe-tsum{padding:10px 14px;border-radius:12px;font-weight:600;margin-bottom:8px}
+.pe-tsum.ok{background:rgba(var(--accent-rgb),.10);border:1px solid rgba(var(--accent-rgb),.45);color:var(--ok)}
+.pe-tsum.no{background:rgba(255,92,122,.08);border:1px solid rgba(255,92,122,.4);color:var(--bad)}
+details.pe-t{border:1px solid var(--line);border-radius:10px;margin:6px 0;background:var(--surface)}
+details.pe-t summary{cursor:pointer;padding:8px 12px;font-weight:600}
+details.pe-t.ok summary{color:var(--ok)}details.pe-t.no summary{color:var(--bad)}
+details.pe-t div{padding:0 12px 10px;display:grid;gap:4px}
+details.pe-t code{display:block;white-space:pre-wrap;padding:6px 10px;color:var(--text)}
+/* qadamma-qadam */
+.pe-iz{margin-top:14px;border:1px solid var(--line-2);border-radius:14px;padding:12px;background:var(--surface)}
+.iz-top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.iz-n{font:600 .85rem var(--f-mono);color:var(--accent)}
+.iz-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:12px}
+@media (max-width:760px){.iz-grid{grid-template-columns:1fr}}
+.iz-kod{max-height:320px;overflow:auto;border-radius:10px;background:var(--code-bg);padding:8px 0;font:13.5px/1.6 var(--f-mono);color:#E6EAFF}
+.iz-l{display:flex;gap:10px;padding:0 10px;border-left:3px solid transparent;white-space:pre}
+.iz-l code{background:none;padding:0;color:inherit;font:inherit}
+.iz-l.on{background:rgba(var(--accent-rgb),.14);border-left-color:var(--accent)}
+.iz-l.on .iz-no:before{content:"➜ ";color:var(--accent)}
+.iz-no{color:#4B5577;min-width:2.4em;text-align:right;user-select:none}
+.iz-stek{font-size:.85rem;color:var(--text-2);margin-bottom:6px}
+.iz-var{width:100%;border-collapse:collapse;font:13px var(--f-mono)}
+.iz-var th,.iz-var td{border:1px solid var(--line);padding:5px 8px;text-align:left}
+.iz-var th{background:var(--surface-2);font-family:var(--f-body);font-size:.8rem}
+.iz-var tr.yangi td{background:rgba(250,204,21,.14);transition:background .3s}
+.iz-var tr.glob td{background:var(--surface-2);color:var(--muted);font-size:.75rem}
+.iz-lab{margin:8px 0 4px;font-size:.8rem;color:var(--muted)}
+.iz-out{margin:0;padding:8px 10px;border-radius:8px;background:#05080F;color:#CFFFE3;font:13px/1.5 var(--f-mono);min-height:2em;max-height:140px;overflow:auto;white-space:pre-wrap}
+.iz-nav{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.iz-nav input[type=range]{flex:1;min-width:120px;accent-color:var(--accent)}
+/* tkinter oynasi */
+.tk-oyna{display:inline-block;max-width:100%;border-radius:10px;overflow:hidden;border:1px solid #9aa3b5;box-shadow:0 10px 30px rgba(0,0,0,.35);background:#f0f0f0;color:#111;font:14px "Segoe UI",system-ui,sans-serif;margin:0 12px 12px 0;vertical-align:top}
+.tk-sarl{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:6px 10px;background:#fff;border-bottom:1px solid #d5d8de;font-size:12.5px}
+.tk-b{display:flex;gap:12px}.tk-b i{display:block;width:10px;height:10px;border-radius:2px;border:1.5px solid #666}.tk-b i:last-child{border-color:#c33}
+.tk-ich{padding:10px;min-width:220px;min-height:60px;box-sizing:border-box;position:relative}
+.tk-ich.tk-grid,.tk-frame.tk-grid{display:grid;align-items:center;justify-items:start}
+.tkw{box-sizing:border-box;font:inherit;color:inherit}
+.tk-label{padding:2px 4px}
+.tk-btn{padding:5px 14px;border:1px solid #adadad;border-radius:3px;background:#e1e1e1;color:#111;cursor:pointer}
+.tk-btn:hover{background:#e5f1fb;border-color:#0078d7}.tk-btn:active{background:#cce4f7}
+.tk-entry,.tk-text,.tk-list,.tk-check input{font:inherit}
+.tk-entry{padding:4px 6px;border:1px solid #7a7a7a;background:#fff;color:#111;border-radius:2px}
+.tk-text{border:1px solid #7a7a7a;background:#fff;color:#111;padding:4px;min-width:30ch}
+.tk-list{border:1px solid #7a7a7a;background:#fff;color:#111;min-width:16ch}
+.tk-frame{display:block;padding:2px}
+.tk-lframe{border:1px solid #c6c6c6;border-radius:4px;padding:14px 8px 8px;position:relative;margin-top:8px}
+.tk-lframe:before{content:attr(data-t);position:absolute;top:-9px;left:8px;background:#f0f0f0;padding:0 4px;font-size:12px}
+.tk-check{display:inline-flex;align-items:center;gap:2px;cursor:pointer}
+.tk-canvas{border:1px solid #bbb;background:#fff}
+/* Z-avlod elementlari */
+.hook{position:relative;margin:4px 0 22px;padding:18px 20px 18px 64px;border-radius:18px;background:linear-gradient(135deg,rgba(var(--accent-rgb),.10),rgba(167,139,250,.12));border:1px solid rgba(var(--accent-rgb),.28)}
+.hook:before{content:"";display:inline-block;width:1em;height:1em;vertical-align:-.15em;background-color:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M13 2 4 14h7l-1 8 9-12h-7z%22/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M13 2 4 14h7l-1 8 9-12h-7z%22/%3E%3C/svg%3E") center/contain no-repeat;position:absolute;left:18px;top:16px;font-size:28px}
+.hook b.q{display:block;font-family:var(--f-display);font-size:1.08rem;margin-bottom:4px}
+.hook p{margin:.2em 0 0}
+.minut{margin:22px 0;padding:18px 20px;border-radius:18px;border:1px dashed rgba(var(--accent-rgb),.5);background:rgba(var(--accent-rgb),.05)}
+.minut h4{margin:0 0 8px;font-family:var(--f-mono);color:var(--accent);font-size:.95rem;letter-spacing:.04em}
+.minut ol{margin:0;padding-left:1.3em}.minut li{margin:4px 0}
+.hayot{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:16px 0}
+.hayot>div{padding:14px 16px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+.hayot>div b{display:block;margin-bottom:4px}
+.hayot>div .e{font-size:1.6rem;line-height:1;display:block;margin-bottom:6px}
+.pyto{display:flex;gap:12px;align-items:flex-start;margin:16px 0;padding:12px 16px;border-radius:16px;background:var(--surface-2);border:1px solid var(--line)}
+.pyto:before{content:"";display:inline-block;width:1em;height:1em;vertical-align:-.15em;background-color:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Cpath d=%22M14.25.18l.9.2.73.26.59.3.45.32.34.34.25.34.16.33.1.3.04.26.02.2-.01.13V8.5l-.05.63-.13.55-.21.46-.26.38-.3.31-.33.25-.35.19-.35.14-.33.1-.3.07-.26.04-.21.02H8.77l-.69.05-.59.14-.5.22-.41.27-.33.32-.27.35-.2.36-.15.37-.1.35-.07.32-.04.27-.02.21v3.06H3.17l-.21-.03-.28-.07-.32-.12-.35-.18-.36-.26-.36-.36-.35-.46-.32-.59-.28-.73-.21-.88-.14-1.05-.05-1.23.06-1.22.16-1.04.24-.87.32-.71.36-.57.4-.44.42-.33.42-.24.4-.16.36-.1.32-.05.24-.01h.16l.06.01h8.16v-.83H6.18l-.01-2.75-.02-.37.05-.34.11-.31.17-.28.25-.26.31-.23.38-.2.44-.18.51-.15.58-.12.64-.1.71-.06.77-.04.84-.02 1.27.05zm-6.3 1.98l-.23.33-.08.41.08.41.23.34.33.22.41.09.41-.09.33-.22.23-.34.08-.41-.08-.41-.23-.33-.33-.22-.41-.09-.41.09zm13.09 3.95l.28.06.32.12.35.18.36.27.36.35.35.47.32.59.28.73.21.88.14 1.04.05 1.23-.06 1.23-.16 1.04-.24.86-.32.71-.36.57-.4.45-.42.33-.42.24-.4.16-.36.09-.32.05-.24.02-.16-.01h-8.22v.82h5.84l.01 2.76.02.36-.05.34-.11.31-.17.29-.25.25-.31.24-.38.2-.44.17-.51.15-.58.13-.64.09-.71.07-.77.04-.84.01-1.27-.04-1.07-.14-.9-.2-.73-.25-.59-.3-.45-.33-.34-.34-.25-.34-.16-.33-.1-.3-.04-.25-.02-.2.01-.13v-5.34l.05-.64.13-.54.21-.46.26-.38.3-.32.33-.24.35-.2.35-.14.33-.1.3-.06.26-.04.21-.02.13-.01h5.84l.69-.05.59-.14.5-.21.41-.28.33-.32.27-.35.2-.36.15-.36.1-.35.07-.32.04-.28.02-.21V6.07h2.09l.14.01zm-6.47 14.25l-.23.33-.08.41.08.41.23.33.33.23.41.08.41-.08.33-.23.23-.33.08-.41-.08-.41-.23-.33-.33-.23-.41-.08-.41.08z%22/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Cpath d=%22M14.25.18l.9.2.73.26.59.3.45.32.34.34.25.34.16.33.1.3.04.26.02.2-.01.13V8.5l-.05.63-.13.55-.21.46-.26.38-.3.31-.33.25-.35.19-.35.14-.33.1-.3.07-.26.04-.21.02H8.77l-.69.05-.59.14-.5.22-.41.27-.33.32-.27.35-.2.36-.15.37-.1.35-.07.32-.04.27-.02.21v3.06H3.17l-.21-.03-.28-.07-.32-.12-.35-.18-.36-.26-.36-.36-.35-.46-.32-.59-.28-.73-.21-.88-.14-1.05-.05-1.23.06-1.22.16-1.04.24-.87.32-.71.36-.57.4-.44.42-.33.42-.24.4-.16.36-.1.32-.05.24-.01h.16l.06.01h8.16v-.83H6.18l-.01-2.75-.02-.37.05-.34.11-.31.17-.28.25-.26.31-.23.38-.2.44-.18.51-.15.58-.12.64-.1.71-.06.77-.04.84-.02 1.27.05zm-6.3 1.98l-.23.33-.08.41.08.41.23.34.33.22.41.09.41-.09.33-.22.23-.34.08-.41-.08-.41-.23-.33-.33-.22-.41-.09-.41.09zm13.09 3.95l.28.06.32.12.35.18.36.27.36.35.35.47.32.59.28.73.21.88.14 1.04.05 1.23-.06 1.23-.16 1.04-.24.86-.32.71-.36.57-.4.45-.42.33-.42.24-.4.16-.36.09-.32.05-.24.02-.16-.01h-8.22v.82h5.84l.01 2.76.02.36-.05.34-.11.31-.17.29-.25.25-.31.24-.38.2-.44.17-.51.15-.58.13-.64.09-.71.07-.77.04-.84.01-1.27-.04-1.07-.14-.9-.2-.73-.25-.59-.3-.45-.33-.34-.34-.25-.34-.16-.33-.1-.3-.04-.25-.02-.2.01-.13v-5.34l.05-.64.13-.54.21-.46.26-.38.3-.32.33-.24.35-.2.35-.14.33-.1.3-.06.26-.04.21-.02.13-.01h5.84l.69-.05.59-.14.5-.21.41-.28.33-.32.27-.35.2-.36.15-.36.1-.35.07-.32.04-.28.02-.21V6.07h2.09l.14.01zm-6.47 14.25l-.23.33-.08.41.08.41.23.33.33.23.41.08.41-.08.33-.23.23-.33.08-.41-.08-.41-.23-.33-.33-.23-.41-.08-.41.08z%22/%3E%3C/svg%3E") center/contain no-repeat;font-size:26px;line-height:1}
+.pyto p{margin:0}
+.xp{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:rgba(250,204,21,.12);border:1px solid rgba(250,204,21,.4);color:var(--warn);font:700 .8rem var(--f-mono)}
+.boss{margin:26px 0;padding:20px 22px;border-radius:20px;background:linear-gradient(135deg,rgba(255,92,122,.12),rgba(167,139,250,.14));border:1px solid rgba(255,92,122,.35)}
+.boss h3{margin-top:0}
+.boss h3:before{content:"";display:inline-block;width:1em;height:1em;vertical-align:-.15em;background-color:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M3 19h18M4 16 3 7l5 4 4-6 4 6 5-4-1 9z%22/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M3 19h18M4 16 3 7l5 4 4-6 4 6 5-4-1 9z%22/%3E%3C/svg%3E") center/contain no-repeat;margin-right:.35em;}
+.xarita{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
+.xarita a,.xarita div{display:block;padding:12px 14px;border-radius:14px;background:var(--surface);border:1px solid var(--line);text-decoration:none;color:var(--text)}
+.xarita small{display:block;color:var(--muted);font-family:var(--f-mono);font-size:.75rem}
+@media (max-width:600px){.pe-out{font-size:13px}.pyw .pe-wrap{font-size:13px}.hook{padding-left:54px}}
+
+/* --- SQL va veb vidjetlari --- */
+.sql-out{margin-top:4px}.sql-nat{margin:0}.sql-nat table{font:13.5px var(--f-mono)}.sql-nat td,.sql-nat th{padding:6px 10px}
+.sql-n{display:block;color:var(--muted);font-size:.8rem;margin-top:4px}.nul{color:var(--muted)}
+.sql-jad{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:.9rem}
+.web-tab{display:flex;gap:6px;margin-bottom:8px}
+.web-natija{display:block;width:100%;border:1px solid var(--line-2);border-radius:12px;background:#fff}
+.web-t{padding:6px 12px;border-radius:10px;margin:4px 0;font-size:.92rem}.web-t.ok{color:var(--ok);background:rgba(var(--accent-rgb),.06)}.web-t.no{color:var(--bad);background:rgba(255,92,122,.06)}
+/* 390px: uzun so'z/identifikatorlar chiqib ketmasin (tarjima-4 QA) */
+.minut li{overflow-wrap:anywhere}
+
+/* --- Moslashuvchanlik himoyasi (telefon 360px dan katta monitorgacha) --- */
+img,video,canvas,iframe{max-width:100%}
+img,video{height:auto}
+.sec{min-width:0;overflow-wrap:break-word}
+.sec .widget,.sec .card,.sec figure,.sec .tabs,.sec .grid>*{min-width:0;max-width:100%}
+.sec .widget,.sec figure{overflow-x:auto}
+.sec button,.sec .btn{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.sec code,.sec kbd,.sec .menu{overflow-wrap:anywhere}
+.sec table{max-width:100%}
+.sec svg{max-width:100%}
+@media (max-width:820px){.sec [style*="width:"]{max-width:100%}.sec pre{max-width:100%}}
+@media (max-width:480px){.steps .st-check{flex:0 1 auto;white-space:normal;text-align:center}.steps>li{flex-wrap:wrap}.sec select{max-width:100%;min-width:0}}
+
+/* «Elektronika ustaxonasi — maket plata va ossillograf» mavzusi */
+:root{--accent:#4ADE80;--accent-2:#FBBF24;--accent-rgb:74,222,128;--bg:#07130D;--bg-2:#0C1D14;--text:#E8F6EC;--text-2:#A8C7B2;--muted:#6E8F78;--code-bg:#0B1020;--code-line:#1B2440;--surface:rgba(255,255,255,.05);--surface-2:rgba(255,255,255,.085);--line:rgba(255,255,255,.12);--line-2:rgba(255,255,255,.22);
+  --ok:#34D399;--bad:#FB7185;--warn:#FBBF24;--info:#60A5FA;
+  --f-display:"Space Grotesk","Segoe UI",system-ui,sans-serif;--f-body:"IBM Plex Sans","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;--f-mono:"Space Mono",Consolas,Menlo,monospace}
+[data-theme="light"]{--accent:#15803D;--accent-2:#B45309;--accent-rgb:21,128,61;--bg:#F4F8F3;--bg-2:#E6EFE5;--text:#0E2116;--text-2:#3A5444;--muted:#6A8272;--code-bg:#0F172A;--code-line:#1B2440;--surface:#FFFFFF;--surface-2:rgba(0,0,0,.035);--line:rgba(20,30,60,.12);--line-2:rgba(20,30,60,.22);
+  --ok:#059669;--bad:#DC2626;--warn:#B45309;--info:#2563EB}
+body{background-image:linear-gradient(rgba(74,222,128,.035) 1px,transparent 1px) 0 0/20px 20px,linear-gradient(90deg,rgba(74,222,128,.035) 1px,transparent 1px) 0 0/20px 20px,radial-gradient(900px 420px at 90% -10%,rgba(74,222,128,.10),transparent 60%);background-attachment:fixed}
+.brand .logo{background:linear-gradient(135deg,var(--accent),var(--accent-2))!important;color:var(--bg)!important;font-weight:800}
+.hero h1{font-size:clamp(1.6rem,3.4vw,2.6rem)!important;line-height:1.15}
+.hero h1.uzun{font-size:clamp(1.35rem,2.6vw,2.05rem)!important}
+code{color:var(--accent)}
+.pyto:before{content:""!important;display:inline-block;width:1.6em;height:1.6em;background:center/contain no-repeat url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234ADE80' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M7 7h10v10H7zM9 3v4M12 3v4M15 3v4M9 17v4M12 17v4M15 17v4M3 9h4M3 12h4M3 15h4M17 9h4M17 12h4M17 15h4'/></svg>")}
+[data-theme="light"] .pyto:before{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2315803D' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M7 7h10v10H7zM9 3v4M12 3v4M15 3v4M9 17v4M12 17v4M15 17v4M3 9h4M3 12h4M3 15h4M17 9h4M17 12h4M17 15h4'/></svg>")}
+.pe-bar .btn.primary{color:#fff}
+[data-theme="dark"] .pe-bar .btn.primary{color:var(--bg)}
+
+
+</style>
+<link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/mikrokontroller/1_Maruza_darslari/14_Mikrokontroller_dasturlarini_optimallashtirish_energiya_samar.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/mikrokontroller/en/1_Maruza_darslari/14_Mikrokontroller_dasturlarini_optimallashtirish_energiya_samar.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/mikrokontroller/ru/1_Maruza_darslari/14_Mikrokontroller_dasturlarini_optimallashtirish_energiya_samar.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/mikrokontroller/zh/1_Maruza_darslari/14_Mikrokontroller_dasturlarini_optimallashtirish_energiya_samar.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/mikrokontroller/1_Maruza_darslari/14_Mikrokontroller_dasturlarini_optimallashtirish_energiya_samar.html">
+</head>
+<body data-prog="mk">
+<script type="application/json" id="lesson-meta">{"id": "M14", "kind": "maruza", "num": 14, "prog": "mk", "title": "Оптимизация программ микроконтроллеров, энергоэффективность и управление мощностью", "lead": "Dalaga o‘rnatilgan tuproq namligi datchigi elektr tarmog‘idan uzoqda — faqat batareya. Agar dastur «bekorga» ishlasa, batareya ikki kunda tugaydi; to‘g‘ri yozilsa — oylab ishlaydi. Farqni sxema emas, <b>kod</b> hal qiladi. Bu darsda mikrokontroller dasturini tezlik va xotira bo‘yicha optimallashtirishni, energiya byudjetini hisoblashni, ATmega328P va ESP32 ning uyqu rejimlarini hamda resurslardan samarali foydalanishni o‘rganasiz.", "duration": "2 академических часа (80 минут)", "goals": ["Вы можете использовать методы оптимизации программного обеспечения микроконтроллера для скорости, Flash и SRAM", "delay() o‘rniga millis() asosidagi bloklamaydigan kod yozishning afzalligini asoslay olasiz", "Вы можете рассчитать средний ток, срок службы батареи и циклы работы", "Вы можете различать низкомощные режимы ATmega328P и ESP32 и источники возбуждения", "В ESP32 вы можете записать скетч, использующий глубокий сон, пробуждение с таймером и память RTC", "Вы можете принимать решения по экономии SRAM, Flash, времени процессора и периферии"], "plan": ["Методы оптимизации программ микроконтроллеров", "Принципы повышения энергоэффективности", "Режимы управления мощностью и низкомощной работы", "Методы эффективного использования ресурсов"], "file": "14_Mikrokontroller_dasturlarini_optimallashtirish_energiya_samar.html"}</script>
+<header class="topbar">
+  <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="Содержание"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
+  <a class="brand" href="../index.html"><span class="logo">μС</span><span>Микроконтроллеры и программирование</span></a>
+  <span class="crumb">/ Урок лекции / Лекция No 14</span>
+  <div class="actions">
+    <a class="icon-btn" href="../index.html" aria-label="Главная" title="Главная"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></a>
+    <button class="icon-btn" id="themeBtn" type="button" aria-label="Сменить цветовую тему" title="Тёмный / светлый режим"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+  </div>
+  <div class="read-progress"></div>
+</header>
+<div class="scrim"></div>
+<div class="layout">
+<aside class="toc" aria-label="Содержание">
+  <div class="toc-title">Содержание</div>
+  <nav id="tocList"></nav>
+  <div class="toc-progress">Усвоение: <span id="tocPct"></span><div class="bar"><i id="tocBar"></i></div></div>
+</aside>
+<main>
+<header class="hero">
+  <span class="kicker">Лекционный урок · Микроконтроллеры · Arduino</span>
+  <h1 class="uzun">Оптимизация программ микроконтроллеров, энергоэффективность и управление мощностью</h1>
+  <p class="lead">Dalaga o‘rnatilgan tuproq namligi datchigi elektr tarmog‘idan uzoqda — faqat batareya. Agar dastur «bekorga» ishlasa, batareya ikki kunda tugaydi; to‘g‘ri yozilsa — oylab ishlaydi. Farqni sxema emas, <b>kod</b> hal qiladi. Bu darsda mikrokontroller dasturini tezlik va xotira bo‘yicha optimallashtirishni, energiya byudjetini hisoblashni, ATmega328P va ESP32 ning uyqu rejimlarini hamda resurslardan samarali foydalanishni o‘rganasiz.</p>
+  <div class="meta">
+    <span class="chip">: двухкнига: <b>Доклад No 14</b></span>
+    <span class="chip">⏱ <b>2 академических часа (80 минут)</b></span>
+    <span class="chip">: двухкомпьютерный: <b>Симуляторы платформы</b> · в браузере</span>
+    <span class="chip">Меньше энергии Больше работы</span>
+  </div>
+  <div class="num">14</div>
+</header>
+<section class="sec" data-toc="Цели и план" data-no="★"><h2>Цели и план урока</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">К концу урока вы…</h4><ul class="clean"><li>Вы можете использовать методы оптимизации программного обеспечения микроконтроллера для скорости, Flash и SRAM</li><li>delay() o‘rniga millis() asosidagi bloklamaydigan kod yozishning afzalligini asoslay olasiz</li><li>Вы можете рассчитать средний ток, срок службы батареи и циклы работы</li><li>Вы можете различать низкомощные режимы ATmega328P и ESP32 и источники возбуждения</li><li>В ESP32 вы можете записать скетч, использующий глубокий сон, пробуждение с таймером и память RTC</li><li>Вы можете принимать решения по экономии SRAM, Flash, времени процессора и периферии</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">План (по рабочей программе)</h4><ol class="plan"><li>Методы оптимизации программ микроконтроллеров</li><li>Принципы повышения энергоэффективности</li><li>Режимы управления мощностью и низкомощной работы</li><li>Методы эффективного использования ресурсов</li></ol></div></div><div class="pyto"><p>Сегодня в виртуальном ESP32 есть оцилоскоп, который рисует график потока и подсчитывает продолжительность жизни батареи.</p></div></section>
+<div class="hook"><b class="q">Почему аккумулятор телевизора длится целый год, а телефон - всего один день?</b><p>Микроконтроллер в панели управления почти все время <b>засыпает</b>Когда вы нажимаете на кнопку, она просыпается в течение нескольких миллисекунд, посылает инфракрасный код и снова засыпает. Телефон постоянно поддерживает включенным экран, радио и процессор. Одно из важнейших навыков программного обеспечения микроконтроллера состоит в том, чтобы "пробуждать" устройство в нужное время и "устанавливать его вовремя".</p></div>
+
+<section class="sec" data-toc="Ключевые понятия" data-sub="Словарь">
+  <h2>Ключевые понятия</h2>
+  <div class="w-flip" data-title="10 основных терминов"><script type="application/json">
+  [
+   {"t":"Optimallashtirish","d":"Изменить программу так, чтобы она выполняла одну и ту же задачу быстрее, используя меньше памяти или энергии."},
+   {"t":"Bloklovchi kod","d":"delay() kabi — kutish paytida protsessor boshqa hech narsa qilmaydi. Tugma bosilishi «o‘tkazib yuboriladi»."},
+   {"t":"millis()","d":"Мильсекунды, прошедшие с момента запуска пластинки."},
+   {"t":"F() makrosi","d":"Matnni SRAM ga nusxalamasdan Flash’da qoldiradi: Serial.print(F(\"Salom\")). AVR da 2 KB SRAM ni tejaydi."},
+   {"t":"Цикл работы (duty cycle)","d":"Соотношение времени, в течение которого устройство было активным к общему периоду. 1 с активности / 59 с сна ≈ 1,7%."},
+   {"t":"O‘rtacha tok","d":"I = (I_faol·t_faol + I_uyqu·t_uyqu) / T. Batareya umri = sig‘im / o‘rtacha tok."},
+   {"t":"mAh","d":"Миллиампер-час: емкость батареи. 2000 мАч теоретически 1 мА в течение 2000 часов."},
+   {"t":"Power-down","d":"ATmega328P находится в самом глубоком режиме сна: такты остановлены, а только внешний выключатель, WDT или TWI-адресная совместимость пробуждают."},
+   {"t":"Deep sleep","d":"ESP32 ning chuqur uyqusi: protsessorlar va radio o‘chadi, faqat RTC qismi ishlaydi. Uyg‘ongach dastur setup() dan boshlanadi."},
+   {"t":"RTC_DATA_ATTR","d":"В ESP32 переменная помещается в память RTC с сохранением значения даже после глубокого сна."}
+  ]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Методы оптимизации" data-sub="Тема 14.1">
+  <h2>Методы оптимизации программ микроконтроллеров</h2>
+  <p class="lead-p">У компьютера есть 16 ГБ оперативной памяти, а у Arduino Uno <b>2 КБ</b> объем, который может содержать около 13 коротких SMS (≈160 байт каждый), поэтому в микроконтроллере учитывается каждый байт и каждая микросекунда.</p>
+  <div class="grid c3">
+    <div class="feature"><div class="ic">1</div><h4>Скорость</h4><p>Неблокируемый код (<code>millis()</code>), целые счета, таблицы (lookup table), непосредственно реестры портов.</p></div>
+    <div class="feature"><div class="ic">2</div><h4>SRAM</h4><p>Виды соответствующих размеров (<code>байт</code>, <code>ИНТ</code>), <code>F()</code> макросы, <code>Строка</code> замены <code>char (указать)</code> Это огромное, глобальное пространство.</p></div>
+    <div class="feature"><div class="ic">3</div><h4>Flash</h4><p>Удалить ненужные библиотеки, вывести дублирующий код в функцию, удалить большие таблицы <code>PROGMEM</code> Сохранить.</p></div>
+  </div>
+  <div class="table-wrap"><div class="cap">Таблица 14.1 . Размер типов данных (байты)</div>
+  <table><thead><tr><th>Тип</th><th>AVR (одно)</th><th>ESP32</th><th>Интервал значений (AVR)</th></tr></thead><tbody>
+    <tr><td><code>bool (по умолчанию)</code>, <code>байт</code>, <code>char (указать)</code></td><td>1</td><td>1</td><td>байт: 0...255</td></tr>
+    <tr><td><code>ИНТ</code></td><td>2</td><td>4</td><td>−32 768…32 767</td></tr>
+    <tr><td><code>длинный</code>, <code>unsigned long (неподписанный)</code></td><td>4</td><td>4</td><td>за миллис ((() <code>unsigned long (неподписанный)</code></td></tr>
+    <tr><td><code>флот</code></td><td>4</td><td>4</td><td>Точность ~ 67 комнат</td></tr>
+    <tr><td><code>double (двойной)</code></td><td>4 (то же , что и float)</td><td>8</td><td>AVR не дает дополнительной точности</td></tr>
+  </tbody></table></div>
+
+  <h3>Лаборатория: Бюджет SRAM (Arduino Uno, 2048 байтов)</h3>
+  <p>Глобальные переменные тепличного скетча и <code>Serial.print("…")</code> Переделайте тип каждой из них , и вы получите <code>F()</code> Включите и выключите Наблюдайте за заполнением оперативной памяти. Примечание: компилятор, стек и библиотеки также занимают место, поэтому рекомендуется не превышать трех четвертей оперативной памяти на практике.</p>
+  <div class="card" id="m14-ram">
+    <style>
+      #m14-ram .m14r-row{display:grid;grid-template-columns:1fr 150px 60px;gap:8px;align-items:center;padding:6px 8px;border-radius:8px;background:var(--surface-2);margin:4px 0;font-size:.9rem}
+      #m14-ram select{background:var(--surface);color:var(--text);border:1px solid var(--line-2);border-radius:8px;padding:4px}
+      #m14-ram .m14r-bar{height:28px;border-radius:9px;background:var(--surface-2);overflow:hidden;position:relative;margin-top:10px}
+      #m14-ram .m14r-bar i{display:block;height:100%;transition:width .3s}
+      #m14-ram .m14r-bar span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 .85rem var(--f-mono)}
+      #m14-ram b.m14r-b{font-family:var(--f-mono);text-align:right}
+    </style>
+    <h4 style="margin-top:0">Калькулятор: Глобальные переменные и тексты</h4>
+    <div class="m14r-list"></div>
+    <div class="m14r-bar"><i></i><span></span></div>
+    <p class="m14r-tip" style="margin:.5em 0 0;color:var(--text-2)"></p>
+  </div>
+  <script>
+  (function(){
+    var w = document.getElementById('m14-ram'); if (!w) return;
+    var SZ = {'byte': 1, 'bool': 1, 'int': 2, 'long': 4, 'float': 4};
+    var V = [['температура[96] 24-часовой журнал (каждые 15 минут)', 'float', 96, ['float', 'int']], ['namlik[96]', 'float', 96, ['float', 'byte', 'int']], ['nasosHolati', 'int', 1, ['int', 'bool', 'byte']], ['sikllarSoni', 'long', 1, ['long', 'int']], ['xatoKodi', 'int', 1, ['int', 'byte']], ['sozlamalar[32]', 'long', 32, ['long', 'int', 'byte']]];
+    var S = [['"Issiqxona monitoringi v2.1 ishga tushdi"', 41], ['" Температура (в градусах Цельсия): "', 28], ['"Namlik (foizda): "', 18], ['"ВАЖНО: температура превышает норму!"', 42], ['"Насос загорелся, земля сухая"', 28], ['"Ошибка: датчик DHT22 не отвечает"', 39]];
+    var L = w.querySelector('.m14r-list'), hRow = '';
+    V.forEach(function(v, i){ hRow += '<div class="m14r-row"><span><code>' + v[0] + '</code></span><select data-v="' + i + '" aria-label="Tur">' + v[3].map(function(t){ return '<option' + (t === v[1] ? ' selected' : '') + '>' + t + '</option>'; }).join('') + '</select><b class="m14r-b" data-b="' + i + '"></b></div>'; });
+    S.forEach(function(s, i){ hRow += '<div class="m14r-row"><span>Serial.print(<code>' + s[0] + '</code>)</span><label><input type="checkbox" data-s="' + i + '"> F() ichida</label><b class="m14r-b" data-sb="' + i + '"></b></div>'; });
+    L.innerHTML = hRow;
+    function upd(){
+      var tot = 0;
+      V.forEach(function(v, i){ var t = L.querySelector('[data-v="' + i + '"]').value, b = SZ[t] * v[2]; tot += b; L.querySelector('[data-b="' + i + '"]').textContent = b + ' B'; });
+      S.forEach(function(s, i){ var f = L.querySelector('[data-s="' + i + '"]').checked, b = f ? 0 : s[1] + 1; tot += b; L.querySelector('[data-sb="' + i + '"]').textContent = b + ' B'; });
+      var base = 200 + 184, all = tot + base, p = all / 2048 * 100;
+      var bar = w.querySelector('.m14r-bar i'); bar.style.width = Math.min(100, p) + '%'; bar.style.background = p > 90 ? '#FB7185' : p > 75 ? '#FBBF24' : '#4ADE80';
+      w.querySelector('.m14r-bar span').textContent = all + ' / 2048 B (' + p.toFixed(0) + '%) · включая серийные буферы и библиотеки ≈ ' + base + ' B';
+      w.querySelector('.m14r-tip').innerHTML = p > 90 ? ':ik-ogoh: Xavfli! Stek bilan to‘qnashish — «tasodifiy» qayta yuklanish va g‘alati xatolar.' : p > 75 ? 'Chegarada. Turlarni kichraytiring yoki F() dan foydalaning.' : ':ik-ok: Yaxshi zaxira qoldi. Harorat uchun <code>int</code> (×10 saqlash: 26,4 → 264) va namlik uchun <code>byte</code> — eng tejamkor tanlov.';
+      if (p <= 60 && window.KG) window.KG.setScore('m14-ram', 1, 1, 'SRAM byudjeti');
+    }
+    L.addEventListener('change', upd); upd();
+  })();
+  </script>
+
+  <h3>Блокирующий и неблокирующий код</h3>
+  <p>Наиболее распространенные медлительность <code>delay()</code>. Процессор ничего не делает в это время: он даже не замечает, что нажата кнопка. В нижнем визуализаторе одна и та же задача (LED зажимается в 1 Гс и проверяется кнопка) записана дважды. Нажмите Создание клавиш: какие из коротких кликов каждый код видит?</p>
+  <div class="card" id="m14-blk">
+    <style>
+      #m14-blk svg{width:100%;height:auto;display:block;background:var(--code-bg);border-radius:12px}
+      #m14-blk .m14k-r{display:flex;gap:16px;flex-wrap:wrap;margin-top:8px;font-family:var(--f-mono)}
+    </style>
+    <h4 style="margin-top:0">:ик-время: 5-секундная временная линия</h4>
+    <div class="grid c2"><pre class="code" style="margin:0"><span class="code-cap">A: delay() bilan</span>void loop() {
+  if (digitalRead(BTN) == LOW) sanoq++;
+  digitalWrite(LED, HIGH); delay(500);
+  digitalWrite(LED, LOW);  delay(500);
+}</pre><pre class="code" style="margin:0"><span class="code-cap">B: millis() bilan</span>void loop() {
+  if (digitalRead(BTN) == LOW) sanoq++; // + debouns
+  if (millis() - t0 &gt;= 500) {
+    t0 = millis(); led = !led;
+    digitalWrite(LED, led);
+  }
+}</pre></div>
+    <div class="row" style="margin:8px 0"><button type="button" class="btn sm primary m14k-gen">Создание кнопок:</button></div>
+    <svg viewBox="0 0 700 170" role="img" aria-label="Временная шкала"></svg>
+    <div class="m14k-r"></div>
+  </div>
+  <script>
+  (function(){
+    var w = document.getElementById('m14-blk'); if (!w) return;
+    var svg = w.querySelector('svg'), runs = 0;
+    function draw(P){
+      var X = function(t){ return 60 + t / 5000 * 620; }, s = '<g font-family="Space Mono, monospace" font-size="11">';
+      for (var t = 0; t <= 5000; t += 1000) s += '<line x1="' + X(t) + '" y1="10" x2="' + X(t) + '" y2="160" stroke="#1B2440"/><text x="' + X(t) + '" y="168" fill="#6E8F78" text-anchor="middle">' + t / 1000 + 's</text>';
+      s += '<text x="6" y="36" fill="#A8C7B2">Tugma</text><text x="6" y="86" fill="#FBBF24">A</text><text x="6" y="136" fill="#4ADE80">B</text>';
+      var a = 0, b = 0;
+      P.forEach(function(p){
+        s += '<rect x="' + X(p[0]) + '" y="22" width="' + Math.max(3, X(p[0] + p[1]) - X(p[0])) + '" height="22" fill="#60A5FA"/>';
+        var hitA = false; for (var c = 0; c <= 5000; c += 1000) if (c >= p[0] && c <= p[0] + p[1]) hitA = true;
+        if (hitA) a++; b++;
+        s += '<circle cx="' + X(p[0] + p[1] / 2) + '" cy="82" r="7" fill="' + (hitA ? '#4ADE80' : '#FB7185') + '"/><circle cx="' + X(p[0] + p[1] / 2) + '" cy="132" r="7" fill="#4ADE80"/>';
+      });
+      for (var c = 0; c <= 5000; c += 1000) s += '<line x1="' + X(c) + '" y1="66" x2="' + X(c) + '" y2="98" stroke="#FBBF24" stroke-width="3"/>';
+      for (c = 0; c <= 5000; c += 50) s += '<line x1="' + X(c) + '" y1="120" x2="' + X(c) + '" y2="144" stroke="#4ADE80" stroke-opacity=".5"/>';
+      svg.innerHTML = s + '</g>';
+      w.querySelector('.m14k-r').innerHTML = '<span>Bosishlar: ' + P.length + '</span><span style="color:#FBBF24">A (delay) ko‘rdi: ' + a + '</span><span style="color:#4ADE80">B (millis) ko‘rdi: ' + b + '</span>';
+      if (++runs >= 2 && window.KG) window.KG.setScore('m14-blk', 1, 1, 'Визуализатор блокирующего кода');
+    }
+    w.querySelector('.m14k-gen').onclick = function(){ var P = [], t = 200; while (t < 4700){ var d = 120 + Math.random() * 200; P.push([t, d]); t += d + 300 + Math.random() * 600; } draw(P); };
+    draw([[300, 180], [1050, 150], [1900, 260], [2950, 200], [3500, 170], [4200, 300]]);
+  })();
+  </script>
+  <p>Кнопка A-код только <b>в начале цикла</b> проверяет один раз в секунду (желтые линии), поэтому короткие кнопки исчезнут. <code>loop()</code> Он делает это очень быстро (на картинке условно обозначено каждые 50 мс, на самом деле гораздо быстрее) и не пропускает ни одного щелчка.</p>
+  <div class="callout info"><span class="ct">Еще три подхода по скорости</span><p><b>1)</b> Унода <code>digitalWrite()</code> требует нескольких микросекунд для преобразования пин-номера в порт;<code>Порт = (1 &lt;&lt; PB5);</code>в десятки раз быстрее, но код не перемещается между пластинками. <b>2)</b> В AVR нет блокчейнов с плавающей точкой: <code>флот</code> Это означает, что все действия выполняются программой медленно, поэтому вычисляйте их в целых числах (температура × 10). <b>3)</b> Замените сложные функции (синус, логарифм) на предварительно рассчитанные таблицы.</p></div>
+  <div class="w-tf" data-title="Быстрая проверка: тема 14.1"><script type="application/json">
+  [{"s":"Унода считает точнее, чем double float.","a":false,"e":"В AVR double то же самое, что 4 байт float."},
+   {"s":"Serial.print(F(\"Salom\")) matnni SRAM ga nusxalamaydi.","a":true,"e":"F() matnni Flash’da qoldiradi va to‘g‘ridan-to‘g‘ri o‘qiydi."},
+   {"s":"delay(1000) paytida Uno tugma bosilishini dastur orqali sezadi.","a":false,"e":"delay bloklaydi; faqat uzilish (interrupt) ishlaydi."},
+   {"s":"Для поддержания влажности в диапазоне от 0 до 100 байт.","a":true,"e":"byte: 0...255. int экономит 1 байт, а в массиве сотни байтов."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Энергоэффективность" data-sub="Тема 14.2">
+  <h2>Принципы повышения энергоэффективности</h2>
+  <p class="lead-p">Энергия умножение мощности на время: <b>E = U · I · t</b>. Напряжение обычно остается неизменным (3,3 В или 5 В), поэтому в аккумуляторном устройстве главный вопрос: <b>Каков средний поток и как долго он протекает?</b></p>
+  <div class="callout def"><span class="ct">Основная формула</span><p>t периода строительства (T)<sub>е)</sub> активная часть (токовой I<sub>е)</sub>), остаток т<sub>он -</sub> в части сна (тока I<sub>он -</sub>), а также: <b>(пункт 1<sub>четыре</sub> = (I<sub>е)</sub>· т<sub>е)</sub> + I<sub>он -</sub>· т<sub>он -</sub>) / Т</b>. Время автономной работы (часы) ≈ <b>емкость (мАч) / I<sub>четыре</sub> (мА)</b>. На практике оставьте запас 2030% из-за саморазрядки и температуры.</p></div>
+  <div class="table-wrap"><div class="cap">Таблица 14.2 . Основные принципы энергосбережения</div>
+  <table><thead><tr><th>Принцип</th><th>Каким образом?</th><th>Пример</th></tr></thead><tbody>
+    <tr><td>Спать как можно больше</td><td>сокращение duty cycle</td><td>температура измеряется каждые 10 минут</td></tr>
+    <tr><td>Быстро работать, быстро спать</td><td>сокращение активного времени</td><td>Быстрее подключаться к Wi-Fi со статическим IP</td></tr>
+    <tr><td>Удалить ненужные</td><td>ADC, Wi-Fi, Bluetooth, светодиод в пластинке</td><td>отключить светодиод питания</td></tr>
+    <tr><td>Снижение частоты</td><td>низкий такт меньший ток</td><td>ESP32: <code>setCpuFrequencyMhz ((80))</code></td></tr>
+    <tr><td>Подключить ноутбук к GPIO</td><td>включить только при измерении</td><td>только 100 мс нагрева коррозия также уменьшается</td></tr>
+    <tr><td>Передача малого количества данных</td><td>радио наиболее прозрачная часть</td><td>Сбор 10 измерений и отправка за один раз</td></tr>
+    <tr><td>Прямая плита и стабилизатор</td><td>малое самопотребление (quiescent current)</td><td>Сама пластина Uno (USB-чип, светодиод, стабилизатор) тянет десятки мА даже во сне</td></tr>
+  </tbody></table></div>
+
+  <h3>Лаборатория: калькулятор энергобюджета</h3>
+  <p>Изменить параметры. Обычные значения <b>примерный пример</b>: получите конкретные потоки из таблицы чипов или измерьте их с помощью мультиметра/USB-тестера.</p>
+  <div class="card" id="m14-en">
+    <style>
+      #m14-en .m14e-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px 14px}
+      #m14-en label{display:flex;flex-direction:column;font-size:.85rem;color:var(--text-2)}
+      #m14-en input[type=number]{background:var(--code-bg);color:#D7F5DF;border:1px solid var(--code-line);border-radius:8px;padding:6px 8px;font:14px var(--f-mono);margin-top:3px}
+      #m14-en svg{width:100%;height:auto;display:block;background:#050A07;border-radius:12px;margin-top:10px}
+      #m14-en .m14e-o{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+      #m14-en .m14e-o div{padding:8px 12px;border-radius:10px;background:var(--surface-2);font-family:var(--f-mono)}
+      #m14-en .m14e-o b{color:var(--accent)}
+    </style>
+    <h4 style="margin-top:0">Сколько времени продержится аккумулятор?</h4>
+    <div class="m14e-g">
+      <label>Мощность батареи, мАч<input type="number" data-k="cap" value="2000" min="50" step="50"></label>
+      <label>Активный ток, мА<input type="number" data-k="ia" value="80" min="0.1" step="1"></label>
+      <label>Активное время, с (в каждом периоде)<input type="number" data-k="ta" value="2" min="0.01" step="0.1"></label>
+      <label>Спящий ток, μA<input type="number" data-k="is" value="10" min="0" step="1"></label>
+      <label>Период, с (диапазон измерений)<input type="number" data-k="T" value="600" min="1" step="10"></label>
+    </div>
+    <svg viewBox="0 0 700 150" role="img" aria-label="Поточный график"></svg>
+    <div class="m14e-o"></div>
+    <div class="row" style="margin-top:8px"><button type="button" class="btn sm" data-p="a">Вариант: бессонница (задержка)</button><button type="button" class="btn sm" data-p="b">Вариант: пробуждение каждые 10 минут</button><button type="button" class="btn sm" data-p="c">Вариант: каждые 1 час</button></div>
+  </div>
+  <script>
+  (function(){
+    var w = document.getElementById('m14-en'); if (!w) return;
+    var ins = w.querySelectorAll('input'), svg = w.querySelector('svg'), seen = {};
+    function g(k){ return +w.querySelector('[data-k=' + k + ']').value; }
+    function upd(){
+      var cap = g('cap'), ia = g('ia'), ta = g('ta'), is = g('is') / 1000, T = Math.max(g('T'), ta);
+      var avg = (ia * ta + is * (T - ta)) / T, h = cap / avg, duty = ta / T * 100;
+      var X0 = 40, W = 640, Y0 = 130, H = 110, logY = function(i){ var lo = Math.log10(0.001), hi = Math.log10(Math.max(ia, 1) * 1.2); return Y0 - (Math.log10(Math.max(i, 0.001)) - lo) / (hi - lo) * H; };
+      var s = '<g font-family="Space Mono, monospace" font-size="10"><line x1="' + X0 + '" y1="' + Y0 + '" x2="' + (X0 + W) + '" y2="' + Y0 + '" stroke="#1B2440"/>';
+      var per = 3, pw = W / per, path = '';
+      for (var p = 0; p < per; p++){ var x = X0 + p * pw, xa = x + Math.max(3, ta / T * pw); path += (p ? 'L' : 'M') + x + ' ' + logY(ia) + ' L' + xa + ' ' + logY(ia) + ' L' + xa + ' ' + logY(is) + ' L' + (x + pw) + ' ' + logY(is); }
+      s += '<path d="' + path + '" fill="none" stroke="#4ADE80" stroke-width="2"/><line x1="' + X0 + '" y1="' + logY(avg) + '" x2="' + (X0 + W) + '" y2="' + logY(avg) + '" stroke="#FBBF24" stroke-dasharray="5 4"/><text x="' + (X0 + W) + '" y="' + (logY(avg) - 4) + '" fill="#FBBF24" text-anchor="end">o‘rtacha ' + avg.toFixed(3) + ' mA</text><text x="4" y="' + (logY(ia) + 4) + '" fill="#A8C7B2">' + ia + 'mA</text><text x="4" y="' + (logY(is) + 4) + '" fill="#A8C7B2">' + (is * 1000).toFixed(0) + 'µA</text><text x="' + (X0 + W) + '" y="146" fill="#6E8F78" text-anchor="end">3 ta davr · tok o‘qi logarifmik</text></g>';
+      svg.innerHTML = s;
+      var d = h / 24;
+      w.querySelector('.m14e-o').innerHTML = '<div>Ish sikli: <b>' + duty.toFixed(duty < 1 ? 3 : 1) + '%</b></div><div>O‘rtacha tok: <b>' + avg.toFixed(3) + ' mA</b></div><div>Теоретический срок службы: <b>' + (d < 2 ? h.toFixed(1) + ' soat' : d.toFixed(0) + ' kun') + '</b></div><div>30% zaxira bilan: <b>' + (d * 0.7 < 2 ? (h * 0.7).toFixed(1) + ' soat' : (d * 0.7).toFixed(0) + ' kun') + '</b></div>';
+    }
+    ins.forEach(function(i){ i.oninput = upd; });
+    var PR = {a: {ta: 600, T: 600, is: 10}, b: {ta: 2, T: 600, is: 10}, c: {ta: 2, T: 3600, is: 10}};
+    w.querySelectorAll('[data-p]').forEach(function(b){ b.onclick = function(){ var p = PR[b.dataset.p]; for (var k in p) w.querySelector('[data-k=' + k + ']').value = p[k]; seen[b.dataset.p] = 1; upd(); if (Object.keys(seen).length === 3 && window.KG) window.KG.setScore('m14-en', 1, 1, 'Energiya byudjeti'); }; });
+    upd();
+  })();
+  </script>
+  <div class="w-py" id="py-1" data-title="Счетчик времени автономной работы" data-desc="Вход (каждый в отдельной строке): емкость (мАч), активный ток (мА), активное время (с), спящий ток (μА), период (s). Выход: Средний ток: X мА (3 комната) и Жизнь: Y дней (1 комната, без резерва)." data-stdin="2000\n80\n2\n10\n600">
+  <script type="text/plain" class="kod">
+sigim = float(input())
+i_faol = float(input())
+t_faol = float(input())
+i_uyqu = float(input()) / 1000   # µA -> mA
+davr = float(input())
+# o‘rtacha tok va kunlarni hisoblang
+  </script>
+  <script type="application/json" class="testlar">[{"in":"2000\n80\n2\n10\n600","out":"O‘rtacha tok: 0.277 mA\nUmr: 301.2 kun"},{"in":"2000\n80\n600\n10\n600","out":"O‘rtacha tok: 80.000 mA\nUmr: 1.0 kun","nom":"uyqusiz"},{"in":"1000\n50\n1\n5\n60","out":"O‘rtacha tok: 0.838 mA\nUmr: 49.7 kun"}]</script>
+  <script type="text/plain" class="yechim">
+sigim = float(input())
+i_faol = float(input())
+t_faol = float(input())
+i_uyqu = float(input()) / 1000
+davr = float(input())
+orta = (i_faol * t_faol + i_uyqu * (davr - t_faol)) / davr
+kun = sigim / orta / 24
+print(f"O‘rtacha tok: {orta:.3f} mA")
+print(f"Umr: {kun:.1f} kun")
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Режимы низкой мощности" data-sub="Тема 14.3">
+  <h2>Режимы управления мощностью и низкомощной работы</h2>
+  <p class="lead-p">Каждый микроконтроллер имеет несколько глубин сна: чем глубже он спит, тем меньше энергии потребляет, но тем меньше работает и тем меньше источников пробуждения.</p>
+  <div class="tabs">
+    <div class="tab" data-label="ATmega328P (Uno)">
+      <div class="table-wrap"><div class="cap">Таблица 14.3 . Режимы сна ATmega328P (6 штук по данным таблицы)</div>
+      <table><thead><tr><th>Режим</th><th>Что работает</th><th>Пробуждает</th></tr></thead><tbody>
+        <tr><td>Idle</td><td>CPU выключается, периферия (таймеры, UART, SPI, ADC) работает</td><td>любое отключение</td></tr>
+        <tr><td>Уменьшение шума ADC</td><td>ADC и асинхронный таймер для более точного измерения</td><td>Окончание ADC, внешнее отключение</td></tr>
+        <tr><td>Сбережение энергии</td><td>только асинхронный Timer2 (с часовым кварцем)</td><td>Время2, внешнее отключение, WDT</td></tr>
+        <tr><td>В режиме ожидания / Extended Standby</td><td>генератор кварца встроен быстрое пробуждение</td><td>Источники , идентичные с источниками Power-down</td></tr>
+        <tr><td><b>Отключение</b></td><td>почти все останавливается</td><td>INT0/INT1, изменение пин-кода, WDT, совместимость адресов TWI</td></tr>
+      </tbody></table></div>
+      <pre class="code"><span class="code-cap">LowPower kutubxonasi bilan 8 soniyalik uyqu (AVR)</span><span class="tk">#include</span> <span class="ts">"LowPower.h"</span>
+
+<span class="tk">void</span> <span class="tb">loop</span>() {
+  oqishVaYuborish();
+  <span class="tc">// 8 s — WDT ning eng uzun intervali; ko‘proq kerak bo‘lsa siklda takrorlanadi</span>
+  LowPower.<span class="tb">powerDown</span>(SLEEP_8S, ADC_OFF, BOD_OFF);
+}</pre>
+    </div>
+    <div class="tab" data-label="ESP32">
+      <div class="table-wrap"><div class="cap">Таблица 14.4 . Режимы питания ESP32 (по документации Экспрессив)</div>
+      <table><thead><tr><th>Режим</th><th>Что работает</th><th>Примечание</th></tr></thead><tbody>
+        <tr><td>Активный</td><td>Всё, радио передает/принимает</td><td>максимум потоков Пики сотен мА в передаче Wi-Fi</td></tr>
+        <tr><td>Спящий модем</td><td>Процессор работает, радио периодически выключается</td><td>Сохранение подключения Wi-Fi</td></tr>
+        <tr><td>Легкий сон</td><td>Прекращение работы процессора, сохранение ОЗУ</td><td>при запуске программа будет продолжена здесь</td></tr>
+        <tr><td><b>Глубокий сон</b></td><td>только часть RTC, память RTC и ULP</td><td>при включении <code>setup()</code> начинается с; в порядке десятков мА</td></tr>
+        <tr><td>Гибернация</td><td>только таймер RTC</td><td>минимальный ток, RTC также отключает память</td></tr>
+      </tbody></table></div>
+      <p>Источники напоминаний: <b>таймер</b> (<code>esp_sleep_enable_timer_wakeup</code>, в микросекундах), <b>внешний пин</b> (<code>ext0 (по умолчанию)</code> один RTC пин, <code>ext1 (по умолчанию)</code> несколько), <b>сенсорный пин</b> (touch) и <b>ULP</b> вспомогательный процессор.</p>
+    </div>
+  </div>
+  <div class="callout warn"><span class="ct">Plata ≠ чип</span><p>Микроамперы в листе данных <b>микросхемы</b> Так. USB-UART преобразователь на платформе DevKit, светодиод питания и стабилизатор также потребляют значительный ток в спящем режиме. Для проекта с батареей выберите низкопотребительную стабилизирующую плату или модуль "нагота". Обязательно измеряйте ток!</p></div>
+
+  <h3>Виртуальный ESP32: тепличный датчик с глубоким сном</h3>
+  <p>На данном рисунке температура передается каждые 10 секунд, но в промежутках между ними <code>delay()</code> Чип и радио на полную мощность. <b>Задание:</b> перевести скетч в глубокий сон: все работы <code>setup()</code> (абзац первый пункта 2 в редакции <code>esp_sleep_enable_timer_wakeup()</code> с 10-секундным таймером. <code>esp_deep_sleep_start()</code> Количество подъемов <code>RTC_DATA_ATTR int bootCount (по умолчанию)</code> и (или) <code>Пробуждение # N</code> Посмотрите на график потока внизу и "днев жизни аккумулятора".</p>
+  <div id="m14-ide1"></div>
+  <script type="text/plain" id="m14-c1">#include <WiFi.h>
+#include <DHT.h>
+
+#define DHTPIN 4
+DHT dht(DHTPIN, DHT22);
+
+const char* ssid = "Issiqxona_WiFi";
+const char* password = "pomidor2026";
+int sikl = 0;
+
+void yuborish(float t) {
+  WiFi.begin(ssid, password);
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(100);
+  }
+  Serial.print("Yuborildi: ");
+  Serial.println(t);
+  WiFi.disconnect();
+}
+
+void setup() {
+  Serial.begin(115200);
+  dht.begin();
+}
+
+void loop() {
+  sikl++;
+  Serial.print("Sikl #");
+  Serial.println(sikl);
+  float t = dht.readTemperature();
+  yuborish(t);
+  delay(10000);   // kutish — lekin chip to‘liq quvvatda!
+}
+</script>
+  <script type="text/plain" id="m14-y1">#include <WiFi.h>
+#include <DHT.h>
+
+#define DHTPIN 4
+#define uS_TO_S 1000000ULL
+DHT dht(DHTPIN, DHT22);
+
+const char* ssid = "Issiqxona_WiFi";
+const char* password = "pomidor2026";
+RTC_DATA_ATTR int bootCount = 0;
+
+void yuborish(float t) {
+  WiFi.begin(ssid, password);
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(100);
+  }
+  Serial.print("Yuborildi: ");
+  Serial.println(t);
+  WiFi.disconnect();
+}
+
+void setup() {
+  Serial.begin(115200);
+  dht.begin();
+  bootCount++;
+  Serial.print("Uyg‘onish #");
+  Serial.println(bootCount);
+  float t = dht.readTemperature();
+  yuborish(t);
+  esp_sleep_enable_timer_wakeup(10 * uS_TO_S);
+  Serial.println("Uyquga ketdim");
+  esp_deep_sleep_start();
+}
+
+void loop() {
+}
+</script>
+  <style>.m14-ide{border:1px solid var(--line-2);border-radius:18px;background:var(--surface);padding:14px;margin:18px 0}
+.m14-top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;font-family:var(--f-display)}
+.m14-st{font:700 .78rem var(--f-mono);padding:3px 10px;border-radius:99px;background:var(--surface-2);color:var(--text-2)}
+.m14-st.run{color:#0B0D14;background:var(--accent-2)}.m14-st.ok{color:#0B0D14;background:var(--ok)}.m14-st.bad{color:#fff;background:var(--bad)}.m14-st.warn{color:#0B0D14;background:var(--warn)}
+.m14-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:12px}
+@media (max-width:860px){.m14-grid{grid-template-columns:1fr}}
+.m14-ed textarea{width:100%;min-height:300px;resize:vertical;box-sizing:border-box;background:var(--code-bg);color:#D7F5DF;border:1px solid var(--code-line);border-radius:12px;padding:12px;font:13px/1.55 var(--f-mono);tab-size:2;white-space:pre;overflow:auto}
+.m14-bar{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}
+.m14-spd{font-size:.82rem;color:var(--text-2);margin-left:auto}
+.m14-spd select{background:var(--surface-2);color:var(--text);border:1px solid var(--line-2);border-radius:8px;padding:3px 6px}
+.m14-side{display:flex;flex-direction:column;gap:10px;min-width:0}
+.m14-board{border-radius:14px;background:#06100A;border:1px solid rgba(74,222,128,.25);padding:8px;min-height:120px;color:#D7F5DF;overflow:hidden}
+[data-theme="light"] .m14-board{background:#0B1A11}
+.m14-mon{border-radius:12px;background:#050A07;border:1px solid var(--code-line);overflow:hidden}
+.m14-mh{display:flex;align-items:center;gap:8px;padding:6px 10px;font:700 .75rem var(--f-mono);color:#9FD9B0;background:rgba(74,222,128,.08)}
+.m14-baud{color:#6E8F78;font-weight:400}
+.m14-clr{margin-left:auto;background:none;border:1px solid rgba(255,255,255,.15);color:#9FD9B0;border-radius:6px;font:.7rem var(--f-mono);cursor:pointer;padding:1px 6px}
+.m14-out{margin:0;height:150px;overflow:auto;padding:8px 10px;font:12px/1.45 var(--f-mono);color:#B8F7C8;white-space:pre-wrap;word-break:break-word;background:transparent}
+.m14-in{display:flex;gap:6px;padding:6px;border-top:1px solid var(--code-line)}
+.m14-in input{flex:1;min-width:0;background:#0B1510;color:#D7F5DF;border:1px solid var(--code-line);border-radius:8px;padding:5px 8px;font:12px var(--f-mono)}
+.m14-res{margin-top:8px}
+.m14-err{padding:9px 12px;border-radius:10px;border:1px solid var(--bad);background:rgba(251,113,133,.08);font-size:.92rem}
+.m14-t{padding:6px 10px;border-radius:9px;margin:4px 0;font-size:.9rem;border-left:4px solid}
+.m14-t.ok{border-color:var(--ok);background:rgba(52,211,153,.08)}.m14-t.bad{border-color:var(--bad);background:rgba(251,113,133,.08)}
+.m14-sum{font:700 .92rem var(--f-mono);margin-top:6px;color:var(--accent)}
+.m14-pnl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font:12px var(--f-mono);color:#B8F7C8;margin-top:6px}
+.m14-pnl input[type=range]{accent-color:#4ADE80;width:120px}
+.m14-pnl button{background:#12301F;color:#D7F5DF;border:1px solid rgba(74,222,128,.35);border-radius:8px;padding:4px 10px;font:12px var(--f-mono);cursor:pointer}
+.m14-pnl button:active,.m14-pnl button.on{background:#4ADE80;color:#06100A}
+.m14-svg{width:100%;height:auto;display:block}
+@keyframes m14spin{to{transform:rotate(360deg)}}
+.ord-list{grid-template-columns:minmax(0,1fr)}.ord-list li .t{min-width:0;overflow-wrap:anywhere}
+</style>
+  <script>
+window.m14Ard = (function(){
+var TYPES = 'unsigned\\s+long\\s+long|unsigned\\s+long|unsigned\\s+int|unsigned\\s+char|unsigned\\s+short|unsigned|long\\s+long|long\\s+int|long|int|short|float|double|bool|boolean|byte|char|uint8_t|uint16_t|uint32_t|uint64_t|int8_t|int16_t|int32_t|int64_t|String|size_t|word|void';
+var INTT = /^(unsigned|long|int|short|byte|uint|int\d|size_t|word)/;
+function Err(msg){ var e = new Error(msg); e.uz = true; return e; }
+function charCode(body){
+var map = {'n':10,'t':9,'r':13,'0':0,'\\':92,"'":39,'"':34};
+if (body.charAt(0) === '\\') return map[body.charAt(1)] != null ? map[body.charAt(1)] : body.charCodeAt(1);
+return body.charCodeAt(0);
+}
+function protect(src){
+var out = '', strs = [], i = 0, n = src.length;
+while (i < n){
+var c = src[i], d = src[i+1];
+if (c === '/' && d === '/'){ while (i < n && src[i] !== '\n') i++; continue; }
+if (c === '/' && d === '*'){ var j = src.indexOf('*/', i+2); if (j < 0) j = n; var chunk = src.slice(i, j+2); out += chunk.replace(/[^\n]/g, ''); i = j+2; continue; }
+if (c === 'R' && d === '"' && !/[\w]/.test(src[i-1] || '')){
+var k = src.indexOf('(', i); var delim = src.slice(i+2, k); var endTok = ')' + delim + '"'; var e2 = src.indexOf(endTok, k);
+if (k > 0 && e2 > 0){ var raw = src.slice(k+1, e2); strs.push(raw); out += '__S' + (strs.length-1) + '__' + raw.replace(/[^\n]/g, ''); i = e2 + endTok.length; continue; }
+}
+if (c === '"'){
+var s = '', j2 = i+1;
+while (j2 < n && src[j2] !== '"'){ if (src[j2] === '\\'){ s += src[j2] + src[j2+1]; j2 += 2; } else { if (src[j2] === '\n') throw Err('Qo‘shtirnoq yopilmagan: "' + s.slice(0, 20) + '…'); s += src[j2++]; } }
+if (j2 >= n) throw Err('Qo‘shtirnoq yopilmagan: "' + s.slice(0, 20) + '…');
+strs.push(JSON.parse('"' + s.replace(/\\'/g, "'") + '"')); out += '__S' + (strs.length-1) + '__'; i = j2+1; continue;
+}
+if (c === "'"){
+var j3 = src.indexOf("'", i + (src[i+1] === '\\' ? 3 : 2) - 1 + 1);
+var body = src.slice(i+1, j3);
+if (j3 < 0 || body.length > 2 || body.length === 0) throw Err("Belgi (char) yozuvi xato: bitta belgini '' ichida yozing, matn uchun \"\" ishlating.");
+out += String(charCode(body)); i = j3+1; continue;
+}
+out += c; i++;
+}
+return {code: out, strs: strs};
+}
+function restore(code, strs){ return code.replace(/__S(\d+)__/g, function(m, k){ return JSON.stringify(strs[+k]); }); }
+function exprEnd(code, i){
+var d = 0;
+for (; i < code.length; i++){
+var c = code[i];
+if (c === '(' || c === '[' || c === '{') d++;
+else if (c === ')' || c === ']' || c === '}'){ if (d === 0) return i; d--; }
+else if ((c === ';' || c === ',') && d === 0) return i;
+}
+return i;
+}
+function matchParen(code, i){ var d = 0; for (; i < code.length; i++){ if (code[i] === '(') d++; else if (code[i] === ')'){ d--; if (d === 0) return i; } } return -1; }
+function lint(code){
+var L = code.split('\n');
+var ob = (code.match(/\{/g) || []).length, cb = (code.match(/\}/g) || []).length;
+if (ob !== cb) throw Err('Figurali qavslar soni mos emas: «{» — ' + ob + ' ta, «}» — ' + cb + ' ta.');
+var op = (code.match(/\(/g) || []).length, cp = (code.match(/\)/g) || []).length;
+if (op !== cp) throw Err('Число простых скобок не соответствует: ( ' + op + ' ta, «)» — ' + cp + ' ta.');
+for (var i = 0; i < L.length; i++){
+var t = L[i].trim(); if (!t || t[0] === '#') continue;
+if (/[;{}:,(]$/.test(t) || /(&&|\|\||[+\-*\/%=<>!?&|])$/.test(t)) continue;
+if (/^(if|else|for|while|switch|do)\b/.test(t) || /\belse$/.test(t) || /^\}\s*else\b/.test(t)) continue;
+var nx = ''; for (var j = i+1; j < L.length; j++){ if (L[j].trim()){ nx = L[j].trim(); break; } }
+if (/^(\{|&&|\|\||[+\-*\/?:.)]|__S\d)/.test(nx)) continue;
+if (/^(void|int|float|bool|String|long|byte|double|char|unsigned)\b.*\)$/.test(t) && nx[0] === '{') continue;
+throw Err((i+1) + '-qator: oxirida «;» tushib qolgan: ' + t.slice(0, 50));
+}
+}
+function translate(src, opt){
+opt = opt || {};
+if (opt.pre) src = opt.pre(src);
+var p = protect(src.replace(/\r/g, '')), code = p.code, strs = p.strs;
+lint(code);
+var info = {ints: {}, floats: {}, chars: {}, rtc: [], fns: []};
+code = code.replace(/^[ \t]*#[ \t]*define[ \t]+([A-Za-z_]\w*)[ \t]+(.+)$/gm, 'const $1 = $2;');
+code = code.replace(/^[ \t]*#.*$/gm, '');
+code = code.replace(/\b(volatile|IRAM_ATTR|PROGMEM|inline|register)\b\s*/g, '');
+code = code.replace(/->/g, '.').replace(/::/g, '.');
+code = code.replace(/\bF\(/g, '(');
+code = code.replace(/__S(\d+)__\s+(?=__S\d+__)/g, '__S$1__ + ');
+code = code.replace(/\b(\d+\.\d*|\.\d+)[fF]\b/g, '$1').replace(/\b(\d+)(ULL|ull|UL|ul|LL|ll|L|l|U|u)\b/g, '$1');
+code = code.replace(/\bsizeof\s*\(\s*(\w+)\s*\)\s*\/\s*sizeof\s*\(\s*\1\s*\[\s*0\s*\]\s*\)/g, '$1.length');
+code = code.replace(/\bboolean\b/g, 'bool').replace(/\bNULL\b|\bnullptr\b/g, 'null');
+code = code.replace(new RegExp('^[ \\t]*(?:' + TYPES + ')[ \\t]*[*&]?[ \\t]+[A-Za-z_]\\w*[ \\t]*\\([^(){};]*\\)[ \\t]*;', 'gm'), '');
+var fre = new RegExp('\\b(?:static\\s+)?(?:const\\s+)?(?:' + TYPES + ')\\b\\s*[*&]?\\s*([A-Za-z_]\\w*)\\s*\\(([^()]*)\\)\\s*\\{', 'g');
+code = code.replace(fre, function(m, name, params){
+info.fns.push(name);
+var ps = params.trim() === '' || params.trim() === 'void' ? [] : params.split(',').map(function(x){ x = x.replace(/=.*$/, '').replace(/\[\s*\d*\s*\]/g, '').replace(/[*&]/g, ' ').trim(); var w = x.split(/\s+/); return w[w.length-1]; });
+return 'async function ' + name + '(' + ps.join(', ') + ') {';
+});
+code = code.replace(/\[[^\[\]]*\]\s*\(([^()]*)\)\s*\{/g, function(m, params){
+var ps = params.trim() === '' ? [] : params.split(',').map(function(x){ x = x.replace(/[*&]/g, ' ').trim(); var w = x.split(/\s+/); return w[w.length-1]; });
+return 'async (' + ps.join(', ') + ') => {';
+});
+var cls = Object.keys(opt.classes || {});
+if (cls.length){
+var cre = new RegExp('\\b(' + cls.join('|') + ')\\s*\\*?\\s+([A-Za-z_]\\w*)\\s*(?:\\(([^;]*)\\))?\\s*;', 'g');
+code = code.replace(cre, function(m, c, name, args){ return 'let ' + name + ' = __new("' + c + '", [' + (args || '') + ']);'; });
+}
+code = code.replace(/\(\s*(unsigned\s+long|unsigned\s+int|long|int|byte|unsigned|uint8_t|uint16_t|uint32_t|int16_t|int32_t|float|double|char)\s*\)\s*/g, function(m, t){ return t === 'char' ? '@@C' : /float|double/.test(t) ? '@@F' : '@@I'; });
+code = code.replace(/@@([CFI])(\(|[A-Za-z_][\w.]*(?:\[[^\]]*\])?(?:\([^()]*\))?|\d+(?:\.\d+)?)/g, function(m, k, op){
+var fn = k === 'C' ? '__chr' : k === 'F' ? 'Number' : '__i';
+return op === '(' ? fn + '(' : fn + '(' + op + ')';
+});
+var dre = new RegExp('(^|[;{}(\\n])(\\s*)(static\\s+)?(RTC_DATA_ATTR\\s+)?(const\\s+)?(' + TYPES + ')\\b\\s*(\\*?)\\s*(?=[A-Za-z_])', 'g');
+var out = '', last = 0, m;
+var statics = [];
+while ((m = dre.exec(code))){
+var start = m.index + m[1].length + m[2].length;
+var type = m[6].replace(/\s+/g, ' ');
+if (type === 'void'){ continue; }
+var declStart = m.index + m[0].length;
+var end = declStart, depth = 0;
+for (; end < code.length; end++){ var ch = code[end]; if ('([{'.indexOf(ch) >= 0) depth++; else if (')]}'.indexOf(ch) >= 0){ if (depth === 0) break; depth--; } else if (ch === ';' && depth === 0) break; }
+var body = code.slice(declStart, end);
+var parts = [], d2 = 0, cur = '';
+for (var q = 0; q < body.length; q++){ var cc = body[q]; if ('([{'.indexOf(cc) >= 0) d2++; if (')]}'.indexOf(cc) >= 0) d2--; if (cc === ',' && d2 === 0){ parts.push(cur); cur = ''; } else cur += cc; }
+parts.push(cur);
+var isPtr = m[7] === '*';
+var res = parts.map(function(dcl){
+var mm = /^\s*([A-Za-z_]\w*)\s*((?:\[[^\]]*\])*)\s*(?:=([\s\S]*))?$/.exec(dcl);
+if (!mm) return dcl;
+var name = mm[1], arr = mm[2], init = mm[3];
+var isInt = INTT.test(type) && !isPtr && !arr, isStr = type === 'String' || (type === 'char' && (isPtr || arr));
+if (isInt) info.ints[name] = 1;
+if (/float|double/.test(type) && !arr) info.floats[name] = 1;
+if (type === 'char' && !isPtr && !arr) info.chars[name] = 1;
+if (init !== undefined){
+init = init.trim();
+if (init[0] === '{') init = init.replace(/\{/g, '[').replace(/\}/g, ']');
+else if (isInt) init = '__i(' + init + ')';
+} else {
+if (arr && !isStr){ var dims = arr.match(/\[([^\]]*)\]/g).map(function(x){ return x.slice(1, -1) || '0'; }); init = '__arr([' + dims.join(',') + '], ' + (type === 'bool' ? 'false' : '0') + ')'; }
+else init = isStr ? '""' : type === 'bool' ? 'false' : '0';
+}
+if (m[4]){ info.rtc.push(name); return name + ' = (__rtc.' + name + ' !== undefined ? __rtc.' + name + ' : ' + init + ')'; }
+return name + ' = ' + init;
+}).join(', ');
+var kw = m[5] ? 'const ' : 'let ';
+if (m[3] && /^[\s\S]*\{/.test(code.slice(0, start)) && depthAt(code, start) > 0){ statics.push('let ' + res + ';'); out += code.slice(last, start); last = end + 1; dre.lastIndex = end; continue; }
+out += code.slice(last, start) + kw + res; last = end; dre.lastIndex = end;
+}
+code = out + code.slice(last);
+function depthAt(c, idx){ var d = 0; for (var z = 0; z < idx; z++){ if (c[z] === '{') d++; else if (c[z] === '}') d--; } return d; }
+var ints = Object.keys(info.ints);
+if (ints.length){
+var are = new RegExp('(^|[^\\w.])(' + ints.join('|') + ')\\s*(\\/=|\\*=|=(?!=))', 'g'), o2 = '', l2 = 0, a;
+while ((a = are.exec(code))){
+var pre = code.slice(Math.max(0, a.index - 8), a.index + a[1].length);
+if (/(let|const)\s*$/.test(pre) && false) {}
+var vs = a.index + a[0].length, ve = exprEnd(code, vs), ex = code.slice(vs, ve);
+if (/^\s*__i\(/.test(ex) && a[3] === '=') continue;
+var rhs = a[3] === '=' ? ex : a[2] + ' ' + a[3][0] + ' (' + ex + ')';
+o2 += code.slice(l2, a.index) + a[1] + a[2] + ' = __i(' + rhs + ')'; l2 = ve; are.lastIndex = ve;
+}
+code = o2 + code.slice(l2);
+}
+code = code.replace(/\.length\(\)/g, '.length').replace(/\.c_str\(\)/g, '').replace(/\.toInt\(\)/g, '.__toInt()').replace(/\.toFloat\(\)/g, '.__toFloat()');
+code = code.replace(/(\b[A-Za-z_]\w*)\.(trim|toUpperCase|toLowerCase)\(\)\s*;/g, '$1 = $1.$2();');
+code = code.replace(/(\b[A-Za-z_][\w.]*)\.equals\(([^()]*)\)/g, '($1 == $2)');
+code = guardLoops(code);
+var asyncNames = ['delay', 'delayMicroseconds', 'yield', 'pulseIn'].concat(info.fns);
+code = code.replace(new RegExp('(^|[^\\w.])(' + asyncNames.join('|') + ')\\s*\\(', 'g'), function(m0, pre, nm, off, all){
+if (/function\s*$/.test(all.slice(Math.max(0, off - 12), off + pre.length))) return m0;
+return pre + 'await ' + nm + '(';
+});
+if (opt.asyncMethods && opt.asyncMethods.length){
+code = code.replace(new RegExp('(\\b[A-Za-z_]\\w*)\\.(' + opt.asyncMethods.join('|') + ')\\s*\\(', 'g'), 'await $1.$2(');
+}
+code = code.replace(/(\.print(?:ln)?\s*\(\s*)([A-Za-z_]\w*)\s*([,)])/g, function(m0, a1, nm, a3){
+if (info.floats[nm]) return a1 + '__F(' + nm + ')' + a3;
+if (info.chars[nm]) return a1 + '__chr(' + nm + ')' + a3;
+return m0;
+});
+if (statics.length) code = statics.join('\n') + '\n' + code;
+code = restore(code, strs);
+info.js = code;
+return info;
+}
+function guardLoops(code){
+var re = /\b(for|while)\s*\(/g, m, out = '', last = 0;
+while ((m = re.exec(code))){
+var po = code.indexOf('(', m.index), pc = matchParen(code, po);
+if (pc < 0) break;
+var k = pc + 1; while (/\s/.test(code[k])) k++;
+if (m[1] === 'while' && code[k] === ';'){
+var before = code.slice(0, m.index).replace(/\s+$/, '');
+if (before[before.length-1] === '}') continue; // do..while
+out += code.slice(last, k) + '{ await __g(); }'; last = k + 1; re.lastIndex = k + 1; continue;
+}
+if (code[k] === '{'){ out += code.slice(last, k+1) + ' await __g();'; last = k+1; }
+else { var e = exprEnd(code, k); out += code.slice(last, k) + '{ await __g(); ' + code.slice(k, e+1) + ' }'; last = e+1; }
+re.lastIndex = last;
+}
+code = out + code.slice(last);
+return code.replace(/\bdo\s*\{/g, 'do { await __g();');
+}
+function Runner(opt){
+this.opt = opt; this.running = false;
+}
+Runner.prototype.stop = function(){ this.stopReq = true; };
+Runner.prototype.run = function(src, ro){
+var self = this, opt = this.opt; ro = ro || {};
+if (this.running){ this.stop(); }
+var STOP = {stop: 1}, DONE = {done: 1}, SLEEP = {sleep: 1};
+var rt = self.rt = {vt: 0, fast: !!ro.fast, until: ro.until || Infinity, speed: ro.speed || 1, log: [], serial: '', inq: [], events: (ro.events || []).slice().sort(function(a, b){ return a.t - b.t; }),
+t0: performance.now(), calls: 0, pending: [], rtc: {}, wake: null, boots: 0, sleepMs: 0, activeMs: 0};
+self.stopReq = false; self.running = true;
+var info;
+try { info = translate(src, {classes: opt.classes, asyncMethods: opt.asyncMethods, pre: opt.pre}); }
+catch (e){ self.running = false; return Promise.resolve({ok: false, err: e.uz ? e.message : ('Tarjima xatosi: ' + e.message), rt: rt}); }
+function sleepReal(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+async function pace(){
+if (self.stopReq) throw STOP;
+while (rt.events.length && rt.events[0].t <= rt.vt){ var ev = rt.events.shift(); try { ev.fn(api, rt); } catch (e){} }
+while (rt.pending.length){ var f = rt.pending.shift(); await f(); }
+if (rt.vt > rt.until) throw DONE;
+rt.calls++;
+if (rt.fast){ if (rt.calls % 400 === 0) await sleepReal(0); return; }
+var target = rt.t0 + rt.vt / rt.speed, now = performance.now();
+if (target - now > 2) await sleepReal(Math.min(target - now, 1000));
+else if (rt.calls % 150 === 0) await sleepReal(0);
+if (self.stopReq) throw STOP;
+}
+rt.pace = pace;
+function fmt(v, d){
+if (v && v.__f !== undefined){ v = v.__f; return (typeof d === 'number' ? Number(v).toFixed(d) : Number(v).toFixed(2)); }
+if (d && d.base) return typeof v === 'number' ? Math.trunc(v).toString(d.base).toUpperCase() : String(v);
+if (typeof v === 'number'){ if (typeof d === 'number') return v.toFixed(d); return Number.isInteger(v) ? String(v) : v.toFixed(2); }
+if (typeof v === 'boolean') return v ? '1' : '0';
+return String(v);
+}
+function serialOut(s){ rt.serial += s; rt.slog.push({t: rt.vt, s: s}); if (opt.onSerial) opt.onSerial(s, rt); }
+function printf(f){ var a = Array.prototype.slice.call(arguments, 1), k = 0;
+return String(f).replace(/%(-?\d*)(?:\.(\d+))?l*([dfscuxX%])/g, function(m, w, pr, c){ if (c === '%') return '%'; var v = a[k++]; var r;
+if (c === 'd' || c === 'u') r = String(Math.trunc(v)); else if (c === 'f') r = Number(v).toFixed(pr == null ? 6 : +pr); else if (c === 'c') r = String.fromCharCode(v); else if (c === 'x') r = Math.trunc(v).toString(16); else if (c === 'X') r = Math.trunc(v).toString(16).toUpperCase(); else r = String(v);
+var wd = parseInt(w, 10); if (wd > 0 && r.length < wd) r = (/^0/.test(w) ? '0'.repeat(wd - r.length) : ' '.repeat(wd - r.length)) + r; return r; }); }
+var Serial = {
+begin: function(b){ rt.baud = b; rt.log.push({t: rt.vt, k: 'baud', v: b}); },
+print: function(v, d){ serialOut(fmt(v, d)); },
+println: function(v, d){ serialOut((v === undefined ? '' : fmt(v, d)) + '\n'); },
+printf: function(){ serialOut(printf.apply(null, arguments)); },
+write: function(v){ serialOut(typeof v === 'number' ? String.fromCharCode(v) : String(v)); },
+available: function(){ return rt.inq.length; },
+read: function(){ return rt.inq.length ? rt.inq.shift() : -1; },
+peek: function(){ return rt.inq.length ? rt.inq[0] : -1; },
+readString: function(){ var s = String.fromCharCode.apply(null, rt.inq); rt.inq = []; return s; },
+readStringUntil: function(ch){ var i = rt.inq.indexOf(ch); var take = i < 0 ? rt.inq.length : i; var s = String.fromCharCode.apply(null, rt.inq.slice(0, take)); rt.inq = rt.inq.slice(i < 0 ? take : take + 1); return s; },
+parseInt: function(){ var s = Serial.readString(); var v = parseInt(s, 10); return isNaN(v) ? 0 : v; },
+parseFloat: function(){ var s = Serial.readString(); var v = parseFloat(s); return isNaN(v) ? 0 : v; },
+flush: function(){}, setTimeout: function(){}, toString: function(){ return 'Serial'; }
+};
+var B = opt.board || {};
+var api = {
+HIGH: 1, LOW: 0, INPUT: 0, OUTPUT: 1, INPUT_PULLUP: 2, INPUT_PULLDOWN: 3, RISING: 'RISING', FALLING: 'FALLING', CHANGE: 'CHANGE',
+LED_BUILTIN: opt.ledBuiltin == null ? 13 : opt.ledBuiltin, A0: opt.a0 == null ? 14 : opt.a0, A1: (opt.a0 == null ? 14 : opt.a0) + 1, A2: (opt.a0 == null ? 14 : opt.a0) + 2, A3: (opt.a0 == null ? 14 : opt.a0) + 3, A4: (opt.a0 == null ? 14 : opt.a0) + 4, A5: (opt.a0 == null ? 14 : opt.a0) + 5,
+HEX: {base: 16}, BIN: {base: 2}, OCT: {base: 8}, DEC: {base: 10}, PI: Math.PI,
+Serial: Serial,
+pinMode: function(p, m){ rt.log.push({t: rt.vt, k: 'mode', p: p, v: m}); if (B.pinMode) B.pinMode(p, m, rt); },
+digitalWrite: function(p, v){ v = v ? 1 : 0; rt.log.push({t: rt.vt, k: 'dw', p: p, v: v}); if (B.digitalWrite) B.digitalWrite(p, v, rt); },
+digitalRead: function(p){ return B.digitalRead ? (B.digitalRead(p, rt) ? 1 : 0) : 0; },
+analogRead: function(p){ return B.analogRead ? Math.round(B.analogRead(p, rt)) : 0; },
+analogWrite: function(p, v){ v = Math.max(0, Math.min(255, Math.trunc(v))); rt.log.push({t: rt.vt, k: 'aw', p: p, v: v}); if (B.analogWrite) B.analogWrite(p, v, rt); },
+analogReadResolution: function(){}, analogSetAttenuation: function(){},
+tone: function(p, f, d){ rt.log.push({t: rt.vt, k: 'tone', p: p, v: f, d: d}); if (B.tone) B.tone(p, f, d, rt); },
+noTone: function(p){ rt.log.push({t: rt.vt, k: 'tone', p: p, v: 0}); if (B.noTone) B.noTone(p, rt); },
+delay: async function(ms){ ms = +ms || 0; if (ms < 0) ms = 0; rt.vt += ms; rt.activeMs += ms; await pace(); },
+delayMicroseconds: async function(us){ rt.vt += (+us || 0) / 1000; rt.activeMs += (+us || 0) / 1000; await pace(); },
+yield: async function(){ await pace(); },
+millis: function(){ return Math.floor(rt.vt); }, micros: function(){ return Math.floor(rt.vt * 1000); },
+map: function(x, a, b, c, d){ return Math.trunc((x - a) * (d - c) / (b - a) + c); },
+constrain: function(x, a, b){ return x < a ? a : x > b ? b : x; },
+min: Math.min, max: Math.max, abs: Math.abs, sqrt: Math.sqrt, pow: Math.pow, sq: function(x){ return x * x; }, round: Math.round, floor: Math.floor, ceil: Math.ceil, fabs: Math.abs, isnan: function(x){ return isNaN(x); }, isinf: function(x){ return !isFinite(x); },
+sin: Math.sin, cos: Math.cos, log: Math.log, exp: Math.exp,
+random: function(a, b){ if (b === undefined){ b = a; a = 0; } return a + Math.floor(Math.random() * (b - a)); }, randomSeed: function(){},
+bitRead: function(v, b){ return (v >> b) & 1; }, lowByte: function(v){ return v & 255; }, highByte: function(v){ return (v >> 8) & 255; },
+digitalPinToInterrupt: function(p){ return p; },
+attachInterrupt: function(p, fn, mode){ (rt.isr = rt.isr || {})[p] = {fn: fn, mode: mode}; rt.log.push({t: rt.vt, k: 'isr', p: p, v: mode}); },
+detachInterrupt: function(p){ if (rt.isr) delete rt.isr[p]; },
+noInterrupts: function(){}, interrupts: function(){},
+String: function(v, d){ if (v === undefined) return ''; if (typeof v === 'number'){ if (d && d.base) return Math.trunc(v).toString(d.base).toUpperCase(); if (typeof d === 'number') return v.toFixed(d); return Number.isInteger(v) ? '' + v : v.toFixed(2); } if (v && v.__f !== undefined) return Number(v.__f).toFixed(2); return '' + v; },
+__i: function(v){ if (typeof v === 'boolean') return v ? 1 : 0; if (typeof v !== 'number') { var n = Number(v); return isNaN(n) ? v : Math.trunc(n); } return Math.trunc(v); },
+__chr: function(v){ return typeof v === 'number' ? String.fromCharCode(v) : v; },
+__F: function(v){ return {__f: v, toString: function(){ return Number(v).toFixed(2); }}; },
+__arr: function arr(dims, def){ var n = +dims[0] || 0, a = []; for (var i = 0; i < n; i++) a.push(dims.length > 1 ? arr(dims.slice(1), def) : def); return a; },
+__g: async function(){ var dg = rt.fast ? 0.05 : 0.002; rt.vt += dg; rt.activeMs += dg; if (++rt.gc % 50 === 0) await pace(); else if (self.stopReq) throw STOP; },
+__rtc: rt.rtc,
+esp_sleep_enable_timer_wakeup: function(us){ rt.wake = {t: us / 1000}; },
+esp_sleep_enable_ext0_wakeup: function(pin, lvl){ rt.wake = {pin: pin, lvl: lvl}; },
+esp_deep_sleep_start: function(){ throw SLEEP; },
+esp_sleep_get_wakeup_cause: function(){ return rt.wakeCause || 0; },
+ESP_SLEEP_WAKEUP_TIMER: 4, ESP_SLEEP_WAKEUP_EXT0: 2, ESP_SLEEP_WAKEUP_UNDEFINED: 0, GPIO_NUM_33: 33, GPIO_NUM_27: 27, GPIO_NUM_4: 4,
+__new: function(c, args){ var f = opt.classes[c]; return f(args, api, rt); }
+};
+rt.gc = 0; rt.slog = [];
+String.prototype.__toInt = function(){ var v = parseInt(this, 10); return isNaN(v) ? 0 : v; };
+String.prototype.__toFloat = function(){ var v = parseFloat(this); return isNaN(v) ? 0 : v; };
+if (opt.api) { var ex = opt.api(api, rt, self); for (var k in ex) api[k] = ex[k]; }
+rt.api = api;
+rt.input = function(pin, v){ // tashqi o'zgarish: uzilishni chaqirish
+if (!rt.isr || !rt.isr[pin]) return;
+var r = rt.isr[pin]; if ((r.mode === 'RISING' && !v) || (r.mode === 'FALLING' && v)) return; rt.pending.push(r.fn);
+};
+rt.fmt = fmt;
+var fnNames = info.fns;
+var reserved = {};
+fnNames.forEach(function(n){ reserved[n] = 1; });
+var m2, dre = /\b(?:let|const)\s+([A-Za-z_]\w*)/g; while ((m2 = dre.exec(info.js))) reserved[m2[1]] = 1;
+var keys = Object.keys(api).filter(function(k){ return !reserved[k] && /^[A-Za-z_]\w*$/.test(k) ; });
+var rtcSave = info.rtc.map(function(n){ return '__rtc.' + n + ' = ' + n + ';'; }).join(' ');
+var body = 'const {' + keys.join(', ') + '} = __api;\n' + info.js + '\n;return {setup: (typeof setup === "function" ? setup : null), loop: (typeof loop === "function" ? loop : null), __save: function(){ ' + rtcSave + ' }, __fns: {' + fnNames.map(function(n){ return n + ': (typeof ' + n + ' === "function" ? ' + n + ' : null)'; }).join(', ') + '}};';
+var factory;
+try { factory = new Function('__api', 'return (async function(){\n' + body + '\n})();'); }
+catch (e){ self.running = false; return Promise.resolve({ok: false, err: 'Sintaksis xatosi: ' + e.message + '. Qavslar, «;» va operatorlarni tekshiring.', rt: rt, js: info.js}); }
+function uzErr(e){
+var s = String(e && e.message || e);
+var r = /^(\w+) is not defined/.exec(s); if (r) return '«' + r[1] + 'Не удалось найти имя : не объявлено, неправильно написано или не поддерживается в этом тренажере.';
+r = /([\w.]+) is not a function/.exec(s); if (r) return '«' + r[1] + 'не является функцией или отсутствует в симуляторе.';
+r = /Assignment to constant variable/.exec(s); if (r) return 'const не может быть изменено.';
+r = /Cannot access '(\w+)' before initialization/.exec(s); if (r) return '«' + r[1] + 'использовался до публикации.';
+r = /has already been declared/.exec(s); if (r) return 'Одно имя было объявлено дважды: ' + s;
+return 'Bajarishda xato: ' + s;
+}
+async function main(){
+var maxLoops = ro.maxLoops || Infinity, loops = 0;
+while (true){
+var prog = await factory(api);
+if (!prog.setup || !prog.loop) throw Err('Sketchda ikkala funksiya ham bo‘lishi shart: void setup() { … } va void loop() { … }.');
+self.prog = prog; rt.boots++;
+if (opt.onBoot) opt.onBoot(rt);
+try {
+await prog.setup();
+while (true){
+var t0 = rt.vt; await prog.loop(); loops++;
+if (rt.vt === t0){ var di = rt.fast ? 1 : 0.01; rt.vt += di; rt.activeMs += di; }
+await pace();
+if (loops >= maxLoops) throw DONE;
+}
+} catch (e){
+if (e !== SLEEP) throw e;
+prog.__save(); rt.log.push({t: rt.vt, k: 'sleep'});
+if (opt.onSleep) opt.onSleep(true, rt);
+var w = rt.wake; rt.wake = null;
+if (!w) throw Err('Начался сон, но не был настроен источник пробуждения: устройство пало во вечный сон.');
+if (w.t != null){ var tEnd = rt.vt + w.t; while (rt.vt < tEnd){ var st = Math.min(tEnd - rt.vt, rt.fast ? 1000 : 50); rt.vt += st; rt.sleepMs += st; await pace(); } rt.wakeCause = 4; }
+else { while ((B.digitalRead ? (B.digitalRead(w.pin, rt) ? 1 : 0) : 0) !== w.lvl){ rt.vt += rt.fast ? 100 : 20; rt.sleepMs += rt.fast ? 100 : 20; await pace(); } rt.wakeCause = 2; }
+if (opt.onSleep) opt.onSleep(false, rt);
+}
+}
+}
+return main().then(function(){ return {ok: true, rt: rt}; }, function(e){
+self.running = false;
+if (opt.onEnd) opt.onEnd(rt);
+if (e === STOP) return {ok: true, stopped: true, rt: rt};
+if (e === DONE) return {ok: true, done: true, rt: rt};
+return {ok: false, err: e && e.uz ? e.message : uzErr(e), rt: rt, js: info.js};
+}).then(function(r){ self.running = false; return r; });
+};
+function esc(s){ return String(s).replace(/[&<>]/g, function(c){ return {'&': '&amp;', '<': '&lt;', '>': '&gt;'}[c]; }); }
+function IDE(root, o){
+var self = this; this.o = o; this.root = root;
+var orig = o.code;
+root.classList.add('m14-ide');
+root.innerHTML = '<div class="m14-top"><b>' + (o.title || 'Sketch') + '</b><span class="m14-st">tayyor</span></div>' +
+'<div class="m14-grid"><div class="m14-ed"><textarea spellcheck="false" aria-label="Arduino kodi"></textarea>' +
+'<div class="m14-bar"><button type="button" class="btn sm primary m14-run">▶ Ishga tushirish</button><button type="button" class="btn sm m14-stop">:ik-toxta: To‘xtatish</button>' +
+'<button type="button" class="btn sm m14-rst">:ik-takror: Asl kod</button>' + (o.missions && o.missions.length ? '<button type="button" class="btn sm m14-chk">:ik-tekshir: Tekshirish</button>' : '') +
+(o.yechim ? '<button type="button" class="btn sm m14-sol">:ik-yechim: Yechim</button>' : '') +
+'<label class="m14-spd">tezlik <select><option value="1">1×</option><option value="4">4×</option><option value="20">20×</option></select></label></div></div>' +
+'<div class="m14-side"><div class="m14-board"></div><div class="m14-mon"><div class="m14-mh">Монитор серийный <span class="m14-baud"></span><button type="button" class="m14-clr" aria-label="Tozalash">очистка</button></div><pre class="m14-out"></pre>' +
+(o.serialInput ? '<div class="m14-in"><input type="text" placeholder="Serial’ga yuborish (Enter)" aria-label="Serial kiritish"><button type="button" class="btn sm">Yuborish</button></div>' : '') + '</div></div></div>' +
+'<div class="m14-res"></div>';
+var ta = root.querySelector('textarea'); ta.value = orig; this.ta = ta;
+ta.addEventListener('keydown', function(e){ if (e.key === 'Tab'){ e.preventDefault(); var s = ta.selectionStart; ta.value = ta.value.slice(0, s) + '  ' + ta.value.slice(ta.selectionEnd); ta.selectionStart = ta.selectionEnd = s + 2; } if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)){ e.preventDefault(); self.start(); } });
+this.out = root.querySelector('.m14-out'); this.st = root.querySelector('.m14-st'); this.res = root.querySelector('.m14-res');
+this.boardEl = root.querySelector('.m14-board');
+this.board = o.board(this.boardEl, this);
+var ropt = {board: this.board.pins, classes: this.board.classes || {}, asyncMethods: this.board.asyncMethods || [], api: this.board.api, pre: this.board.pre, ledBuiltin: this.board.ledBuiltin, a0: this.board.a0,
+onSerial: function(s){ self.serialAdd(s); }, onSleep: this.board.onSleep, onBoot: this.board.onBoot, onEnd: this.board.onEnd};
+this.runner = new Runner(ropt);
+root.querySelector('.m14-run').onclick = function(){ self.start(); };
+root.querySelector('.m14-stop').onclick = function(){ self.runner.stop(); };
+root.querySelector('.m14-rst').onclick = function(){ ta.value = orig; };
+root.querySelector('.m14-clr').onclick = function(){ self.out.textContent = ''; };
+var sol = root.querySelector('.m14-sol'); if (sol) sol.onclick = function(){ if (confirm('Позвольте мне показать вам решение.')) ta.value = o.yechim; };
+var chk = root.querySelector('.m14-chk'); if (chk) chk.onclick = function(){ self.check(); };
+var inp = root.querySelector('.m14-in input');
+if (inp){ var send = function(){ if (!self.runner.rt || !self.runner.running) { self.status('сначала запустить скетч', 'warn'); return; } var v = inp.value + '\n'; for (var i = 0; i < v.length; i++) self.runner.rt.inq.push(v.charCodeAt(i)); self.serialAdd(''); inp.value = ''; }; inp.addEventListener('keydown', function(e){ if (e.key === 'Enter') send(); }); root.querySelector('.m14-in button').onclick = send; }
+this.spd = root.querySelector('.m14-spd select');
+}
+IDE.prototype.serialAdd = function(s){ if (this.quiet) return; var o = this.out; o.textContent += s; if (o.textContent.length > 6000) o.textContent = o.textContent.slice(-5000); o.scrollTop = o.scrollHeight; };
+IDE.prototype.status = function(t, k){ this.st.textContent = t; this.st.className = 'm14-st ' + (k || ''); };
+IDE.prototype.start = function(){
+var self = this;
+if (self.runner.running){ self.runner.stop(); setTimeout(function(){ self.start(); }, 60); return; }
+self.out.textContent = ''; self.res.innerHTML = ''; if (self.board.reset) self.board.reset();
+self.status('ishlayapti…', 'run');
+var p = self.runner.run(self.ta.value, {speed: +self.spd.value});
+var bd = self.root.querySelector('.m14-baud');
+setTimeout(function(){ if (self.runner.rt && self.runner.rt.baud) bd.textContent = '· ' + self.runner.rt.baud + ' baud'; }, 300);
+p.then(function(r){
+if (!r.ok){ self.status('xato', 'bad'); self.res.innerHTML = '<div class="m14-err">:ik-xato: ' + esc(r.err) + '</div>'; }
+else self.status(r.stopped ? 'to‘xtatildi' : 'tugadi', '');
+});
+};
+IDE.prototype.check = async function(){
+var self = this, ms = self.o.missions, got = 0, html = '';
+if (self.runner.running){ self.runner.stop(); await new Promise(function(r){ setTimeout(r, 80); }); }
+self.status('tekshirilmoqda…', 'run'); self.res.innerHTML = '<div class="m14-err" style="border-color:var(--line)">Тесты работают в виртуальном времени в быстром режиме...</div>';
+for (var i = 0; i < ms.length; i++){
+var M = ms[i];
+if (self.board.reset) self.board.reset(M.setup);
+self.out.textContent = '';
+var r = await self.runner.run(self.ta.value, {fast: true, until: M.until || 5000, events: M.events || []});
+var ok, msg;
+if (!r.ok){ ok = false; msg = r.err; }
+else { try { var c = M.check(r.rt, self.board); ok = c[0]; msg = c[1]; } catch (e){ ok = false; msg = 'Tekshiruvda xato: ' + e.message; } }
+if (ok) got++;
+html += '<div class="m14-t ' + (ok ? 'ok' : 'bad') + '">' + (ok ? ':ik-ok: ' : ':ik-yoq: ') + '<b>' + M.nom + '</b> — ' + esc(msg || '') + '</div>';
+if (!r.ok) break;
+}
+if (ms.some(function(m){ return m.setup; }) && self.board.reset) self.board.reset(ms[0].setup || {});
+self.res.innerHTML = html + '<div class="m14-sum">' + got + ' / ' + ms.length + ' test o‘tdi' + (got === ms.length ? ' Отлично, задача выполнена!' : '') + '</div>';
+self.status(got === ms.length ? 'hammasi to‘g‘ri' : 'Попробуйте еще раз', got === ms.length ? 'ok' : 'bad');
+if (window.KG && window.KG.setScore) window.KG.setScore(self.o.id, got, ms.length, self.o.title || 'Sketch topshiriq');
+};
+function edges(rt, pin){ return rt.log.filter(function(x){ return x.k === 'dw' && x.p === pin; }); }
+function toggles(rt, pin){ var e = edges(rt, pin), out = [], last = null; e.forEach(function(x){ if (x.v !== last){ out.push(x); last = x.v; } }); return out; }
+function stime(rt, re){ var acc = '', i; for (i = 0; i < rt.slog.length; i++){ acc += rt.slog[i].s; if (re.test(acc)) return rt.slog[i].t; } return null; }
+return {translate: translate, Runner: Runner, IDE: IDE, edges: edges, toggles: toggles, esc: esc, stime: stime};
+})();
+window.m14Esp = (function(){
+var A = window.m14Ard, esc = A.esc;
+function h(tag, cls, html){ var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+function matchTopic(f, t){ var a = f.split('/'), b = t.split('/'); for (var i = 0; i < a.length; i++){ if (a[i] === '#') return true; if (i >= b.length) return false; if (a[i] !== '+' && a[i] !== b[i]) return false; } return a.length === b.length; }
+function boardSvg(cfg){
+var pins = (cfg.leds || []).map(function(l){ return l.pin; }).concat((cfg.buttons || []).map(function(b){ return b.pin; }), (cfg.pots || []).map(function(p){ return p.pin; }), cfg.dht ? [cfg.dht.pin] : []);
+var L = [3, 'EN', 36, 39, 34, 35, 32, 33, 25, 26, 27, 14, 12, 13], R = [23, 22, 'TX', 'RX', 21, 19, 18, 5, 17, 16, 4, 0, 2, 15];
+var s = '<svg class="m14-svg" viewBox="0 0 300 150" role="img" aria-label="ESP32 DevKit platasi">' +
+'<rect x="40" y="8" width="220" height="134" rx="8" fill="#10261A" stroke="#2E6B45"/>' +
+'<rect x="105" y="40" width="90" height="66" rx="4" fill="#1B1F24" stroke="#4B5563"/><text x="150" y="70" fill="#CBD5E1" font-size="10" text-anchor="middle" font-family="monospace">ESP32</text><text x="150" y="84" fill="#7C8BA0" font-size="7" text-anchor="middle" font-family="monospace">WROOM-32</text>' +
+'<path d="M112 16 h76 v18 h-8 v-10 h-12 v10 h-12 v-10 h-12 v10 h-12 v-10 h-12 v10 h-8 z" fill="none" stroke="#D4A84B" stroke-width="2"/>' +
+'<rect x="135" y="118" width="30" height="18" rx="3" fill="#9CA3AF"/><text x="150" y="130" font-size="6" text-anchor="middle" fill="#111">USB</text>' +
+'<circle class="m14-led2" cx="210" cy="122" r="5" fill="#1E3A8A" stroke="#93C5FD" stroke-width=".8"/><text x="222" y="125" font-size="6" fill="#93C5FD" font-family="monospace">IO2</text>' +
+'<circle class="m14-pwr" cx="84" cy="122" r="4" fill="#EF4444"/><text x="56" y="125" font-size="6" fill="#FCA5A5" font-family="monospace">PWR</text>' +
+'<g class="m14-wifi" opacity=".25"><path d="M228 30 q12 -12 24 0" fill="none" stroke="#4ADE80" stroke-width="2"/><path d="M232 35 q8 -8 16 0" fill="none" stroke="#4ADE80" stroke-width="2"/><circle cx="240" cy="39" r="2" fill="#4ADE80"/></g>';
+function col(arr, x, anchor, tx){ arr.forEach(function(p, i){ var y = 16 + i * 9.2, on = pins.indexOf(p) >= 0;
+s += '<rect x="' + (x - 3) + '" y="' + (y - 3) + '" width="6" height="6" fill="' + (on ? '#FBBF24' : '#9CA3AF') + '"/><text x="' + tx + '" y="' + (y + 2.5) + '" font-size="6.5" text-anchor="' + anchor + '" fill="' + (on ? '#FDE68A' : '#9FB7A6') + '" font-family="monospace">' + (typeof p === 'number' ? 'D' + p : p) + '</text>'; }); }
+col(L, 46, 'end', 37); col(R, 254, 'start', 263);
+return s + '</svg>';
+}
+function make(cfg){
+return function(el, ide){
+var st = {pins: {}, modes: {}, wifi: null, bt: null};
+el.innerHTML = '';
+var top = h('div', 'm14-btop'); top.style.cssText = 'display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:start';
+var sv = h('div', '', boardSvg(cfg)); top.appendChild(sv);
+var parts = h('div', ''); parts.style.cssText = 'display:flex;flex-direction:column;gap:6px;font:12px var(--f-mono)';
+top.appendChild(parts); el.appendChild(top);
+var ledEls = {};
+(cfg.leds || []).forEach(function(l){
+var d = h('div', '', '<span class="m14-dot" style="display:inline-block;width:14px;height:14px;border-radius:50%;background:#333;border:1px solid #555;vertical-align:middle;margin-right:6px;transition:.1s"></span>' + esc(l.name) + ' <small style="color:#6E8F78">GPIO' + l.pin + '</small>');
+parts.appendChild(d); ledEls[l.pin] = {el: d.querySelector('.m14-dot'), c: l.color || '#4ADE80', kind: l.kind};
+});
+(cfg.buttons || []).forEach(function(b){
+var d = h('div', 'm14-pnl'); d.innerHTML = '<button type="button">' + esc(b.name) + '</button><small>GPIO' + b.pin + (b.pullup ? ' (pull-up)' : '') + '</small>';
+var bt = d.querySelector('button'); st.pins[b.pin] = b.pullup ? 1 : 0;
+function set(v){ var nv = b.pullup ? (v ? 0 : 1) : (v ? 1 : 0); if (st.pins[b.pin] !== nv){ st.pins[b.pin] = nv; bt.classList.toggle('on', !!v); if (ide.runner.rt && ide.runner.running) ide.runner.rt.input(b.pin, nv); } }
+bt.addEventListener('pointerdown', function(){ set(1); }); bt.addEventListener('pointerup', function(){ set(0); }); bt.addEventListener('pointerleave', function(){ set(0); });
+parts.appendChild(d); b._set = set;
+});
+var potVals = {};
+(cfg.pots || []).forEach(function(p){
+var d = h('div', 'm14-pnl'); d.innerHTML = '<span>' + esc(p.name) + '</span><input type="range" min="0" max="4095" value="' + (p.v || 2048) + '" aria-label="' + esc(p.name) + '"><b>' + (p.v || 2048) + '</b>';
+var r = d.querySelector('input'); potVals[p.pin] = +r.value; r.oninput = function(){ potVals[p.pin] = +r.value; d.querySelector('b').textContent = r.value; };
+parts.appendChild(d); p._r = r;
+});
+var dht = null;
+if (cfg.dht){
+dht = {t: cfg.dht.t, h: cfg.dht.h, off: false};
+var d = h('div', 'm14-pnl'); d.innerHTML = '<span>DHT22 · GPIO' + cfg.dht.pin + '</span><span>T <input type="range" min="-10" max="50" step="0.1" value="' + dht.t + '" aria-label="Harorat"><b class="t">' + dht.t + '</b>°C</span><span>H <input type="range" min="0" max="100" step="0.1" value="' + dht.h + '" aria-label="Namlik"><b class="h">' + dht.h + '</b>%</span><label><input type="checkbox"> sensor uzildi</label>';
+var rs = d.querySelectorAll('input[type=range]');
+rs[0].oninput = function(){ dht.t = +rs[0].value; d.querySelector('b.t').textContent = rs[0].value; };
+rs[1].oninput = function(){ dht.h = +rs[1].value; d.querySelector('b.h').textContent = rs[1].value; };
+d.querySelector('input[type=checkbox]').onchange = function(e){ dht.off = e.target.checked; };
+parts.appendChild(d);
+}
+var ext = h('div', ''); ext.style.cssText = 'display:flex;flex-direction:column;gap:8px;margin-top:8px'; el.appendChild(ext);
+var led2 = sv.querySelector('.m14-led2'), wsv = sv.querySelector('.m14-wifi');
+function drawPin(p){
+var v = st.pins[p], pw = st.pwm && st.pwm[p];
+if (p === 2 && led2) led2.setAttribute('fill', v ? '#60A5FA' : '#1E3A8A');
+var L2 = ledEls[p]; if (!L2) return;
+var lvl = pw != null ? pw / 255 : (v ? 1 : 0);
+L2.el.style.background = lvl ? L2.c : '#333'; L2.el.style.opacity = lvl ? (0.35 + 0.65 * lvl) : 1; L2.el.style.boxShadow = lvl ? '0 0 ' + (4 + 10 * lvl) + 'px ' + L2.c : 'none';
+if (L2.kind === 'pump') L2.el.style.animation = lvl ? 'm14spin . 6s линейная бесконечная' : 'none';
+}
+var B = {
+ledBuiltin: 2, a0: 36,
+pins: {
+pinMode: function(p, m){ st.modes[p] = m; if (m === 2 && st.pins[p] === undefined) st.pins[p] = 1; },
+digitalWrite: function(p, v){ st.pins[p] = v; if (st.pwm) delete st.pwm[p]; drawPin(p); },
+digitalRead: function(p){ if (st.pins[p] === undefined) return st.modes[p] === 2 ? 1 : 0; return st.pins[p]; },
+analogRead: function(p){ if (potVals[p] != null){ var n = potVals[p] + Math.round((Math.random() - 0.5) * 8); return Math.max(0, Math.min(4095, n)); } return 0; },
+analogWrite: function(p, v){ (st.pwm = st.pwm || {})[p] = v; st.pins[p] = v > 0 ? 1 : 0; drawPin(p); }
+},
+classes: {}, asyncMethods: [], st: st, dht: dht, cfg: cfg,
+reset: function(setup){ st.pins = {}; st.modes = {}; st.pwm = {}; (cfg.buttons || []).forEach(function(b){ st.pins[b.pin] = b.pullup ? 1 : 0; }); Object.keys(ledEls).forEach(function(p){ drawPin(+p); }); drawPin(2); hooks.forEach(function(f){ f(setup); }); },
+onSleep: function(on){ sv.style.opacity = on ? .45 : 1; var pw = sv.querySelector('.m14-pwr'); if (pw) pw.setAttribute('fill', on ? '#7F1D1D' : '#EF4444'); }
+};
+var hooks = [], apis = [];
+B.api = function(api, rt){ var o = {}; apis.forEach(function(f){ var x = f(api, rt); for (var k in x) o[k] = x[k]; }); return o; };
+B.ext = ext; B.hooks = hooks; B.apis = apis; B.ide = ide; B.btn = cfg.buttons; B.pots = cfg.pots;
+B.setPot = function(pin, v){ potVals[pin] = v; (cfg.pots || []).forEach(function(p){ if (p.pin === pin && p._r){ p._r.value = v; } }); };
+B.press = function(pin, v){ (cfg.buttons || []).forEach(function(b){ if (b.pin === pin) b._set(v); }); };
+if (dht){
+B.classes.DHT = function(args){ return {begin: function(){}, readTemperature: function(f){ if (dht.off) return NaN; var t = Math.round((dht.t + (Math.random() - .5) * .2) * 10) / 10; return f ? t * 9 / 5 + 32 : t; }, readHumidity: function(){ return dht.off ? NaN : Math.round((dht.h + (Math.random() - .5) * .4) * 10) / 10; }}; };
+apis.push(function(){ return {DHT22: 22, DHT11: 11}; });
+}
+(cfg.feats || []).forEach(function(f){ FEAT[f] && FEAT[f](B, el, ide, cfg); });
+return B;
+};
+}
+var FEAT = {};
+//@@F:wifi
+FEAT.wifi = function(B, el, ide, cfg){
+var nets = cfg.nets || [{ssid: 'Issiqxona_WiFi', pass: 'pomidor2026', base: -42, enc: 'WPA2', band: 2.4}, {ssid: 'ADU_Talaba', pass: '', base: -63, enc: 'ochiq', band: 2.4}, {ssid: 'Uy_5G', pass: '12345678', base: -50, enc: 'WPA2', band: 5}, {ssid: 'Uzum_Market_Guest', pass: '', base: -79, enc: 'ochiq', band: 2.4}];
+var W = {router: true, dist: 3}; B.wifi = W;
+var p = h('div', 'm14-pnl'); p.style.cssText += ';padding:8px;border:1px dashed rgba(74,222,128,.35);border-radius:10px;flex-direction:column;align-items:stretch';
+p.innerHTML = '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>:ik-wifi: Router «' + esc(nets[0].ssid) + '»</b><button type="button" class="m14-rt on">включен</button><span>расстояние <input type="range" min="1" max="60" value="3" aria-label="Routergacha masofa"> <b class="d">3</b> м . ~ ~ ~ 1</span></div><div class="m14-ws" style="color:#9FD9B0">ESP32: не подключен</div>';
+B.ext.appendChild(p);
+var rb = p.querySelector('.m14-rt'), ws = p.querySelector('.m14-ws'), dr = p.querySelector('input');
+rb.onclick = function(){ W.router = !W.router; rb.textContent = W.router ? 'yoqilgan' : 'o‘chirilgan'; rb.classList.toggle('on', W.router); };
+dr.oninput = function(){ W.dist = +dr.value; p.querySelector('b.d').textContent = dr.value; };
+B.setRouter = function(on){ W.router = on; rb.textContent = on ? 'yoqilgan' : 'o‘chirilgan'; rb.classList.toggle('on', on); };
+B.setDist = function(d){ W.dist = d; dr.value = d; p.querySelector('b.d').textContent = d; };
+function rssi(n){ var d = n === nets[0] ? W.dist : 1; return Math.round(n.base - 30 * Math.log10(Math.max(1, d)) + (Math.random() - .5) * 3); }
+function visible(n){ if (n.band !== 2.4) return false; if (n === nets[0] && !W.router) return false; return rssi(n) > -92; }
+B.hooks.push(function(su){ ws.textContent = 'ESP32: ulanmagan'; if (su){ B.setRouter(su.router !== false); B.setDist(su.dist || 3); } });
+B.apis.push(function(api, rt){
+var S = {s: 6, ssid: null, pass: null, at: 0, ip: null, auto: true, scan: [], mode: 1, ap: null};
+rt.wifi = S;
+function ui(){ var w = B.ide.boardEl.querySelector('.m14-wifi'); if (w) w.setAttribute('opacity', S.s === 3 ? 1 : .25); }
+function upd(){
+var n = nets.filter(function(x){ return x.ssid === S.ssid; })[0];
+if (S.s === 3){ if (!n || !visible(n)){ S.s = 5; S.ip = null; rt.log.push({t: rt.vt, k: 'wifi', v: 'lost'}); ws.textContent = 'ESP32: соединение потеряно (WL_CONNECTION_LOST)'; S.at = rt.vt + 2500; ui(); } return; }
+if (S.ssid == null) return;
+if (S.s === 5 || S.s === 6 || S.s === 1 || S.s === 4){
+if (rt.vt < S.at) return;
+if (S.s === 5 && !S.auto) return;
+if (!n || !visible(n)){ if (S.s !== 5){ S.s = 1; } S.at = rt.vt + 2000; ws.textContent = S.s === 5 ? 'ESP32: соединение потеряно, пытается снова...' : 'ESP32: «' + S.ssid + 'не найдено (WL_NO_SSID_AVAIL)'; return; }
+if ((n.pass || '') !== (S.pass || '')){ S.s = 4; S.at = Infinity; ws.textContent = 'ESP32: неверный пароль (WL_CONNECT_FAILED)'; rt.log.push({t: rt.vt, k: 'wifi', v: 'fail'}); return; }
+if (S.s !== 6 || !S.pend){ S.pend = true; S.s = 6; S.at = rt.vt + 1400 + Math.random() * 900; ws.textContent = 'ESP32: «' + S.ssid + '» ga ulanmoqda…'; return; }
+S.pend = false; S.s = 3; S.ip = '192.168.1.' + (100 + (S.ipn = S.ipn || (2 + Math.floor(Math.random() * 90)))); rt.log.push({t: rt.vt, k: 'wifi', v: 'connected'});
+ws.textContent = 'ESP32: подключен · IP ' + S.ip + ' · RSSI ' + rssi(n) + ' dBm'; ui();
+}
+}
+rt.wifiUpd = upd;
+function ipObj(ip){ return {toString: function(){ return ip || '0.0.0.0'; }}; }
+var WiFi = {
+mode: function(m){ S.mode = m; }, setHostname: function(){}, setAutoReconnect: function(v){ S.auto = !!v; }, persistent: function(){}, setSleep: function(v){ rt.wifiSleep = v; },
+begin: function(ssid, pass){ S.ssid = String(ssid); S.pass = pass == null ? '' : String(pass); S.s = 6; S.pend = false; S.at = rt.vt + 300; rt.log.push({t: rt.vt, k: 'wifi', v: 'begin', ssid: S.ssid}); rt.wifiOn = true; ws.textContent = 'ESP32: WiFi.begin("' + S.ssid + '")…'; return S.s; },
+status: function(){ upd(); return S.s; },
+isConnected: function(){ upd(); return S.s === 3; },
+localIP: function(){ upd(); return ipObj(S.s === 3 ? S.ip : null); },
+gatewayIP: function(){ return ipObj(S.s === 3 ? '192.168.1.1' : null); },
+macAddress: function(){ return '24:0A:C4:3F:9B:1C'; },
+RSSI: function(i){ if (i !== undefined) return S.scan[i] ? S.scan[i].r : 0; upd(); var n = nets.filter(function(x){ return x.ssid === S.ssid; })[0]; return S.s === 3 && n ? rssi(n) : 0; },
+SSID: function(i){ if (i !== undefined) return S.scan[i] ? S.scan[i].ssid : ''; return S.s === 3 ? S.ssid : ''; },
+encryptionType: function(i){ return S.scan[i] && S.scan[i].enc === 'ochiq' ? 0 : 3; },
+channel: function(){ return 6; },
+scanNetworks: function(){ rt.vt += 2200; S.scan = nets.filter(visible).map(function(n){ return {ssid: n.ssid, r: rssi(n), enc: n.enc}; }).sort(function(a, b){ return b.r - a.r; }); rt.log.push({t: rt.vt, k: 'scan', v: S.scan.length}); return S.scan.length; },
+scanDelete: function(){ S.scan = []; },
+disconnect: function(){ S.s = 6; S.ssid = null; S.ip = null; ui(); ws.textContent = 'ESP32: отключение'; rt.log.push({t: rt.vt, k: 'wifi', v: 'disconnect'}); return true; },
+reconnect: function(){ if (S.ssid){ S.s = 6; S.pend = false; S.at = rt.vt + 300; } return true; },
+softAP: function(ssid, pass){ if (pass && String(pass).length < 8){ ws.textContent = 'Ошибка softAP: пароль WPA2 должен быть не менее 8 символов'; rt.log.push({t: rt.vt, k: 'apfail'}); return false; } S.ap = String(ssid); ws.textContent = 'Точка входа ESP32:' + S.ap + '» · 192.168.4.1'; rt.log.push({t: rt.vt, k: 'ap', v: S.ap}); return true; },
+softAPIP: function(){ return ipObj('192.168.4.1'); },
+toString: function(){ return 'WiFi'; }
+};
+return {WiFi: WiFi, WL_IDLE_STATUS: 0, WL_NO_SSID_AVAIL: 1, WL_SCAN_COMPLETED: 2, WL_CONNECTED: 3, WL_CONNECT_FAILED: 4, WL_CONNECTION_LOST: 5, WL_DISCONNECTED: 6,
+WIFI_STA: 1, WIFI_AP: 2, WIFI_AP_STA: 3, WIFI_OFF: 0, WIFI_AUTH_OPEN: 0};
+});
+B.classes.WiFiClient = function(){ return {connected: function(){ return true; }, stop: function(){}}; };
+};
+//@@E:wifi
+return {make: make, matchTopic: matchTopic, boardSvg: boardSvg};
+})();
+  (function(){
+    var A = window.m14Ard, E = window.m14Esp; if (!A || !E) return;
+    var IA = 80, IS = 0.01;
+    function avg(rt){ var t = rt.activeMs + rt.sleepMs; return t ? (IA * rt.activeMs + IS * rt.sleepMs) / t : IA; }
+    function sleeps(rt){ return rt.log.filter(function(x){ return x.k === 'sleep'; }); }
+    var mk = E.make({feats: ['wifi'], dht: {pin: 4, t: 24.8, h: 60}});
+    var ide = new A.IDE(document.getElementById('m14-ide1'), {id: 'm14-ide1', title: 'Deep sleep · энергосберегающий датчик', code: document.getElementById('m14-c1').textContent, yechim: document.getElementById('m14-y1').textContent,
+      board: function(el, ide){
+        var B = mk(el, ide);
+        var box = document.createElement('div'); box.style.cssText = 'margin-top:8px;font:12px var(--f-mono);color:#B8F7C8';
+        box.innerHTML = '<div>:ik-tez: Tok ossillogrammasi (taxminiy: faol ' + IA + ' mA, uyqu ' + (IS * 1000) + ' µA)</div><svg viewBox="0 0 300 70" style="width:100%;height:auto;background:#050A07;border-radius:8px"><path class="m14-ow" fill="none" stroke="#4ADE80" stroke-width="1.5"/></svg><div class="m14-en"></div>';
+        B.ext.appendChild(box);
+        var pts = [], st = {sleep: false};
+        var os = B.onSleep; B.onSleep = function(on, rt){ os(on, rt); st.sleep = on; };
+        B.hooks.push(function(){ pts = []; st.sleep = false; });
+        setInterval(function(){
+          var r = ide.runner; if (!r.running || !r.rt || r.rt.fast) return;
+          pts.push(st.sleep ? 0 : 1); if (pts.length > 120) pts.shift();
+          box.querySelector('.m14-ow').setAttribute('d', pts.map(function(v, i){ return (i ? 'L' : 'M') + (i * 2.5).toFixed(1) + ' ' + (v ? 12 : 62); }).join(' '));
+          var a = avg(r.rt), d = 2000 / a / 24;
+          box.querySelector('.m14-en').innerHTML = 'faol: ' + (r.rt.activeMs / 1000).toFixed(1) + ' s · uyqu: ' + (r.rt.sleepMs / 1000).toFixed(1) + ' s · o‘rtacha: ' + a.toFixed(2) + ' mA · 2000 mAh: ~' + (d < 2 ? (d * 24).toFixed(0) + ' soat' : d.toFixed(1) + ' kun');
+        }, 250);
+        return B;
+      },
+      missions: [
+        {nom: 'Используется глубокий сон', until: 45000, check: function(rt){ var n = sleeps(rt).length; return n >= 3 ? [true, n + ' Марта уснула'] : [false, 'esp_deep_sleep_start() chaqirilmadi yoki juda kam (' + n + ')']; }},
+        {nom: 'Количество пробуждений сохраняется в RTC', until: 45000, check: function(rt){ return /Uyg‘onish #3/.test(rt.serial) ? [true, '«Uyg‘onish #3» topildi'] : [false, 'Пробуждение #1, #2, #3 должно происходить последовательно (RTC_DATA_ATTR)']; }},
+        {nom: 'Сон около 10 секунд', until: 45000, check: function(rt){ var s = sleeps(rt); if (s.length < 2) return [false, 'снов недостаточно']; var d = s[1].t - s[0].t; return d >= 10000 && d <= 14000 ? [true, 'davr ≈ ' + (d / 1000).toFixed(1) + ' s'] : [false, 'davr ' + (d / 1000).toFixed(1) + ' s — taymerni 10 s (10 000 000 µs) qiling']; }},
+        {nom: 'Средний ток снизился не менее чем в 4 раза', until: 45000, check: function(rt){ var a = avg(rt); return IA / a >= 4 ? [true, 'o‘rtacha ' + a.toFixed(2) + ' mA (' + (IA / a).toFixed(1) + ' marta kam)'] : [false, 'o‘rtacha ' + a.toFixed(1) + ' mA чип почти всегда активен']; }}
+      ]});
+  })();
+  </script>
+  <div class="callout info"><span class="ct">На фактической платформе</span><p>После глубокого сна Serial Monitor будет показывать сообщения о загрузке каждый раз - это нормально, чип перезапускается. <code>esp_sleep_get_wakeup_cause()</code> Также в Wokwi можно использовать ESP32 deep sleep: скетч <i>Новый проект → ESP32</i> и сравнить результаты.</p></div>
+  <div class="w-order" data-title="Порядок цикла глубокого сна"><script type="application/json">
+  ["Uyg‘onish: chip setup() dan boshlaydi","bootCount++ (RTC хранится в памяти)","Включить и отмерить датчик","Подключение к Wi-Fi и отправка данных","Отключить Wi-Fi и ноутбук","esp_sleep_enable_timer_wakeup(...) — keyingi uyg‘onishni rejalash","esp_deep_sleep_start() — uyquga ketish"]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Эффективное использование ресурсов" data-sub="Тема 14.4">
+  <h2>Методы эффективного использования ресурсов</h2>
+  <p class="lead-p">Ресурсы микроконтроллера Время процессора, SRAM, Flash, периферия и канал связи. У каждого из них есть способ сэкономить, но иногда экономия одного ресурса потребляет больше другого: например, таблица увеличивает скорость, но занимает Flash.</p>
+  <div class="table-wrap"><div class="cap">Таблица 14.5 Ресурс → способ экономии → цена</div>
+  <table><thead><tr><th>Ресурс</th><th>Способ</th><th>За счет чего</th></tr></thead><tbody>
+    <tr><td>Время CPU</td><td><code>millis()</code> машины состояний на основе</td><td>код сложнее</td></tr>
+    <tr><td>SRAM</td><td><code>F()</code>, <code>PROGMEM</code>, <code>char (указать)</code> буферы, подвиды</td><td>читать немного медленнее (по сравнению с Flash)</td></tr>
+    <tr><td>Flash</td><td>удаление ненужных библиотек, вывод дублирования в функцию</td><td>—</td></tr>
+    <tr><td>Периферия</td><td>отключить неиспользуемые (ADC, BLE, Wi-Fi)</td><td>требуется время для перезапуска</td></tr>
+    <tr><td>Канал связи</td><td>сбор данных, компактный формат, отправка только при изменении</td><td>увеличивается задержка</td></tr>
+    <tr><td>2 ядра ESP32</td><td>Задачи FreeRTOS: <code>xTaskCreatePinnedToCore()</code></td><td>проблемы синхронизации</td></tr>
+  </tbody></table></div>
+  <div class="callout tip"><span class="ct">Разделение строки и памяти</span><p>В AVR <code>Строка</code> Обычно, когда мы создаем кучу объектов в цикле, она фрагментирует память: имеется свободное пространство, но нет целой частицы. Через несколько часов устройство остаётся неактуальным. <code>чар буф[32]</code> и ~ ~ ~ статьями <code>snprintf()</code> более надежно.</p></div>
+  <pre class="code"><span class="code-cap">Faqat o‘zgarganda yuborish (report by exception)</span><span class="tk">int</span> oxirgiYuborilgan = <span class="tn">-1000</span>;        <span class="tc">// harorat × 10</span>
+
+<span class="tk">void</span> <span class="tb">tekshir</span>(<span class="tk">int</span> t10) {
+  <span class="tk">if</span> (<span class="tb">abs</span>(t10 - oxirgiYuborilgan) &gt;= <span class="tn">5</span>) {   <span class="tc">// 0,5 °C dan ko‘p o‘zgardi</span>
+    <span class="tb">yuborish</span>(t10);
+    oxirgiYuborilgan = t10;
+  }
+}</pre>
+  <div class="w-trials" data-title="Прогнозировать: решения по оптимизации"><script type="application/json">
+  [{"t":"Температура передается в секунду","task":"<p>Температура теплицы меняется медленно, обычно в течение нескольких минут. ESP32 передает ее через Wi-Fi каждую секунду.</p>","predict":{"q":"Правильная оптимизация?","o":["Отпускать каждые 110 минут или при изменении температуры на 0,5 °C","Повышение частоты такта до 240 МГс","double вместо float","Увеличить серийную скорость"],"a":0},"result":"Количество отправлений уменьшится в десятки-сотни раз","why":"Радио - самый энергозатратный элемент, поэтому нет смысла измерять его быстрее скорости физических процессов.","more":"Правило выбора: частота измерения должна соответствовать скорости изменения процесса."},
+   {"t":"Пластинка Uno + LowPower","task":"<p>Talaba Arduino Uno platasini <code>LowPower.powerDown()</code> bilan uxlatdi va multimetrda tokni o‘lchadi.</p>","predict":{"q":"Nima ko‘radi?","o":["Bir necha µA","Все еще около десятков мА","0 mA","Пластинка сгорает"],"a":1},"result":"Значительно сократится ток","why":"Чип уснул, но чип USB-UART на пластинке, светодиод питания и стабилизатор продолжают работать.","more":"Для проекта с батареей используется плата, подобная Pro Mini (с удалением светодиода и стабилизатора), или голый ATmega328P."},
+   {"t":"Глубокий сон и переменные","task":"<pre class=\"code\">int n = 0;\nvoid setup() {\n  n++;\n  Serial.println(n);\n  esp_sleep_enable_timer_wakeup(5000000);\n  esp_deep_sleep_start();\n}</pre>","predict":{"q":"Что произойдет в третьем пробуждении?","o":["3","1","0","Ошибка"],"a":1},"result":"<code>1</code> (har safar)","why":"После глубокого сна обычная SRAM отключается, глобальные переменные начинаются с нуля.","more":"<code>RTC_DATA_ATTR int n = 0;</code> qilib yozing — qiymat RTC xotirada saqlanadi."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Частые ошибки" data-sub="Предупреждение">
+  <h2>Частые ошибки</h2>
+  <div class="table-wrap"><table><thead><tr><th>Ошибка</th><th>Последствие</th><th>Правильный ответ</th></tr></thead><tbody>
+    <tr><td><code>int t = millis();</code></td><td>Вспомните, что после 32 секунд у вас будет отрицательное число, и сравнения будут нарушены.</td><td><code>unsigned long t = millis();</code></td></tr>
+    <tr><td><code>if (месяц) &gt; последний + 1000)</code></td><td>~49,7 дней после millis ((() возвращается полным и логика ломается</td><td><code>if (millis() - последний &gt;= 1000)</code></td></tr>
+    <tr><td>Не отключить Wi-Fi / компьютер перед сном</td><td>поток течет и во сне</td><td>отключить все перед сном</td></tr>
+    <tr><td>После глубокого сна значение исчезнет</td><td>очистка обычной SRAM</td><td><code>RTC_DATA_ATTR</code> или Preferences/NVS</td></tr>
+    <tr><td>Не установлен источник напоминания</td><td>устройство будет вечным спящим</td><td>впервые <code>Эп_ снотворный</code>, далее <code>esp_deep_sleep_start()</code></td></tr>
+    <tr><td>В цикле <code>Строка</code> объединить</td><td>разрыв кучи, затягивание дней</td><td><code>char (указать)</code> буфер и <code>snprintf()</code></td></tr>
+    <tr><td>Расчет потока как в таблице данных , без измерения</td><td>батарея заряжается быстрее , чем ожидалось</td><td>измерение потока с помощью мультиметра</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Закрепление" data-sub="Упражнения">
+  <h2>Закрепление</h2>
+  <div class="minut"><h4>// ЗАПОМНИТЕ ЗА 1 МИНУТУ</h4><ol>
+    <li>Оптимизация: скорость (млн, целое число, регистр), SRAM (F(), малый тип, кар буфер), Flash (PROGMEM).</li>
+    <li>(пункт 1<sub>четыре</sub> = (I<sub>е)</sub>· т<sub>е)</sub> + I<sub>он -</sub>· т<sub>он -</sub>) / Т; срок службы = мАч / I<sub>четыре</sub>.</li>
+    <li>Спите больше, работайте быстрее, отключайте ненужное, отправляйте меньше.</li>
+    <li>ATmega328P: Idle ... Power-down; пробуждение INT0/1, изменение пин, WDT.</li>
+    <li>ESP32: Active, Modem-, Light-, Deep-sleep, Hibernation; deep sleep → setup(), RTC_DATA_ATTR сохраняется.</li>
+    <li>Плата токи ≠ чип токи измерьте!</li>
+  </ol></div>
+  <div class="hayot">
+    <div><span class="e">: дуб-дерево:</span><b>Полевой датчик</b>Просыпается каждые 15 минут, выпускает влагу солнечная панель с батареей круглый год.</div>
+    <div><span class="e">: двухзамок:</span><b>Умный замок</b>Он включается, когда выключается при отключении в режиме power-down до тех пор пока карта не будет приближена.</div>
+    <div><span class="e">: два часа:</span><b>Фитнес-часы</b>Включает экран и BLE только тогда, когда это необходимо так что работает несколько дней.</div>
+  </div>
+  <div class="w-tf" data-title="Верно или неверно?"><script type="application/json">
+  [{"s":"ESP32 light-sleep dan uyg‘ongach dastur setup() dan qayta boshlanadi.","a":false,"e":"Light-sleep da RAM saqlanadi va dastur to‘xtagan joyidan davom etadi. setup() dan boshlanish — deep sleep xususiyati."},
+   {"s":"Уменьшение цикла работы в 10 раз сокращает средний ток почти в 10 раз (если сон очень маленький).","a":true,"e":"В среднем потоке преобладает активная часть."},
+   {"s":"millis() - oxirgi &gt;= interval yozuvi millis() to‘lib qaytganda ham to‘g‘ri ishlaydi.","a":true,"e":"Арифметика unsigned позволяет сделать вывод правильным."},
+   {"s":"Увеличение частоты пульсации всегда экономит энергию.","a":false,"e":"Высокая частота высокий ток. Иногда быстрый сон и быстрая работа могут принести пользу, но это нужно измерять."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Итоговый тест" data-sub="Контроль">
+  <h2>Итоговый тест</h2>
+  <div class="w-quiz" data-title="Итоговый тест по лекции 14"><script type="application/json">
+  [{"q":"Какой объем оперативной памяти на Arduino Uno (ATmega328P)?","o":["2 KB","32 KB","1 KB","520 KB"],"a":0,"e":"32 КБ Flash, 1 КБ EEPROM, 520 КБ ESP32 SRAM."},
+   {"q":"<code>Serial.print(F(\"Matn\"))</code> nimani tejaydi?","o":["SRAM","Flash","EEPROM","CPU chastotasini"],"a":0,"e":"Текст остается в Flash и не копируется в SRAM."},
+   {"q":"Активный 100 мА х 1 с, спящий 0,01 мА х 99 с. Средний ток приблизительно?","o":["≈ 1,01 mA","≈ 50 mA","≈ 100 mA","≈ 0,01 mA"],"a":0,"e":"(100·1 + 0,01·99) / 100 ≈ 1,01 mA."},
+   {"q":"Сколько времени 2000 мАч батарея может работать при среднем токе 1 мА, теоретически?","o":["≈ 83 kun","≈ 2 kun","≈ 20 soat","≈ 2 yil"],"a":0,"e":"2000 soat / 24 ≈ 83 kun."},
+   {"q":"Когда ESP32 просыпается из глубокого сна, где начинается программа?","o":["setup() dan","loop() ning to‘xtagan joyidan","esp_deep_sleep_start() dan keyingi qatordan","Bootloader menyusidan"],"a":0,"e":"Chip qayta ishga tushadi, setup() dan boshlanadi."},
+   {"q":"Как объявить переменную, которая сохраняет значение после глубокого сна?","o":["RTC_DATA_ATTR int n;","static int n;","volatile int n;","const int n;"],"a":0,"e":"RTC_DATA_ATTR помещает в память RTC."},
+   {"q":"Какой самый глубокий режим сна у ATmega328P?","o":["Power-down","Idle","ADC Noise Reduction","Modem-sleep"],"a":0,"e":"В пауэр-даун почти все такты останавливаются."},
+   {"q":"Nega <code>millis()</code> qiymati <code>int</code> da saqlanmasligi kerak?","o":["В памяти int 2 байт быстро заполняется и становится отрицательным","int работает медленно","millis() float qaytaradi","int сохраняется в Flash"],"a":0,"e":"используйте unsigned long (4 байт)."},
+   {"q":"На что обычно тратится больше всего энергии в аккумуляторной датчике?","o":["На передачу радио (Wi-Fi)","Serial.print ga","if operatorlariga","digitalRead ga"],"a":0,"e":"Radio — eng katta iste’molchi; uni qisqa yoqish va kam yuborish kerak."},
+   {"q":"Почему пластинка Уно получает значительные дозы энергии, даже когда чип спит?","o":["Чип USB-UART на платформе, светодиод и стабилизатор","ATmega328P не может заснуть","Flash xotira","Bootloader"],"a":0,"e":"Чип маленький, но его части на пластинке продолжают работать."}]
+  </script></div>
+</section>
+
+<section class="sec" data-toc="Контрольные вопросы" data-sub="Вопросы и ответы">
+  <h2>Контрольные вопросы</h2>
+  <div class="qa-list">
+    <details class="qa"><summary>В каких направлениях можно оптимизировать программу микроконтроллера?</summary><p>Скорость (неблокируемый код, целочисленный учет, таблицы, регистры), SRAM (подвиды, F(), буфер нагрузки), Flash (PROGMEM, удаление лишних библиотек) и мощность (спящая, отключение периферии).</p></details>
+    <details class="qa"><summary>В чем недостатки delay ((() и что можно использовать вместо него?</summary><p>delay() блокирует процессор во время ожидания кнопка, датчик, соединение игнорируются. Вместо этого записывается неблокирующий код с проверкой времени millis (().</p></details>
+    <details class="qa"><summary>Какую пользу дают макросы F и PROGMEM?</summary><p>Оставляет неизменный текст и таблицы в Flash, сохраняя ограниченную SRAM.</p></details>
+    <details class="qa"><summary>Каков средний ток и срок службы батареи?</summary><p>I_четверть = (I_f·t_f + I_u·t_u) / T; жизнь (час) ≈ емкость (мАч) / I_четыре (мА), фактически с 2030% резерва.</p></details>
+    <details class="qa"><summary>Назовите пять принципов энергосбережения.</summary><p>Больше спать, сократить активное время, отключить ненужную периферию, снизить частоту, меньше и сжать (также как и низкопотребительная тарелка и стабилизатор).</p></details>
+    <details class="qa"><summary>Подсчитайте режимы сна ATmega328P.Что пробуждает его при отключении?</summary><p>Idle, ADC Noise Reduction, Power-save, Power-down, Standby, Extended Standby. от Power-down: внешнее выключение INT0/INT1, выключение смены пин, WDT, совместимость адресов TWI.</p></details>
+    <details class="qa"><summary>В чем разница между легким и глубоким сном ESP32?</summary><p>Light-sleep: останавливается процессор, сохраняется оперативная память, программа продолжает работу. Deep-sleep: работает только часть RTC, вспышка начинается с setup (), сохраняется только RTC.</p></details>
+    <details class="qa"><summary>Какие источники пробуждают ESP32 из глубокого сна?</summary><p>Таймер, ext0/ext1 внешние пины, сенсорные (touch) пины и ULP вспомогательный процессор.</p></details>
+    <details class="qa"><summary>Что такое разделение памяти при работе со строками и как его предотвратить?</summary><p>Многократное разделение динамической памяти приводит к тому, что пространство делится на мелкие кусочки. Предостережение: фиксированные кожистые буферы, snprintf, не создавать строку в цикле.</p></details>
+  </div>
+</section>
+
+<section class="sec" data-toc="Самостоятельная работа" data-sub="Задание">
+  <h2>Самостоятельная работа</h2>
+  <p>Тема самостоятельного образования в программе предмета: <b>Создание системы распознавания движения с помощью датчика PIR.</b> (6 часов). С точки зрения данного доклада система <b>энергосберегающие</b> быть: микроконтроллер спит , когда он не работает , и сигнал PIR (в случае наружного отключения или ESP32 <code>ext0 (по умолчанию)</code> Используйте Walkwife (с поддержкой PIR) или реальную пластинку.</p>
+  <ol class="num-list">
+    <li>Схема и таблица пин-кодов; обосновать, к какому разрыву/пин RTC подключен выход PIR.</li>
+    <li>Скетч: сон → пробуждение с PIR → действие (LED/buzzer/сообщение) → снова сон; количество пробуждений сохраняется.</li>
+    <li>Энергетический бюджет: расчет среднего тока и срока службы батареи с приблизительным количеством движений в сутки (калькулятор или w-py).</li>
+  </ol>
+  <div class="w-variant" data-title="Индивидуальное задание"><script type="application/json">
+  ["Лампа коридора: при движении светодиод горит в течение 30 с, затем микроконтроллер отключается (Uno, INT0).","Хранитель склада: при движении бузер подает сигнал 3 раза, количество движений в EEPROM (Уно).","Дверь теплицы: ESP32 пробуждается с ext0 и посылает сообщение о движении в дверях через Wi-Fi.","Школьный коридор: через 5 минут бездействия свет выключается, и ESP32 попадает в глубокий сон.","Виноградная почта: экран (LED) включается, когда клиент приближается, в противном случае - сон.","Модель наружной камеры: в движении ESP32 пробуждается, записывает время на Serial, счетчик RTC_DATA_ATTR.","Автостоянка: движение в подъезде открывается шлагбаум (серво), затем сон.","Наблюдатель птичьего гнезда: количество движений в день, каждые 6 часов с отчётом и пробуждением на таймер.","Передняя подсветка лифта: движение + световой датчик (в дневное время не включается).","Офисная комната: если 10 минут без движения, то реле кондиционера отключается.","Дверь фермы с светодиодом и бузером в движении, срок службы батареи 2 АА.","Гараж: на ходу ESP32 отправляет уведомление по BLE на телефон, затем спит."]
+  </script></div>
+  <div class="table-wrap"><div class="cap">Критерии оценивания (индивидуальное задание)</div>
+  <table><thead><tr><th>Критерий</th><th>Баллы</th></tr></thead><tbody>
+    <tr><td>Действие достоверно определено и выполнено</td><td>2</td></tr>
+    <tr><td>Правильно задействован режим сна и источник вызова</td><td>1</td></tr>
+    <tr><td>Расчет энергобюджета (формула и результат)</td><td>1</td></tr>
+    <tr><td>Код с комментариями, результаты тестирования и скриншоты</td><td>1</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="sec" data-toc="Итоги" data-sub="Завершение">
+  <h2>Итоги</h2>
+  <div class="takeaways">
+    <div><b>Учет по байтам</b>Uno: 2 КБ SRAM совместимые виды, F (((), char буфер.</div>
+    <div><b>delay() противник</b>Код, не блокируемый millis ((), ничего не пропустит.</div>
+    <div><b>Формула</b>I_четыре = (I_f·t_f + I_u·t_u) /T; продолжительность жизни = mAh / I_четыре.</div>
+    <div><b>Спать, просыпаться, работать, спать</b>Сокращение цикла работы наибольшая экономия.</div>
+    <div><b>Спящие AVR</b>Idle ... Power-down; INT0/1, изменение пин-кода, включает WDT.</div>
+    <div><b>ESP32 uyqulari</b>Modem-, Light-, Deep-sleep; deep sleep → setup(); RTC_DATA_ATTR.</div>
+    <div><b>Радио открытка</b>Собирайте меньше и отправляйте только в случае изменения.</div>
+    <div><b>Измерить</b>Плата может быть намного больше, чем чип-ток в таблице данных.</div>
+  </div>
+</section>
+<section class="final" id="natija">
+  <h2>Ваши результаты за урок</h2>
+  <p style="color:var(--text-2);margin:0">Результаты сохраняются в этом браузере. Прочитайте все разделы, выполните упражнения и задания.</p>
+  <div class="stats" id="finalStats"></div>
+  <div id="finalList" class="row"></div>
+  <h3>Мои заметки</h3>
+  <div class="notes-box"></div>
+  <div class="row" style="margin-top:16px"><button class="btn sm" id="resetBtn" type="button">↻ Сбросить результаты</button></div>
+</section>
+<nav class="pager"><a class="prev" href="13_IoT_tushunchasi_va_mikrokontrollerlarda_tarmoq_orqali_malumot.html"><small>← Предыдущий урок</small><b>Доклад 13 . Понятие IoT и передача данных по сети на микроконтроллерах</b></a><a class="next" href="15_Mikrokontroller_dasturlarini_testlash_diagnostika_va_xatolarn.html"><small>Следующий урок →</small><b>Доклад No 15 - Тестирование, диагностика и устранение ошибок программ микроконтроллеров</b></a></nav>
+<footer class="foot">© 2026 Hakimov Bahtiyorjon Muzaffar o‘g‘li · На основе программы Микроконтроллеры и программирование (МКД2706) · Андижанский государственный университет · <a href="../index.html">Страница курса</a> · <a href="https://eduhakimov.github.io/?lang=ru" rel="author">Дом: Главная страница eduhakimov.github.io</a></footer>
+</main>
+</div>
+<button class="icon-btn to-top" type="button" aria-label="Наверх">↑</button>
+<script>
+/* ===== Dasturlash asoslari — interaktiv dars dvigateli ===== */
+(function(){
+"use strict";
+var META = {};
+try{ META = JSON.parse(document.getElementById('lesson-meta').textContent); }catch(e){}
+var LID = 'mk26:' + (META.id || location.pathname);
+var store = {
+  get:function(k,d){ try{ var v = localStorage.getItem(LID+':'+k); return v===null?d:JSON.parse(v);}catch(e){return d;} },
+  set:function(k,v){ try{ localStorage.setItem(LID+':'+k, JSON.stringify(v)); }catch(e){} }
+};
+window.KG = {store:store, meta:META, toast:toast, shuffle:shuffle, prefix:'mk26:', setScore:function(a,b,c,d){setScore(a,b,c,d);}, refresh:function(){renderFinal();}};
+function $(s,r){return (r||document).querySelector(s);}
+function $$(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));}
+function el(tag,cls,html){var e=document.createElement(tag); if(cls)e.className=cls; if(html!=null)e.innerHTML=html; return e;}
+function shuffle(a){a=a.slice(); for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)); var t=a[i];a[i]=a[j];a[j]=t;} return a;}
+function readJSON(w){ var s=w.querySelector('script[type="application/json"]'); if(!s) return null; try{return JSON.parse(s.textContent);}catch(e){ console.error('JSON xato', w, e); return null;} }
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+var tt;
+function toast(msg){ var t=$('.toast'); if(!t){t=el('div','toast');document.body.appendChild(t);} t.innerHTML=msg; t.classList.add('show'); clearTimeout(tt); tt=setTimeout(function(){t.classList.remove('show');},2200); }
+
+/* ---- theme ---- */
+var root=document.documentElement;
+function applyTheme(t){ root.setAttribute('data-theme',t); try{localStorage.setItem('mk26:theme',t);}catch(e){} }
+var savedTheme='dark'; try{savedTheme=localStorage.getItem('mk26:theme')||'dark';}catch(e){}
+applyTheme(savedTheme);
+var tb=$('#themeBtn'); if(tb) tb.addEventListener('click',function(){applyTheme(root.getAttribute('data-theme')==='light'?'dark':'light');});
+
+/* ---- scores registry ---- */
+var SCORES = {}; // id -> {got,total,label}
+function setScore(id,got,total,label){ SCORES[id]={got:got,total:total,label:label}; store.set('score:'+id,SCORES[id]); renderFinal(); }
+
+/* ---- sections & toc ---- */
+var secs=$$('main .sec');
+var tocList=$('#tocList');
+secs.forEach(function(s,i){
+  if(!s.id) s.id='s'+(i+1);
+  var h=s.querySelector('h2');
+  if(h && !s.querySelector('.sec-head')){
+    var head=el('div','sec-head');
+    var no=el('div','sec-no', s.getAttribute('data-no') || String(i+1));
+    var wrap=el('div');
+    if(s.dataset.sub){ wrap.appendChild(el('span','sec-sub',esc(s.dataset.sub))); }
+    h.parentNode.insertBefore(head,h); wrap.appendChild(h); head.appendChild(no); head.appendChild(wrap);
+  }
+  if(tocList){
+    var a=el('a',null,'<span class="dot">✓</span><span>'+esc(s.dataset.toc || (h?h.textContent:'Раздел'))+'</span>');
+    a.href='#'+s.id; a.dataset.for=s.id; tocList.appendChild(a);
+  }
+});
+var seen=store.get('seen',{}); store.set('secTotal',secs.length);
+function markSeen(id){ if(!seen[id]){ seen[id]=1; store.set('seen',seen); } var a=$('.toc a[data-for="'+id+'"]'); if(a) a.classList.add('seen'); updateTocProg(); }
+function updateTocProg(){ var n=secs.filter(function(s){return seen[s.id];}).length; var p=secs.length?Math.round(n/secs.length*100):0; var b=$('#tocBar'); if(b) b.style.width=p+'%'; var t=$('#tocPct'); if(t) t.textContent=n+' / '+secs.length+' разд.'; renderFinal(); }
+Object.keys(seen).forEach(function(id){var a=$('.toc a[data-for="'+id+'"]'); if(a)a.classList.add('seen');});
+if('IntersectionObserver' in window){
+  var io=new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ $$('.toc a').forEach(function(a){a.classList.toggle('active',a.dataset.for===e.target.id);}); } }); },{rootMargin:'-30% 0px -60% 0px'});
+  secs.forEach(function(s){io.observe(s);});
+  var io2=new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ var s=e.target; s._t=setTimeout(function(){markSeen(s.id);},2500);} else { clearTimeout(e.target._t);} }); },{threshold:.35});
+  secs.forEach(function(s){io2.observe(s);});
+}
+updateTocProg();
+var toc=$('.toc'), scrim=$('.scrim');
+var tg=$('#tocBtn'); if(tg) tg.addEventListener('click',function(){toc.classList.add('open');scrim.classList.add('show');});
+if(scrim) scrim.addEventListener('click',function(){toc.classList.remove('open');scrim.classList.remove('show');});
+$$('.toc a').forEach(function(a){a.addEventListener('click',function(){toc.classList.remove('open');scrim&&scrim.classList.remove('show');});});
+
+/* read progress + to top */
+var rp=$('.read-progress'), top=$('.to-top');
+window.addEventListener('scroll',function(){ var h=document.documentElement; var p=h.scrollTop/(h.scrollHeight-h.clientHeight)*100; if(rp) rp.style.width=p+'%'; if(top) top.classList.toggle('show',h.scrollTop>900); },{passive:true});
+if(top) top.addEventListener('click',function(){window.scrollTo({top:0});});
+
+/* ---- tabs ---- */
+$$('.tabs').forEach(function(t){
+  var tabs=$$(':scope > .tab',t); var list=el('div','tab-list'); list.setAttribute('role','tablist');
+  tabs.forEach(function(tab,i){ var b=el('button','tab-btn',esc(tab.dataset.label||('Tab '+(i+1)))); b.type='button'; b.setAttribute('role','tab');
+    b.addEventListener('click',function(){ tabs.forEach(function(x,j){x.classList.toggle('on',j===i); list.children[j].setAttribute('aria-selected',j===i);}); });
+    list.appendChild(b); });
+  t.insertBefore(list,t.firstChild); if(tabs.length){tabs[0].classList.add('on'); list.children[0].setAttribute('aria-selected','true');}
+});
+/* ---- qa numbering ---- */
+$$('.qa-list').forEach(function(l){ $$('details.qa',l).forEach(function(d,i){ var s=d.querySelector('summary'); if(s) s.setAttribute('data-n',i+1); }); });
+$$('details.qa, details.acc').forEach(function(d){ var s=d.querySelector('summary'); if(!s) return; if(!d.querySelector('.acc-body')){ var b=el('div','acc-body'); while(s.nextSibling) b.appendChild(s.nextSibling); d.appendChild(b);} });
+
+/* ---- widget shell helper ---- */
+var wcount=0;
+function shell(w,badge,defTitle){
+  wcount++; var id=w.id||('w'+wcount); w.id=id; w.classList.add('widget');
+  var head=el('div','w-head','<span class="w-badge">'+esc(badge)+'</span><span class="w-title">'+esc(w.dataset.title||defTitle)+'</span><span class="w-score"></span>');
+  w.insertBefore(head,w.firstChild);
+  if(w.dataset.desc){ head.insertAdjacentElement('afterend',el('p','w-desc',w.dataset.desc)); }
+  return id;
+}
+
+/* ---- QUIZ ---- */
+$$('.w-quiz').forEach(function(w){
+  var data=readJSON(w); if(!data) return; var id=shell(w,'Тест','Проверьте свои знания');
+  var body=el('div'); w.appendChild(body);
+  var L='ABCDEFG'; var answers=[]; var cur=0;
+  var items=data.map(function(q,qi){
+    var it=el('div','q-item'); it.innerHTML='<div class="q-num">Вопрос '+(qi+1)+' / '+data.length+'</div><div class="q-text">'+q.q+'</div>';
+    var opts=el('div','q-opts'); var order=shuffle(q.o.map(function(o,i){return i;}));
+    order.forEach(function(oi,k){ var b=el('button','q-opt','<span class="k">'+L[k]+'</span><span>'+q.o[oi]+'</span>'); b.type='button'; b.dataset.i=oi;
+      b.addEventListener('click',function(){ if(answers[qi]!=null) return; answers[qi]=oi;
+        $$('.q-opt',opts).forEach(function(x){x.disabled=true; if(+x.dataset.i===q.a) x.classList.add('right');});
+        if(oi!==q.a) b.classList.add('wrong');
+        var fb=it.querySelector('.fb'); fb.className='fb show '+(oi===q.a?'ok':'no'); fb.innerHTML=(oi===q.a?'<b>Верно!</b> ':'<b>Неверно.</b> ')+(q.e||'');
+        dots(); nextBtn.disabled=false; upd(); });
+      opts.appendChild(b); });
+    it.appendChild(opts); it.appendChild(el('div','fb')); body.appendChild(it); return it; });
+  var nav=el('div','q-nav'); var dotsEl=el('div','q-dots'); var prevBtn=el('button','btn sm','← Назад'); var nextBtn=el('button','btn sm primary','Далее →');
+  prevBtn.type=nextBtn.type='button';
+  nav.appendChild(prevBtn); nav.appendChild(dotsEl); nav.appendChild(nextBtn); w.appendChild(nav);
+  var res=el('div','q-result'); w.appendChild(res);
+  function dots(){ dotsEl.innerHTML=''; data.forEach(function(q,i){ var d=el('i'); if(answers[i]!=null) d.className=answers[i]===q.a?'ok':'no'; if(i===cur) d.classList.add('cur'); dotsEl.appendChild(d); }); }
+  function show(i){ cur=i; items.forEach(function(x,j){x.classList.toggle('on',j===i);}); prevBtn.disabled=i===0; nextBtn.disabled=answers[i]==null; nextBtn.textContent=i===data.length-1?'Результат':'Далее →'; dots(); }
+  function upd(){ var got=answers.filter(function(a,i){return a===data[i].a;}).length; var done=answers.filter(function(a){return a!=null;}).length; $('.w-score',w).textContent=got+' / '+data.length; if(done===data.length) setScore(id,got,data.length,w.dataset.title||'Тест'); }
+  function finish(){ var got=answers.filter(function(a,i){return a===data[i].a;}).length; var p=Math.round(got/data.length*100);
+    items.forEach(function(x){x.classList.remove('on');}); nav.style.display='none';
+    var msg=p>=86?'Отлично! Вы хорошо усвоили тему.':p>=71?'Хороший результат. Просмотрите вопросы, в которых вы ошиблись.':p>=56?'Удовлетворительно. Прочитайте тему ещё раз.':'Перечитайте тему и пройдите тест ещё раз.';
+    res.innerHTML='<div class="q-ring" style="--p:'+p+'"><span>'+p+'%</span></div><h3 style="margin:0">'+got+' правильных ответов (из '+data.length+')</h3><p style="color:var(--text-2)">'+msg+'</p><button class="btn" type="button">↻ Пройти заново</button>';
+    res.classList.add('on'); res.querySelector('button').addEventListener('click',reset); }
+  function reset(){ answers=[]; res.classList.remove('on'); nav.style.display=''; items.forEach(function(it){ $$('.q-opt',it).forEach(function(b){b.disabled=false;b.classList.remove('right','wrong');}); var fb=it.querySelector('.fb'); fb.className='fb'; var o=it.querySelector('.q-opts'); shuffle($$('.q-opt',o)).forEach(function(b,k){ b.querySelector('.k').textContent=L[k]; o.appendChild(b);}); }); $('.w-score',w).textContent=''; show(0); }
+  prevBtn.addEventListener('click',function(){ if(cur>0) show(cur-1); });
+  nextBtn.addEventListener('click',function(){ if(cur<data.length-1) show(cur+1); else finish(); });
+  var prev=store.get('score:'+id,null); if(prev){ SCORES[id]=prev; $('.w-score',w).textContent='Предыдущий результат: '+prev.got+' / '+prev.total; }
+  show(0);
+});
+
+/* ---- TRUE / FALSE ---- */
+$$('.w-tf').forEach(function(w){
+  var data=readJSON(w); if(!data) return; var id=shell(w,'Верно / Неверно','Верно ли утверждение?');
+  var got=0, done=0;
+  data.forEach(function(d){ var it=el('div','tf-item','<div class="tf-s">'+d.s+'</div><div class="tf-b"><button class="btn sm" type="button" data-v="1">Верно</button><button class="btn sm" type="button" data-v="0">Неверно</button></div><div class="tf-e"></div>');
+    $$('button',it).forEach(function(b){ b.addEventListener('click',function(){ if(it.dataset.done) return; it.dataset.done=1; done++; var ok=(b.dataset.v==='1')===!!d.a; if(ok)got++; it.classList.add(ok?'ok':'no'); b.classList.add('primary');
+      $$('button',it).forEach(function(x){x.disabled=true;}); it.querySelector('.tf-e').innerHTML=(ok?'✓ ':'✕ ')+'<b>'+(d.a?'Верно':'Неверно')+'.</b> '+(d.e||'');
+      $('.w-score',w).textContent=got+' / '+data.length; if(done===data.length) setScore(id,got,data.length,w.dataset.title||'Верно/Неверно'); }); });
+    w.appendChild(it); });
+  var r=el('button','btn sm','↻ Ещё раз'); r.type='button'; r.style.marginTop='8px'; r.addEventListener('click',function(){ got=0;done=0; $$('.tf-item',w).forEach(function(it){ delete it.dataset.done; it.classList.remove('ok','no'); $$('button',it).forEach(function(x){x.disabled=false;x.classList.remove('primary');}); }); $('.w-score',w).textContent=''; }); w.appendChild(r);
+});
+
+/* ---- MATCH ---- */
+$$('.w-match').forEach(function(w){
+  var data=readJSON(w); if(!data) return; var id=shell(w,'Сопоставление','Найдите пару');
+  if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','Нажмите элемент в левом столбце, затем подходящий к нему элемент в правом.'));
+  var cols=el('div','match-cols'); var L=el('div','mc'), R=el('div','mc'); cols.appendChild(L); cols.appendChild(R); w.appendChild(cols);
+  var fb=el('div','fb'); w.appendChild(fb);
+  var sel=null, matched=0, errors=0;
+  function build(){ L.innerHTML='';R.innerHTML=''; sel=null; matched=0; errors=0; fb.className='fb'; $('.w-score',w).textContent='';
+    shuffle(data.map(function(p,i){return i;})).forEach(function(i){ var b=el('button','m-item',data[i][0]); b.type='button'; b.dataset.i=i; b.addEventListener('click',function(){ if(b.disabled)return; $$('.m-item',L).forEach(function(x){x.classList.remove('sel');}); b.classList.add('sel'); sel=b; }); L.appendChild(b); });
+    shuffle(data.map(function(p,i){return i;})).forEach(function(i){ var b=el('button','m-item',data[i][1]); b.type='button'; b.dataset.i=i; b.addEventListener('click',function(){ if(b.disabled)return; if(!sel){ toast('Сначала выберите в левом столбце'); return; }
+      if(sel.dataset.i===b.dataset.i){ sel.classList.remove('sel'); sel.classList.add('done'); b.classList.add('done'); sel.disabled=b.disabled=true; sel=null; matched++;
+        $('.w-score',w).textContent=matched+' / '+data.length;
+        if(matched===data.length){ var g=Math.max(0,data.length-errors); fb.className='fb show ok'; fb.innerHTML='<b>Отлично!</b> Всё сопоставлено. Ошибок: '+errors+'. <button class="btn sm" type="button">↻ Qayta</button>'; fb.querySelector('button').addEventListener('click',build); setScore(id,g,data.length,w.dataset.title||'Сопоставление'); }
+      } else { errors++; b.classList.add('shake'); setTimeout(function(){b.classList.remove('shake');},420); } }); R.appendChild(b); });
+  }
+  build();
+});
+
+/* ---- ORDER ---- */
+$$('.w-order').forEach(function(w){
+  var data=readJSON(w); if(!data) return; var id=shell(w,'Последовательность','Расставьте в правильном порядке');
+  if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','Перетащите элементы или используйте кнопки ↑ ↓, чтобы расставить их в правильном порядке, затем нажмите «Проверить».'));
+  var ul=el('ul','ord-list'); w.appendChild(ul);
+  var row=el('div','row'); row.style.marginTop='14px'; var chk=el('button','btn primary sm','Проверить'), rs=el('button','btn sm','↻ Перемешать'); chk.type=rs.type='button'; row.appendChild(chk); row.appendChild(rs); w.appendChild(row);
+  var fb=el('div','fb'); w.appendChild(fb); var dragEl=null;
+  function build(){ ul.innerHTML=''; fb.className='fb'; var idx=shuffle(data.map(function(d,i){return i;})); if(data.length>2 && idx.every(function(v,i){return v===i;})) idx.reverse();
+    idx.forEach(function(i){ var li=el('li',null,'<span class="grip">⋮⋮</span><span class="t">'+data[i]+'</span><span class="mv"><button type="button" aria-label="Yuqoriga">↑</button><button type="button" aria-label="Pastga">↓</button></span>'); li.dataset.i=i; li.draggable=true;
+      var bs=$$('.mv button',li); bs[0].addEventListener('click',function(){ if(li.previousElementSibling) ul.insertBefore(li,li.previousElementSibling); clr(); }); bs[1].addEventListener('click',function(){ if(li.nextElementSibling) ul.insertBefore(li.nextElementSibling,li); clr(); });
+      li.addEventListener('dragstart',function(){dragEl=li;li.classList.add('drag');}); li.addEventListener('dragend',function(){li.classList.remove('drag');dragEl=null;clr();});
+      li.addEventListener('dragover',function(e){ e.preventDefault(); if(!dragEl||dragEl===li) return; var r=li.getBoundingClientRect(); ul.insertBefore(dragEl, (e.clientY-r.top)>r.height/2?li.nextSibling:li); });
+      ul.appendChild(li); }); }
+  function clr(){ $$('li',ul).forEach(function(l){l.classList.remove('ok','no');}); fb.className='fb'; }
+  chk.addEventListener('click',function(){ var got=0; $$('li',ul).forEach(function(l,i){ var ok=+l.dataset.i===i; if(ok)got++; l.classList.toggle('ok',ok); l.classList.toggle('no',!ok); });
+    fb.className='fb show '+(got===data.length?'ok':'no'); fb.innerHTML=got===data.length?'<b>Правильный порядок!</b> Отлично.':'<b>'+got+' / '+data.length+'</b> эл. стоят на своём месте. Переставьте отмеченные красным.';
+    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'Последовательность'); });
+  rs.addEventListener('click',build); build();
+});
+
+/* ---- FLIP CARDS ---- */
+$$('.w-flip').forEach(function(w){
+  var data=readJSON(w); if(!data) return; shell(w,'Ключевые понятия','Нажмите на карточку, чтобы увидеть определение');
+  var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
+  data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>нажмите — определение</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
+  var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Развернуть все'), b=el('button','btn sm','Свернуть все'), s=el('button','btn sm','↻ Перемешать'); a.type=b.type=s.type='button';
+  a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};
+  row.appendChild(a);row.appendChild(b);row.appendChild(s); w.appendChild(row);
+});
+
+/* ---- KEYBOARD TRAINER ---- */
+$$('.w-kbd').forEach(function(w){
+  var data=readJSON(w); if(!data||data.length<2) return; var id=shell(w,'Trenajyor','Запомните горячие клавиши');
+  var box=el('div'); w.appendChild(box); var right=0, total=0, streak=0, best=0, pool=[];
+  var stats=el('div','kt-stats'); w.appendChild(stats);
+  var tbl=el('details','acc','<summary>Все горячие клавиши</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Действие</th><th>Клавиша</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' yoki ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
+  w.appendChild(tbl);
+  function next(){ if(!pool.length) pool=shuffle(data.map(function(d,i){return i;})); var i=pool.pop(); var d=data[i];
+    var others=shuffle(data.filter(function(x,j){return j!==i && x.k!==d.k;})).slice(0,3).map(function(x){return x.k;}); var opts=shuffle([d.k].concat(others));
+    box.innerHTML='<div class="q-num">Какая клавиша?</div><div class="kt-q">'+d.d+'</div>'; var o=el('div','kt-opts'); box.appendChild(o);
+    opts.forEach(function(k){ var b=el('button',null,esc(k)); b.type='button'; b.addEventListener('click',function(){ total++; var ok=k===d.k; if(ok){right++;streak++;best=Math.max(best,streak);} else streak=0;
+      $$('button',o).forEach(function(x){x.disabled=true; if(x.textContent===d.k) x.classList.add('right');}); if(!ok) b.classList.add('wrong');
+      upd(); setTimeout(next, ok?650:1500); }); o.appendChild(b); }); }
+  function upd(){ stats.innerHTML='<span>Верно: <b>'+right+'</b> / '+total+'</span><span>Подряд: <b>'+streak+'</b></span><span>Рекорд: <b>'+best+'</b></span>'; $('.w-score',w).textContent=total?Math.round(right/total*100)+'%':''; if(total>=data.length) setScore(id,Math.min(right,data.length),data.length,w.dataset.title||'Горячие клавиши'); }
+  upd(); next();
+});
+
+/* ---- HOTSPOT MAP ---- */
+$$('.w-hotspot').forEach(function(w){
+  var data=readJSON(w); if(!data) return; shell(w,'Карта интерфейса','Нажимайте на точки, чтобы изучить');
+  var svg=w.querySelector('svg'); var wrap=el('div','hs-wrap'); if(svg){ svg.parentNode.insertBefore(wrap,svg); wrap.appendChild(svg); } else w.appendChild(wrap);
+  var info=el('div','hs-info','<b>Выберите точку</b><p>Нажимайте на пронумерованные точки на изображении — здесь появится назначение каждого элемента.</p>'); w.appendChild(info);
+  var cnt=0;
+  data.forEach(function(d,i){ var b=el('button','hs-dot',String(i+1)); b.type='button'; b.style.left=d.x+'%'; b.style.top=d.y+'%'; b.title=d.t.replace(/<[^>]+>/g,'');
+    b.addEventListener('click',function(){ $$('.hs-dot',wrap).forEach(function(x){x.classList.remove('on');}); b.classList.add('on'); if(!b.dataset.s){b.dataset.s=1;cnt++;} b.classList.add('seen'); info.innerHTML='<b>'+(i+1)+'. '+d.t+'</b><p>'+d.d+'</p>'; $('.w-score',w).textContent=cnt+' / '+data.length+' изучено'; });
+    wrap.appendChild(b); });
+});
+
+/* ---- VARIANT PICKER ---- */
+$$('.w-variant').forEach(function(w){
+  var data=readJSON(w); if(!data) return; shell(w,'Индивидуальное задание','Найдите свой вариант');
+  var inp=el('div','vp-in','<label for="'+w.id+'n">Ваш номер в журнале:</label><input id="'+w.id+'n" type="number" min="1" max="99" placeholder="например, 7"><button class="btn primary sm" type="button">Показать</button>');
+  var out=el('div','vp-out'); var grid=el('div','vp-grid'); w.appendChild(inp); w.appendChild(out); w.appendChild(grid);
+  data.forEach(function(v,i){ grid.appendChild(el('div',null,'<b>'+(i+1)+'</b>'+v)); });
+  function go(){ var n=parseInt(inp.querySelector('input').value,10); if(!n||n<1){toast('Введите число');return;} var k=(n-1)%data.length; out.innerHTML='<div class="vn">Ваш вариант — '+(k+1)+'</div><div class="vt">'+data[k]+'</div>'+(n>data.length?'<p style="margin:.4em 0 0;color:var(--text-2);font-size:.88rem">'+n+' — при повторении списка этот номер соответствует варианту '+(k+1)+'.</p>':''); out.classList.add('on'); $$('div',grid).forEach(function(d,i){d.classList.toggle('hl',i===k);}); store.set('variant',n); }
+  inp.querySelector('button').addEventListener('click',go); inp.querySelector('input').addEventListener('keydown',function(e){if(e.key==='Enter')go();});
+  var sv=store.get('variant',null); if(sv){ inp.querySelector('input').value=sv; go(); }
+});
+
+/* ---- STEPS ---- */
+$$('ol.steps').forEach(function(ol,oi){
+  var key='steps'+oi; var st=store.get(key,{});
+  $$(':scope > li',ol).forEach(function(li,i){ var title=li.querySelector('.st-title'); if(!title) return; var b=el('button','st-check','Выполнено'); b.type='button'; title.appendChild(b);
+    function set(v){ li.classList.toggle('done',v); b.textContent=v?'✓ Выполнено':'Выполнено'; }
+    set(!!st[i]); b.addEventListener('click',function(){ st[i]=!st[i]; store.set(key,st); set(st[i]); renderFinal(); }); });
+});
+
+/* ---- CHECKLIST ---- */
+$$('ul.checklist').forEach(function(ul,ci){
+  var key='cl'+ci; var st=store.get(key,{}); var items=$$(':scope > li',ul); var hasPts=items.some(function(li){return li.dataset.pts;});
+  var sum=el('div','cl-sum','<span class="v"></span><div class="bar"><i></i></div>'); ul.insertAdjacentElement('afterend',sum);
+  function upd(){ var tot=0,got=0,n=0; items.forEach(function(li,i){ var p=+(li.dataset.pts||1); tot+=p; if(st[i]){got+=p;n++;} }); sum.querySelector('.v').textContent=hasPts?(got+' / '+tot+' балл.'):(n+' / '+items.length+' выполнено'); sum.querySelector('i').style.width=(tot?got/tot*100:0)+'%'; renderFinal(); }
+  items.forEach(function(li,i){ /* li matnini bitta flex bandga o‘raymiz: ichidagi <code>/<b> alohida flex bo‘lib qolmasin (telefonda toshib ketadi) */
+    var ct=document.createElement('span'); ct.className='ct'; while(li.firstChild) ct.appendChild(li.firstChild); li.appendChild(ct);
+    li.insertAdjacentHTML('afterbegin','<span class="box">✓</span>'); if(li.dataset.pts) li.insertAdjacentHTML('beforeend','<span class="pts">'+li.dataset.pts+' б.</span>'); li.classList.toggle('on',!!st[i]);
+    li.addEventListener('click',function(){ st[i]=!st[i]; store.set(key,st); li.classList.toggle('on',st[i]); upd(); }); });
+  upd();
+});
+
+/* ---- JADVALLAR: .table-wrap siz jadvalni o‘rash (telefonda gorizontal aylantiriladi, sahifa toshmaydi) ---- */
+$$('table').forEach(function(t){ if(t.closest('.table-wrap,.widget,.pyw,pre')) return; var w=el('div','table-wrap',''); t.parentNode.insertBefore(w,t); w.appendChild(t); });
+
+/* ---- TIMER ---- */
+$$('.timer').forEach(function(t){
+  var mins=+(t.dataset.min||10); var left=mins*60, iv=null;
+  t.innerHTML='<span>⏱</span><span class="tv"></span><button class="btn sm" type="button">Начать</button><button class="btn sm" type="button">↻</button>'+(t.dataset.label?'<span style="color:var(--text-2);font-size:.88rem">'+esc(t.dataset.label)+'</span>':'');
+  var tv=t.querySelector('.tv'), bs=$$('button',t);
+  function r(){ var m=Math.floor(left/60), s=left%60; tv.textContent=(m<10?'0':'')+m+':'+(s<10?'0':'')+s; tv.style.color=left<60?'var(--bad)':''; }
+  bs[0].addEventListener('click',function(){ if(iv){clearInterval(iv);iv=null;bs[0].textContent='Продолжить';return;} bs[0].textContent='Пауза'; iv=setInterval(function(){ left--; r(); if(left<=0){clearInterval(iv);iv=null;bs[0].textContent='Начать';toast('⏰ Время вышло!');left=0;} },1000); });
+  bs[1].addEventListener('click',function(){ clearInterval(iv); iv=null; left=mins*60; bs[0].textContent='Начать'; r(); }); r();
+});
+
+/* ---- NOTES ---- */
+$$('.notes-box').forEach(function(n,i){
+  var key='notes'+i; n.innerHTML='<textarea placeholder="Shu darsdan o\'zingiz uchun eslatmalar, savollar va g\'oyalarni yozing — ular shu brauzerda saqlanib qoladi."></textarea><div class="saved"></div>';
+  var ta=n.querySelector('textarea'), sv=n.querySelector('.saved'); ta.value=store.get(key,''); var to;
+  ta.addEventListener('input',function(){ clearTimeout(to); sv.textContent='Сохранение…'; to=setTimeout(function(){ store.set(key,ta.value); sv.textContent='✓ Сохранено'; },500); });
+});
+
+/* ---- FINAL PANEL ---- */
+function renderFinal(){
+  var f=$('#finalStats'); if(!f) return;
+  var ids=Object.keys(SCORES); var got=0,tot=0; ids.forEach(function(k){got+=SCORES[k].got; tot+=SCORES[k].total;});
+  var n=secs.filter(function(s){return seen[s.id];}).length;
+  var stepsDone=0, stepsTot=0; $$('ol.steps > li').forEach(function(li){ if(li.querySelector('.st-check')){stepsTot++; if(li.classList.contains('done'))stepsDone++;} });
+  var widgets=$$('.w-quiz,.w-tf,.w-match,.w-order,.w-kbd').length+$$('.w-py').filter(function(w){return w.querySelector('script.testlar');}).length+$$('.w-sql').filter(function(w){return w.querySelector('script.yechim');}).length+$$('.w-web').filter(function(w){return w.querySelector('script.talablar');}).length;
+  var html='<div class="stat"><b>'+n+' / '+secs.length+'</b><span>прочитанные разделы</span></div>'+
+    '<div class="stat"><b>'+ids.length+' / '+widgets+'</b><span>выполненные упражнения</span></div>'+
+    '<div class="stat"><b>'+(tot?Math.round(got/tot*100):0)+'%</b><span>общий результат по упражнениям</span></div>';
+  if(stepsTot) html+='<div class="stat"><b>'+stepsDone+' / '+stepsTot+'</b><span>выполненные практические шаги</span></div>';
+  f.innerHTML=html;
+  var list=$('#finalList'); if(list){ list.innerHTML=ids.map(function(k){var s=SCORES[k]; return '<span class="chip">'+esc(s.label)+': <b>'+s.got+'/'+s.total+'</b></span>';}).join(' '); }
+}
+$$('.w-quiz,.w-tf,.w-match,.w-order,.w-kbd,.w-py,.w-sql,.w-web').forEach(function(w){ if(!w.id) return; var p=store.get('score:'+w.id,null); if(p) SCORES[w.id]=p; });
+renderFinal();
+var rb=$('#resetBtn'); if(rb) rb.addEventListener('click',function(){ if(!confirm('Удалить все результаты и отметки этого урока?')) return; try{ Object.keys(localStorage).forEach(function(k){ if(k.indexOf(LID+':')===0) localStorage.removeItem(k); }); }catch(e){} location.reload(); });
+var pb=$('#printBtn'); if(pb) pb.addEventListener('click',function(){window.print();});
+})();
+
+/* ---- SINOV ISHLARI (w-trials) — Bashorat → Kuzatish → Izoh ---- */
+(function(){
+var LIDp = (function(){ try{ return document.getElementById('lesson-meta') ? JSON.parse(document.getElementById('lesson-meta').textContent).id : location.pathname; }catch(e){ return location.pathname; } })();
+var PFX = (window.KG && window.KG.prefix) || '';
+function sget(k,d){ try{ var v=localStorage.getItem(PFX+LIDp+':'+k); return v===null?d:JSON.parse(v);}catch(e){return d;} }
+function sset(k,v){ try{ localStorage.setItem(PFX+LIDp+':'+k,JSON.stringify(v)); }catch(e){} }
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+var blocks=document.querySelectorAll('.w-trials');
+Array.prototype.forEach.call(blocks,function(w,wi){
+  var sc=w.querySelector('script[type="application/json"]'); if(!sc) return; var data;
+  try{ data=JSON.parse(sc.textContent); }catch(e){ console.error('w-trials JSON xato',e); return; }
+  var key='trials'+wi, st=sget(key,{});
+  w.classList.add('widget');
+  var head=document.createElement('div'); head.className='w-head';
+  head.innerHTML='<span class="w-badge">Опыты</span><span class="w-title">'+esc(w.dataset.title||'Попробуйте и объясните')+'</span><span class="w-score"></span>';
+  w.insertBefore(head,w.firstChild);
+  var desc=document.createElement('p'); desc.className='w-desc';
+  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, потом откройте <b>пояснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
+  head.insertAdjacentElement('afterend',desc);
+  var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Развернуть все</button>'; w.appendChild(sum);
+  var list=document.createElement('div'); list.className='trials'; w.appendChild(list);
+  function upd(){ var d=0,p=0,pr=0; data.forEach(function(x,i){ var s=st[i]||{}; if(s.done)d++; if(x.predict){p++; if(s.pick!=null && s.pick===x.predict.a) pr++;} });
+    sum.querySelector('.v').innerHTML='Выполнено: <b>'+d+' / '+data.length+'</b>'+(p?' · Верных прогнозов: <b>'+pr+' / '+p+'</b>':'');
+    sum.querySelector('i').style.width=(d/data.length*100)+'%'; head.querySelector('.w-score').textContent=d+' / '+data.length;
+    if(window.KG && window.KG.setScore && p){ var answered=data.filter(function(x,i){return x.predict && (st[i]||{}).pick!=null;}).length; if(answered===p) window.KG.setScore(w.id||('trials'+wi),pr,p,'Прогнозы к опытам'); }
+    if(window.KG && window.KG.refresh) window.KG.refresh(); }
+  sum.querySelector('button').onclick=function(){ var all=list.querySelectorAll('.tr-card'); var anyClosed=Array.prototype.some.call(all,function(c){return !c.classList.contains('open');}); Array.prototype.forEach.call(all,function(c){c.classList.toggle('open',anyClosed);}); this.textContent=anyClosed?'Свернуть все':'Развернуть все'; };
+  data.forEach(function(x,i){
+    var s=st[i]||(st[i]={});
+    var c=document.createElement('div'); c.className='tr-card'+(s.done?' done':'')+(s.shown?' shown':'');
+    var h='<div class="tr-head"><span class="tr-no">'+(i+1)+'</span><div class="tr-ttl"><small>Опыт '+(i+1)+' / '+data.length+(x.time?' · ⏱ '+esc(x.time):'')+'</small>'+x.t+'</div><span class="tr-tog">+</span></div><div class="tr-body">';
+    h+='<div class="tr-part"><div class="tr-lab t1">▶ Задание — выполните</div>'+x.task+'</div>';
+    if(x.observe) h+='<div class="tr-part"><div class="tr-lab t2">◉ Наблюдайте</div><p>'+x.observe+'</p></div>';
+    if(x.predict){ h+='<div class="tr-part"><div class="tr-lab t3">? Сначала сделайте прогноз</div><p>'+x.predict.q+'</p><div class="tr-pred">'+x.predict.o.map(function(o,k){return '<button type="button" data-k="'+k+'">'+o+'</button>';}).join('')+'</div></div>'; }
+    h+='<div class="tr-reveal"><div class="tr-part"><div class="tr-lab t4">✓ Результат</div><p>'+(x.result||'')+'</p></div><div class="tr-part"><div class="tr-lab t4">💡 Почему так? — пояснение</div>'+(/^\s*</.test(x.why||'')?x.why:'<p>'+(x.why||'')+'</p>')+'</div>'+(x.more?'<div class="tr-part"><div class="tr-lab t5">↻ Попробуйте ещё раз</div><p>'+x.more+'</p></div>':'')+'</div>';
+    h+='<div class="tr-part tr-note"><div class="tr-lab t5">:ik-qalam: Мои наблюдения и вывод</div><textarea placeholder="Nimani koʻrdingiz? Bashoratingiz toʻgʻri chiqdimi? Nima uchun?"></textarea></div>';
+    h+='<div class="tr-actions"><button class="btn sm tr-show" type="button">💡 Показать результат и пояснение</button><button class="btn sm primary tr-done" type="button">'+(s.done?'✓ Выполнено':'Выполнено')+'</button></div></div>';
+    c.innerHTML=h; list.appendChild(c);
+    c.querySelector('.tr-head').onclick=function(){ c.classList.toggle('open'); };
+    var ta=c.querySelector('textarea'); ta.value=s.note||''; var to; ta.oninput=function(){ clearTimeout(to); to=setTimeout(function(){ s.note=ta.value; sset(key,st); },400); };
+    function reveal(){ c.classList.add('shown'); s.shown=1; sset(key,st); }
+    c.querySelector('.tr-show').onclick=function(){ if(x.predict && s.pick==null && !confirm('Если сначала сделать прогноз, учиться эффективнее. Всё равно открыть пояснение?')) return; reveal(); };
+    c.querySelector('.tr-done').onclick=function(){ s.done=!s.done; c.classList.toggle('done',!!s.done); this.textContent=s.done?'✓ Выполнено':'Выполнено'; sset(key,st); upd(); };
+    if(x.predict){ var bs=c.querySelectorAll('.tr-pred button');
+      function mark(){ Array.prototype.forEach.call(bs,function(b){ b.disabled=true; var k=+b.dataset.k; if(k===x.predict.a) b.classList.add('right'); else if(k===s.pick) b.classList.add('wrong'); }); }
+      Array.prototype.forEach.call(bs,function(b){ b.onclick=function(){ if(s.pick!=null) return; s.pick=+b.dataset.k; sset(key,st); mark(); reveal(); upd(); }; });
+      if(s.pick!=null) mark(); }
+  });
+  if(list.firstChild) list.firstChild.classList.add('open');
+  upd();
+});
+})();
+
+</script>
+<script src="../py.js?v=080afe63"></script>
+</body>
+</html>
