@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>实验室工作17.读取和写入EEPROM数据 微控制器与编程</title>
-<meta name="description" content="电源被关掉了，你的设备忘记了所有的设置：灯亮度，计时器，模式. 因为这些变量都存在于SRAM中，随着电源的消耗而关闭. 今天你使用的是ATmega328P内部1KB的EEPROM：计算启动次数，按键状态，整数和小数">
+<title>实验课 17. 向 EEPROM 写入和读取数据 — 微控制器与编程</title>
+<meta name="description" content="停电又来电——你的设备就“忘掉”了所有设置：灯的亮度、计数器、模式。因为变量存放在 SRAM 中，会随电源一起消失。今天你将使用 ATmega328P 内部 1 KB 的 EEPROM：统计开机次数，保存按钮状态、整数和小数，用“魔术字节”校验设置，最重要的是——学会不把存储器磨坏。">
 <meta name="author" content="Hakimov Bahtiyorjon Muzaffar o‘g‘li">
 <link rel="canonical" href="https://eduhakimov.github.io/mikrokontroller/zh/2_Laboratoriya_ishlari/17_EEPROM_ga_malumot_yozish_va_oqish.html">
 <meta name="theme-color" content="#07130D">
@@ -612,11 +612,11 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/mikrokontroller/2_Laboratoriya_ishlari/17_EEPROM_ga_malumot_yozish_va_oqish.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/mikrokontroller/en/2_Laboratoriya_ishlari/17_EEPROM_ga_malumot_yozish_va_oqish.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/mikrokontroller/ru/2_Laboratoriya_ishlari/17_EEPROM_ga_malumot_yozish_va_oqish.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/mikrokontroller/zh/2_Laboratoriya_ishlari/17_EEPROM_ga_malumot_yozish_va_oqish.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/mikrokontroller/2_Laboratoriya_ishlari/17_EEPROM_ga_malumot_yozish_va_oqish.html">
 </head>
 <body data-prog="mk">
-<script type="application/json" id="lesson-meta">{"id": "A17", "kind": "laboratoriya", "num": 17, "prog": "mk", "title": "EEPROM ga ma’lumot yozish va o‘qish", "lead": "Elektr o‘chib-yondi — va sizning qurilmangiz hamma sozlamani «unutdi»: chiroq yorqinligi, hisoblagich, rejim. Chunki o‘zgaruvchilar <b>SRAM</b> da yashaydi va quvvat bilan birga o‘chadi. Bugun ATmega328P ichidagi 1 KB lik <b>EEPROM</b> bilan ishlaysiz: yoqilishlar sonini sanaysiz, tugma holatini, butun va kasr sonlarni saqlaysiz, «sehrli bayt» bilan sozlamalarni tekshirasiz va — eng muhimi — xotirani <b>yeyib qo‘ymaslikni</b> o‘rganasiz.", "duration": "2 个学时（80 分钟）", "goals": ["SRAM va EEPROM farqini, EEPROM ning hajmi, yozish vaqti va resursini (100 000 sikl) tushuntira olasiz", "EEPROM.read(), write(), update() bilan baytlarni yoza va o‘qiy olasiz", "EEPROM.put() va get() bilan int, long va float qiymatlarni saqlab, qayta tiklay olasiz", "qiymatning xotiradagi baytlarini (little-endian) hisoblay va tahlil qila olasiz", "«sehrli bayt» va standart sozlamalar bilan ishonchli konfiguratsiya tizimini tuza olasiz", "yozishlar sonini kamaytirib, EEPROM resursini tejaydigan dastur yoza olasiz"], "plan": ["EEPROM ga ma’lumot yozish va o‘qish"], "file": "17_EEPROM_ga_malumot_yozish_va_oqish.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "A17", "kind": "laboratoriya", "num": 17, "prog": "mk", "title": "向 EEPROM 写入和读取数据", "lead": "停电又来电——你的设备就“忘掉”了所有设置：灯的亮度、计数器、模式。因为变量存放在 <b>SRAM</b> 中，会随电源一起消失。今天你将使用 ATmega328P 内部 1 KB 的 <b>EEPROM</b>：统计开机次数，保存按钮状态、整数和小数，用“魔术字节”校验设置，最重要的是——学会<b>不把存储器磨坏</b>。", "duration": "2 个学时（80 分钟）", "goals": ["能够说明 SRAM 与 EEPROM 的区别，以及 EEPROM 的容量、写入时间和擦写寿命（100 000 次）", "能够用 EEPROM.read()、write()、update() 读写字节", "能够用 EEPROM.put() 和 get() 保存并恢复 int、long 和 float 值", "能够计算和分析数值在存储器中的字节（小端序）", "能够用“魔术字节”和默认设置构建可靠的配置系统", "能够编写减少写入次数、节省 EEPROM 寿命的程序"], "plan": ["向 EEPROM 写入和读取数据"], "file": "17_EEPROM_ga_malumot_yozish_va_oqish.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
-  <a class="brand" href="../index.html"><span class="logo">在μC</span><span>微控制器和编程</span></a>
-  <span class="crumb">/ 实验室工作 / 17号</span>
+  <a class="brand" href="../index.html"><span class="logo">µC</span><span>微控制器与编程</span></a>
+  <span class="crumb">/ 实验课 / 实验课 17</span>
   <div class="actions">
     <a class="icon-btn" href="../index.html" aria-label="首页" title="首页"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></a>
     <button class="icon-btn" id="themeBtn" type="button" aria-label="切换颜色主题" title="深色 / 浅色模式"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
@@ -632,23 +632,23 @@ code{color:var(--accent)}
 </aside>
 <main>
 <header class="hero">
-  <span class="kicker">实验室工作 · 微控制器 · Arduino</span>
-  <h1>EEPROM ga ma’lumot yozish va o‘qish</h1>
-  <p class="lead">Elektr o‘chib-yondi — va sizning qurilmangiz hamma sozlamani «unutdi»: chiroq yorqinligi, hisoblagich, rejim. Chunki o‘zgaruvchilar <b>SRAM</b> da yashaydi va quvvat bilan birga o‘chadi. Bugun ATmega328P ichidagi 1 KB lik <b>EEPROM</b> bilan ishlaysiz: yoqilishlar sonini sanaysiz, tugma holatini, butun va kasr sonlarni saqlaysiz, «sehrli bayt» bilan sozlamalarni tekshirasiz va — eng muhimi — xotirani <b>yeyib qo‘ymaslikni</b> o‘rganasiz.</p>
+  <span class="kicker">实验课 · 微控制器 · Arduino</span>
+  <h1>向 EEPROM 写入和读取数据</h1>
+  <p class="lead">停电又来电——你的设备就“忘掉”了所有设置：灯的亮度、计数器、模式。因为变量存放在 <b>SRAM</b> 中，会随电源一起消失。今天你将使用 ATmega328P 内部 1 KB 的 <b>EEPROM</b>：统计开机次数，保存按钮状态、整数和小数，用“魔术字节”校验设置，最重要的是——学会<b>不把存储器磨坏</b>。</p>
   <div class="meta">
-    <span class="chip">：双册： <b>实验室工作</b></span>
-    <span class="chip">⏱ <b>2个学术小时 （80分钟）</b></span>
-    <span class="chip">两个计算机： <b>平台模拟器</b> 在浏览器中</span>
-    <span class="chip">在停电时记住</span>
+    <span class="chip">:ik-kitob: <b>实验课 17</b></span>
+    <span class="chip">⏱ <b>2 学时（80 分钟）</b></span>
+    <span class="chip">:ik-kompyuter: <b>开发板模拟器</b> · 在浏览器中</span>
+    <span class="chip">⚡ 断电也能记住</span>
   </div>
   <div class="num">17</div>
 </header>
-<section class="sec" data-toc="目标与计划" data-no="★"><h2>课程目标与计划</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">学完本课后，你将…</h4><ul class="clean"><li>SRAM va EEPROM farqini, EEPROM ning hajmi, yozish vaqti va resursini (100 000 sikl) tushuntira olasiz</li><li>EEPROM.read(), write(), update() bilan baytlarni yoza va o‘qiy olasiz</li><li>EEPROM.put() va get() bilan int, long va float qiymatlarni saqlab, qayta tiklay olasiz</li><li>qiymatning xotiradagi baytlarini (little-endian) hisoblay va tahlil qila olasiz</li><li>«sehrli bayt» va standart sozlamalar bilan ishonchli konfiguratsiya tizimini tuza olasiz</li><li>yozishlar sonini kamaytirib, EEPROM resursini tejaydigan dastur yoza olasiz</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">计划（依据课程大纲）</h4><ol class="plan"><li>EEPROM ga ma’lumot yozish va o‘qish</li></ol></div></div><div class="pyto"><p>这里是实验室的板块. <b>开启和关闭电源</b> 它有一个按，就好像它从插座上抽出来并重新连接所有变量为零而保留了EEPROM. 下面的表格显示每个单元中的值和输入值. <b>已注册的次数</b> ko‘rinadi.</p></div></section>
+<section class="sec" data-toc="目标与计划" data-no="★"><h2>课程目标与计划</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">学完本课后，你将…</h4><ul class="clean"><li>能够说明 SRAM 与 EEPROM 的区别，以及 EEPROM 的容量、写入时间和擦写寿命（100 000 次）</li><li>能够用 EEPROM.read()、write()、update() 读写字节</li><li>能够用 EEPROM.put() 和 get() 保存并恢复 int、long 和 float 值</li><li>能够计算和分析数值在存储器中的字节（小端序）</li><li>能够用“魔术字节”和默认设置构建可靠的配置系统</li><li>能够编写减少写入次数、节省 EEPROM 寿命的程序</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">计划（依据课程大纲）</h4><ol class="plan"><li>向 EEPROM 写入和读取数据</li></ol></div></div><div class="pyto"><p>这里是实验室的板块. <b>开启和关闭电源</b> 它有一个按，就好像它从插座上抽出来并重新连接所有变量为零而保留了EEPROM. 下面的表格显示每个单元中的值和输入值. <b>已注册的次数</b> ko‘rinadi.</p></div></section>
 <div class="hook"><b class="q">为什么微波炉会忘记时间，而空调会记住节点呢？</b><p>许多廉价的设备只会将设置存储在操作内存中，如果开灯时，它们都从00：00开始.而更好的设备则可以把关键值存储到 <b>不依赖能源</b> 在Arduino Uno的ATmega328P里面有一个1024字节的"记事本"，一个EEPROM. <b>100 000</b> 每 10 秒就能写出一个单元格. <b>在17分钟内</b> 今天，我们将学习如何正确使用它.</p></div>
 
 <section class="sec" data-toc="关键术语" data-sub="术语表">
   <h2>关键术语</h2>
-  <div class="w-flip" data-title="8 个术语"><script type="application/json">
+  <div class="w-flip" data-title="8个术语"><script type="application/json">
   [
    {"t":"EEPROM","d":"Electrically Erasable Programmable ROM — elektr bilan o‘chirib qayta yoziladigan, quvvatsiz ham ma’lumotni saqlovchi xotira. ATmega328P da 1024 bayt (manzillar 0…1023)."},
    {"t":"Energiyaga bog‘liq bo‘lmagan xotira (non-volatile)","d":"Quvvat o‘chganda ham saqlanadi: Flash, EEPROM. SRAM esa energiyaga bog‘liq (volatile) — o‘chsa tozalanadi."},
@@ -666,17 +666,17 @@ code{color:var(--accent)}
   <h2>理论提示</h2>
   <p>在第11讲中，我们了解了微控制器的内存.今天最重要的表是：</p>
   <div class="table-wrap"><div class="cap">17.1表： ATmega328P存储器 （Arduino Uno）</div>
-  <table><thead><tr><th>内存</th><th>学时</th><th>在停电时</th><th>存储内容</th><th>写入资源</th></tr></thead><tbody>
-    <tr><td><b>在Flash中</b></td><td>32 KB （0.5 KB 的启动文件）</td><td>saqlanadi</td><td>程序代码 <code>PROGMEM</code> 常数表示</td><td>10000 个周期 （在加载时写）</td></tr>
+  <table><thead><tr><th>内存</th><th>容量</th><th>在停电时</th><th>存储内容</th><th>写入资源</th></tr></thead><tbody>
+    <tr><td><b>在Flash中</b></td><td>32 KB （0.5 KB 的启动文件）</td><td>已保存</td><td>程序代码 <code>PROGMEM</code> 常数表示</td><td>10000 个周期 （在加载时写）</td></tr>
     <tr><td><b>SRAM</b></td><td>2 KB 的</td><td><b>消失了</b></td><td>变量，调节器</td><td>cheksiz</td></tr>
-    <tr><td><b>EEPROM</b></td><td>1 KB 的</td><td>saqlanadi</td><td>设置，计数器，校准</td><td>100000 个周期 / 细胞</td></tr>
+    <tr><td><b>EEPROM</b></td><td>1 KB 的</td><td>已保存</td><td>设置，计数器，校准</td><td>100000 个周期 / 细胞</td></tr>
   </tbody></table></div>
   <div class="grid c3">
     <div class="feature"><div class="ic">时间：</div><h4>新的芯片</h4><p>没有写过的EEPROM单元格 <b>255</b> 返回0xFF，而不是0.</p></div>
     <div class="feature"><div class="ic">3,3</div><h4>缓慢写入</h4><p>写一个字节需要3.3秒钟，读取一字节就快了.</p></div>
     <div class="feature"><div class="ic">USB</div><h4>新的草图</h4><p>在IDE上加载新应用程序 <b>不能删除</b> 旧值可以保留.</p></div>
   </div>
-  <pre class="code"><span class="code-cap">EEPROM.h — asosiy funksiyalar</span><span class="tk">#include</span> <span class="ts">&lt;EEPROM.h&gt;</span>
+  <pre class="code"><span class="code-cap">EEPROM.h — 主要函数</span><span class="tk">#include</span> <span class="ts">&lt;EEPROM.h&gt;</span>
 byte b = EEPROM.<span class="tb">read</span>(<span class="tn">0</span>);          <span class="tc">// 0-manzildagi bayt (0…255)</span>
 EEPROM.<span class="tb">write</span>(<span class="tn">0</span>, <span class="tn">42</span>);             <span class="tc">// har doim yozadi (resurs sarflanadi)</span>
 EEPROM.<span class="tb">update</span>(<span class="tn">0</span>, <span class="tn">42</span>);            <span class="tc">// qiymat boshqa bo‘lsagina yozadi</span>
@@ -685,8 +685,8 @@ EEPROM.<span class="tb">put</span>(<span class="tn">10</span>, ball);           
 EEPROM.<span class="tb">get</span>(<span class="tn">10</span>, ball);            <span class="tc">// qaytadan o‘qib, ball ga yozadi</span>
 EEPROM[<span class="tn">5</span>] = <span class="tn">7</span>;  <span class="tk">int</span> x = EEPROM[<span class="tn">5</span>];    <span class="tc">// massiv sintaksisi ham bor</span>
 EEPROM.<span class="tb">length</span>();                  <span class="tc">// 1024</span></pre>
-  <div class="callout warn"><span class="ct">ESP32没有EEPROM！</span><p>ESP32 没有单独的 EEPROM： <code>EEPROM</code> 库将其模拟在外部Flash中 <code>EEPROM.begin （大小）</code> 开始写完之后 <code>EEPROM.commit()</code> 需要调用. 新项目使用 Espressif <b>首选内容</b> （NVS） 的图书馆建议： <code>prefs.putInt （（"球"，1500）</code>.</p></div>
-  <div class="w-tf" data-title="热身：4 个想法"><script type="application/json">
+  <div class="callout warn"><span class="ct">ESP32没有EEPROM！</span><p>ESP32 没有单独的 EEPROM： <code>EEPROM</code> 库将其模拟在外部Flash中 <code>EEPROM.begin(hajm)</code> 开始写完之后 <code>EEPROM.commit()</code> 需要调用. 新项目使用 Espressif <b>首选内容</b> （NVS） 的图书馆建议： <code>prefs.putInt("ball", 1500)</code>.</p></div>
+  <div class="w-tf" data-title="热身：4个要点"><script type="application/json">
   [{"s":"Yangi Arduino’da EEPROM.read(0) 0 qaytaradi.","a":false,"e":"Yozilmagan katak 0xFF = 255 qaytaradi."},
    {"s":"EEPROM.write(0, 300) natijasida 0-katakda 300 saqlanadi.","a":false,"e":"Katak 1 bayt: 300 & 0xFF = 44 yoziladi. Katta sonlar uchun put()."},
    {"s":"Bir xil qiymatni loop() da qayta-qayta update() bilan yozish EEPROM ni eskirtirmaydi.","a":true,"e":"update() avval o‘qiydi va qiymat bir xil bo‘lsa yozmaydi."},
@@ -695,30 +695,30 @@ EEPROM.<span class="tb">length</span>();                  <span class="tc">// 10
 </section>
 
 <section class="sec" data-toc="在 EEPROM 中读写" data-sub="主题 17.1">
-  <h2>EEPROM ga ma’lumot yozish va o‘qish</h2>
+  <h2>向 EEPROM 写入和读取数据</h2>
   <p class="lead-p">计划： （1） 使用燃油计数器查看EEPROM的"内存"; （2） 在Python中分析字节; （3） 6个板块和2个Python任务，boss level; （4） 在实盘或Walkwi上检查并报告.</p>
   <div class="grid c2">
     <div class="card"><h4>:ik-maqsad: 实验目的</h4><p>操作ATmega328P的内部EEPROM内存：编写/读取字节和多字节值，在耗电时恢复它们，检查设置 （魔术字节），并通过减少写入次数来培养储存资源的能力.</p></div>
     <div class="card"><h4>:ik-asbob: 设备与软件</h4><ul>
       <li>Arduino Uno 和 USB 电缆</li>
       <li>按 （D2，内置拉动），LED + 220 Ω （D9）</li>
-      <li>在 Arduino IDE 2.x <code>在 EEPROM.h</code> 已经安装了</li>
+      <li>在 Arduino IDE 2.x <code>EEPROM.h</code> 已经安装了</li>
       <li>Wokwi （模拟EEPROM; 在页面更新时进行清理）</li>
       <li>本页面的虚拟板和EEPROM表</li>
     </ul></div>
   </div>
   <div class="table-wrap"><div class="cap">表17.2 连接表</div>
   <table><thead><tr><th>在 Arduino Uno</th><th>组件</th><th>备注</th></tr></thead><tbody>
-    <tr><td><code>D2</code></td><td>一个按脚</td><td><code>pinMode （（2，INPUT_PULLUP） 没有任何变化</code>按下： LOW</td></tr>
+    <tr><td><code>D2</code></td><td>一个按脚</td><td><code>pinMode(2, INPUT_PULLUP)</code>按下： LOW</td></tr>
     <tr><td><code>GND</code></td><td>按的第二个脚，LED阴极</td><td>公共土地</td></tr>
     <tr><td><code>D9</code></td><td>LED 阳极 （通过 220 Ω）</td><td>也可以控制 PWM pin  的亮度</td></tr>
   </tbody></table></div>
 
   <h3>执行程序 （示范任务）：燃烧计数器</h3>
   <ol class="steps">
-    <li><div class="st-title">库</div><p><code>#include &lt;在 EEPROM.h&gt;</code> 不需要单独安装.</p></li>
-    <li><div class="st-title">请阅读</div><p><code>setup()</code> da <code>byte n = EEPROM.read(0);</code>. Yangi chipda 255 keladi — uni 0 deb hisoblaymiz.</p></li>
-    <li><div class="st-title">打开并写入</div><p><code>n++;</code> → <code>EEPROM.update(0, n);</code> — faqat <code>setup()</code> da, ya’ni har yoqilishda bir marta. <code>loop()</code> ichida yozmang!</p></li>
+    <li><div class="st-title">库</div><p><code>#include &lt;EEPROM.h&gt;</code> 不需要单独安装.</p></li>
+    <li><div class="st-title">请阅读</div><p>在<code>setup()</code>中写<code>byte n = EEPROM.read(0);</code>。全新芯片读出的是255——把它当作0。</p></li>
+    <li><div class="st-title">打开并写入</div><p><code>n++;</code> → <code>EEPROM.update(0, n);</code>——只写在<code>setup()</code>中，即每次上电只执行一次。不要写在<code>loop()</code>里！</p></li>
     <li><div class="st-title">检查</div><p>按一下"开启/关闭"，每次数量都会增加1个. 表格将显示0位元，并显示记录的数量.</p></li>
   </ol>
   <div class="a17-host" data-cfg="demo"><script type="text/plain" class="a17-kod">
@@ -746,7 +746,7 @@ void loop() {
   <div class="callout info"><span class="ct">你知道吗？</span><p>在真实盘上 ， 开启-关闭电源 <b>RESET</b> 结果是相同的：SRAM会重新启动，EEPROM也在位. 即使你加载了另一个草图，它仍然保留了0号码下一个草图可能将其读取为"旧垃圾". 因此需要魔力字节 （6任务）.</p></div>
 
   <h3>在 Python 中： 字节和资源</h3>
-  <div class="w-py" id="py-1" data-title="A. 值可以转换为多少字节？" data-desc="Ikki qator: tur (int, long yoki float) va qiymat. AVR’dagidek little-endian baytlarni 16 lik ko‘rinishda chiqaring: «DC 05». int — 2 bayt (−32768…32767), long — 4 bayt, float — 4 bayt. Oraliqdan tashqarida — «Xato: oraliqdan tashqari». Maslahat: struct.pack('&lt;h', …)." data-stdin="int\n1500">
+  <div class="w-py" id="py-1" data-title="A. 值可以转换为多少字节？" data-desc="两行输入：类型（int、long或float）和数值。像AVR那样，以十六进制输出小端字节序的各字节：«DC 05»。int为2字节（−32768…32767），long为4字节，float为4字节。超出范围时输出«Xato: oraliqdan tashqari»。提示：struct.pack('&lt;h', …)。" data-stdin="int\n1500">
   <script type="text/plain" class="kod">
 import struct
 tur = input().strip()
@@ -810,7 +810,7 @@ print(f"Resurs: {resurs:.1f} kun ({resurs / 365:.2f} yil)")
   <p class="lead-p">检查每一个任务 <b>两次</b> 启动：第一次启动，然后开/关 （SRAM被清除了，EEPROM仍然存在） 和第二次启动. 引脚：按 D2 （INPUT_PULLUP，按下LOW），LED  D9.</p>
 
   <div class="a17-task"><h3>1. 损失计数器</h3>
-  <p>每次启动 <code>发行时间： N</code> 检查：新芯片上的1点燃 → <code>分布： 1</code>， 下一个 → <code>分布： 2</code>.</p>
+  <p>每次启动 <code>Yoqilish: N</code> 检查：新芯片上的1点燃 → <code>Yoqilish: 1</code>， 下一个 → <code>Yoqilish: 2</code>.</p>
   <div class="a17-host" data-cfg="t1"><script type="text/plain" class="a17-kod">
 #include <EEPROM.h>
 
@@ -891,8 +891,8 @@ void loop() {
 }
 </script></div></div>
 
-  <div class="a17-task"><h3>3. 存储int： put（） 和 get（）</h3>
-  <p>电脑会给出一个数字 （比如， <code>1500</code> 比赛记录）. <b>在第10位</b> <code>EEPROM.put()</code> 根据 <code>已保存</code> 每次加油一次， <code>记录： X</code> 检查：1500发送 → 1011-盒 DC 05;在重新启动时 <code>纪录： 1500</code>.</p>
+  <div class="a17-task"><h3>3. 存储int： put() 和 get()</h3>
+  <p>电脑会给出一个数字 （比如， <code>1500</code> 比赛记录）. <b>在第10位</b> <code>EEPROM.put()</code> 根据 <code>Saqlandi</code> 每次加油一次， <code>Rekord: X</code> 检查：1500发送 → 1011-盒 DC 05;在重新启动时 <code>Rekord: 1500</code>.</p>
   <div class="a17-host" data-cfg="t3"><script type="text/plain" class="a17-kod">
 #include <EEPROM.h>
 int rekord = 0;
@@ -934,7 +934,7 @@ void loop() {
 </script></div></div>
 
   <div class="a17-task"><h3>第4个浮标：传感器校准</h3>
-  <p>温度传感器显示0.8°C低，所以我们保持了调整率和位移.<code>Serial.parseFloat()</code>) <b>在20号</b> <code>浮动式</code> 在每次的燃烧中 <code>滑动时间： 0.80</code> 输出 （在新芯片上） <code>在</code> 取代了 <code>移动时间： 0.00</code>).</p>
+  <p>温度传感器显示0.8°C低，所以我们保持了调整率和位移.<code>Serial.parseFloat()</code>) <b>在20号</b> <code>float</code> 在每次的燃烧中 <code>Siljish: 0.80</code> 输出 （在新芯片上） <code>nan</code> 取代了 <code>Siljish: 0.00</code>).</p>
   <div class="a17-host" data-cfg="t4"><script type="text/plain" class="a17-kod">
 #include <EEPROM.h>
 float siljish = 0;
@@ -978,7 +978,7 @@ void loop() {
 </script></div></div>
 
   <div class="a17-task"><h3>5. 节省资源：只在变更时写入</h3>
-  <p>代码将 LED 的亮度记录在 EEPROM 30 单元格中每 50 秒，这只需要几个小时才能完成.<code>B 100 年</code> 命令） 是正确的，但在第30框中 <b>在5秒内最多3次</b> 写下来.</p>
+  <p>代码将 LED 的亮度记录在 EEPROM 30 单元格中每 50 秒，这只需要几个小时才能完成.<code>B 100</code> 命令） 是正确的，但在第30框中 <b>在5秒内最多3次</b> 写下来.</p>
   <div class="a17-host" data-cfg="t5"><script type="text/plain" class="a17-kod">
 #include <EEPROM.h>
 const int LED = 9;
@@ -1030,7 +1030,7 @@ void loop() {
 </script></div></div>
 
   <div class="a17-task"><h3>6. 魔力字节和标准设置</h3>
-  <p>在0位的法术字节 <code>0x42 时间</code> 否则 （芯片是新建的，或者是编写的） 输入标准设置：亮度为128 （1位） 和魔法字节，然后 <code>标准设置</code> 如果有，那么 <code>已上传的设置： 128</code>在这两种情况下，请使用LED灯.</p>
+  <p>在0位的法术字节 <code>0x42</code> 否则 （芯片是新建的，或者是编写的） 输入标准设置：亮度为128 （1位） 和魔法字节，然后 <code>Standart sozlamalar</code> 如果有，那么 <code>Sozlamalar yuklandi: 128</code>在这两种情况下，请使用LED灯.</p>
   <div class="a17-host" data-cfg="t6"><script type="text/plain" class="a17-kod">
 #include <EEPROM.h>
 const byte SEHR = 0x42;
@@ -1077,13 +1077,13 @@ void loop() {
   <h2>常见错误</h2>
   <div class="table-wrap"><table><thead><tr><th>错误</th><th>后果</th><th>正确答案</th></tr></thead><tbody>
     <tr><td><code>loop()</code> 没有条件 <code>EEPROM.write()</code></td><td>在数小时内过期</td><td>只有在变更时： <code>update()</code>, <code>put()</code></td></tr>
-    <tr><td>这里是 <code>write()</code> 写信与</td><td>仅存储小字节 （300 → 44）</td><td><code>EEPROM.put （（addr，x）） 是一个字符</code></td></tr>
-    <tr><td>地址叠加： int 为 10，后一个值为 11</td><td>第二个值破坏了第一个</td><td>地址 = 前一个 + <code>sizeof （前一个）</code></td></tr>
+    <tr><td>这里是 <code>write()</code> 写信与</td><td>仅存储小字节 （300 → 44）</td><td><code>EEPROM.put(addr, x)</code></td></tr>
+    <tr><td>地址叠加： int 为 10，后一个值为 11</td><td>第二个值破坏了第一个</td><td>地址 = 前一个 + <code>sizeof(oldingi)</code></td></tr>
     <tr><td>在新芯片中不考虑 255 或 NaN</td><td>0 或奇数，而不是1 变量</td><td>255 / <code>isnan()</code> / 魔法字节检查</td></tr>
-    <tr><td><code>字符串</code> 时间： <code>put()</code> 存储在</td><td>保存的是内向标，而不是文本</td><td>将字符写成单独的字节</td></tr>
-    <tr><td>在 ESP32 中 <code>commit()</code> 没有</td><td>在重新启动时没有保存</td><td><code>在 EEPROM.begin （开始）</code> … <code>EEPROM.commit()</code> 或是 Preferences</td></tr>
+    <tr><td><code>String</code> 时间： <code>put()</code> 存储在</td><td>保存的是内向标，而不是文本</td><td>将字符写成单独的字节</td></tr>
+    <tr><td>在 ESP32 中 <code>commit()</code> 没有</td><td>在重新启动时没有保存</td><td><code>EEPROM.begin(n)</code> … <code>EEPROM.commit()</code> 或是 Preferences</td></tr>
   </tbody></table></div>
-  <div class="callout bad"><span class="ct">蒸气的颜色</span><p>代码必须存储两个值： <code>这里</code> （第五地址） 和 <code>字节</code> 模式 （以下简称空白地址）. 重启时 <code>数量：1000 模式：3</code> 现在，我们需要 <b>3个错误</b> 没有.</p></div>
+  <div class="callout bad"><span class="ct">蒸气的颜色</span><p>代码必须存储两个值： <code>int</code> （第五地址） 和 <code>byte</code> 模式 （以下简称空白地址）. 重启时 <code>Hisob: 1000 Rejim: 3</code> 现在，我们需要 <b>3个错误</b> 没有.</p></div>
   <div class="a17-host" data-cfg="bug"><script type="text/plain" class="a17-kod">
 #include <EEPROM.h>
 int hisob = 1000;
@@ -1137,9 +1137,9 @@ void loop() {
     <h3>Boss level： 农民用水计数器</h3>
     <p>送水到田地的管中的计数器每升发出一个脉冲 （虚拟盘上的按）. <span class="xp">+ 70 个XP</span>:</p>
     <ol class="num-list">
-      <li>总量 <code>没有签名的长</code> 在变量中，EEPROM的 <b>0–3</b>-地址 （<code>在线</code>/<code>在get</code>在新芯片中 （0xFFFFFFFF） 设为0.</li>
+      <li>总量 <code>unsigned long</code> 在变量中，EEPROM的 <b>0–3</b>-地址 （<code>put</code>/<code>get</code>在新芯片中 （0xFFFFFFFF） 设为0.</li>
       <li>节省资源： 用于 EEPROM <b>每 10 升</b> 写一次 （不是每一个脉冲！）.</li>
-      <li>连续命令： <code>GET</code> → <code>总数： N</code>; <code>RESET</code> → 将其降为零，并立即保存 <code>总数为： 0</code>.</li>
+      <li>连续命令： <code>GET</code> → <code>Jami: N</code>; <code>RESET</code> → 将其降为零，并立即保存 <code>Jami: 0</code>.</li>
       <li>在电源关闭后，从最后的存储值恢复.</li>
     </ol>
     <div class="a17-host" data-cfg="boss"><script type="text/plain" class="a17-kod">
@@ -1204,7 +1204,7 @@ void loop() {
 
 <section class="sec" data-toc="巩固" data-sub="练习">
   <h2>巩固</h2>
-  <div class="w-quiz" data-title="5 个问题"><script type="application/json">
+  <div class="w-quiz" data-title="5个问题"><script type="application/json">
   [{"q":"Arduino Uno’dagi ATmega328P EEPROM hajmi qancha?","o":["1 KB (1024 bayt)","2 KB","32 KB","512 bayt"],"a":0,"e":"Flash 32 KB, SRAM 2 KB, EEPROM 1 KB."},
    {"q":"<code>long x = 100000;</code> EEPROM.put(0, x) dan keyin 0–3-kataklarda qanday baytlar bo‘ladi?","o":["A0 86 01 00","00 01 86 A0","01 86 A0 00","A0 86 01"],"a":0,"e":"100000 = 0x000186A0, little-endian: kichik bayt birinchi."},
    {"q":"update() ning write() dan farqi nima?","o":["Qiymat o‘zgarmagan bo‘lsa yozmaydi","Tezroq yozadi","4 bayt yozadi","EEPROM ni tozalaydi"],"a":0,"e":"Avval o‘qib solishtiradi — resursni tejaydi."},
@@ -1222,7 +1222,7 @@ void loop() {
     <details class="qa"><summary>什么是Little-endian？你如何存储1500个？</summary><p>小字节在小地址上： 1500 = 0x05DC → DC 05.</p></details>
     <details class="qa"><summary>给出三个方法来节省EEPROM的资源.</summary><p>仅在有变更时进行更新/放弃;少写 （每N次事件，特定时间或删除前）;将记录分成多个单元格 （磨损级别）.</p></details>
     <details class="qa"><summary>魔力字节是什么？</summary><p>为了知道EEPROM是否真的是我们程序保存的设置：不要将新芯片或其他草图留下的"错误"读作不正确的设置.</p></details>
-    <details class="qa"><summary>为什么 sizeof （） 重要，当它保存多个值时？</summary><p>为了避免地址重叠，下一个地址=上一个地址+前一个值的数量.</p></details>
+    <details class="qa"><summary>为什么 sizeof() 重要，当它保存多个值时？</summary><p>为了避免地址重叠，下一个地址=上一个地址+前一个值的数量.</p></details>
     <details class="qa"><summary>如何在 ESP32 中保存设置？</summary><p>在 EEPROM 模拟 （begin/commit） 或推的 NVS 库中：键值对将存储在 Flash 中.</p></details>
   </div>
 </section>
@@ -1260,7 +1260,7 @@ void loop() {
     <div><b>限制</b>~100，000笔/字节，每笔~3.3 ms 循环中不要无条件写.</div>
     <div><b>字节</b>只有当更新发生变化时，读/写 / 更新.</div>
     <div><b>多字节的</b>put / get： int  2，long 和 float  4 字节;小-endian.</div>
-    <div><b>Manzillar</b>Keyingi manzil = oldingi + sizeof(); turlar mos bo‘lsin.</div>
+    <div><b>地址</b>下一个地址 = 上一个地址 + sizeof()；类型要匹配。</div>
     <div><b>可靠性</b>魔力字节 + 标准设置; 255 和 NaN 检查.</div>
     <div><b>节省时间</b>减少写入 （每N次），使得 wear leveling 延长了资源的数倍.</div>
     <div><b>ESP32</b>模拟EEPROM：开始 + 提交或NVS .</div>
@@ -1814,8 +1814,8 @@ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded'
   <div class="notes-box"></div>
   <div class="row" style="margin-top:16px"><button class="btn sm" id="resetBtn" type="button">↻ 清除成绩</button></div>
 </section>
-<nav class="pager"><a class="prev" href="16_UART_orqali_kompyuter_bilan_malumot_almashish.html"><small>← 上一个课</small><b>实验室16工作.通过UART与计算机交换信息</b></a><a class="next" href="18_ESP32_ni_Wi_Fi_tarmogiga_ulash.html"><small>下一个课 →</small><b>实验室工作18 . 将ESP32连接到Wi-Fi网络</b></a></nav>
-<footer class="foot">© 2026 Hakimov Bahtiyorjon Muzaffar o‘g‘li · 基于"微控制器和编程"科学课程 （MKD2706） · 安迪жан州立大学 <a href="../index.html">课程页面</a> · <a href="https://eduhakimov.github.io/?lang=zh" rel="author">： 首页 · eduhakimov.github.io</a></footer>
+<nav class="pager"><a class="prev" href="16_UART_orqali_kompyuter_bilan_malumot_almashish.html"><small>← 上一课</small><b>实验课 16. 通过 UART 与计算机交换数据</b></a><a class="next" href="18_ESP32_ni_Wi_Fi_tarmogiga_ulash.html"><small>下一课 →</small><b>实验课 18. 将 ESP32 连接到 Wi Fi 网络</b></a></nav>
+<footer class="foot">© 2026 Hakimov Bahtiyorjon Muzaffar o‘g‘li · 依据《微控制器与编程》课程大纲（MKD2706） · 安集延国立大学 · <a href="../index.html">课程主页</a> · <a href="https://eduhakimov.github.io/?lang=zh" rel="author">:ik-uy: 首页 · eduhakimov.github.io</a></footer>
 </main>
 </div>
 <button class="icon-btn to-top" type="button" aria-label="返回顶部">↑</button>

@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Доклад No 6: Таймеры, счетчики и прерывания (Interrupt) Микроконтроллеры и программирование</title>
-<meta name="description" content="Вы не проверяете приложение каждую минуту, чтобы узнать, пришло ли сообщение в Telegram телефон отправляет уведомления. Когда вы кладете чашку на стол, вы не стоите рядом с ней вы устанавливаете таймер. То же самое происходит и с микроконтроллерами: таймеры измеряют время и подсчитывают события, а перерывы - это важный фактор.">
+<title>Лекция 6. Таймеры, счётчики и прерывания (Interrupt) — Микроконтроллеры и программирование</title>
+<meta name="description" content="Чтобы узнать о сообщении в Telegram, вы не открываете приложение каждую минуту — телефон сам присылает уведомление. А поставив чайник, вы не стоите рядом — ставите таймер.">
 <meta name="author" content="Hakimov Bahtiyorjon Muzaffar o‘g‘li">
 <link rel="canonical" href="https://eduhakimov.github.io/mikrokontroller/ru/1_Maruza_darslari/06_Taymerlar_hisoblagichlar_va_uzilishlar_Interrupt.html">
 <meta name="theme-color" content="#07130D">
@@ -612,11 +612,11 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/mikrokontroller/1_Maruza_darslari/06_Taymerlar_hisoblagichlar_va_uzilishlar_Interrupt.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/mikrokontroller/en/1_Maruza_darslari/06_Taymerlar_hisoblagichlar_va_uzilishlar_Interrupt.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/mikrokontroller/ru/1_Maruza_darslari/06_Taymerlar_hisoblagichlar_va_uzilishlar_Interrupt.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/mikrokontroller/zh/1_Maruza_darslari/06_Taymerlar_hisoblagichlar_va_uzilishlar_Interrupt.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/mikrokontroller/1_Maruza_darslari/06_Taymerlar_hisoblagichlar_va_uzilishlar_Interrupt.html">
 </head>
 <body data-prog="mk">
-<script type="application/json" id="lesson-meta">{"id": "M06", "kind": "maruza", "num": 6, "prog": "mk", "title": "Taymerlar, hisoblagichlar va uzilishlar (Interrupt)", "lead": "Telegram xabar kelganini bilish uchun ilovani har daqiqada ochib tekshirmaysiz — telefon o‘zi <b>bildirishnoma</b> yuboradi. Choynakni qo‘yganda esa yonida turmaysiz — <b>taymer</b> qo‘yasiz. Mikrokontrollerda ham xuddi shunday: <b>taymerlar</b> vaqtni o‘lchaydi va hodisalarni sanaydi, <b>uzilishlar</b> (interrupt) esa muhim voqea bo‘lganda protsessorni darhol chaqiradi. Bu darsda ATmega328P taymerlarining ichki ishlashini, prescaler va CTC rejimini, uzilish turlarini va ularni Arduino’da amaliy qo‘llashni o‘rganasiz.", "duration": "2 академических часа (80 минут)", "goals": ["taymer va hisoblagich tushunchalarini, ATmega328P ning Timer0, Timer1, Timer2 taymerlari va ularning Arduino’dagi vazifalarini tushuntira olasiz", "prescaler, TCNT, OCR registrlari va Normal/CTC rejimlari asosida taymer chastotasi va davrini hisoblay olasiz", "polling va uzilish usullarini taqqoslab, uzilish turlarini (tashqi, pin o‘zgarishi, taymer, periferiya) farqlay olasiz", "attachInterrupt() bilan ISR yozib, volatile, atomar o‘qish va ISR qoidalariga rioya qila olasiz", "millis() asosida bloklamaydigan ko‘p vazifali dastur yoza olasiz", "taymer va uzilishlarni hisoblagich, harakat datchigi, reaksiya o‘lchagich kabi amaliy masalalarda qo‘llay olasiz"], "plan": ["Taymerlar va hisoblagichlar haqida umumiy tushuncha", "Mikrokontrollerlarda taymerlarning ishlash prinsipi", "Uzilishlar (Interrupt) va ularning turlari", "Taymer va uzilishlardan amaliy dasturlashda foydalanish"], "file": "06_Taymerlar_hisoblagichlar_va_uzilishlar_Interrupt.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "M06", "kind": "maruza", "num": 6, "prog": "mk", "title": "Таймеры, счётчики и прерывания (Interrupt)", "lead": "Чтобы узнать о сообщении в Telegram, вы не открываете приложение каждую минуту — телефон сам присылает <b>уведомление</b>. А поставив чайник, вы не стоите рядом — ставите <b>таймер</b>. В микроконтроллере то же самое: <b>таймеры</b> измеряют время и считают события, а <b>прерывания</b> (interrupt) немедленно вызывают процессор, когда происходит что-то важное. На этом занятии вы изучите внутреннюю работу таймеров ATmega328P, prescaler и режим CTC, виды прерываний и их практическое применение в Arduino.", "duration": "2 академических часа (80 минут)", "goals": ["сможете объяснить понятия таймер и счётчик, таймеры Timer0, Timer1, Timer2 микроконтроллера ATmega328P и их роли в Arduino", "сможете вычислять частоту и период таймера по prescaler, регистрам TCNT, OCR и режимам Normal/CTC", "сможете сравнить polling и прерывания и различать виды прерываний (внешние, по изменению пина, таймерные, периферийные)", "сможете писать ISR с attachInterrupt() и соблюдать правила volatile, атомарного чтения и ISR", "сможете написать неблокирующую многозадачную программу на основе millis()", "сможете применять таймеры и прерывания в практических задачах: счётчик, датчик движения, измеритель реакции"], "plan": ["Общее представление о таймерах и счётчиках", "Принцип работы таймеров в микроконтроллерах", "Прерывания (Interrupt) и их виды", "Использование таймеров и прерываний в практическом программировании"], "file": "06_Taymerlar_hisoblagichlar_va_uzilishlar_Interrupt.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="Содержание"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
-  <a class="brand" href="../index.html"><span class="logo">μС</span><span>Микроконтроллеры и программирование</span></a>
-  <span class="crumb">/ Урок лекции / Лекция No 6</span>
+  <a class="brand" href="../index.html"><span class="logo">µC</span><span>Микроконтроллеры и программирование</span></a>
+  <span class="crumb">/ Лекция / Лекция 6</span>
   <div class="actions">
     <a class="icon-btn" href="../index.html" aria-label="Главная" title="Главная"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></a>
     <button class="icon-btn" id="themeBtn" type="button" aria-label="Сменить цветовую тему" title="Тёмный / светлый режим"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
@@ -632,18 +632,18 @@ code{color:var(--accent)}
 </aside>
 <main>
 <header class="hero">
-  <span class="kicker">Лекционный урок · Микроконтроллеры · Arduino</span>
-  <h1>Taymerlar, hisoblagichlar va uzilishlar (Interrupt)</h1>
-  <p class="lead">Telegram xabar kelganini bilish uchun ilovani har daqiqada ochib tekshirmaysiz — telefon o‘zi <b>bildirishnoma</b> yuboradi. Choynakni qo‘yganda esa yonida turmaysiz — <b>taymer</b> qo‘yasiz. Mikrokontrollerda ham xuddi shunday: <b>taymerlar</b> vaqtni o‘lchaydi va hodisalarni sanaydi, <b>uzilishlar</b> (interrupt) esa muhim voqea bo‘lganda protsessorni darhol chaqiradi. Bu darsda ATmega328P taymerlarining ichki ishlashini, prescaler va CTC rejimini, uzilish turlarini va ularni Arduino’da amaliy qo‘llashni o‘rganasiz.</p>
+  <span class="kicker">Лекция · Микроконтроллеры · Arduino</span>
+  <h1>Таймеры, счётчики и прерывания (Interrupt)</h1>
+  <p class="lead">Чтобы узнать о сообщении в Telegram, вы не открываете приложение каждую минуту — телефон сам присылает <b>уведомление</b>. А поставив чайник, вы не стоите рядом — ставите <b>таймер</b>. В микроконтроллере то же самое: <b>таймеры</b> измеряют время и считают события, а <b>прерывания</b> (interrupt) немедленно вызывают процессор, когда происходит что-то важное. На этом занятии вы изучите внутреннюю работу таймеров ATmega328P, prescaler и режим CTC, виды прерываний и их практическое применение в Arduino.</p>
   <div class="meta">
-    <span class="chip">: двухкнига: <b>Доклад No 6</b></span>
+    <span class="chip">:ik-kitob: <b>Лекция 6</b></span>
     <span class="chip">⏱ <b>2 академических часа (80 минут)</b></span>
-    <span class="chip">: двухкомпьютерный: <b>Симуляторы платформы</b> · в браузере</span>
-    <span class="chip">Ожидание ожидать сообщения</span>
+    <span class="chip">:ik-kompyuter: <b>Симуляторы плат</b> · в браузере</span>
+    <span class="chip">⚡ Не жди — пусть ждёт сообщение</span>
   </div>
   <div class="num">06</div>
 </header>
-<section class="sec" data-toc="Цели и план" data-no="★"><h2>Цели и план урока</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">К концу урока вы…</h4><ul class="clean"><li>taymer va hisoblagich tushunchalarini, ATmega328P ning Timer0, Timer1, Timer2 taymerlari va ularning Arduino’dagi vazifalarini tushuntira olasiz</li><li>prescaler, TCNT, OCR registrlari va Normal/CTC rejimlari asosida taymer chastotasi va davrini hisoblay olasiz</li><li>polling va uzilish usullarini taqqoslab, uzilish turlarini (tashqi, pin o‘zgarishi, taymer, periferiya) farqlay olasiz</li><li>attachInterrupt() bilan ISR yozib, volatile, atomar o‘qish va ISR qoidalariga rioya qila olasiz</li><li>millis() asosida bloklamaydigan ko‘p vazifali dastur yoza olasiz</li><li>taymer va uzilishlarni hisoblagich, harakat datchigi, reaksiya o‘lchagich kabi amaliy masalalarda qo‘llay olasiz</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">План (по рабочей программе)</h4><ol class="plan"><li>Taymerlar va hisoblagichlar haqida umumiy tushuncha</li><li>Mikrokontrollerlarda taymerlarning ishlash prinsipi</li><li>Uzilishlar (Interrupt) va ularning turlari</li><li>Taymer va uzilishlardan amaliy dasturlashda foydalanish</li></ol></div></div><div class="pyto"><p>Симулятор в этом уроке <code>attachInterrupt()</code>, <code>переменчивый</code> и ~ ~ ~ статьями <code>millis()</code> Внутри СИЗО <code>delay()</code> Если вы нажмете "Открыть", то это не будет работать как настоящее Arduino. <code>pre - пре</code> Попробуйте его на вокви или настоящей пластинке.</p></div></section>
+<section class="sec" data-toc="Цели и план" data-no="★"><h2>Цели и план урока</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">К концу урока вы…</h4><ul class="clean"><li>сможете объяснить понятия таймер и счётчик, таймеры Timer0, Timer1, Timer2 микроконтроллера ATmega328P и их роли в Arduino</li><li>сможете вычислять частоту и период таймера по prescaler, регистрам TCNT, OCR и режимам Normal/CTC</li><li>сможете сравнить polling и прерывания и различать виды прерываний (внешние, по изменению пина, таймерные, периферийные)</li><li>сможете писать ISR с attachInterrupt() и соблюдать правила volatile, атомарного чтения и ISR</li><li>сможете написать неблокирующую многозадачную программу на основе millis()</li><li>сможете применять таймеры и прерывания в практических задачах: счётчик, датчик движения, измеритель реакции</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">План (по рабочей программе)</h4><ol class="plan"><li>Общее представление о таймерах и счётчиках</li><li>Принцип работы таймеров в микроконтроллерах</li><li>Прерывания (Interrupt) и их виды</li><li>Использование таймеров и прерываний в практическом программировании</li></ol></div></div><div class="pyto"><p>Симулятор в этом уроке <code>attachInterrupt()</code>, <code>volatile</code> и <code>millis()</code> Внутри СИЗО <code>delay()</code> Если вы нажмете "Открыть", то это не будет работать как настоящее Arduino. <code>pre</code> Попробуйте его на вокви или настоящей пластинке.</p></div></section>
 <div class="hook"><b class="q">Почему Telegram не заряжает батарею сервера каждую секунду?</b><p>Если бы телефон спрашивал: "Есть ли новости каждую секунду?", батареи не хватило бы на день. <b>отключение</b> Микроконтроллер может запросить нажатие кнопки в любой момент, но правильный способ - это заставить его остановиться и сказать: "Кнопка нажата!". <b>таймер</b> Он считает такты, даже когда процессор занят чем-то другим.</p></div>
 
 <section class="sec" data-toc="Ключевые понятия" data-sub="Словарь">
@@ -666,12 +666,12 @@ code{color:var(--accent)}
 </section>
 
 <section class="sec" data-toc="Таймер и счетчик" data-sub="Тема 6.1">
-  <h2>Taymerlar va hisoblagichlar haqida umumiy tushuncha</h2>
+  <h2>Общее представление о таймерах и счётчиках</h2>
   <p class="lead-p">Таймер - это секундомер внутри процессора, который подсчитывает импульсы от тактового генератора и работает независимо от того, чем занят процессор. <b>счетчик</b> Это называется</p>
-  <div class="callout def"><span class="ct">Определение</span><p><strong>Таймер / счетчик</strong> (Timer/Counter) Н-битный аппаратный регистр, который увеличивает значение на один бит с каждым импульсом входа. <b>таймер</b>, если это внешний пин <b>счетчик</b>. Н-битный счетчик 0 по 2<sup>N (полное)</sup> - подсчитывает до 1 и затем возвращается к 0 (оверфлоу).</p></div>
+  <div class="callout def"><span class="ct">Определение</span><p><strong>Таймер / счетчик</strong> (Timer/Counter) Н-битный аппаратный регистр, который увеличивает значение на один бит с каждым импульсом входа. <b>таймер</b>, если это внешний пин <b>счетчик</b>. Н-битный счетчик 0 по 2<sup>N</sup> - подсчитывает до 1 и затем возвращается к 0 (оверфлоу).</p></div>
   <div class="grid c2">
-    <div class="card"><h4 style="margin-top:0">: два часа: как таймер</h4><p>16 МГц такт → прескаллер → TCNT. Например, если прескаллер 64 - это 4 мкС. <code>millis()</code>, <code>delay()</code>, PWM, <code>tone()</code> всё построено на таймерах.</p></div>
-    <div class="card"><h4 style="margin-top:0">:ик-калькулятор: как счетчик</h4><p>Каждый фронт на внешнем пине (T0 или T1) увеличивает TCNT. Импульсы счетчика воды или газа, вращения велосипедного колеса подсчитываются без вмешательства процессора.</p></div>
+    <div class="card"><h4 style="margin-top:0">:ik-soat: Как таймер</h4><p>16 МГц такт → прескаллер → TCNT. Например, если прескаллер 64 - это 4 мкС. <code>millis()</code>, <code>delay()</code>, PWM, <code>tone()</code> всё построено на таймерах.</p></div>
+    <div class="card"><h4 style="margin-top:0">:ik-kalkulyator: Как счётчик</h4><p>Каждый фронт на внешнем пине (T0 или T1) увеличивает TCNT. Импульсы счетчика воды или газа, вращения велосипедного колеса подсчитываются без вмешательства процессора.</p></div>
   </div>
   <div class="table-wrap"><div class="cap">Таблица 6.1 Таймеры ATmega328P (Arduino Uno)</div>
   <table><thead><tr><th>Таймер</th><th>Разряд</th><th>Для чего используется Arduino</th><th>Штыри PWM</th></tr></thead><tbody>
@@ -679,7 +679,7 @@ code{color:var(--accent)}
     <tr><td><b>Время действия</b></td><td>16 бит (065 535)</td><td>Серво-библиотека; наиболее удобная для конкретных периодических сбоев</td><td>D9 , D10</td></tr>
     <tr><td><b>Время работы</b></td><td>8 бит (0255)</td><td><code>tone()</code></td><td>D3 , D11</td></tr>
   </tbody></table></div>
-  <div class="callout warn"><span class="ct">Внимание</span><p>Если изменить регистры Timer0, <code>millis()</code> и ~ ~ ~ статьями <code>delay()</code> Именно поэтому вы обычно используете таймер для отключения. <b>Время действия</b> выбирается (но не используется совместно с библиотекой Servo).</p></div>
+  <div class="callout warn"><span class="ct">Внимание</span><p>Если изменить регистры Timer0, <code>millis()</code> и <code>delay()</code> Именно поэтому вы обычно используете таймер для отключения. <b>Время действия</b> выбирается (но не используется совместно с библиотекой Servo).</p></div>
   <div class="callout info"><span class="ct">В ESP32</span><p>ESP32 имеет четыре 64-битных таймера общего назначения (в двух группах по два), каждый с 16-битовым прескалером. Ядро Arduino-ESP32 содержит специальные функции для них (например, timerBegin, timerAttachInterrupt); их параметры могут отличаться в зависимости от версии ядра проверьте официальную документацию.</p></div>
 
   <h3>Лаборатория: Внутри 8-битного счетчика</h3>
@@ -698,9 +698,9 @@ code{color:var(--accent)}
       #m06-cnt .m06c-bar{height:10px;background:#0A1A12;border-radius:6px;overflow:hidden;border:1px solid var(--line)}
       #m06-cnt .m06c-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent-2));width:0}
     </style>
-    <h4 style="margin-top:0">:ик-час: TCNT0 8-битный счетчик</h4>
+    <h4 style="margin-top:0">:ik-soat: TCNT0 — 8-битный счётчик</h4>
     <div class="m06c-r"><label>Прескаллер: <select class="m06c-p" aria-label="Прескаллер"><option>1</option><option>8</option><option selected>64</option><option>256</option><option>1024</option></select></label>
-      <label>Скорость анимации: <select class="m06c-s" aria-label="Скорость анимации"><option value="40">sekin</option><option value="12" selected>o‘rta</option><option value="3">tez</option></select></label>
+      <label>Скорость анимации: <select class="m06c-s" aria-label="Скорость анимации"><option value="40">медленно</option><option value="12" selected>средний</option><option value="3">tez</option></select></label>
       <button type="button" class="btn sm m06c-pp">Пауза</button><span class="m06c-tov">TOV0</span></div>
     <div class="m06c-bits" aria-label="Биты TCNT0"></div>
     <div class="m06c-bar"><i></i></div>
@@ -730,7 +730,7 @@ code{color:var(--accent)}
 </section>
 
 <section class="sec" data-toc="Принцип работы таймера" data-sub="Тема 6.2">
-  <h2>Mikrokontrollerlarda taymerlarning ishlash prinsipi</h2>
+  <h2>Принцип работы таймеров в микроконтроллерах</h2>
   <p class="lead-p">Цепь таймера состоит из четырех звеньев: <b>источник такта → прескаллер → счетчик (TCNT) → блок сравнения (OCR)</b>Результат сравнения устанавливает флаг, вызывает разрыв или заменяет пин сам без участия процессора.</p>
   <figure class="fig">
     <svg viewBox="0 0 700 200" role="img" aria-label="Блок-схема таймера">
@@ -739,7 +739,7 @@ code{color:var(--accent)}
         <rect x="10" y="70" width="100" height="50" rx="8" fill="#13324A" stroke="#60A5FA"/><text x="60" y="92" fill="#BFE3F2" text-anchor="middle">clk 16 МГц</text><text x="60" y="108" fill="#7FB8E0" text-anchor="middle" font-size="10">или пин T0/T1</text>
         <rect x="150" y="70" width="110" height="50" rx="8" fill="#2A2410" stroke="#FBBF24"/><text x="205" y="92" fill="#FBBF24" text-anchor="middle">prescaler</text><text x="205" y="108" fill="#FBBF24" text-anchor="middle" font-size="10">÷1 ÷8 ÷64 ÷256 ÷1024</text>
         <rect x="300" y="70" width="110" height="50" rx="8" fill="#0F2A1C" stroke="#4ADE80"/><text x="355" y="92" fill="#4ADE80" text-anchor="middle">TCNTn</text><text x="355" y="108" fill="#A8C7B2" text-anchor="middle" font-size="10">+1 на каждой вершине</text>
-        <rect x="450" y="20" width="110" height="46" rx="8" fill="#2B1840" stroke="#C084FC"/><text x="505" y="40" fill="#C084FC" text-anchor="middle">OCRnA = ?</text><text x="505" y="56" fill="#C084FC" text-anchor="middle" font-size="10">taqqoslash</text>
+        <rect x="450" y="20" width="110" height="46" rx="8" fill="#2B1840" stroke="#C084FC"/><text x="505" y="40" fill="#C084FC" text-anchor="middle">OCRnA = ?</text><text x="505" y="56" fill="#C084FC" text-anchor="middle" font-size="10">сравнение</text>
         <rect x="450" y="124" width="110" height="46" rx="8" fill="#3a0d1a" stroke="#FB7185"/><text x="505" y="144" fill="#FB7185" text-anchor="middle">переполнение?</text><text x="505" y="160" fill="#FB7185" text-anchor="middle" font-size="10">Флаг TOVn</text>
         <rect x="600" y="70" width="90" height="50" rx="8" fill="#1E1E1E" stroke="#A8C7B2"/><text x="645" y="92" fill="#E8F6EC" text-anchor="middle">ISR</text><text x="645" y="108" fill="#A8C7B2" text-anchor="middle" font-size="10">или pin OCnA</text>
         <path d="M110 95 H148" stroke="#A8C7B2" stroke-width="2" marker-end="url(#m06ar)"/><path d="M260 95 H298" stroke="#A8C7B2" stroke-width="2" marker-end="url(#m06ar)"/>
@@ -754,7 +754,7 @@ code{color:var(--accent)}
   <div class="table-wrap"><div class="cap">Таблица 6.2 . Таймерные счета (F<sub>CPU</sub> = 16 MHz)</div>
   <table><thead><tr><th>Величина</th><th>Формула</th><th>Пример</th></tr></thead><tbody>
     <tr><td>Время застоя</td><td>t = N / F<sub>CPU</sub> (N прескаллер)</td><td>N = 64 → 4 мкС</td></tr>
-    <tr><td>Период перетока (n бит)</td><td>T = 2<sup>n ~ ~ ~ квартал</sup> · Н / Ф<sub>CPU</sub></td><td>8 бит, N = 64 → 1,024 мс (в миллисекундах)</td></tr>
+    <tr><td>Период перетока (n бит)</td><td>T = 2<sup>n</sup> · Н / Ф<sub>CPU</sub></td><td>8 бит, N = 64 → 1,024 мс (в миллисекундах)</td></tr>
     <tr><td>Частота отключения CTC</td><td>f = F<sub>CPU</sub> / (N · OCR + 1)</td><td>N = 256, OCR1A = 62 499 → 1 Гц</td></tr>
     <tr><td>Необходимая OCR</td><td>OCR = F<sub>CPU</sub> / (N · f) − 1</td><td>f = 1000 Гц, N = 64 → OCR = 249</td></tr>
   </tbody></table></div>
@@ -762,7 +762,7 @@ code{color:var(--accent)}
   <table><thead><tr><th>Режим</th><th>Как это работает</th><th>Где</th></tr></thead><tbody>
     <tr><td>Нормально</td><td>0 → MAX → переполнение → 0</td><td>измерение длины времени, миллисекунды</td></tr>
     <tr><td>CTC</td><td>0 → OCR → 0 (TOP = OCR)</td><td>точное периодическое отключение, генератор частоты</td></tr>
-    <tr><td>Быстрый PWM</td><td>0 → TOP; меняет выходный пин в OCR</td><td>analogWrite(), двигатель, яркость LED (доклад 7)</td></tr>
+    <tr><td>Быстрый PWM</td><td>0 → TOP; меняет выходный пин в OCR</td><td>analogWrite(), мотор, яркость LED (лекция 7)</td></tr>
     <tr><td>Фаза корректного PWM</td><td>0 → TOP → 0 (треугольник, а не ячейка)</td><td>симметричный PWM для двигателей</td></tr>
     <tr><td>Input Capture (Тимер 1)</td><td>копируется TCNT1 в момент фронта на пин</td><td>длина импульса, частота измерения</td></tr>
   </tbody></table></div>
@@ -778,7 +778,7 @@ code{color:var(--accent)}
       #m06-tim .m06t-o{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
       #m06-tim .m06t-o div{padding:6px 12px;border-radius:10px;background:var(--surface-2);font-family:var(--f-mono);font-size:.88rem}
     </style>
-    <h4 style="margin-top:0">:ик-график: Осциллограмма Timer1 (16 бит)</h4>
+    <h4 style="margin-top:0">:ik-grafik: Осциллограмма Timer1 (16 бит)</h4>
     <div class="m06t-c">
       <label>Режим: <select class="m06t-m" aria-label="Режим"><option value="ctc" selected>CTC</option><option value="nor">Нормально</option></select></label>
       <label>Прескаллер: <select class="m06t-p" aria-label="Прескаллер"><option>1</option><option>8</option><option>64</option><option selected>256</option><option>1024</option></select></label>
@@ -810,7 +810,7 @@ code{color:var(--accent)}
   })();
   </script>
   <p>Например, прескаллер 256 и OCR1A = 15 624 с отключением 4 Гц (каждые 250 мс). <code>loop()</code> а полностью пустой:</p>
-  <pre class="code"><span class="code-cap">Timer1, CTC, 1 Hz uzilish (AVR registrlari)</span><span class="tk">void</span> <span class="tb">setup</span>() {
+  <pre class="code"><span class="code-cap">Timer1, CTC, прерывание 1 Гц (регистры AVR)</span><span class="tk">void</span> <span class="tb">setup</span>() {
   <span class="tb">pinMode</span>(<span class="tn">13</span>, OUTPUT);
   <span class="tb">noInterrupts</span>();                 <span class="tc">// sozlash paytida uzilishlarni o‘chiramiz</span>
   TCCR1A = <span class="tn">0</span>;
@@ -859,7 +859,7 @@ if not topildi:
 </section>
 
 <section class="sec" data-toc="Разрывы и виды" data-sub="Тема 6.3">
-  <h2>Uzilishlar (Interrupt) va ularning turlari</h2>
+  <h2>Прерывания (Interrupt) и их виды</h2>
   <p class="lead-p">Процессор может узнать о событии двумя способами: он часто <b>с просьбой</b> (поллинг) или событие <b>приостанавливает вызов</b> Второй способ быстрый, экономичный и не пропустит ничего.</p>
   <div class="callout def"><span class="ct">Определение</span><p><strong>Отключить</strong> В результате аппаратного или программного события процессор временно останавливает выполнение текущей программы, переходит на предварительно установленную функцию обслуживания (ISR) и продолжает с того места, где она остановилась.</p></div>
   <h3>Как происходит разрыв?</h3>
@@ -877,7 +877,7 @@ if not topildi:
     <tr><td><b>Периферия</b></td><td>UART (принятый байт), SPI, I2C (TWI), ADC (кончание преобразования), EEPROM готов, аналоговый компаратор</td><td>Серийный буфер, показания датчика</td></tr>
     <tr><td><b>Наблюдатель</b></td><td>истек срок действия таймера-наблюдателя</td><td>Восстановить отключенное приложение</td></tr>
   </tbody></table></div>
-  <div class="callout info"><span class="ct">Приоритетность</span><p>Если в AVR одновременно ожидается несколько отключений, <b>выше в векторной таблице</b> (малый адресный) разрыв обслуживается первым: RESET, затем INT0, INT1 и так далее. Другие разрывы внутри ISR будут молчаливо ждать. В ESP32 любой GPIO может быть источником разрыва, а ISR обычно <code>IRAM_ATTR</code> bilan belgilanadi.</p></div>
+  <div class="callout info"><span class="ct">Приоритетность</span><p>Если в AVR одновременно ожидают несколько прерываний, первым обслуживается то, что <b>выше в таблице векторов</b> (с меньшим адресом): RESET, затем INT0, INT1 и так далее. Внутри ISR остальные прерывания по умолчанию ждут. А в ESP32 источником прерывания может быть любой GPIO, и ISR обычно помечают <code>IRAM_ATTR</code>.</p></div>
 
   <h3>Лаборатория: опрос и отключение</h3>
   <p>Основная программа загружена на 400 мс в каждом цикле (например, обновление дисплея). Метод Polling проверяет кнопку только между задачами, а отключение включается в любой момент.</p>
@@ -887,7 +887,7 @@ if not topildi:
       #m06-pol .m06p-o{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
       #m06-pol .m06p-o div{padding:6px 12px;border-radius:10px;background:var(--surface-2);font-family:var(--f-mono);font-size:.9rem}
     </style>
-    <h4 style="margin-top:0">Частота: Polling vs Interrupt (последние 4 с)</h4>
+    <h4 style="margin-top:0">:ik-tez: Polling и Interrupt (последние 4 с)</h4>
     <div class="row"><button type="button" class="btn sm primary m06p-b">Нажатие (50 мс)</button> <button type="button" class="btn sm m06p-r">Случайные 10 нажатий</button> <button type="button" class="btn sm m06p-c">Очистка</button></div>
     <canvas aria-label="Диаграмма времени опроса и отключения"></canvas>
     <div class="m06p-o"></div>
@@ -920,18 +920,18 @@ if not topildi:
   <div class="grid c2">
     <div class="card"><h4 style="margin-top:0;color:var(--ok)">✓ Делайте</h4><ul>
       <li>ИНР <b>короткое</b> Поставьте флаг или увеличьте счетчик, выполните тяжелую работу <code>loop()</code> Оставьте его.</li>
-      <li>Общую переменную для ИПР и цикла ((() <code>переменчивый</code> &amp; # 91; Иллюстрация на странице 18 &amp; # 93;</li>
+      <li>Общую переменную для ИПР и цикла ((() <code>volatile</code> &amp; # 91; Иллюстрация на странице 18 &amp; # 93;</li>
       <li>Общая многобайтовая (int, long) переменная в цикле ((( <code>noInterrupts()</code> … <code>interrupts()</code> перечитывать (повторно читать)</li>
-      <li>Не запомнить для внешнего отключения <code>digitalPinToInterrupt ((2)) - загрузка</code> Запиши.</li>
+      <li>Не запомнить для внешнего отключения <code>digitalPinToInterrupt(2)</code> Запиши.</li>
     </ul></div>
     <div class="card"><h4 style="margin-top:0;color:var(--bad)">✕ Не делайте</h4><ul>
       <li>В пределах ИСР <code>delay()</code> не работает; <code>millis()</code> Внутри ИСР не увеличивается.</li>
       <li>В пределах ИСР <code>Serial.print()</code> медленный и заполненный буфер может привести к задержке программы.</li>
       <li>Долгие циклы, сложные вычисления другие сбои.</li>
-      <li><code>attachInterrupt(2, ...) (недоступная ссылка)</code> В Уно 2 не является пин-кодом, а номером разрыва (такого разрыва нет).</li>
+      <li><code>attachInterrupt(2, …)</code> В Уно 2 не является пин-кодом, а номером разрыва (такого разрыва нет).</li>
     </ul></div>
   </div>
-  <pre class="code"><span class="code-cap">to‘g‘ri tuzilgan uzilish: ISR qisqa, ma’lumot volatile, o‘qish atomar</span><span class="tk">volatile unsigned long</span> impuls = <span class="tn">0</span>;
+  <pre class="code"><span class="code-cap">правильно построенное прерывание: короткий ISR, данные volatile, атомарное чтение</span><span class="tk">volatile unsigned long</span> impuls = <span class="tn">0</span>;
 
 <span class="tk">void</span> sanash() {                 <span class="tc">// ISR: faqat bitta amal</span>
   impuls++;
@@ -956,11 +956,11 @@ if not topildi:
 </section>
 
 <section class="sec" data-toc="Практическое программирование" data-sub="Тема 6.4">
-  <h2>Taymer va uzilishlardan amaliy dasturlashda foydalanish</h2>
+  <h2>Использование таймеров и прерываний в практическом программировании</h2>
   <p class="lead-p">На практике программист Arduino работает с двумя инструментами: <b>millis()</b> Программный час , который рассчитывает отключение Timer0 (для неблокируемой многозадачности), и <b>attachInterrupt()</b> для быстрого реагирования на внешние события.</p>
   <h3>многофункциональность с millis()</h3>
   <p>Каждая задача запоминает время , когда она была выполнена в последний раз <code>loop()</code> "Пришло время?" - спрашивает каждый раз, когда он поворачивается. <code>delay()</code> поэтому петля (() вращается сотни тысяч раз в секунду, и все задачи выполняются одновременно.</p>
-  <pre class="code"><span class="code-cap">andoza: bloklamaydigan davriy vazifa</span><span class="tk">unsigned long</span> oxirgi = <span class="tn">0</span>;
+  <pre class="code"><span class="code-cap">шаблон: неблокирующая периодическая задача</span><span class="tk">unsigned long</span> oxirgi = <span class="tn">0</span>;
 <span class="tk">const unsigned long</span> ORALIQ = <span class="tn">500</span>;
 
 <span class="tk">void</span> <span class="tb">loop</span>() {
@@ -970,10 +970,10 @@ if not topildi:
   }
   <span class="tc">// … boshqa vazifalar …</span>
 }</pre>
-  <div class="callout tip"><span class="ct">Знаете ли вы?</span><p><code>millis()</code> <code>unsigned long (неподписанный)</code> И возвращается к нулю примерно за 49,7 дней. <code>millis() - последний &gt;= МЕЖДУНОЙ</code> арифметика без жестов работает до сих пор. <code>millis() &gt;= последнее + СРЕДИТЕЛЬНО</code> и она ломается. <code>micros()</code> точность 4 мкС на пластинах 16 МГц .</p></div>
+  <div class="callout tip"><span class="ct">Знаете ли вы?</span><p><code>millis()</code> <code>unsigned long</code> И возвращается к нулю примерно за 49,7 дней. <code>millis() - oxirgi &gt;= ORALIQ</code> арифметика без жестов работает до сих пор. <code>millis() &gt;= oxirgi + ORALIQ</code> и она ломается. <code>micros()</code> точность 4 мкС на пластинах 16 МГц .</p></div>
 
   <h3>Виртуальное Arduino: мастерская таймеров и отключений</h3>
-  <p>На макете: светодиод на D13 и D8, бузер на D9, кнопка с подключением GND на D2 (отключение INT0), модель датчика движения PIR на D3 (при движении HIGH, в противном случае LOW через pull-down; отключение INT1). симулятор <code>attachInterrupt</code>, <code>detachInterrupt</code>, <code>digitalPinToInterrupt</code>, <code>noInterrupts/interrupts (не прерывается)</code>, <code>переменчивый</code>, <code>миллис / микрос</code> ✓ Оцените каждое задание с помощью проверки автоматически управляет кнопкой проверки и датчиком.</p>
+  <p>На макете: светодиод на D13 и D8, бузер на D9, кнопка с подключением GND на D2 (отключение INT0), модель датчика движения PIR на D3 (при движении HIGH, в противном случае LOW через pull-down; отключение INT1). симулятор <code>attachInterrupt</code>, <code>detachInterrupt</code>, <code>digitalPinToInterrupt</code>, <code>noInterrupts/interrupts</code>, <code>volatile</code>, <code>millis/micros</code> ✓ Оцените каждое задание с помощью проверки автоматически управляет кнопкой проверки и датчиком.</p>
   <div id="m06-sim"></div>
   <script>
 (function(){
@@ -1482,7 +1482,7 @@ window[P+'_mcu'].core={translate:translate,Runtime:Runtime,mkLog:mkLog};
 
   <h3>Реальные проекты</h3>
   <div class="grid c3">
-    <div class="feature"><div class="ic">: громко:</div><h4>Школьный звонок</h4><p>millis() (или модуль RTC); кнопка с отключением дежурного звонка.</p></div>
+    <div class="feature"><div class="ic">:ik-qongiroq:</div><h4>Школьный звонок</h4><p>millis() (или модуль RTC); кнопка с отключением дежурного звонка.</p></div>
     <div class="feature"><div class="ic">:ik-daraxt:</div><h4>Теплица</h4><p>Всплески счетчика воды рассчитываются с отключением; насос работает по таймеру 10 минут.</p></div>
     <div class="feature"><div class="ic">:ik-mashina:</div><h4>Велокомпьютер</h4><p>Магнит на колесе закрывает геронный ключ с каждым вращением отключение; скорость = обороты / время.</p></div>
     <div class="feature"><div class="ic">:ik-koz:</div><h4>Система защиты</h4><p>ПИР-датчик пробуждается при отключении RISING; таймер измеряет продолжительность сигнала.</p></div>
@@ -1500,11 +1500,11 @@ window[P+'_mcu'].core={translate:translate,Runtime:Runtime,mkLog:mkLog};
 <section class="sec" data-toc="Частые ошибки" data-sub="Предупреждение">
   <h2>Частые ошибки</h2>
   <div class="table-wrap"><table><thead><tr><th>Ошибка</th><th>Последствие</th><th>Правильный ответ</th></tr></thead><tbody>
-    <tr><td><code>int oxirgi = millis();</code></td><td>Сравнение нарушается после ~ 32 с</td><td><code>unsigned long (неподписанный)</code></td></tr>
-    <tr><td><code>if (месяц) &gt;= последний + 1000)</code></td><td>Ошибка при 49,7-дневном переполнении</td><td><code>millis() - последний &gt;= 1000</code></td></tr>
-    <tr><td>Общая переменная ISR и loop ((() не является волатильной</td><td>loop() может не видеть изменения</td><td><code>переменчивый</code></td></tr>
+    <tr><td><code>int oxirgi = millis();</code></td><td>Сравнение нарушается после ~ 32 с</td><td><code>unsigned long</code></td></tr>
+    <tr><td><code>if (millis() &gt;= oxirgi + 1000)</code></td><td>Ошибка при 49,7-дневном переполнении</td><td><code>millis() - oxirgi &gt;= 1000</code></td></tr>
+    <tr><td>Общая переменная ISR и loop ((() не является волатильной</td><td>loop() может не видеть изменения</td><td><code>volatile</code></td></tr>
     <tr><td>ISR в delay (), Serial.print (), длинный счет</td><td>отклонения, отсутствующие разрывы</td><td>В ISR только флаг/счет, остальное в loop ((()</td></tr>
-    <tr><td><code>attachInterrupt(2, ссылка, FALLING)</code> (Уно)</td><td>отключение не подключено</td><td><code>digitalPinToInterrupt ((2)) - загрузка</code></td></tr>
+    <tr><td><code>attachInterrupt(2, isr, FALLING)</code> (Уно)</td><td>отключение не подключено</td><td><code>digitalPinToInterrupt(2)</code></td></tr>
     <tr><td>Простой пин для отключения , например D4 (Uno)</td><td>внешнее отключение не работает</td><td>Прекращение D2, D3 или Pin Change</td></tr>
     <tr><td>Изменить регистры Timer0</td><td>millis ((() и delay ((()) нарушаются</td><td>Использовать Timer1 или Timer2</td></tr>
     <tr><td>Не учитывается прыжок кнопки в ИПР</td><td>один клик несколько событий</td><td>CHANGE отсрочка + миллисекунд ((): LOW фактическое нажатие после 50 мс тишины</td></tr>
@@ -1520,12 +1520,12 @@ window[P+'_mcu'].core={translate:translate,Runtime:Runtime,mkLog:mkLog};
     <li>Отключение: событие → текущая команда заканчивается → PC отключается → ISR → RETI → продолжается.</li>
     <li>Виды: внешний (INT0/INT1), изменение пин, таймер, периферийный (UART, ADC...), Watchdog.</li>
     <li>ISR короткий; общая переменная волатильная; в ISR нет delay ().</li>
-    <li>Многозадачность: <code>millis() - последний &gt;= промежуток</code>.</li>
+    <li>Многозадачность: <code>millis() - oxirgi &gt;= oraliq</code>.</li>
   </ol></div>
   <div class="hayot">
-    <div><span class="e">: телефон:</span><b>Телефонные уведомления</b>Почтовые сообщения отключение; проверка приложения каждую минуту опрос.</div>
-    <div><span class="e">: два часа:</span><b>Умные часы</b>Выключение таймера обновляет экран каждую секунду, а процессор спит в остальное время (Доклад 14).</div>
-    <div><span class="e">: двухавтобус:</span><b>Турникет метро</b>Читатель карт выдает отключение при касании карты; барьер остается открытым по таймеру в течение 3 с.</div>
+    <div><span class="e">:ik-telefon:</span><b>Уведомления телефона</b>Push-сообщение — это прерывание; открывать приложение каждую минуту для проверки — polling. Первое экономит батарею.</div>
+    <div><span class="e">:ik-soat:</span><b>Умные часы</b>Прерывание таймера каждую секунду обновляет экран, а остальное время процессор спит (лекция 14).</div>
+    <div><span class="e">:ik-avtobus:</span><b>Турникет метро</b>Считыватель карт выдаёт прерывание «карта приложена»; створки по таймеру остаются открытыми 3 с.</div>
   </div>
   <div class="w-tf" data-title="Верно или неверно?"><script type="application/json">
   [{"s":"16 MHz da prescaler 256 bo‘lsa, bir tik 16 mkS.","a":true,"e":"256 / 16 000 000 s = 16 mkS."},
@@ -1564,7 +1564,7 @@ window[P+'_mcu'].core={translate:translate,Runtime:Runtime,mkLog:mkLog};
     <details class="qa"><summary>Какие виды отключений есть в ATmega328P?</summary><p>Внешние (INT0, INT1), изменение пин-кода (PCINT), таймер (overflow, compare, capture), периферия (UART, SPI, TWI, ADC, EEPROM, компаратор), watchdog.</p></details>
     <details class="qa"><summary>Каковы основные принципы написания ИПР?</summary><p>Будьте короткими; не используйте delay и Serial; общие переменные являются волатильными; многобайтовое значение в цикле ((() читайте атомарно (noInterrupts/interrupts).</p></details>
     <details class="qa"><summary>Когда выбрать Polling и отключение?</summary><p>Поллинг достаточно для медленных, малозначительных случаев; отключение для коротких, быстрых или неизбежных событий (импульсы, кодировщик, разбуждение).</p></details>
-    <details class="qa"><summary>Как многозадачность организуется с millis (()?</summary><p>Сохраняется последнее время для каждой задачи; в цикле <code>millis() - последний &gt;= промежуток</code> выполняется задача , и <code>последний += промежуток</code>; нигде нет задержки.</p></details>
+    <details class="qa"><summary>Как многозадачность организуется с millis (()?</summary><p>Сохраняется последнее время для каждой задачи; в цикле <code>millis() - oxirgi &gt;= oraliq</code> выполняется задача , и <code>oxirgi += oraliq</code>; нигде нет задержки.</p></details>
   </div>
 </section>
 
@@ -1621,8 +1621,8 @@ window[P+'_mcu'].core={translate:translate,Runtime:Runtime,mkLog:mkLog};
   <div class="notes-box"></div>
   <div class="row" style="margin-top:16px"><button class="btn sm" id="resetBtn" type="button">↻ Сбросить результаты</button></div>
 </section>
-<nav class="pager"><a class="prev" href="05_Raqamli_kirish_chiqish_portlari_va_GPIO_bilan_ishlash.html"><small>← Предыдущий урок</small><b>Доклад No 5 . Работа с цифровыми портами ввода-вывода и GPIO</b></a><a class="next" href="07_PWM_signallari_va_servo_hamda_motorlarni_boshqarish.html"><small>Следующий урок →</small><b>Доклад No 7 . Сигналы PWM и управление сервомоторами</b></a></nav>
-<footer class="foot">© 2026 Hakimov Bahtiyorjon Muzaffar o‘g‘li · На основе программы Микроконтроллеры и программирование (МКД2706) · Андижанский государственный университет · <a href="../index.html">Страница курса</a> · <a href="https://eduhakimov.github.io/?lang=ru" rel="author">Дом: Главная страница eduhakimov.github.io</a></footer>
+<nav class="pager"><a class="prev" href="05_Raqamli_kirish_chiqish_portlari_va_GPIO_bilan_ishlash.html"><small>← Предыдущее занятие</small><b>Лекция 5. Цифровые порты ввода-вывода и работа с GPIO</b></a><a class="next" href="07_PWM_signallari_va_servo_hamda_motorlarni_boshqarish.html"><small>Следующее занятие →</small><b>Лекция 7. PWM-сигналы и управление сервоприводами и моторами</b></a></nav>
+<footer class="foot">© 2026 Hakimov Bahtiyorjon Muzaffar o‘g‘li · По программе курса «Микроконтроллеры и программирование» (MKD2706) · Андижанский государственный университет · <a href="../index.html">Страница курса</a> · <a href="https://eduhakimov.github.io/?lang=ru" rel="author">:ik-uy: Главная · eduhakimov.github.io</a></footer>
 </main>
 </div>
 <button class="icon-btn to-top" type="button" aria-label="Наверх">↑</button>
