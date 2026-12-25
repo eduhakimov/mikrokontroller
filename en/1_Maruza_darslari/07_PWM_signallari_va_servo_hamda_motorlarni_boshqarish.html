@@ -612,7 +612,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/mikrokontroller/1_Maruza_darslari/07_PWM_signallari_va_servo_hamda_motorlarni_boshqarish.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/mikrokontroller/en/1_Maruza_darslari/07_PWM_signallari_va_servo_hamda_motorlarni_boshqarish.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/mikrokontroller/ru/1_Maruza_darslari/07_PWM_signallari_va_servo_hamda_motorlarni_boshqarish.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/mikrokontroller/zh/1_Maruza_darslari/07_PWM_signallari_va_servo_hamda_motorlarni_boshqarish.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/mikrokontroller/1_Maruza_darslari/07_PWM_signallari_va_servo_hamda_motorlarni_boshqarish.html">
 </head>
 <body data-prog="mk">
-<script type="application/json" id="lesson-meta">{"id": "M07", "kind": "maruza", "num": 7, "prog": "mk", "title": "PWM signals and controlling servos and motors", "lead": "An Arduino pin knows only two things: <b>0 V</b> or <b>5 V</b>. Even so, it can dim an LED, spin a greenhouse fan at half speed and turn a servo arm to exactly 37°. The secret is <b>PWM</b> (pulse-width modulation): switching the pin on and off hundreds of times per second to control the “average” voltage. In this lesson you will see PWM on an oscilloscope, measure servo pulses, assemble an H-bridge by hand and program an LED, a servo and a DC motor on a virtual Arduino.", "duration": "2 academic hours (80 minutes)", "goals": ["You can find the average voltage by calculating the period, frequency and duty cycle of a PWM signal.", "you can control LED brightness and motor speed with analogWrite() and identify the PWM pins of the Uno", "You can calculate the limiting resistor for an LED by Ohm ' s law", "you can explain the structure of the servo motor, 50 Hz control signal and functions of the Servo library", "You can directly connect the DC motor via a transistor, protective diode and H-bridge driver (L293D/L298N)", "You can write PWM, servo and motor programs on a virtual board in the browser to perform automatic testing"], "plan": ["The principle of operation of PWM (Pulse Width Modulation) technology", "LED and motor control with PWM", "Structure and control methods of servo motors", "DC motors controlled by microcontroller"], "file": "07_PWM_signallari_va_servo_hamda_motorlarni_boshqarish.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "M07", "kind": "maruza", "num": 7, "prog": "mk", "title": "PWM signals and controlling servos and motors", "lead": "An Arduino pin knows only two things: <b>0 V</b> or <b>5 V</b>. Even so, it can dim an LED, spin a greenhouse fan at half speed and turn a servo arm to exactly 37°. The secret is <b>PWM</b> (pulse-width modulation): switching the pin on and off hundreds of times per second to control the “average” voltage. In this lesson you will see PWM on an oscilloscope, measure servo pulses, assemble an H-bridge by hand and program an LED, a servo and a DC motor on a virtual Arduino.", "duration": "2 academic hours (80 minutes)", "goals": ["calculate the period, frequency and duty cycle of a PWM signal and find the average voltage", "control LED brightness and motor speed with analogWrite() and identify the PWM pins of the Uno", "calculate the limiting resistor for an LED using Ohm’s law", "explain the structure of a servo motor, the 50 Hz control signal and the functions of the Servo library", "correctly connect a DC motor through a transistor, a protection diode and an H-bridge driver (L293D/L298N)", "write PWM, servo and motor programs on a virtual board in the browser and pass the automatic check"], "plan": ["How PWM (Pulse Width Modulation) technology works", "Controlling LEDs and motors with PWM", "Structure and control methods of servo motors", "Controlling DC motors with a microcontroller"], "file": "07_PWM_signallari_va_servo_hamda_motorlarni_boshqarish.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="Contents"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">µC</span><span>Microcontrollers and Programming</span></a>
@@ -643,12 +643,12 @@ code{color:var(--accent)}
   </div>
   <div class="num">07</div>
 </header>
-<section class="sec" data-toc="Goals and plan" data-no="★"><h2>Lesson goals and plan</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">By the end of the lesson you will…</h4><ul class="clean"><li>You can find the average voltage by calculating the period, frequency and duty cycle of a PWM signal.</li><li>you can control LED brightness and motor speed with analogWrite() and identify the PWM pins of the Uno</li><li>You can calculate the limiting resistor for an LED by Ohm ' s law</li><li>you can explain the structure of the servo motor, 50 Hz control signal and functions of the Servo library</li><li>You can directly connect the DC motor via a transistor, protective diode and H-bridge driver (L293D/L298N)</li><li>You can write PWM, servo and motor programs on a virtual board in the browser to perform automatic testing</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">Plan (according to the syllabus)</h4><ol class="plan"><li>The principle of operation of PWM (Pulse Width Modulation) technology</li><li>LED and motor control with PWM</li><li>Structure and control methods of servo motors</li><li>DC motors controlled by microcontroller</li></ol></div></div><div class="pyto"><p>Today ' s basic formula is one: <b>It is<sub>four</sub> = D × 5 V</b>Everything else is just LED, servo, motor different versions of the same idea. Feel free to change values in the simulator: you don't burn a virtual circuit board!</p></div></section>
-<div class="hook"><b class="q">How do you compare 5 volts to 2.5 volts?</b><p>There's a fan in the greenhouse at Andijon that has to go full speed during the day, and then half speed in the morning. <b>0 to V</b> or <b>5 V is</b>So where do we get 2.5 volts for half the speed? <b>we won ' t change</b>We can turn the pin on and off very quickly -- it's half-off, half-on -- but our motor and eyes don't notice these rapid changes, and they only detect about 2.5 volts on average.</p></div>
+<section class="sec" data-toc="Goals and plan" data-no="★"><h2>Lesson goals and plan</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">By the end of the lesson you will be able to…</h4><ul class="clean"><li>calculate the period, frequency and duty cycle of a PWM signal and find the average voltage</li><li>control LED brightness and motor speed with analogWrite() and identify the PWM pins of the Uno</li><li>calculate the limiting resistor for an LED using Ohm’s law</li><li>explain the structure of a servo motor, the 50 Hz control signal and the functions of the Servo library</li><li>correctly connect a DC motor through a transistor, a protection diode and an H-bridge driver (L293D/L298N)</li><li>write PWM, servo and motor programs on a virtual board in the browser and pass the automatic check</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">Plan (according to the syllabus)</h4><ol class="plan"><li>How PWM (Pulse Width Modulation) technology works</li><li>Controlling LEDs and motors with PWM</li><li>Structure and control methods of servo motors</li><li>Controlling DC motors with a microcontroller</li></ol></div></div><div class="pyto"><p>There is one main formula today: <b>U<sub>avg</sub> = D × 5 V</b>. Everything else (LED, servo, motor) is this same idea in different outfits. Change the values in the simulator freely: you cannot burn out a virtual board!</p></div></section>
+<div class="hook"><b class="q">How can you “make” 2.5 volts out of 5 volts?</b><p>A greenhouse in Andijan has a fan. In the daytime heat it must spin at full speed, while in the morning half speed is enough. But an Arduino pin has only two states: <b>0 V</b> or <b>5 V</b>. Where do we get 2.5 V for half speed? The answer is unexpected: we <b>do not change</b> the voltage; instead we switch the pin on and off very quickly, on for half of the time and off for the other half. The motor and our eyes do not notice such rapid changes and feel an “average” of 2.5 V. Your smartphone screen brightness, the speed of an electric scooter and drone propellers are all controlled in exactly this way.</p></div>
 
 <section class="sec" data-toc="Key terms" data-sub="Glossary">
   <h2>Key terms</h2>
-  <p class="lead-p">First, try to remember the meaning of a term and then click on it to check.</p>
+  <p class="lead-p">First recall the meaning of the term yourself, then tap the card to check.</p>
   <div class="w-flip" data-title="10 key terms"><script type="application/json">
   [
    {"t":"PWM (pulse width modulation)","d":"Pulse-width modulation: A method of controlling the average power by changing the pulse width (near time) without changing the frequency."},
@@ -665,19 +665,19 @@ code{color:var(--accent)}
   </script></div>
 </section>
 
-<section class="sec" data-toc="Principle of PWM" data-sub="Topic 7.1">
-  <h2>The principle of operation of PWM (Pulse Width Modulation) technology</h2>
-  <p class="lead-p">A digital pin cannot be half-true. <b>very fast</b> So if you turn it on and off 490 times per second, each time for a quarter of a cycle, that's the same thing as 1⁄4 of 5 volts minus 1.25 volts to the LED, the motor, and our eyes.</p>
-  <div class="callout def"><span class="ct">Definition</span><p><strong>PWM (pulse width modulation)</strong> A constant-frequency rectangular signal with a variable pulse duration that can be loaded <b>average</b> a method of controlling voltage or power.</p></div>
+<section class="sec" data-toc="The PWM principle" data-sub="Topic 7.1">
+  <h2>How PWM (Pulse Width Modulation) technology works</h2>
+  <p class="lead-p">A digital pin cannot be “half on”. But it can be switched on and off <b>very quickly</b>. If we switch it 490 times a second and the on time is a quarter of the period each time, then to an LED, a motor and our eyes it looks just like a quarter of 5 V, that is, 1.25 V.</p>
+  <div class="callout def"><span class="ct">Definition</span><p><strong>PWM (pulse-width modulation)</strong> is a method of controlling the <b>average</b> voltage or power delivered to a load by changing the duration of the pulse (on state) in a constant-frequency square-wave signal.</p></div>
 
   <div class="grid c3">
     <div class="feature"><div class="ic">T by</div><h4>Period</h4><p><code>T = 1 / f</code>. 490 Hz → T ≈ 2.04 ms; 980 Hz → T ≈ 1.02 ms.</p></div>
-    <div class="feature"><div class="ic">D. Other</div><h4>Filling in</h4><p><code>D = t<sub>on</sub> / T</code>In analogWrite: <code>D = qiymat / 255</code>.</p></div>
-    <div class="feature"><div class="ic">It is</div><h4>Average voltage</h4><p><code>U<sub>four</sub> = D × U<sub>max is</sub></code>. D = 50% at 5 V → 2.5 V.</p></div>
+    <div class="feature"><div class="ic">D. Other</div><h4>Duty cycle</h4><p><code>D = t<sub>on</sub> / T</code>. In analogWrite: <code>D = qiymat / 255</code>.</p></div>
+    <div class="feature"><div class="ic">It is</div><h4>Average voltage</h4><p><code>U<sub>avg</sub> = D × U<sub>max</sub></code>. At 5 V, D = 50% → 2.5 V.</p></div>
   </div>
 
-  <h3>Live oscillograph: see the PWM with your own eyes</h3>
-  <p>The oscillograph at the bottom shows a signal from an Arduino pin. <code>analogWrite()</code> Select Slow mode and lower it to 140 Hz: LED <b>million</b> If you increase the frequency, the flickering stops and the LED just blinks -- it's inertial eye.</p>
+  <h3>Live oscilloscope: see PWM with your eyes</h3>
+  <p>The oscilloscope below shows the signal on an Arduino pin. The slider is the value passed to <code>analogWrite()</code>. Choose “slow mode” and lower the frequency to 1–40 Hz: the LED starts to <b>flicker</b>. If you raise the frequency, the flicker disappears and the LED simply looks dim; this is the inertia of the eye (persistence of vision).</p>
   <div class="card" id="m07-osc">
     <style>
       #m07-osc .o-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:6px 0}
@@ -696,11 +696,11 @@ code{color:var(--accent)}
     </style>
     <h4 style="margin-top:0">:ik-grafik: PWM oscilloscope and persistence of vision</h4>
     <div class="o-row"><label>Pin / mode: <select class="o-pin" aria-label="Pin number">
-      <option value="490">~9-pin (Timer1, ≈ 490 Hz)</option><option value="980">~ 5-pin (Timer0, ≈ 980 Hz)</option><option value="slow">Slow mode (140 Hz) visual</option></select></label></div>
-    <div class="o-row"><span>write =</span><input type="range" class="o-d" min="0" max="255" value="64" aria-label="analogWrite value"><span class="o-v">64</span></div>
-    <div class="o-row o-fr" style="display:none"><span>frequency =</span><input type="range" class="o-f" min="1" max="40" value="3" aria-label="frequency"><span class="o-v o-fv">3 Hz is</span></div>
-    <div class="o-g"><canvas width="640" height="210" aria-label="PWM signal chart"></canvas><div><div class="o-led"></div><div class="mkb-v" style="text-align:center;font-size:.8rem;color:var(--muted)">LED (through 220 Ohms)</div></div></div>
-    <div class="o-num"><div><span>Filling D</span><b class="n-d">25,1%</b></div><div><span>Period T</span><b class="n-t">2,04 seconds</b></div><div><span>Load time t<sub>and ten</sub></span><b class="n-on">0.51 seconds</b></div><div><span>It is<sub>four</sub></span><b class="n-u">1,25 V or more</b></div></div>
+      <option value="490">pin ~9 (Timer1, ≈ 490 Hz)</option><option value="980">pin ~5 (Timer0, ≈ 980 Hz)</option><option value="slow">Slow mode (1–40 Hz): see it with your eyes</option></select></label></div>
+    <div class="o-row"><span>analogWrite =</span><input type="range" class="o-d" min="0" max="255" value="64" aria-label="analogWrite value"><span class="o-v">64</span></div>
+    <div class="o-row o-fr" style="display:none"><span>frequency =</span><input type="range" class="o-f" min="1" max="40" value="3" aria-label="frequency"><span class="o-v o-fv">3 Hz</span></div>
+    <div class="o-g"><canvas width="640" height="210" aria-label="PWM signal graph"></canvas><div><div class="o-led"></div><div class="mkb-v" style="text-align:center;font-size:.8rem;color:var(--muted)">LED (through 220 Ω)</div></div></div>
+    <div class="o-num"><div><span>Duty cycle D</span><b class="n-d">25.1%</b></div><div><span>Period T</span><b class="n-t">2.04 ms</b></div><div><span>On time t<sub>on</sub></span><b class="n-on">0.51 ms</b></div><div><span>U<sub>avg</sub></span><b class="n-u">1.25 V</b></div></div>
     <p class="o-msg" style="margin:8px 0 0;font-size:.92rem;color:var(--text-2)"></p>
   </div>
   <script>
@@ -740,17 +740,17 @@ code{color:var(--accent)}
   })();
   </script>
 
-  <h3>How do you create a PWM on an Arduino Uno?</h3>
-  <p>PWM is generated not by the processor but by <b>hardware timers</b> (remember Lecture 6): the timer counter counts from 0 to 255, and the pin switches off when the value exceeds the number you gave. That is why PWM does not stop after <code>analogWrite()</code> is called, even if the processor is busy with something else.</p>
-  <div class="table-wrap"><div class="cap">Table 7.1 PWM pins for the Arduino Uno (ATmega328P) and other devices</div>
-  <table><thead><tr><th>The pins</th><th>Timer</th><th>Frequency</th><th>Note</th></tr></thead><tbody>
-    <tr><td><code>~5</code>, <code>~6</code></td><td>Timer0 is</td><td>≈ 980 Hz</td><td>Timer0 is <code>millis()</code> and <code>delay()</code> also works for do not change its settings</td></tr>
-    <tr><td><code>~9</code>, <code>~10</code></td><td>Timer1 (16 bytes)</td><td>≈ 490 Hz</td><td><code>Servo</code> library occupies Timer1 → on pins 9 and 10 <code>analogWrite</code> will not work</td></tr>
-    <tr><td><code>~3</code>, <code>~11</code></td><td>Timer2 is</td><td>≈ 490 Hz</td><td><code>tone()</code> function uses Timer2</td></tr>
+  <h3>How is PWM generated on the Arduino Uno?</h3>
+  <p>PWM is created not by the processor but by <b>hardware timers</b> (remember Lecture 6): the timer counter counts from 0 to 255, and the pin switches off when the value exceeds the number you gave. So after <code>analogWrite()</code> is called, PWM does not stop even if the processor is busy with something else.</p>
+  <div class="table-wrap"><div class="cap">Table 7.1. PWM pins of the Arduino Uno (ATmega328P)</div>
+  <table><thead><tr><th>Pins</th><th>Timer</th><th>Frequency</th><th>Note</th></tr></thead><tbody>
+    <tr><td><code>~5</code>, <code>~6</code></td><td>Timer0</td><td>≈ 980 Hz</td><td>Timer0 also serves <code>millis()</code> and <code>delay()</code>: do not change its settings</td></tr>
+    <tr><td><code>~9</code>, <code>~10</code></td><td>Timer1 (16 bit)</td><td>≈ 490 Hz</td><td>The <code>Servo</code> library takes over Timer1 → <code>analogWrite</code> stops working on pins 9 and 10</td></tr>
+    <tr><td><code>~3</code>, <code>~11</code></td><td>Timer2</td><td>≈ 490 Hz</td><td>The <code>tone()</code> function uses Timer2</td></tr>
   </tbody></table></div>
-  <div class="callout info"><span class="ct">What about ESP32?</span><p>On the ESP32 there is a separate <b>LEDC</b> module for PWM: 16 channels, frequency and resolution (number of bits) are set in software, and it can be connected to almost any GPIO. In the 3.x core of Arduino-ESP32: <code>ledcAttach(pin, 5000, 8);</code> and <code>ledcWrite(pin, 128);</code> (in the old 2.x version <code>ledcSetup</code> + <code>ledcAttachPin</code>). In new versions <code>analogWrite()</code> works too.</p></div>
+  <div class="callout info"><span class="ct">And on the ESP32?</span><p>On the ESP32 there is a separate <b>LEDC</b> module for PWM: 16 channels, frequency and resolution (number of bits) are set in software, and it can be connected to almost any GPIO. In the 3.x core of Arduino-ESP32: <code>ledcAttach(pin, 5000, 8);</code> and <code>ledcWrite(pin, 128);</code> (in the old 2.x version <code>ledcSetup</code> + <code>ledcAttachPin</code>). In new versions <code>analogWrite()</code> works too.</p></div>
 
-  <div class="w-py" id="py-1" data-title="Calculation: analogWrite value → D and U" data-desc="Enter a value between 0255 and U. Subtract the saturation coefficient to one-digit accuracy, and the mean voltage (at 5 V source) to two-digit accuracies. Example: 128 → D = 50.2% and U = 2.51 V." data-stdin="128">
+  <div class="w-py" id="py-1" data-title="Calculation: analogWrite value → D and U" data-desc="A value from 0 to 255 is input. Print the duty cycle with one decimal place and the average voltage (with a 5 V supply) with two decimal places. Example: 128 → “D = 50.2%” and “U = 2.51 V”." data-stdin="128">
   <script type="text/plain" class="kod">
 qiymat = int(input())
 # D = qiymat / 255, U = D * 5
@@ -771,18 +771,18 @@ print(f"U = {d * 5:.2f} V")
   </script></div>
 </section>
 
-<section class="sec" data-toc="LED and motor with PWM" data-sub="Topic 7.2">
-  <h2>LED and motor control with PWM</h2>
-  <p class="lead-p">The same PWM signal on the LED <b>to brightness</b>, with DC motor <b>to speed</b>, in the heater <b>to temperature</b> The only difference is in the connector scheme: the LED can be switched on directly by a pin (through a resistor), whereas the motor needs an power supply transistor or driver.</p>
+<section class="sec" data-toc="LEDs and motors with PWM" data-sub="Topic 7.2">
+  <h2>Controlling LEDs and motors with PWM</h2>
+  <p class="lead-p">The same PWM signal becomes <b>brightness</b> on an LED, <b>speed</b> on a DC motor and <b>temperature</b> on a heater. The only difference is the wiring: a pin can light an LED directly (through a resistor), but a motor needs an “amplifier”, a transistor or a driver.</p>
 
-  <h3>LED: first the resistor, then the PWM</h3>
-  <p>LED is a device that operates with current. A resistorless LED has no restricted current and it (or the pin) will fail quickly. The value of the resistor can be found from Ohm's law:</p>
-  <div class="callout def"><span class="ct">Formula</span><p><code>R = (U<sub>manba</sub> − U<sub>LED</sub>) / I</code>. Red LED: It<sub>LED</sub> ≈ 2 V, I = 15 mA → R = (5 − 2) / 0.015 = <b>200 Ω</b> → nearest standard value <b>220 Ω</b>. Longer than the ATmega328P pin <b>20 mA or more</b> It is recommended to take around, <b>40 mA or more</b> is the absolute limit.</p></div>
-  <div class="table-wrap"><div class="cap">Connection: LED, potentiometer and fan</div>
-  <table><thead><tr><th>The Arduino pin</th><th>Component</th><th>Note</th></tr></thead><tbody>
-    <tr><td><code>~9</code> → 220 Ω → anode of the LED (+)</td><td>Red LED</td><td>LED cathode (short leg) → GND</td></tr>
-    <tr><td><code>A0</code></td><td>The middle foot of the potentiometer (10 kΩ)</td><td>outer legs → 5V and GND</td></tr>
-    <tr><td><code>~6</code> → 1 kΩ → base/frame of the transistor</td><td>Ventilator (DC engine)</td><td>motor from a separate source; Scheme in topic 7.4</td></tr>
+  <h3>LED: resistor first, then PWM</h3>
+  <p>An LED is a current-driven device. The current through an LED connected without a resistor is not limited, and it (or the pin) quickly fails. The resistor value is found from Ohm’s law:</p>
+  <div class="callout def"><span class="ct">Formula</span><p><code>R = (U<sub>supply</sub> − U<sub>LED</sub>) / I</code>. Red LED: U<sub>LED</sub> ≈ 2 V, I = 15 mA → R = (5 − 2) / 0.015 = <b>200 Ω</b> → nearest standard value <b>220 Ω</b>. For long-term use it is recommended to draw about <b>20 mA</b> from an ATmega328P pin; <b>40 mA</b> is the absolute limit.</p></div>
+  <div class="table-wrap"><div class="cap">Table 7.2. Wiring: LED, potentiometer and fan</div>
+  <table><thead><tr><th>Arduino pin</th><th>Component</th><th>Note</th></tr></thead><tbody>
+    <tr><td><code>~9</code> → 220 Ω → LED anode (+)</td><td>Red LED</td><td>LED cathode (short leg) → GND</td></tr>
+    <tr><td><code>A0</code></td><td>Middle leg of the potentiometer (10 kΩ)</td><td>outer legs → 5V and GND</td></tr>
+    <tr><td><code>~6</code> → 1 kΩ → transistor base/gate</td><td>Fan (DC motor)</td><td>motor powered from a separate source; circuit in topic 7.4</td></tr>
   </tbody></table></div>
   <pre class="code"><span class="code-cap">Smoothly turning an LED on and off (fade)</span><span class="tk">const int</span> LED = <span class="tn">9</span>;          <span class="tc">// ~ belgili PWM pin</span>
 
@@ -800,13 +800,13 @@ print(f"U = {d * 5:.2f} V")
     <span class="tb">delay</span>(<span class="tn">20</span>);
   }
 }</pre>
-  <div class="callout tip"><span class="ct">Not with eyelashes</span><p>Our visual perception of brightness is roughly logarithmic: a change from 0 to 50 seems very large, and 200 to 255 almost imperceptible. <b>gamma-corrected</b> The value is given as a curve near the square, e.g. <code>analogWrite(LED, b * b / 255)</code>.</p></div>
+  <div class="callout tip"><span class="ct">The eye is not “linear”</span><p>Our eye perceives brightness roughly logarithmically: a change from 0 → 50 looks very large, while 200 → 255 is barely noticeable. That is why professional lamps apply <b>gamma correction</b>: the value follows a curve close to a square, for example <code>analogWrite(LED, b * b / 255)</code>.</p></div>
 
-  <h3>Speed of the motor: PWM + dead zone</h3>
-  <p>The DC motor's speed is almost proportional to the average voltage it receives. <b>not activated at all</b>: a certain minimum voltage is required to overcome the starting torque. This dead zone in real projects, where either the minimum PWM value for the engine is selected (e.g., 6080) or the engine is run with a short turtki first.</p>
+  <h3>Motor speed: PWM + the “dead zone”</h3>
+  <p>The speed of a DC motor is almost proportional to the average voltage applied to it. But at small D the motor <b>does not move at all</b>: a certain minimum voltage is needed to overcome friction and the starting torque. This is the “dead zone”: in real projects a minimum PWM value is chosen for the motor (for example, 60–80), or the motor is first started with a short “kick”.</p>
 
-  <h3>Virtual Arduino: LED and greenhouse fan</h3>
-  <p>This is a browser simulator that understands real Arduino applications. <b>Launching</b> And then you have a little bit of pressure on the button, push down on the potentiometer. <b>missions</b>Do this: The Check button accelerates your application in virtual time and automatically checks the pin status.</p>
+  <h3>Virtual Arduino: an LED and a greenhouse fan</h3>
+  <p>This is a browser simulator that understands real Arduino programs. Change the code, press the <b>Run</b> button and move the potentiometer. Complete the <b>missions</b> below: the “Check” button runs your program speeded up in virtual time and checks the pin states automatically.</p>
   <div id="m07-b1"></div>
 <script>
 window.m07MK = (function(){
@@ -1196,7 +1196,7 @@ return {board:board,compile:compile,translate:translate,makeRT:makeRT,helpers:he
   })();
   </script>
 
-  <div class="w-py" id="py-2" data-title="Calc: LED resistor" data-desc="The LED voltage (V, fraction) and the desired current (mA, whole) are entered; source is 5 V. Subtract the resistor value by an integer ohm: R = 150 Ohm." data-stdin="2.0\n20">
+  <div class="w-py" id="py-2" data-title="Calculation: the LED resistor" data-desc="The LED voltage (V, decimal) and the required current (mA, integer) are input; the supply is 5 V. Print the resistor value in whole ohms: “R = 150 Ohm”." data-stdin="2.0\n20">
   <script type="text/plain" class="kod">
 u_led = float(input())
 tok_ma = int(input())
@@ -1211,34 +1211,34 @@ print(f"R = {r:.0f} Ohm")
   </script></div>
 </section>
 
-<section class="sec" data-toc="Servo engines" data-sub="Topic 7.3">
+<section class="sec" data-toc="Servo motors" data-sub="Topic 7.3">
   <h2>Structure and control methods of servo motors</h2>
-  <p class="lead-p">A conventional engine just spins. <b>The Servo</b> And it turns at a specific angle as you say, and keeps that position: the lock on the door of the Grapevine post office, the handrail in the parking lot, the robotic arm joint, the mechanism to turn the solar panel toward the sun.</p>
+  <p class="lead-p">An ordinary motor just spins. A <b>servo</b> turns to an exact angle on command and “holds” that position: the lock on an Uzum parcel locker door, a car park barrier, a robot arm joint, a mechanism that turns a solar panel towards the sun.</p>
   <figure class="fig">
-    <svg viewBox="0 0 660 190" role="img" aria-label="Internal structure of the servo motor">
+    <svg viewBox="0 0 660 190" role="img" aria-label="Internal structure of a servo motor">
       <g font-family="IBM Plex Sans, sans-serif" font-size="13">
         <rect x="10" y="40" width="130" height="70" rx="10" fill="rgba(96,165,250,.12)" stroke="#60A5FA" stroke-width="2"/><text x="75" y="70" fill="#93C5FD" text-anchor="middle">Control</text><text x="75" y="88" fill="#93C5FD" text-anchor="middle">platasi</text>
-        <rect x="180" y="40" width="110" height="70" rx="10" fill="rgba(251,191,36,.12)" stroke="#FBBF24" stroke-width="2"/><text x="235" y="80" fill="#FDE68A" text-anchor="middle">DC engine</text>
-        <rect x="330" y="40" width="130" height="70" rx="10" fill="rgba(74,222,128,.12)" stroke="#4ADE80" stroke-width="2"/><text x="395" y="70" fill="#86EFAC" text-anchor="middle">Reducer</text><text x="395" y="88" fill="#86EFAC" text-anchor="middle">(wheels fitted)</text>
-        <rect x="500" y="40" width="150" height="70" rx="10" fill="rgba(251,146,60,.12)" stroke="#FB923C" stroke-width="2"/><text x="575" y="70" fill="#FDBA74" text-anchor="middle">Output axis +</text><text x="575" y="88" fill="#FDBA74" text-anchor="middle">potensiometr</text>
+        <rect x="180" y="40" width="110" height="70" rx="10" fill="rgba(251,191,36,.12)" stroke="#FBBF24" stroke-width="2"/><text x="235" y="80" fill="#FDE68A" text-anchor="middle">DC motor</text>
+        <rect x="330" y="40" width="130" height="70" rx="10" fill="rgba(74,222,128,.12)" stroke="#4ADE80" stroke-width="2"/><text x="395" y="70" fill="#86EFAC" text-anchor="middle">Gearbox</text><text x="395" y="88" fill="#86EFAC" text-anchor="middle">(gear wheels)</text>
+        <rect x="500" y="40" width="150" height="70" rx="10" fill="rgba(251,146,60,.12)" stroke="#FB923C" stroke-width="2"/><text x="575" y="70" fill="#FDBA74" text-anchor="middle">Output shaft +</text><text x="575" y="88" fill="#FDBA74" text-anchor="middle">potensiometr</text>
         <path d="M140 75h36M290 75h36M460 75h36" stroke="#A8C7B2" stroke-width="2" marker-end="url(#m07ar)"/>
         <path d="M575 110v40H75v-36" fill="none" stroke="#FB7185" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#m07ar)"/>
-        <text x="330" y="168" fill="#FDA4AF" text-anchor="middle">Reverse relationship: Which angle am I at right now?</text>
+        <text x="330" y="168" fill="#FDA4AF" text-anchor="middle">feedback: “what angle am I at now?”</text>
         <text x="75" y="28" fill="#A8C7B2" text-anchor="middle">signal (PWM pulse) →</text>
         <defs><marker id="m07ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#A8C7B2"/></marker></defs>
       </g>
     </svg>
-    <figcaption><b>Figure 7.1 is shown below.</b> The servo is a closed system: it takes the right angle from the plate's impulse, the right angle from the potentiometer, and turns the motor until the difference equals zero.</figcaption>
+    <figcaption><b>Fig. 7.1.</b> A servo is a closed-loop system: the board gets the “required angle” from the pulse and the “actual angle” from the potentiometer, and turns the motor until the difference becomes zero</figcaption>
   </figure>
-  <div class="table-wrap"><div class="cap">Micro servo wires (such as SG90)</div>
-  <table><thead><tr><th>Wire color</th><th>Purpose</th><th>Connecting to Arduino</th></tr></thead><tbody>
-    <tr><td>brown / black</td><td>GND</td><td>GND (common with the source GND)</td></tr>
-    <tr><td>red</td><td>+ 5 V supply</td><td>5V (single small servo) or external 5V source</td></tr>
-    <tr><td>dark yellow / yellow</td><td>Signal (pulse)</td><td>any digital pin, such as <code>9</code></td></tr>
+  <div class="table-wrap"><div class="cap">Table 7.3. Wires of a micro servo (such as the SG90)</div>
+  <table><thead><tr><th>Wire color</th><th>Purpose</th><th>Connection to Arduino</th></tr></thead><tbody>
+    <tr><td>brown / black</td><td>GND</td><td>GND (common with the external supply GND)</td></tr>
+    <tr><td>red</td><td>+5 V power</td><td>5V (one small servo) or an external 5 V source</td></tr>
+    <tr><td>orange / yellow</td><td>Signal (pulse)</td><td>any digital pin, for example <code>9</code></td></tr>
   </tbody></table></div>
 
   <h3>Control signal: one pulse every 20 ms</h3>
-  <p>Servo means a special type of PWM: each <b>20 seconds</b> one pulse at (50 Hz) and the angle <b>wide impulse</b> The classical standard is 1 ms → 0°, 1.5 ms → 90°, 2 ms → 180°. Most low-cost servos accept a wider range (≈ 0.52.5 ms), so the Arduino <code>Servo</code> library by silence <b>544 2400 bytes</b> It uses a space.</p>
+  <p>A servo understands a special kind of PWM: one pulse arrives every <b>20 ms</b> (50 Hz), and the angle is set by the <b>pulse width</b>. The classic standard is 1 ms → 0°, 1.5 ms → 90°, 2 ms → 180°. Most cheap servos accept a wider range (≈ 0.5–2.5 ms), so the Arduino <code>Servo</code> library uses the <b>544–2400 µs</b> range by default.</p>
   <div class="card" id="m07-srv">
     <style>
       #m07-srv .s-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}
@@ -1251,11 +1251,11 @@ print(f"R = {r:.0f} Ohm")
       #m07-srv .s-info{font-family:var(--f-mono);font-size:.88rem;color:var(--text-2);margin-top:6px}
     </style>
     <h4 style="margin-top:0">:ik-sozlama: Servo pulse lab</h4>
-    <div class="s-row"><span>pulse is</span><input type="range" class="s-p" min="500" max="2500" step="10" value="1500" aria-label="wide impulse, mx"><span class="s-v">1500 bytes</span></div>
-    <div class="s-row"><button class="btn sm s-b" type="button" data-a="0">write ((0))</button><button class="btn sm s-b" type="button" data-a="45">write ((45))</button><button class="btn sm s-b" type="button" data-a="90">write ((90))</button><button class="btn sm s-b" type="button" data-a="180">write ((180))</button>
-      <label style="margin-left:auto">Intermediate: <select class="s-r" aria-label="range of pulses"><option value="544,2400">The server library is 5442400 mks</option><option value="1000,2000">Classic: 10002000 bytes</option></select></label></div>
-    <div class="s-g"><canvas width="640" height="150" aria-label="Graph of the servo pulses"></canvas>
-      <svg viewBox="0 0 200 150" width="100%" aria-label="The Servo Arm"><rect x="45" y="70" width="110" height="60" rx="8" fill="#1d4ed8"/><text x="100" y="122" fill="#bfdbfe" font-size="11" text-anchor="middle">SG90</text><path d="M30 80 A70 70 0 0 1 170 80" fill="none" stroke="rgba(255,255,255,.15)" stroke-width="2"/><text x="22" y="96" fill="#94a3b8" font-size="10">180°</text><text x="166" y="96" fill="#94a3b8" font-size="10">0°</text><text x="94" y="14" fill="#94a3b8" font-size="10">90°</text><g class="s-arm"><rect x="96" y="76" width="70" height="9" rx="4.5" fill="#f8fafc"/></g><circle cx="100" cy="80" r="11" fill="#e5e7eb"/></svg></div>
+    <div class="s-row"><span>pulse =</span><input type="range" class="s-p" min="500" max="2500" step="10" value="1500" aria-label="pulse width, µs"><span class="s-v">1500 µs</span></div>
+    <div class="s-row"><button class="btn sm s-b" type="button" data-a="0">write(0)</button><button class="btn sm s-b" type="button" data-a="45">write(45)</button><button class="btn sm s-b" type="button" data-a="90">write(90)</button><button class="btn sm s-b" type="button" data-a="180">write(180)</button>
+      <label style="margin-left:auto">Range: <select class="s-r" aria-label="pulse range"><option value="544,2400">Servo library: 544–2400 µs</option><option value="1000,2000">Classic: 1000–2000 µs</option></select></label></div>
+    <div class="s-g"><canvas width="640" height="150" aria-label="Servo pulse graph"></canvas>
+      <svg viewBox="0 0 200 150" width="100%" aria-label="Servo arm"><rect x="45" y="70" width="110" height="60" rx="8" fill="#1d4ed8"/><text x="100" y="122" fill="#bfdbfe" font-size="11" text-anchor="middle">SG90</text><path d="M30 80 A70 70 0 0 1 170 80" fill="none" stroke="rgba(255,255,255,.15)" stroke-width="2"/><text x="22" y="96" fill="#94a3b8" font-size="10">180°</text><text x="166" y="96" fill="#94a3b8" font-size="10">0°</text><text x="94" y="14" fill="#94a3b8" font-size="10">90°</text><g class="s-arm"><rect x="96" y="76" width="70" height="9" rx="4.5" fill="#f8fafc"/></g><circle cx="100" cy="80" r="11" fill="#e5e7eb"/></svg></div>
     <div class="s-info"></div>
   </div>
   <script>
@@ -1286,17 +1286,17 @@ print(f"R = {r:.0f} Ohm")
     draw();
   })();
   </script>
-  <p>Notice: the hand is not instantly, <b>at a given speed</b> rotates (at about 60° in 0.1 s on a micro-servo). Therefore <code>write()</code> short to reach the servo after <code>delay()</code> I'm going to need it.</p>
+  <p>Note that the arm does not turn instantly but <b>at a certain speed</b> (for micro servos about 60° in 0.1 s). So after <code>write()</code> a short <code>delay()</code> is needed for the servo to get there.</p>
 
-  <h3>This is the Servo library</h3>
-  <div class="table-wrap"><div class="cap">Table 7.4 - The main functions of servo.h</div>
+  <h3>The Servo library</h3>
+  <div class="table-wrap"><div class="cap">Table 7.4. Main functions of Servo.h</div>
   <table><thead><tr><th>Function</th><th>Purpose</th></tr></thead><tbody>
-    <tr><td><code>Servo s;</code></td><td>creates a servo object (up to 12 units)</td></tr>
-    <tr><td><code>s.attach(pin)</code> / <code>s.attach(pin, min, max)</code></td><td>connects the servo to the pingo; min/max impulse limits (mx)</td></tr>
-    <tr><td><code>s.write(burchak)</code></td><td>0180° to the right</td></tr>
-    <tr><td><code>s.writeMicroseconds(us)</code></td><td>directly gives the broad impulse for fine tuning</td></tr>
-    <tr><td><code>s.read()</code></td><td>Returns the last given angle (not the actual state!)</td></tr>
-    <tr><td><code>s.detach()</code></td><td>stops the impulses servo releases</td></tr>
+    <tr><td><code>Servo s;</code></td><td>creates a servo object (up to 12 on the Uno)</td></tr>
+    <tr><td><code>s.attach(pin)</code> / <code>s.attach(pin, min, max)</code></td><td>attaches the servo to a pin; min/max are the pulse limits (µs)</td></tr>
+    <tr><td><code>s.write(burchak)</code></td><td>turns to an angle of 0–180°</td></tr>
+    <tr><td><code>s.writeMicroseconds(us)</code></td><td>sets the pulse width directly, for fine tuning</td></tr>
+    <tr><td><code>s.read()</code></td><td>returns the last angle given (not the actual position!)</td></tr>
+    <tr><td><code>s.detach()</code></td><td>stops the pulses: the servo “goes slack”</td></tr>
   </tbody></table></div>
   <pre class="code"><span class="code-cap">Uzum parcel locker door: press the button — open for 3 seconds</span><span class="tk">#include</span> &lt;Servo.h&gt;
 Servo eshik;
@@ -1315,7 +1315,7 @@ Servo eshik;
     eshik.<span class="tb">write</span>(<span class="tn">0</span>);         <span class="tc">// yopish</span>
   }
 }</pre>
-  <div class="callout warn"><span class="ct">Focus on supply</span><p>A single micro-servo can be powered via USB, but if you plug 2×3 or larger servos into the Arduino's 5V pin, the voltage will "cool" and the board may reset. <b>external 5 V supply</b> and its GND with Arduino GND <b>common</b> I'm going to do it.</p></div>
+  <div class="callout warn"><span class="ct">Watch the power supply</span><p>While turning, a servo briefly draws a large current. One micro servo can be powered over USB, but if you power 2–3 of them or a large servo from the Arduino 5V pin, the voltage “sags” and the board may reset. The solution is an <b>external 5 V supply</b> with its GND made <b>common</b> with the Arduino GND.</p></div>
 
   <div id="m07-b2"></div>
   <script>
@@ -1358,7 +1358,7 @@ Servo eshik;
   })();
   </script>
 
-  <div class="w-py" id="py-3" data-title="Calculus: what is the momentum of write?" data-desc="Enter the angle (0180, whole). Calculate the pulse width with an integer map ((() like in a servo library: us = 544 + angle × (2400 − 544) // 180. Exit as Impulse: 1472 mx." data-stdin="90">
+  <div class="w-py" id="py-3" data-title="Calculation: what pulse does write(angle) give?" data-desc="An angle (0–180, integer) is input. Calculate the pulse width with an integer map(), as the Servo library does: us = 544 + angle × (2400 − 544) // 180. Print in the form “Impuls: 1472 mks”." data-stdin="90">
   <script type="text/plain" class="kod">
 burchak = int(input())
   </script>
@@ -1370,33 +1370,33 @@ print(f"Impuls: {us} mks")
   </script></div>
 </section>
 
-<section class="sec" data-toc="DC motor controlled" data-sub="Topic 7.4">
-  <h2>DC motors controlled by microcontroller</h2>
-  <p class="lead-p">Even a tiny toy motor gets hundreds of milliamperes of current when it starts -- much more than an Arduino pin can deliver. <b>indirectly</b>Instead, it's controlled by a transistor or driver: the pin gives the command and the high current is delivered from a separate source.</p>
+<section class="sec" data-toc="Controlling a DC motor" data-sub="Topic 7.4">
+  <h2>Controlling DC motors with a microcontroller</h2>
+  <p class="lead-p">Even a small toy motor draws hundreds of milliamps at start-up, far more than an Arduino pin can supply. So the microcontroller controls the motor <b>not directly</b> but through a switch (transistor) or a driver: the pin gives the “command”, while a separate supply delivers the large current.</p>
 
-  <h3>Method 1: One transistor one direction, speed with PWM</h3>
+  <h3>Method 1: one transistor, one direction, speed by PWM</h3>
   <figure class="fig">
-    <svg viewBox="0 0 640 230" role="img" aria-label="Scheme of transistor motor control">
+    <svg viewBox="0 0 640 230" role="img" aria-label="Transistor motor control circuit">
       <g font-family="Space Mono, monospace" font-size="12" fill="none" stroke-width="2">
-        <text x="20" y="128" fill="#86EFAC" stroke="none">The Arduino ~ 9</text>
-        <path d="M110 124h40" stroke="#4ADE80"/><rect x="150" y="114" width="60" height="20" rx="3" stroke="#FBBF24"/><text x="160" y="108" fill="#FDE68A" stroke="none">1 kΩ is</text>
+        <text x="20" y="128" fill="#86EFAC" stroke="none">Arduino ~9</text>
+        <path d="M110 124h40" stroke="#4ADE80"/><rect x="150" y="114" width="60" height="20" rx="3" stroke="#FBBF24"/><text x="160" y="108" fill="#FDE68A" stroke="none">1 kΩ</text>
         <path d="M210 124h60" stroke="#4ADE80"/>
-        <circle cx="300" cy="124" r="30" stroke="#93C5FD"/><path d="M285 104v40M285 116l28-16M285 132l28 16" stroke="#93C5FD"/><text x="336" y="128" fill="#93C5FD" stroke="none">The NPN / N-MOSFET is</text>
-        <path d="M313 100V60h40" stroke="#E5E7EB"/><path d="M313 148v42" stroke="#E5E7EB"/><text x="296" y="210" fill="#A8C7B2" stroke="none">GNI (total) by country</text>
+        <circle cx="300" cy="124" r="30" stroke="#93C5FD"/><path d="M285 104v40M285 116l28-16M285 132l28 16" stroke="#93C5FD"/><text x="336" y="128" fill="#93C5FD" stroke="none">NPN / N-MOSFET</text>
+        <path d="M313 100V60h40" stroke="#E5E7EB"/><path d="M313 148v42" stroke="#E5E7EB"/><text x="296" y="210" fill="#A8C7B2" stroke="none">GND (common)</text>
         <circle cx="400" cy="60" r="26" stroke="#FBBF24"/><text x="391" y="65" fill="#FDE68A" stroke="none">and M</text>
-        <path d="M426 60h60V30" stroke="#FB7185"/><text x="470" y="22" fill="#FDA4AF" stroke="none">+6...12 V (output)</text>
-        <path d="M360 100h80" stroke="#60A5FA"/><path d="M400 100l-10 -14h20z" stroke="#60A5FA"/><path d="M388 86h24" stroke="#60A5FA"/><path d="M360 100V60M440 100V60" stroke="#60A5FA"/><text x="450" y="104" fill="#93C5FD" stroke="none">1N4007 (protective diode) is</text>
+        <path d="M426 60h60V30" stroke="#FB7185"/><text x="470" y="22" fill="#FDA4AF" stroke="none">+6…12 V (external)</text>
+        <path d="M360 100h80" stroke="#60A5FA"/><path d="M400 100l-10 -14h20z" stroke="#60A5FA"/><path d="M388 86h24" stroke="#60A5FA"/><path d="M360 100V60M440 100V60" stroke="#60A5FA"/><text x="450" y="104" fill="#93C5FD" stroke="none">1N4007 (protection diode)</text>
       </g>
     </svg>
-    <figcaption><b>Figure 7.2 is shown below.</b> Low-side switch: The pin opens the transistor so that the motor drains from an external source; the diode extinguishes the reverse voltage pulse caused when the engine is switched off</figcaption>
+    <figcaption><b>Fig. 7.2.</b> Low-side switch: the pin opens the transistor and the motor current flows from the external supply; the diode damps the reverse voltage spike that appears when the motor is switched off</figcaption>
   </figure>
   <div class="grid c2">
-    <div class="card"><h4 style="margin-top:0;color:var(--accent)">Why a diode?</h4><p style="margin:0">Motor Wheel (inductivity). When the current is cut off , it will turn itself on <b>reverse voltage shock</b> Parallel to the motor, <b>in the opposite direction</b> And the diode that's plugged in puts this energy back into the engine.</p></div>
-    <div class="card"><h4 style="margin-top:0;color:var(--accent)">What transistor?</h4><p style="margin:0">NPN for a small engine (e.g., 2N2222, TIP120 Darlington) or <b>logical level</b> An N-MOSFET (e.g., IRLZ44N fully opens at 5 V shutter speed) does not heat up and works well with PWM.</p></div>
+    <div class="card"><h4 style="margin-top:0;color:var(--accent)">Why the diode?</h4><p style="margin:0">A motor is a coil (an inductance). When its current is cut off sharply, it produces a <b>reverse voltage spike</b> (tens of volts). A diode connected in parallel with the motor <b>in the reverse direction</b> returns this energy to the motor itself and damps it.</p></div>
+    <div class="card"><h4 style="margin-top:0;color:var(--accent)">Which transistor?</h4><p style="margin:0">For a small motor use an NPN (for example, 2N2222 or the TIP120 Darlington) or a <b>logic-level</b> N-MOSFET (for example, the IRLZ44N, which opens fully with 5 V on the gate). A MOSFET does not heat up and works well with PWM.</p></div>
   </div>
 
-  <h3>Method 2: H-bridge two way</h3>
-  <p>In order to reverse the engine, you have to change the direction of current in it. <b>The H-Bridge</b> In the interactive diagram below , try typing and <b>which combination is dangerous</b> and find out what it is.</p>
+  <h3>Method 2: H-bridge, two directions</h3>
+  <p>To run a motor in reverse, the direction of the current through it must be swapped. An <b>H-bridge</b> made of four switches does this (the circuit looks like the letter “H”). Press the switches yourself in the interactive circuit below and find out <b>which combination is dangerous</b>.</p>
   <div class="card" id="m07-hb">
     <style>
       #m07-hb .h-g{display:grid;grid-template-columns:1.2fr 1fr;gap:14px;align-items:start}
@@ -1412,27 +1412,27 @@ print(f"Impuls: {us} mks")
     </style>
     <h4 style="margin-top:0">:ik-asbob: H-bridge builder</h4>
     <div class="h-g">
-      <svg viewBox="0 0 360 300" aria-label="Scheme of the H-bridge">
+      <svg viewBox="0 0 360 300" aria-label="H-bridge circuit">
         <g font-family="Space Mono, monospace" font-size="13">
-          <path class="hw-top" d="M60 30H300" stroke="#64748b" stroke-width="3" fill="none"/><text x="160" y="22" fill="#FDA4AF">+ V (source of engine)</text>
+          <path class="hw-top" d="M60 30H300" stroke="#64748b" stroke-width="3" fill="none"/><text x="160" y="22" fill="#FDA4AF">+V (motor supply)</text>
           <path class="hw-bot" d="M60 270H300" stroke="#64748b" stroke-width="3" fill="none"/><text x="168" y="292" fill="#94a3b8">GND</text>
           <path class="hw-l" d="M60 30V270" stroke="#64748b" stroke-width="3" fill="none"/><path class="hw-r" d="M300 30V270" stroke="#64748b" stroke-width="3" fill="none"/>
           <path class="hw-m" d="M60 150H130M230 150H300" stroke="#64748b" stroke-width="3" fill="none"/>
-          <g class="sw" data-s="0" tabindex="0" role="button" aria-label="Key S1"><rect x="30" y="60" width="60" height="50" rx="8" fill="#0b1020" stroke="#94a3b8" stroke-width="2"/><text x="60" y="90" fill="#e5e7eb" text-anchor="middle">S1</text></g>
-          <g class="sw" data-s="1" tabindex="0" role="button" aria-label="Key S2"><rect x="30" y="190" width="60" height="50" rx="8" fill="#0b1020" stroke="#94a3b8" stroke-width="2"/><text x="60" y="220" fill="#e5e7eb" text-anchor="middle">S2</text></g>
-          <g class="sw" data-s="2" tabindex="0" role="button" aria-label="Key S3"><rect x="270" y="60" width="60" height="50" rx="8" fill="#0b1020" stroke="#94a3b8" stroke-width="2"/><text x="300" y="90" fill="#e5e7eb" text-anchor="middle">S3</text></g>
-          <g class="sw" data-s="3" tabindex="0" role="button" aria-label="Key S4"><rect x="270" y="190" width="60" height="50" rx="8" fill="#0b1020" stroke="#94a3b8" stroke-width="2"/><text x="300" y="220" fill="#e5e7eb" text-anchor="middle">S4</text></g>
+          <g class="sw" data-s="0" tabindex="0" role="button" aria-label="switch S1"><rect x="30" y="60" width="60" height="50" rx="8" fill="#0b1020" stroke="#94a3b8" stroke-width="2"/><text x="60" y="90" fill="#e5e7eb" text-anchor="middle">S1</text></g>
+          <g class="sw" data-s="1" tabindex="0" role="button" aria-label="switch S2"><rect x="30" y="190" width="60" height="50" rx="8" fill="#0b1020" stroke="#94a3b8" stroke-width="2"/><text x="60" y="220" fill="#e5e7eb" text-anchor="middle">S2</text></g>
+          <g class="sw" data-s="2" tabindex="0" role="button" aria-label="switch S3"><rect x="270" y="60" width="60" height="50" rx="8" fill="#0b1020" stroke="#94a3b8" stroke-width="2"/><text x="300" y="90" fill="#e5e7eb" text-anchor="middle">S3</text></g>
+          <g class="sw" data-s="3" tabindex="0" role="button" aria-label="switch S4"><rect x="270" y="190" width="60" height="50" rx="8" fill="#0b1020" stroke="#94a3b8" stroke-width="2"/><text x="300" y="220" fill="#e5e7eb" text-anchor="middle">S4</text></g>
           <circle cx="180" cy="150" r="48" fill="#334155" stroke="#FBBF24" stroke-width="3"/>
           <g class="h-rot"><path d="M180 150 L180 112 A9 9 0 0 1 190 120 Z M180 150 L218 150 A9 9 0 0 1 210 160 Z M180 150 L180 188 A9 9 0 0 1 170 180 Z M180 150 L142 150 A9 9 0 0 1 150 140 Z" fill="#FBBF24"/></g>
           <circle cx="180" cy="150" r="7" fill="#e2e8f0"/><text class="h-dir" x="180" y="222" fill="#FDE68A" text-anchor="middle"></text>
         </g>
       </svg>
       <div>
-        <div class="h-row"><button class="btn sm h-p" type="button" data-p="1001">Forward</button><button class="btn sm h-p" type="button" data-p="0110">Go to the Back</button><button class="btn sm h-p" type="button" data-p="0101">The brake</button><button class="btn sm h-p" type="button" data-p="0000">Free</button><button class="btn sm h-p" type="button" data-p="1100">It's not safe!</button></div>
-        <div class="table-wrap"><table><thead><tr><th>IN1</th><th>IN2</th><th>The engine (L293D/L298N)</th></tr></thead><tbody>
+        <div class="h-row"><button class="btn sm h-p" type="button" data-p="1001">Forward</button><button class="btn sm h-p" type="button" data-p="0110">Backward</button><button class="btn sm h-p" type="button" data-p="0101">Brake</button><button class="btn sm h-p" type="button" data-p="0000">Free</button><button class="btn sm h-p" type="button" data-p="1100">Dangerous!</button></div>
+        <div class="table-wrap"><table><thead><tr><th>IN1</th><th>IN2</th><th>Motor (L293D/L298N)</th></tr></thead><tbody>
           <tr data-r="10"><td>HIGH</td><td>LOW</td><td>forward</td></tr><tr data-r="01"><td>LOW</td><td>HIGH</td><td>backward</td></tr><tr data-r="00"><td>LOW</td><td>LOW</td><td>stop (brake)</td></tr><tr data-r="11"><td>HIGH</td><td>HIGH</td><td>stop (brake)</td></tr>
         </tbody></table></div>
-        <p style="font-size:.86rem;color:var(--text-2);margin:8px 0 0">Within the driver scheme , IN1 controls the left half-bridge (S1/S2), IN2 controls the right half-bridge (S3/S4), and <b>does not allow short connections</b>. The EN (enable) pin determines the speed with PWM.</p>
+        <p style="font-size:.86rem;color:var(--text-2);margin:8px 0 0">Inside the driver chip IN1 controls the left half-bridge (S1/S2) and IN2 the right half-bridge (S3/S4), and it <b>does not allow a short circuit</b>. The EN (enable) pin sets the speed with PWM.</p>
       </div>
     </div>
     <div class="h-msg" aria-live="polite"></div>
@@ -1461,21 +1461,21 @@ print(f"Impuls: {us} mks")
   })();
   </script>
 
-  <h3>Ready drivers: L293D and L298N</h3>
-  <div class="table-wrap"><div class="cap">Table 7.5: Famous motorcycle drivers</div>
-  <table><thead><tr><th>Driver</th><th>Channels</th><th>Flow (one channel)</th><th>Feature</th></tr></thead><tbody>
-    <tr><td>L293D</td><td>2 H-bridges (2 engines)</td><td>600 mA (short time of 1.2 A)</td><td>inside protective diodes; mounted directly on the model plate</td></tr>
-    <tr><td>L298N (module)</td><td>2 H-bridges</td><td>Up to 2 A</td><td>radiator module; the bipolar keys cause a loss of some voltage (about 2 V)</td></tr>
-    <tr><td>Transistor and diode</td><td>1 direction</td><td>transistor-related</td><td>cheapest; enough for a pump, fan</td></tr>
+  <h3>Ready-made drivers: L293D and L298N</h3>
+  <div class="table-wrap"><div class="cap">Table 7.5. Popular motor drivers</div>
+  <table><thead><tr><th>Driver</th><th>Channels</th><th>Current (per channel)</th><th>Feature</th></tr></thead><tbody>
+    <tr><td>L293D</td><td>2 H-bridges (2 motors)</td><td>600 mA (1.2 A briefly)</td><td>protection diodes built in; plugs straight into a breadboard</td></tr>
+    <tr><td>L298N (module)</td><td>2 H-bridges</td><td>up to 2 A</td><td>module with a heatsink; because of its bipolar switches part of the voltage (about 2 V) is lost</td></tr>
+    <tr><td>Transistor + diode</td><td>1 direction</td><td>depends on the transistor</td><td>the cheapest; enough for a pump or fan</td></tr>
   </tbody></table></div>
-  <div class="table-wrap"><div class="cap">Table 7.6 Connecting the L293D/L298N to an Arduino (single motor)</div>
-  <table><thead><tr><th>The driver pin</th><th>The Arduino</th><th>Purpose</th></tr></thead><tbody>
-    <tr><td>EN1 or ENA</td><td><code>~5</code> (PWM)</td><td>speed</td></tr>
+  <div class="table-wrap"><div class="cap">Table 7.6. Connecting an L293D/L298N to Arduino (one motor)</div>
+  <table><thead><tr><th>Driver pin</th><th>Arduino</th><th>Purpose</th></tr></thead><tbody>
+    <tr><td>EN1 / ENA</td><td><code>~5</code> (PWM)</td><td>speed</td></tr>
     <tr><td>IN1</td><td><code>7</code></td><td>direction</td></tr>
     <tr><td>IN2</td><td><code>8</code></td><td>direction</td></tr>
-    <tr><td>OUT1 and OUT2</td><td>—</td><td>engine wires</td></tr>
-    <tr><td>US / 12V</td><td>—</td><td>engine source (+)</td></tr>
-    <tr><td>GND</td><td>GND</td><td><b>common land</b> required!</td></tr>
+    <tr><td>OUT1, OUT2</td><td>—</td><td>motor wires</td></tr>
+    <tr><td>VS / 12V</td><td>—</td><td>motor supply (+)</td></tr>
+    <tr><td>GND</td><td>GND</td><td><b>common ground</b>: mandatory!</td></tr>
   </tbody></table></div>
   <pre class="code"><span class="code-cap">L293D: forward → stop → backward</span><span class="tk">const int</span> EN = <span class="tn">5</span>, IN1 = <span class="tn">7</span>, IN2 = <span class="tn">8</span>;
 
@@ -1534,7 +1534,7 @@ print(f"Impuls: {us} mks")
       ]});
   })();
   </script>
-  <div class="callout note"><span class="ct">Repeat on the walkie-talkie and the actual turntable</span><p><b>This is wokwi.com</b> → New Project → Arduino Uno. with the + key <i>LED</i>, <i>The resistor</i>, <i>The potentiometer</i>, <i>The Servo</i> Add the components, connect the wires as shown in Table 7.2 and 7.3, insert the code from this lesson, and press ▶. <b>separate source</b> (e.g., 4 × AA battery or 912 V adapter), driver GND si common with Arduino GND; never power the motor directly from an Arduino pin.</p></div>
+  <div class="callout note"><span class="ct">Repeat it in Wokwi and on a real board</span><p><b>wokwi.com</b> → “New Project” → “Arduino Uno”. With the “+” button add the <i>LED</i>, <i>Resistor</i>, <i>Potentiometer</i> and <i>Servo</i> parts, connect the wires as in Tables 7.2 and 7.3, paste the code from this lesson and press ▶. On a real board: use a <b>separate supply</b> for the motor (for example, 4 × AA batteries or a 9–12 V adapter), with the driver GND common with the Arduino GND; never power a motor directly from an Arduino pin.</p></div>
 
   <div class="w-match" data-title="Component and its function"><script type="application/json">
   [["Himoya diodi (1N4007)","extinguishes reverse voltage shock when the motor is off"],["H-ko‘prik","the motor changes direction of rotation"],["EN (enable) pin is","Sets engine speed with PWM"],["MOSFET with logical level","Disconnect large current with 5 V signal"],["Umumiy GND","Single support point for Arduino and motor source"]]
@@ -1544,24 +1544,24 @@ print(f"Impuls: {us} mks")
 <section class="sec" data-toc="Common mistakes" data-sub="Warning">
   <h2>Common mistakes</h2>
   <div class="table-wrap"><table><thead><tr><th>Error</th><th>Consequence</th><th>Correct answer</th></tr></thead><tbody>
-    <tr><td><code>analogWrite(7, 128)</code></td><td>7-pin not PWM LED fully lit, not half (128 ≥ 128 → HIGH)</td><td>only pins 3, 5, 6, 9, 10, 11</td></tr>
-    <tr><td><code>analogWrite(LED, analogRead(A0))</code></td><td>01023 not converted to 0255 Values greater than 255 don't hold 8 bits, and the remainder when divided by 256 is taken (e.g., 256 → 0, 300 → 44): brightness decreases, while the regulator only works correctly for the first quarter</td><td><code>map(x, 0, 1023, 0, 255)</code> or <code>x / 4</code></td></tr>
-    <tr><td>The Servo + <code>analogWrite(10, …)</code></td><td>PWM not working on pins 9 and 10 occupied by the Servo library Timer1</td><td>Use pins 3, 5, 6, 11 for the LED/motor</td></tr>
-    <tr><td>Engine direct injection</td><td>the pin gets an overload, the microcontroller is damaged</td><td>transistor/MOSFET or driver</td></tr>
-    <tr><td>Transistor without protective diode</td><td>The reverse voltage shock burns the transistor slowly or all at once</td><td>diode parallel to the motor, in reverse</td></tr>
-    <tr><td>Motor source and Arduino GND not connected</td><td>driver doesn't see signals, engine is not working or randomly</td><td>all GNI at one point</td></tr>
-    <tr><td>34 servos from Arduino 5V pins</td><td>voltage sinks, the plate is reloaded</td><td>external 5 V supply, total GND</td></tr>
+    <tr><td><code>analogWrite(7, 128)</code></td><td>Pin 7 is not PWM: the LED lights not at half but at full brightness (128 ≥ 128 → HIGH)</td><td>only pins ~3, 5, 6, 9, 10, 11</td></tr>
+    <tr><td><code>analogWrite(LED, analogRead(A0))</code></td><td>0–1023 not converted to 0–255: values above 255 do not fit into 8 bits and the remainder of division by 256 is taken (for example, 256 → 0, 300 → 44): the brightness “jumps”, and the knob works correctly only over its first quarter</td><td><code>map(x, 0, 1023, 0, 255)</code> or <code>x / 4</code></td></tr>
+    <tr><td>Servo + <code>analogWrite(10, …)</code></td><td>The Servo library has taken Timer1: PWM does not work on pins 9 and 10</td><td>use pins 3, 5, 6, 11 for the LED/motor</td></tr>
+    <tr><td>Motor connected directly to a pin</td><td>the pin draws excessive current and the microcontroller is damaged</td><td>through a transistor/MOSFET or a driver</td></tr>
+    <tr><td>Transistor without a protection diode</td><td>the reverse voltage spike burns out the transistor gradually or at once</td><td>a diode in parallel with the motor, in the reverse direction</td></tr>
+    <tr><td>Motor supply GND and Arduino GND not connected</td><td>the driver does not “see” the signals; the motor does not work or works randomly</td><td>all GNDs at one point</td></tr>
+    <tr><td>3–4 servos from the Arduino 5V pin</td><td>the voltage sags and the board resets</td><td>external 5 V supply, common GND</td></tr>
   </tbody></table></div>
 </section>
 
 <section class="sec" data-toc="Reinforcement" data-sub="Exercises">
   <h2>Reinforcement</h2>
   <div class="minut"><h4>// REMEMBER IN 1 MINUTE</h4><ol>
-    <li>PWM: frequency is constant, pulse width varies. <code>U<sub>four</sub> = D × 5 V</code>, <code>D = qiymat / 255</code>.</li>
-    <li>Uno PWM pins: ~3, 5, 6, 9, 10, 11; ≈490 Hz (which is ≈980 Hz on the 5, 6 pins).</li>
-    <li>LED resistor: <code>R = (5 − U<sub>LED</sub>) / I</code> → typically 220 Ω.</li>
-    <li>Servo: 50 Hz, the pulse is 0.52.5 ms → 0180°; <code>attach</code>, <code>write</code>, <code>writeMicroseconds</code>.</li>
-    <li>DC motor: transistor + diode (one direction) or H-bridge (two direction); EN = PWM, IN1/IN2 = direction; GND is common.</li>
+    <li>PWM: the frequency is constant, the pulse width changes. <code>U<sub>avg</sub> = D × 5 V</code>, <code>D = qiymat / 255</code>.</li>
+    <li>Uno PWM pins: ~3, 5, 6, 9, 10, 11; ≈ 490 Hz (≈ 980 Hz on pins 5 and 6).</li>
+    <li>LED resistor: <code>R = (5 − U<sub>LED</sub>) / I</code> → usually 220 Ω.</li>
+    <li>Servo: 50 Hz, pulse 0.5–2.5 ms → 0–180°; <code>attach</code>, <code>write</code>, <code>writeMicroseconds</code>.</li>
+    <li>DC motor: transistor + diode (one direction) or H-bridge (two directions); EN = PWM, IN1/IN2 = direction; common GND.</li>
   </ol></div>
   <div class="hayot">
     <div><span class="e">:ik-daraxt:</span><b>Greenhouse fan</b>PWM increases as the temperature rises: less noise, electricity saved.</div>
@@ -1576,7 +1576,7 @@ print(f"Impuls: {us} mks")
    {"s":"L293D da IN1 = HIGH va IN2 = HIGH bo‘lsa, motor tormozlanadi.","a":true,"e":"The engine is at the same potential, both ends of it -- it's short-circuited and stops quickly."},
    {"s":"A parallel diode is added to the motor only to increase engine speed.","a":false,"e":"Diode protection: dampens the impact of reverse voltage on the wheel."}]
   </script></div>
-  <div class="w-order" data-title="The procedure for starting the DC motor with a driver" data-desc="Restore the safe sequence of playback on a real record."><script type="application/json">
+  <div class="w-order" data-title="Procedure for starting a DC motor through a driver" data-desc="Restore the safe sequence of work on a real board."><script type="application/json">
   ["Connecting the driver to Arduino with engine power off (EN, IN1, IN2)","Connect all GNDs to a single point","Connecting the motor to OUT1/OUT2 driver outputs","Dasturni yuklash (EN = 0 dan boshlanadi)","Start the engine source","Gradually increase the speed by giving EN a PWM"]
   </script></div>
 </section>
@@ -1600,22 +1600,22 @@ print(f"Impuls: {us} mks")
 <section class="sec" data-toc="Review questions" data-sub="Q&A">
   <h2>Review questions</h2>
   <div class="qa-list">
-    <details class="qa"><summary>What is PWM, and why does it give "analog" results?</summary><p>Pulse-width modulation: the pin is switched on and off at a constant frequency, while the delay time ratio (D) varies. The load (LED, motor) and eye do not notice rapid changes, moving to an average value of <code>D × 5 V</code> The answer is "yes".</p></details>
-    <details class="qa"><summary>How are frequency, duration, and saturation related?</summary><p><code>T = 1/f</code>, <code>D = t<sub>on</sub>/T</code>. For example, if T ≈ 2.04 ms at 490 Hz; D = 25%, t<sub>and ten</sub> ≈ 0.51 seconds</p></details>
-    <details class="qa"><summary>Which pins are provided by the PWM in your memory, and which timers control them?</summary><p>and suffixes .</p></details>
-    <details class="qa"><summary>Calculate the resistor value at 15 mA current for a red LED.</summary><p><code>R = (5 − 2) / 0,015 = 200 Ω</code> → The standard is 220 Ω.</p></details>
-    <details class="qa"><summary>What is the dead zone of an engine?</summary><p>The minimum value is selected in the program, or the motor is run with a short turtki.</p></details>
-    <details class="qa"><summary>What are the components of a servo motor?</summary><p>DC motor, reducer (wheels), potentiometer connected to the output shaft (state sensor) and control plate closed reverse connection system.</p></details>
-    <details class="qa"><summary>What's the signal for the servo angle?</summary><p>With a pulse width that comes in every 20 ms (50 Hz): the classic 1 ms → 0°, 1.5 ms → 90°, 2 ms → 180°; the Arduino Servo library uses 5442400 mx.</p></details>
-    <details class="qa"><summary>Why can't I plug a DC motor directly into an Arduino pin?</summary><p>The motor generates a reverse voltage pulse that is much larger than the pin's potential (≈ 20 mA recommendation, 40 mA limit). A transistor/MOSFET or driver is required.</p></details>
-    <details class="qa"><summary>How does the H-bridge work?</summary><p>Four switches: diagonal pairs (S1+S4 or S3+S2) passing current through the motor in different directions. A short circuit if both switches on one side are closed together.</p></details>
-    <details class="qa"><summary>What is the function of pins IN1, IN2, and EN in L293D?</summary><p>IN1/IN2 direction (10 forward, 01 backward, 00/11 stop), EN speed through the PWM.</p></details>
+    <details class="qa"><summary>What is PWM and why does it give an “analog” result?</summary><p>Pulse-width modulation: the pin is switched on and off at a constant frequency while the share of on-time (D) changes. The load (LED, motor) and the eye do not notice the fast switching and respond to the average value, <code>D × 5 V</code>.</p></details>
+    <details class="qa"><summary>How are period, frequency and duty cycle related?</summary><p><code>T = 1/f</code>, <code>D = t<sub>on</sub>/T</code>. For example, at 490 Hz T ≈ 2.04 ms; if D = 25%, then t<sub>on</sub> ≈ 0.51 ms.</p></details>
+    <details class="qa"><summary>Which pins on the Uno provide PWM, and which timers control them?</summary><p>~5, ~6 — Timer0 (≈ 980 Hz); ~9, ~10 — Timer1; ~3, ~11 — Timer2 (≈ 490 Hz).</p></details>
+    <details class="qa"><summary>Calculate the resistor value for a red LED at a current of 15 mA.</summary><p><code>R = (5 − 2) / 0,015 = 200 Ω</code> → the standard value 220 Ω.</p></details>
+    <details class="qa"><summary>What is a motor’s “dead zone”?</summary><p>The range of low PWM values where the motor cannot overcome friction and does not move. In the program you choose a minimum value or start the motor with a short “kick”.</p></details>
+    <details class="qa"><summary>What parts does a servo motor consist of?</summary><p>A DC motor, a gearbox (gear wheels), a potentiometer connected to the output shaft (position sensor) and a control board — a closed feedback system.</p></details>
+    <details class="qa"><summary>What signal sets the servo angle?</summary><p>The width of a pulse that arrives every 20 ms (50 Hz): classically 1 ms → 0°, 1.5 ms → 90°, 2 ms → 180°; the Arduino Servo library uses 544–2400 µs.</p></details>
+    <details class="qa"><summary>Why can’t a DC motor be connected directly to an Arduino pin?</summary><p>The motor current is far higher than a pin can supply (≈ 20 mA recommended, 40 mA limit), and the coil produces a back-voltage spike. You need a switch (transistor/MOSFET) or a driver.</p></details>
+    <details class="qa"><summary>How does an H-bridge work? Which state is dangerous?</summary><p>Four switches: the diagonal pairs (S1+S4 or S3+S2) drive current through the motor in different directions. If both switches on one side close at once, there is a short circuit.</p></details>
+    <details class="qa"><summary>What do the IN1, IN2 and EN pins do on the L293D?</summary><p>IN1/IN2 set the direction (10 — forward, 01 — reverse, 00/11 — stop), EN sets the speed via PWM.</p></details>
   </div>
 </section>
 
 <section class="sec" data-toc="Independent work" data-sub="Assignment">
   <h2>Independent work</h2>
-  <p>The subject of independent education in the science program is: <b>Preparation of an automatic door model based on a servo motor and sensors.</b> (6 hours). You can install your device on the virtual board or <b>The Walkway</b>In the report: a connection table (pin → component), a schematic, code (with annotations), a working video or a Walkwi link.</p>
+  <p>Independent study topic from the course syllabus: <b>“Build a model of an automatic door based on a servo motor and a sensor.”</b> (6 hours). First assemble and test the device for your variant on the virtual board on this page or in <b>Wokwi</b>, then, if possible, repeat it on a real Arduino. Include in the report: a wiring table (pin → component), a schematic drawing, the code (with comments), a video of it working or a Wokwi link.</p>
   <div class="w-variant" data-title="Individual assignment"><script type="application/json">
   ["Uzum pochtamati yacheykasi: tugma bosilganda servo eshikni 90° ga ochib, 5 soniyadan keyin yopadi; ochiq paytda yashil LED yonadi.",
    "Parking Shlagbaum: When the button is pressed, the servo rises from 0° to 90° smoothly (1° every 15 ms), then falls after 4 seconds.",
@@ -1632,24 +1632,24 @@ print(f"Impuls: {us} mks")
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (individual assignment)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
-    <tr><td>The device is fully compliant with the option condition (virtual board/Wokwi or real board)</td><td>2</td></tr>
-    <tr><td>Connection table and schematic correct (PWM pins, power supply, total GND)</td><td>1</td></tr>
-    <tr><td>Code understood: constants, annotations, Servo library used correctly</td><td>1</td></tr>
-    <tr><td>Report: working video or walk-through link, observations and conclusion</td><td>1</td></tr>
+    <tr><td>The device works fully according to the variant requirements (on the virtual board/Wokwi or a real board)</td><td>2</td></tr>
+    <tr><td>The wiring table and schematic are correct (PWM pins, servo power supply, common GND)</td><td>1</td></tr>
+    <tr><td>The code is clear: constants, comments, the Servo library is used correctly</td><td>1</td></tr>
+    <tr><td>Report: a video of it working or a Wokwi link, observations and a summary</td><td>1</td></tr>
   </tbody></table></div>
 </section>
 
 <section class="sec" data-toc="Summary" data-sub="Wrap-up">
   <h2>Summary</h2>
   <div class="takeaways">
-    <div><b>PWM</b>The digital pin switches on and off quickly; the average voltage is U = D × 5 V.</div>
-    <div><b>analogWrite</b>The 0255 value, only at ~3, 5, 6, 9, 10, 11 pins; ≈490/980 Hz.</div>
-    <div><b>LED</b>Always with a resistor: R = (5 − U<sub>LED</sub>) / I; luminance is perceived logarithmically by the eye.</div>
-    <div><b>The Servo</b>50 Hz signal, pulse width → angle; Servo.h: attach, write, writeMicroseconds.</div>
-    <div><b>Servo maintenance</b>More or greater servo outer 5 V and total GND.</div>
-    <div><b>DC engine</b>The ping is not direct: transistor/MOSFET + protective diode.</div>
-    <div><b>The H-Bridge</b>IN1/IN2 direction, EN (PWM) speed; keys on one side do not close together.</div>
-    <div><b>Testing</b>First the virtual plate or Walkwice, then real iron a safe and inexpensive way.</div>
+    <div><b>PWM</b>A digital pin switches on and off rapidly; the average voltage is U = D × 5 V.</div>
+    <div><b>analogWrite</b>A value of 0–255, only on pins ~3, 5, 6, 9, 10, 11; ≈ 490/980 Hz.</div>
+    <div><b>LED</b>Always with a resistor: R = (5 − U<sub>LED</sub>) / I; the eye perceives brightness logarithmically.</div>
+    <div><b>Servo</b>A 50 Hz signal, pulse width → angle; Servo.h: attach, write, writeMicroseconds.</div>
+    <div><b>Servo power supply</b>For several or large servos — an external 5 V and a common GND.</div>
+    <div><b>DC motor</b>Never directly to a pin: transistor/MOSFET + protection diode.</div>
+    <div><b>H-bridge</b>IN1/IN2 — direction, EN (PWM) — speed; switches on the same side are never closed together.</div>
+    <div><b>Testing</b>First the virtual board or Wokwi, then real hardware — the safe and cheap way.</div>
   </div>
 </section>
 <section class="final" id="natija">

@@ -612,7 +612,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/mikrokontroller/2_Laboratoriya_ishlari/20_IoT_platformasiga_sensor_malumotlarini_yuborish.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/mikrokontroller/en/2_Laboratoriya_ishlari/20_IoT_platformasiga_sensor_malumotlarini_yuborish.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/mikrokontroller/ru/2_Laboratoriya_ishlari/20_IoT_platformasiga_sensor_malumotlarini_yuborish.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/mikrokontroller/zh/2_Laboratoriya_ishlari/20_IoT_platformasiga_sensor_malumotlarini_yuborish.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/mikrokontroller/2_Laboratoriya_ishlari/20_IoT_platformasiga_sensor_malumotlarini_yuborish.html">
 </head>
 <body data-prog="mk">
-<script type="application/json" id="lesson-meta">{"id": "A20", "kind": "laboratoriya", "num": 20, "prog": "mk", "title": "向物联网平台发送传感器数据（MQTT/Blynk/ThingSpeak）", "lead": "温室温度现在不只显示在Serial Monitor里——它还上了云：绘制曲线图，手机应用上亮起读数，超过阈值时收到警报。今天你将用一个虚拟ESP32通过三种途径发送数据：<b>ThingSpeak</b>（HTTP）、<b>MQTT代理</b>和<b>Blynk</b>。每种方式的规则——请求间隔、主题、虚拟引脚——都由自动测试检查。", "duration": "2 个学时（80 分钟）", "goals": ["您可以通过HTTP GET向ThingSpeak频道发送一个或多个字段", "能够结合云服务对请求间隔的限制，用millis()安排数据发送", "您可以通过 MQTT 发送 JSON 遥测，订阅命令并重新声明状态", "在 Blynk，您可以使用虚拟引脚，BlynkTimer和BLYNK_WRITE进行双向连接", "您可以创建基于边界和网格的无重复消息预警系统"], "plan": ["向物联网平台发送传感器数据（MQTT/Blynk/ThingSpeak）"], "file": "20_IoT_platformasiga_sensor_malumotlarini_yuborish.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "A20", "kind": "laboratoriya", "num": 20, "prog": "mk", "title": "向物联网平台发送传感器数据（MQTT/Blynk/ThingSpeak）", "lead": "温室温度现在不只显示在Serial Monitor里——它还上了云：绘制曲线图，手机应用上亮起读数，超过阈值时收到警报。今天你将用一个虚拟ESP32通过三种途径发送数据：<b>ThingSpeak</b>（HTTP）、<b>MQTT代理</b>和<b>Blynk</b>。每种方式的规则——请求间隔、主题、虚拟引脚——都由自动测试检查。", "duration": "2 个学时（80 分钟）", "goals": ["通过 HTTP GET 向 ThingSpeak 频道发送一个或多个字段（field）", "结合云服务对请求间隔的限制，用millis()安排数据发送", "通过 MQTT 发送 JSON 遥测数据、订阅命令并回传发布状态", "在 Blynk 中用虚拟引脚、BlynkTimer 和 BLYNK_WRITE 实现双向通信", "基于阈值和回差构建没有多余消息的预警系统"], "plan": ["向物联网平台发送传感器数据（MQTT/Blynk/ThingSpeak）"], "file": "20_IoT_platformasiga_sensor_malumotlarini_yuborish.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">µC</span><span>微控制器与编程</span></a>
@@ -632,23 +632,23 @@ code{color:var(--accent)}
 </aside>
 <main>
 <header class="hero">
-  <span class="kicker">实验课 · 微控制器 · Arduino</span>
+  <span class="kicker">实验课 · 单片机 · Arduino</span>
   <h1>向物联网平台发送传感器数据（MQTT/Blynk/ThingSpeak）</h1>
   <p class="lead">温室温度现在不只显示在Serial Monitor里——它还上了云：绘制曲线图，手机应用上亮起读数，超过阈值时收到警报。今天你将用一个虚拟ESP32通过三种途径发送数据：<b>ThingSpeak</b>（HTTP）、<b>MQTT代理</b>和<b>Blynk</b>。每种方式的规则——请求间隔、主题、虚拟引脚——都由自动测试检查。</p>
   <div class="meta">
     <span class="chip">:ik-kitob: <b>实验课 20</b></span>
-    <span class="chip">⏱ <b>2 学时（80 分钟）</b></span>
-    <span class="chip">:ik-kompyuter: <b>开发板模拟器</b> · 在浏览器中</span>
+    <span class="chip">⏱ <b>2学时（80分钟）</b></span>
+    <span class="chip">:ik-kompyuter: <b>开发板仿真器</b> · 浏览器中运行</span>
     <span class="chip">⚡ 云端温室</span>
   </div>
   <div class="num">20</div>
 </header>
-<section class="sec" data-toc="目标与计划" data-no="★"><h2>课程目标与计划</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">学完本课后，你将…</h4><ul class="clean"><li>您可以通过HTTP GET向ThingSpeak频道发送一个或多个字段</li><li>能够结合云服务对请求间隔的限制，用millis()安排数据发送</li><li>您可以通过 MQTT 发送 JSON 遥测，订阅命令并重新声明状态</li><li>在 Blynk，您可以使用虚拟引脚，BlynkTimer和BLYNK_WRITE进行双向连接</li><li>您可以创建基于边界和网格的无重复消息预警系统</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">计划（依据课程大纲）</h4><ol class="plan"><li>向物联网平台发送传感器数据（MQTT/Blynk/ThingSpeak）</li></ol></div></div><div class="pyto"><p>云服务是不耐烦的：ThingSpeak在免费账户中不会接收频率超过15秒的发送.虚拟通道也一样，如果一个请求被拒绝了，那么答案就是0.看图表可以看到哪些请求已经通过了.</p></div></section>
-<div class="hook"><b class="q">每秒发送信息是好还是坏？</b><p>一个新手通常会认为"信息越多，就越好"， <code>loop()</code> 时间： <code>delay(1000)</code> 因此，云将拒绝请求，电池会很快耗尽，图形也会充满噪音.温室温度在几分钟内变化非常缓慢 - - 所以正确的间隔也是工程决策.</p></div>
+<section class="sec" data-toc="目标与计划" data-no="★"><h2>课程目标与计划</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">学完本课后，你将能够…</h4><ul class="clean"><li>通过 HTTP GET 向 ThingSpeak 频道发送一个或多个字段（field）</li><li>结合云服务对请求间隔的限制，用millis()安排数据发送</li><li>通过 MQTT 发送 JSON 遥测数据、订阅命令并回传发布状态</li><li>在 Blynk 中用虚拟引脚、BlynkTimer 和 BLYNK_WRITE 实现双向通信</li><li>基于阈值和回差构建没有多余消息的预警系统</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">计划（依据课程大纲）</h4><ol class="plan"><li>向物联网平台发送传感器数据（MQTT/Blynk/ThingSpeak）</li></ol></div></div><div class="pyto"><p>云服务可没那么“有耐心”：ThingSpeak 免费账户不接受对同一频道间隔短于15秒的写入。虚拟频道也一样——被拒绝的请求返回“0”。查看图表，看看哪些请求成功了。</p></div></section>
+<div class="hook"><b class="q">每秒发送一次——好还是不好？</b><p>初学者常以为“数据越多越好”，于是在 <code>loop()</code> 中配上 <code>delay(1000)</code> 不停发送。结果云端拒绝请求、电池很快耗尽、图表里全是噪声。温室温度在几分钟内才缓慢变化——因此，合理选择发送间隔同样是一项工程决策。</p></div>
 
 <section class="sec" data-toc="关键术语" data-sub="术语表">
   <h2>关键术语</h2>
-  <div class="w-flip" data-title="8个术语"><script type="application/json">
+  <div class="w-flip" data-title="8 个术语"><script type="application/json">
   [
    {"t":"ThingSpeak kanali","d":"云数据表：最多8个字段 （field1...field8），每个记录都会被时间标记并绘制图."},
    {"t":"Write API Key","d":"编码中包含了这个链接的密钥，但它不会被上传到 GitHub."},
@@ -664,14 +664,14 @@ code{color:var(--accent)}
 
 <section class="sec" data-toc="理论提示" data-sub="复习">
   <h2>理论提示</h2>
-  <div class="table-wrap"><div class="cap">表 20.1. 三条路三条规则</div>
-  <table><thead><tr><th></th><th>这就是HTTP的ThingSpeak</th><th>公司经理</th><th>在线显示</th></tr></thead><tbody>
-    <tr><td>如何发送</td><td><code>GET /update?api_key=…&amp;field1=…</code></td><td><code>client.publish(mavzu, matn)</code></td><td><code>Blynk.virtualWrite(V0, t)</code></td></tr>
-    <tr><td>接收命令</td><td>独立 （TalkBack 或阅读频道）</td><td><code>subscribe</code> + 回调</td><td><code>BLYNK_WRITE(Vn)</code></td></tr>
-    <tr><td>基本规则</td><td>在免费帐户中 ， 间隔 ≥ 15 s; 没有回复0</td><td><code>client.loop()</code> 总是被调用</td><td><code>Blynk.run()</code> 没有屏蔽 <code>delay</code> 取而代之的是BlynkTimer</td></tr>
-    <tr><td>何时方便</td><td>历史和图表，分析</td><td>多个设备，快速命令</td><td>已完成的手机应用程序，快速原型</td></tr>
+  <div class="table-wrap"><div class="cap">表20.1 三条途径，三条规则</div>
+  <table><thead><tr><th></th><th>ThingSpeak（HTTP）</th><th>MQTT broker</th><th>Blynk</th></tr></thead><tbody>
+    <tr><td>发送方式</td><td><code>GET /update?api_key=…&amp;field1=…</code></td><td><code>client.publish(mavzu, matn)</code></td><td><code>Blynk.virtualWrite(V0, t)</code></td></tr>
+    <tr><td>接收命令</td><td>需单独处理（TalkBack 或读取频道）</td><td><code>subscribe</code> + callback</td><td><code>BLYNK_WRITE(Vn)</code></td></tr>
+    <tr><td>基本规则</td><td>免费账户间隔 ≥ 15 s；返回“0”表示未写入</td><td>始终要调用 <code>client.loop()</code></td><td>不要阻塞 <code>Blynk.run()</code>——用 BlynkTimer 代替 <code>delay</code></td></tr>
+    <tr><td>何时方便</td><td>历史记录和图表、数据分析</td><td>多设备、快速命令</td><td>现成的手机应用、快速原型</td></tr>
   </tbody></table></div>
-  <div class="callout info"><span class="ct">闪光素描的开始</span><p>在Blynk IoT中 ，设备是基于模板创建的 ，并且在sketch最前面有三个行： <code>#define BLYNK_TEMPLATE_ID "…"</code>, <code>#define BLYNK_TEMPLATE_NAME "…"</code>, <code>#define BLYNK_AUTH_TOKEN "…"</code> 您可以从Blynk控制台的设备页面上复制它们. <code>#include &lt;BlynkSimpleEsp32.h&gt;</code>.</p></div>
+  <div class="callout info"><span class="ct">Blynk sketch 的开头</span><p>在 Blynk IoT 中，设备基于模板（template）创建，sketch 最开头有三行：<code>#define BLYNK_TEMPLATE_ID "…"</code>、<code>#define BLYNK_TEMPLATE_NAME "…"</code>、<code>#define BLYNK_AUTH_TOKEN "…"</code>——从 Blynk 控制台的设备页面复制即可。然后是 <code>#include &lt;BlynkSimpleEsp32.h&gt;</code>。</p></div>
   <div class="w-tf" data-title="热身"><script type="application/json">
   [{"s":"每一次 ThingSpeak 频道的注册 （免费帐户） 都会在 5 秒内成功.","a":false,"e":"Bepul hisobda oraliq kamida 15 s; erta so‘rovga «0» qaytadi."},
    {"s":"Blynk sketchida loop() ichida delay(5000) yozish tavsiya etiladi.","a":false,"e":"Blynk.run() bloklanadi, ilova bilan aloqa uziladi. BlynkTimer ishlating."},
@@ -680,29 +680,29 @@ code{color:var(--accent)}
   </script></div>
 </section>
 
-<section class="sec" data-toc="发送到物联网平台" data-sub="实验课 20">
+<section class="sec" data-toc="发送到 IoT 平台" data-sub="实验课 20">
   <h2>向物联网平台发送传感器数据（MQTT/Blynk/ThingSpeak）</h2>
   <div class="grid c2">
-    <div class="card"><h4 style="margin-top:0">:ik-maqsad: 实验目的</h4><p>使用ESP32将DHT22的测量发送到ThingSpeak，MQTT经纪人和Blynk云平台，从中接收命令并正确地设置服务限制和警告逻辑.</p></div>
+    <div class="card"><h4 style="margin-top:0">:ik-maqsad: 实验目的</h4><p>使用 ESP32 把 DHT22 的测量值发送到 ThingSpeak、MQTT 代理和 Blynk 云平台，接收它们下发的命令，并正确处理服务限制和预警逻辑。</p></div>
     <div class="card"><h4 style="margin-top:0">:ik-asbob: 设备与软件</h4><ul class="clean">
-      <li>ESP32 DevKit，DHT22，继电器 （或LED）  GPIO4 和GPIO26</li>
-      <li>Arduino IDE + 库： <code>DHT sensor library</code>, <code>PubSubClient</code>, <code>Blynk</code></li>
-      <li>thingspeak. com 帐户 （通道 + 写API密钥）</li>
-      <li>客户端： SQL Explorer （计算机） 或电话应用程序</li>
-      <li>布林克物联网账户和电话应用程序; Wokwi （ESP32 + DHT22）</li>
+      <li>ESP32 DevKit、DHT22、继电器（或 LED）——GPIO4 和 GPIO26</li>
+      <li>Arduino IDE + 库：<code>DHT sensor library</code>、<code>PubSubClient</code>、<code>Blynk</code></li>
+      <li>thingspeak.com 账户（频道 + Write API Key）</li>
+      <li>MQTT 客户端：MQTT Explorer（电脑）或手机应用</li>
+      <li>Blynk IoT 账户和手机应用；Wokwi（ESP32 + DHT22）</li>
     </ul></div>
   </div>
   <h3>执行步骤</h3>
   <ol class="steps">
-    <li><div class="st-title">ThingSpeak kanali</div><p>一些事情 → <i>频道 → 新的频道</i>场1是温度，场2是湿度. <i>API 关键</i> 在页面上获取Write API 密钥.</p></li>
-    <li><div class="st-title">使用HTTP写入</div><p>13 任务： 在浏览器中尝试 <code>https://api.thingspeak.com/update?api_key=KALIT&amp;field1=25</code> 答案会显示一个记录号码.</p></li>
-    <li><div class="st-title">MQTT</div><p>45 任务： 在 MQTT Explorer 中 <code>broker.hivemq.com:1883</code> 连接到 <code>andijon/#</code> 订阅ESP32，并跟踪ESP32的消息.</p></li>
-    <li><div class="st-title">在线显示</div><p>任务6：在Blynk控制台中创建一个模板，数据流：V0 （温度），V1 （湿度），V2 （气压， 0/1）. 在应用程序中添加Gauge和Switch插件.</p></li>
-    <li><div class="st-title">报告</div><p>在报告中添加每个平台的截图和图表.</p></li>
+    <li><div class="st-title">ThingSpeak kanali</div><p>thingspeak.com → <i>Channels → New Channel</i>：Field 1 “Harorat”，Field 2 “Namlik”。在 <i>API Keys</i> 页面获取 Write API Key。</p></li>
+    <li><div class="st-title">通过 HTTP 写入</div><p>第1–3题：也可以在浏览器中试一试——在地址栏输入 <code>https://api.thingspeak.com/update?api_key=KALIT&amp;field1=25</code>，返回内容就是记录编号。</p></li>
+    <li><div class="st-title">MQTT</div><p>第4–5题：在 MQTT Explorer 中连接 <code>broker.hivemq.com:1883</code>，订阅 <code>andijon/#</code>，观察 ESP32 发来的消息。</p></li>
+    <li><div class="st-title">Blynk</div><p>第6题：在 Blynk 控制台创建模板，Datastreams 为 V0（温度）、V1（湿度）、V2（水泵，0/1）。在应用中添加 Gauge 和 Switch 控件。</p></li>
+    <li><div class="st-title">报告</div><p>把各平台的屏幕截图和图表加入报告。</p></li>
   </ol>
 
-  <h3>样本任务： 在ThingSpeak上首次记录</h3>
-  <p>Sketch 连接到 Wi-Fi 来测量温度，但URL 不完整： <code>field1</code> 填写在虚拟通道图上出现一个点，答案是输入号码.</p>
+  <h3>示例题：第一次写入 ThingSpeak</h3>
+  <p>该 sketch 连接 Wi-Fi 并测量温度，但 URL 不完整：缺少 <code>field1</code> 部分。补全它——虚拟频道的图表上会出现一个点，返回值为记录编号。</p>
   <div id="a20-ide1"></div>
   <script type="text/plain" id="a20-c1">#include <WiFi.h>
 #include <HTTPClient.h>
@@ -778,8 +778,8 @@ void loop() {
 <section class="sec" data-toc="自主任务" data-sub="实践">
   <h2>自主任务</h2>
 
-  <h3>任务二：尊重查询范围的限制</h3>
-  <p>每5秒发送一个草图 会拒绝大量的请求. <code>millis()</code> 在每 <b>在 20 秒内</b> 如果答案是 0 <code>Rad etildi</code>否则可以 <code>Yozuv #N</code> 检查可以播放65个虚拟秒.</p>
+  <h3>第2题：遵守请求间隔限制</h3>
+  <p>该 sketch 每 5 秒发送一次——很多请求被拒绝。请用 <code>millis()</code> 改为每<b>20秒</b>发送一次，返回“0”时输出 <code>Rad etildi</code>，否则输出 <code>Yozuv #N</code>。检查过程模拟 65 秒虚拟时间。</p>
   <div id="a20-ide2"></div>
   <script type="text/plain" id="a20-c2">#include <WiFi.h>
 #include <HTTPClient.h>
@@ -860,8 +860,8 @@ void loop() {
 }
 </script>
 
-  <h3>任务3.两个字段：温度和湿度</h3>
-  <p>在一个查询中 <code>field1</code> （温度） 和 <code>field2</code> 放下水分.当子被切断时<code>isnan()</code>）  不发送和 <code>DHT xatosi</code> 写下来.</p>
+  <h3>第3题：两个字段——温度和湿度</h3>
+  <p>在一个请求中同时发送 <code>field1</code>（温度）和 <code>field2</code>（湿度）。如果传感器断开（<code>isnan()</code>），不要发送，并输出 <code>DHT xatosi</code>。</p>
   <div id="a20-ide3"></div>
   <script type="text/plain" id="a20-c3">#include <WiFi.h>
 #include <HTTPClient.h>
@@ -923,8 +923,8 @@ void loop() {
 }
 </script>
 
-  <h3>任务4 . JSON远程测量</h3>
-  <p>每 10 秒一次 <code>andijon/issiqxona1/telemetriya</code> 在主题上 <code>{"t":26.4,"h":55.0}</code> 发送一个 JSON.</p>
+  <h3>第4题：MQTT——JSON 遥测</h3>
+  <p>每 10 秒向主题 <code>andijon/issiqxona1/telemetriya</code> 发送形如 <code>{"t":26.4,"h":55.0}</code> 的 JSON。</p>
   <div id="a20-ide4"></div>
   <script type="text/plain" id="a20-c4">#include <WiFi.h>
 #include <PubSubClient.h>
@@ -991,8 +991,8 @@ void loop() {
 }
 </script>
 
-  <h3>任务5 . CCS：命令和确认</h3>
-  <p><code>andijon/issiqxona1/nasos</code> 订阅主题： <code>ON</code> GPIO26 HIGH，可以使用 <code>OFF</code> LOW. 在每个命令后显示状态 <code>andijon/issiqxona1/nasos/holat</code> 时间： <code>YONIQ</code> 或根据 <code>O‘CHIQ</code> （确认） 不要听从未知的命令.</p>
+  <h3>第5题：MQTT——命令与确认</h3>
+  <p>订阅主题 <code>andijon/issiqxona1/nasos</code>：<code>ON</code>——GPIO26 置 HIGH，<code>OFF</code>——置 LOW。每条命令执行后向 <code>andijon/issiqxona1/nasos/holat</code> 发布状态 <code>YONIQ</code> 或 <code>O‘CHIQ</code>（确认）。对未知命令不作回应。</p>
   <div id="a20-ide5"></div>
   <script type="text/plain" id="a20-c5">#include <WiFi.h>
 #include <PubSubClient.h>
@@ -1075,8 +1075,8 @@ void loop() {
 }
 </script>
 
-  <h3>第6课. 布林克：指针和按键</h3>
-  <p>每 2 秒使用 BlynkTimer <code>V0</code> 气温是什么 <code>V1</code> 标记湿度.请参阅附件 <code>V2</code> 按键 （0/1） 的 （GPIO26）： <code>BLYNK_WRITE(V2)</code> 和第 <code>param.asInt()</code>. <code>loop()</code> 只有在 <code>Blynk.run()</code> 和第 <code>timer.run()</code> 在虚拟Blynk面板上，按一下V2键.</p>
+  <h3>第6题：Blynk——数值显示与水泵按钮</h3>
+  <p>用 BlynkTimer 每 2 秒把温度写入 <code>V0</code>、湿度写入 <code>V1</code>。应用中的 <code>V2</code> 按钮（0/1）控制水泵（GPIO26）：使用 <code>BLYNK_WRITE(V2)</code> 和 <code>param.asInt()</code>。<code>loop()</code> 中只保留 <code>Blynk.run()</code> 和 <code>timer.run()</code>。试着按一下虚拟 Blynk 面板上的 V2 按钮。</p>
   <div id="a20-ide6"></div>
   <script type="text/plain" id="a20-c6">#define BLYNK_TEMPLATE_ID "TMPL6xxxxxx"
 #define BLYNK_TEMPLATE_NAME "Issiqxona"
@@ -1154,33 +1154,33 @@ void loop() {
 
   <h3>报告格式</h3>
   <ul class="checklist">
-    <li data-pts="2">目的，设备和图表;三台平台的简要描述</li>
-    <li data-pts="2">ThingSpeak频道图 （至少10个点） 的截图</li>
-    <li data-pts="2">远程测量和命令/确认消息在 MQTT Explorer 中</li>
-    <li data-pts="2">Blynk 应用： 使用 Gauge 和 Switch （截图或视频）</li>
-    <li data-pts="1">16任务和Boss代码，测试结果</li>
-    <li data-pts="1">总结：哪个平台适合什么任务 ，为什么</li>
+    <li data-pts="2">目的、设备、电路图；三个平台的简要说明</li>
+    <li data-pts="2">ThingSpeak 频道图表截图（至少10个数据点）</li>
+    <li data-pts="2">MQTT Explorer 中的遥测消息和命令/确认消息</li>
+    <li data-pts="2">Blynk 应用：Gauge 和 Switch 正常工作（截图或视频）</li>
+    <li data-pts="1">第1–6题和 Boss 的代码、测试结果</li>
+    <li data-pts="1">结论：哪个平台适合什么任务，为什么</li>
   </ul>
 </section>
 
 <section class="sec" data-toc="常见错误" data-sub="注意">
   <h2>常见错误</h2>
   <div class="table-wrap"><table><thead><tr><th>错误</th><th>后果</th><th>正确答案</th></tr></thead><tbody>
-    <tr><td>在ThingSpeak中 <code>delay(1000)</code> 写信与</td><td>多条记录将会消失</td><td>≥ 15 秒 （免费帐户）， <code>millis()</code></td></tr>
-    <tr><td>仅检查HTTP代码</td><td>200 也可能是未写的</td><td>检查答案文本</td></tr>
-    <tr><td>在布林克素描中 <code>delay()</code></td><td>设备将会离线</td><td>时间表</td></tr>
-    <tr><td><code>BLYNK_TEMPLATE_ID</code> 在include之后</td><td>编译警告/错误</td><td>#define放在最前面</td></tr>
-    <tr><td><code>isnan()</code> 没有检查的发送</td><td>图表中的nan或空点</td><td>抓住文件端的错误</td></tr>
-    <tr><td>每个尺寸的提醒</td><td>电话充满了spam</td><td>一次，当情况发生变化时</td></tr>
-    <tr><td>在 GitHub 上找到 API 密钥和代码</td><td>一个陌生人控制了频道</td><td><code>secrets.h</code> + <code>.gitignore</code></td></tr>
+    <tr><td>用 <code>delay(1000)</code> 向 ThingSpeak 写入</td><td>大量写入返回“0”——数据丢失</td><td>≥ 15 s（免费账户），用 <code>millis()</code></td></tr>
+    <tr><td>只检查 HTTP 状态码</td><td>即使返回 200 也可能“未写入”</td><td>还要检查返回的文本</td></tr>
+    <tr><td>Blynk sketch 中使用 <code>delay()</code></td><td>设备会“离线”</td><td>BlynkTimer</td></tr>
+    <tr><td><code>BLYNK_TEMPLATE_ID</code> 写在 include 之后</td><td>编译警告或错误</td><td>#define放在最前面</td></tr>
+    <tr><td>不做 <code>isnan()</code> 检查就发送</td><td>图表中出现“nan”或空白点</td><td>要捕获传感器错误</td></tr>
+    <tr><td>每次测量都发出预警</td><td>手机被“垃圾消息”塞满</td><td>仅在状态变化时发一次，并加回差</td></tr>
+    <tr><td>API 密钥和令牌传到了 GitHub</td><td>陌生人控制了你的频道</td><td><code>secrets.h</code> + <code>.gitignore</code></td></tr>
   </tbody></table></div>
 </section>
 
 <section class="sec" data-toc="Boss level" data-sub="项目">
   <h2>Boss level</h2>
   <div class="boss">
-    <h3>没有垃圾邮件的提醒</h3>
-    <p>测量每秒的温度. <b>超过35°C</b> <code>andijon/issiqxona1/ogohlantirish</code> 在主题上 <b>一次</b> <code>ISSIQ: 36.2</code> 下一个警告只能是温度 <b>在33°C以下</b> 检查：在5秒内温度升高36°C，持续10秒，15秒后降至30°C，20秒后升至37°C.预期结果是2个警告. <span class="xp">+ 60 XP 的时间</span></p>
+    <h3>Boss level：没有“垃圾消息”的预警</h3>
+    <p>每秒测量一次温度。当温度<b>超过 35 °C</b> 时，向主题 <code>andijon/issiqxona1/ogohlantirish</code> <b>发送一次</b>形如 <code>ISSIQ: 36.2</code> 的消息。只有温度降到<b>33 °C 以下</b>后再次超过 35 时，才发送下一次预警（回差）。检查：第5秒温度升到 36 °C 并保持10秒，第15秒降到 30 °C，第20秒升到 37 °C。预期结果——恰好2条预警。<span class="xp">+60 XP</span></p>
     <div id="a20-ide7"></div>
   </div>
   <script type="text/plain" id="a20-c7">#include <WiFi.h>
@@ -2010,7 +2010,7 @@ return {make: make, matchTopic: matchTopic, boardSvg: boardSvg};
 
 <section class="sec" data-toc="巩固" data-sub="练习">
   <h2>巩固</h2>
-  <div class="w-quiz" data-title="5个问题"><script type="application/json">
+  <div class="w-quiz" data-title="5 个问题"><script type="application/json">
   [{"q":"免费帐户 ThingSpeak 的最低订阅时间？","o":["15 soniya","1 soniya","1 daqiqa","Cheklov yo‘q"],"a":0,"e":"Bepul hisobda 15 s; undan tez so‘rov «0» oladi."},
    {"q":"一个ThingSpeak频道可以有多少字段？","o":["8 tagacha","2 ta","16 ta","Cheksiz"],"a":0,"e":"field1…field8."},
    {"q":"在布林克草图中，什么是循环任务？","o":["BlynkTimer va timer.run()","delay()","while(true)","Blynk.sleep()"],"a":0,"e":"Blynk.run() bloklanmasligi kerak."},
@@ -2022,40 +2022,40 @@ return {make: make, matchTopic: matchTopic, boardSvg: boardSvg};
 <section class="sec" data-toc="复习题" data-sub="问答">
   <h2>复习题</h2>
   <div class="qa-list">
-    <details class="qa"><summary>如何通过HTTP将数据写入ThingSpeak频道？</summary><p>获取查询： <code>http://api.thingspeak.com/update?api_key=KALIT&amp;field1=…&amp;field2=…</code>答案是，没有写.</p></details>
-    <details class="qa"><summary>为什么HTTP代码200可能没有保存条目？</summary><p>服务器已经接收了请求，但没有按规则输入 （间隔，密钥），并以答案文本的0表示.</p></details>
-    <details class="qa"><summary>在世界贸易组织中，授权和认可是如何进行的？</summary><p>设备会订阅命令主题，完成后将状态声明为单独的.../status主题;应用程序可以跟踪该主题.</p></details>
-    <details class="qa"><summary>在Blink上，虚拟引脚是什么？它与实体引脚有何区别？</summary><p>虚拟引脚是应用程序和设备之间的逻辑通道 （V0， V1...）;它可以传输任何数据，并且您决定如何在代码中使用.</p></details>
-    <details class="qa"><summary>为什么Blynk草图中没有 delay()？</summary><p>Blynk.run （（） 保持与服务器的连接;在延迟时，它不会被调用，并且设备将处于离线状态，导致命令延误.</p></details>
-    <details class="qa"><summary>如何防止警告垃圾邮件？</summary><p>只有当情况发生变化时发送，日复一日的限制.</p></details>
-    <details class="qa"><summary>这三种平台中的哪一个适合您的任务？</summary><p>ThingSpeak 历史和图形; MQTT 多设备和快速双向连接; Blynk 带有移动界面的快速原型.</p></details>
+    <details class="qa"><summary>如何通过 HTTP 向 ThingSpeak 频道写入数据？</summary><p>发送 GET 请求：<code>http://api.thingspeak.com/update?api_key=KALIT&amp;field1=…&amp;field2=…</code>。返回值为记录编号，“0”表示未写入。</p></details>
+    <details class="qa"><summary>为什么即使 HTTP 状态码是 200，记录也可能没有保存？</summary><p>服务器接收了请求，但根据规则（间隔、密钥）没有写入，并用返回文本“0”告知。</p></details>
+    <details class="qa"><summary>MQTT 中的命令与确认（acknowledgement）如何设计？</summary><p>设备订阅命令主题，执行完毕后把状态发布到单独的“…/holat”主题；应用监视该主题。</p></details>
+    <details class="qa"><summary>Blynk 中的虚拟引脚是什么，与物理引脚有何区别？</summary><p>虚拟引脚是应用与设备之间的逻辑通道（V0、V1……）；它可以传送任意数据，在代码中如何使用由你决定。</p></details>
+    <details class="qa"><summary>为什么 Blynk sketch 中不使用 delay()？</summary><p>Blynk.run() 负责维持与服务器的连接；delay 期间它不会被调用，设备会离线，命令也会延迟。</p></details>
+    <details class="qa"><summary>说出防止预警“刷屏”的方法。</summary><p>仅在状态变化时发送、设置回差、规定最小重复间隔、设置每日上限。</p></details>
+    <details class="qa"><summary>三个平台分别适合什么任务？</summary><p>ThingSpeak 适合历史记录和图表；MQTT 适合多设备和快速双向通信；Blynk 适合借助现成手机界面快速做原型。</p></details>
   </div>
 </section>
 
 <section class="sec" data-toc="自主学习" data-sub="任务">
   <h2>自主学习</h2>
-  <p>科目课程中的独立教育主题： <b>在Blynk或ThingSpeak平台上准备物联网监控系统.</b> （6小时）. 创建您选择的监控系统：将至少2个测量发送到云端，设置图形/仪表板和一个警告规则 （含歇斯底里症）.</p>
+  <p>课程大纲中的自主学习题目：<b>“在 Blynk 或 ThingSpeak 平台上制作物联网监测系统。”</b>（6学时）。按你的题目变体搭建监测系统：至少向云端发送2项测量数据，配置图表/仪表板，并实现一条带回差的预警规则。</p>
   <div class="w-variant" data-title="个人任务"><script type="application/json">
   ["温室：温度和湿度 ThingSpeak （20秒），35°C警告.","存储：温度在布林克测量器上，如果超过8°C，将发出布林克警告.","水塔：水位和的状态给ThingSpeak，水位低于10%.","课堂空气：温度和CO2 （电位计） 在布林克，窗户服务器按V3.","土壤湿度： 3 个ThingSpeak field13，一个干旱预警.","养场：温度在布林克，自动和手动 （V2） 的热器继电机.","太阳能电池站模型：电压和电流 （电位计） 在ThingSpeak上.","水族馆：水温和照明情况 布林克，日程表.","服务器房间：温度，湿度和门状态 （按） 通过CCD， 30°C警告.","停车场：空位数在布林克，如果满了通知.","葡萄邮箱模型：ThingSpeak的柜门打开次数.","家庭电力计数器模型：功率计和每日消耗图."]
   </script></div>
   <div class="table-wrap"><div class="cap">评分标准（个人任务）</div>
-  <table><thead><tr><th>标准</th><th>分数</th></tr></thead><tbody>
-    <tr><td>数据可以定期和规则性地 （间隔） 到达云</td><td>2</td></tr>
-    <tr><td>设置了仪表板/图形，并带有预警格</td><td>1</td></tr>
-    <tr><td>代码： millis() / BlynkTimer，验证时间，密钥分离</td><td>1</td></tr>
-    <tr><td>截图和短视频，总结</td><td>1</td></tr>
+  <table><thead><tr><th>评分标准</th><th>分数</th></tr></thead><tbody>
+    <tr><td>数据按规定间隔定期送达云端</td><td>2</td></tr>
+    <tr><td>已配置仪表板/图表，预警带回差</td><td>1</td></tr>
+    <tr><td>代码：millis()/BlynkTimer、isnan 检查、密钥单独存放</td><td>1</td></tr>
+    <tr><td>屏幕截图、短视频和结论</td><td>1</td></tr>
   </tbody></table></div>
 </section>
 
 <section class="sec" data-toc="小结" data-sub="总结">
   <h2>小结</h2>
   <div class="takeaways">
-    <div><b>这就是ThingSpeak</b>GET /update， field1...8， 答案0没有记录，免费账户≥15秒</div>
-    <div><b>检查答案</b>HTTP 200 ≠成功;请参阅文本.</div>
-    <div><b>MQTT</b>JSON 遥测 + 指令 + 验证主题.</div>
-    <div><b>在线显示</b>虚拟引脚，BlynkTimer和BLYNK_WRITE;没有延迟.</div>
-    <div><b>囊症</b>只有一个警告，没有退出限制.</div>
-    <div><b>安全性</b>代码之外的API密钥和代币.</div>
+    <div><b>ThingSpeak</b>GET /update，field1…8，返回“0”表示未写入，免费账户间隔 ≥ 15 s。</div>
+    <div><b>检查返回内容</b>HTTP 200 ≠ 成功；还要看返回文本。</div>
+    <div><b>MQTT</b>JSON 遥测 + 命令 + 确认主题。</div>
+    <div><b>Blynk</b>虚拟引脚、BlynkTimer、BLYNK_WRITE；不用 delay。</div>
+    <div><b>回差</b>预警只发一次，并设置恢复阈值。</div>
+    <div><b>安全</b>API 密钥和令牌不写在代码里。</div>
   </div>
 </section>
 <section class="final" id="natija">

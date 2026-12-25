@@ -612,7 +612,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/mikrokontroller/1_Maruza_darslari/02_Mikrokontroller_arxitekturasi_CPU_xotira_portlar_va_shinalar.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/mikrokontroller/en/1_Maruza_darslari/02_Mikrokontroller_arxitekturasi_CPU_xotira_portlar_va_shinalar.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/mikrokontroller/ru/1_Maruza_darslari/02_Mikrokontroller_arxitekturasi_CPU_xotira_portlar_va_shinalar.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/mikrokontroller/zh/1_Maruza_darslari/02_Mikrokontroller_arxitekturasi_CPU_xotira_portlar_va_shinalar.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/mikrokontroller/1_Maruza_darslari/02_Mikrokontroller_arxitekturasi_CPU_xotira_portlar_va_shinalar.html">
 </head>
 <body data-prog="mk">
-<script type="application/json" id="lesson-meta">{"id": "M02", "kind": "maruza", "num": 2, "prog": "mk", "title": "微控制器架构：CPU、存储器、端口与总线", "lead": "你写下 <code>digitalWrite(13, HIGH)</code>，LED 就亮了。可这一行背后发生了什么？处理器从 Flash 中取出指令、译码，把特殊<b>寄存器</b>中的某一位改为 1——正是这一位把芯片引脚上的电压从 0 V 抬到 5 V。本课你将深入 Arduino Uno 的心脏——<b>ATmega328P</b>：在虚拟处理器上逐步观察 CPU、存储器、端口和总线，并直接通过寄存器点亮 LED。", "duration": "2 个学时（80 分钟）", "goals": ["能够借助框图说明单片机的总体结构（CPU、存储器、外设、总线）", "能够区分哈佛结构与冯·诺依曼结构", "能够在虚拟处理器中观察 CPU 的组成（ALU、寄存器、PC、SREG）以及“取指 → 译码 → 执行”周期", "能够比较 Flash、SRAM 和 EEPROM 存储器的用途、容量和特性", "能够通过 DDRx、PORTx 和 PINx 寄存器控制引脚", "能够根据时钟频率和指令周期计算执行时间"], "plan": ["单片机的总体结构", "中央处理器（CPU）及其功能", "存储器类型：Flash、SRAM 和 EEPROM", "端口、寄存器与数据总线"], "file": "02_Mikrokontroller_arxitekturasi_CPU_xotira_portlar_va_shinalar.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "M02", "kind": "maruza", "num": 2, "prog": "mk", "title": "微控制器架构：CPU、存储器、端口与总线", "lead": "你写下 <code>digitalWrite(13, HIGH)</code>，LED 就亮了。可这一行背后发生了什么？处理器从 Flash 中取出指令、译码，把特殊<b>寄存器</b>中的某一位改为 1——正是这一位把芯片引脚上的电压从 0 V 抬到 5 V。本课你将深入 Arduino Uno 的心脏——<b>ATmega328P</b>：在虚拟处理器上逐步观察 CPU、存储器、端口和总线，并直接通过寄存器点亮 LED。", "duration": "2 个学时（80 分钟）", "goals": ["借助框图说明单片机的总体结构（CPU、存储器、外设、总线）", "区分哈佛结构与冯·诺依曼结构", "在虚拟处理器中观察 CPU 的组成（ALU、寄存器、PC、SREG）以及“取指 → 译码 → 执行”周期", "比较 Flash、SRAM 和 EEPROM 存储器的用途、容量和特性", "通过 DDRx、PORTx 和 PINx 寄存器控制引脚", "根据时钟频率和指令周期计算执行时间"], "plan": ["单片机的总体结构", "中央处理器（CPU）及其任务", "存储器类型：Flash、SRAM 和 EEPROM", "端口、寄存器与数据总线"], "file": "02_Mikrokontroller_arxitekturasi_CPU_xotira_portlar_va_shinalar.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">µC</span><span>微控制器与编程</span></a>
@@ -638,18 +638,18 @@ code{color:var(--accent)}
   <div class="meta">
     <span class="chip">:ik-kitob: <b>讲座 2</b></span>
     <span class="chip">⏱ <b>2 学时（80 分钟）</b></span>
-    <span class="chip">:ik-kompyuter: <b>开发板模拟器</b> · 在浏览器中</span>
-    <span class="chip">⚡ 一个位，一个引脚</span>
+    <span class="chip">:ik-kompyuter: <b>开发板模拟器</b> · 浏览器内运行</span>
+    <span class="chip">⚡ 一位对应一个引脚</span>
   </div>
   <div class="num">02</div>
 </header>
-<section class="sec" data-toc="目标与计划" data-no="★"><h2>课程目标与计划</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">学完本课后，你将…</h4><ul class="clean"><li>能够借助框图说明单片机的总体结构（CPU、存储器、外设、总线）</li><li>能够区分哈佛结构与冯·诺依曼结构</li><li>能够在虚拟处理器中观察 CPU 的组成（ALU、寄存器、PC、SREG）以及“取指 → 译码 → 执行”周期</li><li>能够比较 Flash、SRAM 和 EEPROM 存储器的用途、容量和特性</li><li>能够通过 DDRx、PORTx 和 PINx 寄存器控制引脚</li><li>能够根据时钟频率和指令周期计算执行时间</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">计划（依据课程大纲）</h4><ol class="plan"><li>单片机的总体结构</li><li>中央处理器（CPU）及其功能</li><li>存储器类型：Flash、SRAM 和 EEPROM</li><li>端口、寄存器与数据总线</li></ol></div></div><div class="pyto"><p>今天，我们将打开Arduino的盖子. 别担心：注册表只是一条8个键串. 你把任何一个键加成1就会在脚上产生5V电压. 在虚拟处理器中， <b>空间</b> 按一下每一个步骤.</p></div></section>
-<div class="hook"><b class="q">为什么做同样工作的两种类型中的一种是十倍慢？</b><p>在Arduino上 <code>digitalWrite()</code> 它的功能很简单，只要你输入一个PIN就行了.但是它会把PIN转换成端口和比特，关闭PWM，记录断路 -- 这需要微秒钟才能完成. <code>PORTB |= (1 &lt;&lt; 5);</code> 一个机器的命令大约需要一到两拍. 对于开关灯来说，这差别是微不足道的，但对发电机，引擎驱动或快速协议来说，太大了. 要了解这种区别，你必须知道微控制器的架构.</p></div>
+<section class="sec" data-toc="目标与计划" data-no="★"><h2>课程目标与计划</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">学完本课后，你将能够…</h4><ul class="clean"><li>借助框图说明单片机的总体结构（CPU、存储器、外设、总线）</li><li>区分哈佛结构与冯·诺依曼结构</li><li>在虚拟处理器中观察 CPU 的组成（ALU、寄存器、PC、SREG）以及“取指 → 译码 → 执行”周期</li><li>比较 Flash、SRAM 和 EEPROM 存储器的用途、容量和特性</li><li>通过 DDRx、PORTx 和 PINx 寄存器控制引脚</li><li>根据时钟频率和指令周期计算执行时间</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">计划（依据课程大纲）</h4><ol class="plan"><li>单片机的总体结构</li><li>中央处理器（CPU）及其任务</li><li>存储器类型：Flash、SRAM 和 EEPROM</li><li>端口、寄存器与数据总线</li></ol></div></div><div class="pyto"><p>今天我们来“打开” Arduino 的盖子。别怕：寄存器不过是一排 8 个开关。把哪个开关置 1，对应引脚上就出现 5 V。在虚拟处理器中按<b>“阶段”</b>按钮，亲眼观察每个步骤。</p></div></section>
+<div class="hook"><b class="q">两行代码做同一件事，为什么其中一行慢几十倍？</b><p>Arduino 的 <code>digitalWrite()</code> 函数很方便：给出引脚号就行了。但它内部要把引脚号换算成端口和位、关闭 PWM、处理中断，需要几微秒。而 <code>PORTB |= (1 &lt;&lt; 5);</code> 只用一条机器指令、大约一两个时钟周期就能完成同样的工作。对红绿灯来说差别感觉不到，但对信号发生器、电机驱动器或高速协议来说差别极大。要理解这种差别，必须了解微控制器的体系结构。</p></div>
 
 <section class="sec" data-toc="关键术语" data-sub="术语表">
   <h2>关键术语</h2>
   <p class="lead-p">请先自己描述，然后点击卡片。</p>
-  <div class="w-flip" data-title="10个基本术语"><script type="application/json">
+  <div class="w-flip" data-title="10个核心术语"><script type="application/json">
   [
    {"t":"Arxitektura","d":"Mikrokontrollerning tashqaridan ko‘rinadigan tuzilishi: qanday bloklar bor, ular qanday bog‘langan va qaysi buyruqlarni bajaradi."},
    {"t":"Garvard arxitekturasi","d":"Dastur xotirasi va ma’lumotlar xotirasi uchun alohida shinalar. Buyruqni olish va ma’lumotga murojaat bir vaqtda bo‘lishi mumkin. AVR shunday."},
@@ -665,66 +665,66 @@ code{color:var(--accent)}
   </script></div>
 </section>
 
-<section class="sec" data-toc="整体架构" data-sub="主题 2.1">
+<section class="sec" data-toc="总体结构" data-sub="主题 2.1">
   <h2>单片机的总体结构</h2>
-  <p class="lead-p">想象一下微控制器是一个小城市：中心是权力CPU，档案Flash，桌面SRAM，保险箱EEPROM，边缘是门端口，中间是路轮胎.每一个微控制器家族中的这个城市的构建略有不同，但区块几乎相同.</p>
+  <p class="lead-p">把微控制器想象成一座小城：中心的“市政府”是 CPU，“档案馆”是 Flash，“办公桌”是 SRAM，“保险箱”是 EEPROM，城边的“城门”是端口，它们之间的“道路”是总线。各个微控制器系列的城市布局略有不同，但组成部分几乎一样。</p>
   <figure class="fig">
-    <svg viewBox="0 0 700 330" role="img" aria-label="ATmega328P 的区块图">
+    <svg viewBox="0 0 700 330" role="img" aria-label="ATmega328P 框图">
       <g font-family="Space Mono, monospace" font-size="12">
         <rect x="10" y="10" width="680" height="310" rx="16" fill="#0A1712" stroke="#4ADE80" stroke-width="2"/>
-        <text x="350" y="32" fill="#4ADE80" text-anchor="middle" font-weight="700" font-size="13">ATmega328P （Arduino Uno） 提供了一个</text>
+        <text x="350" y="32" fill="#4ADE80" text-anchor="middle" font-weight="700" font-size="13">ATmega328P（Arduino Uno）</text>
         <rect x="250" y="50" width="200" height="96" rx="12" fill="#14532D" stroke="#4ADE80" stroke-width="2"/>
-        <text x="350" y="72" fill="#E8F6EC" text-anchor="middle" font-weight="700">AVR CPU （8位） 在</text>
-        <text x="350" y="92" fill="#A8C7B2" text-anchor="middle" font-size="11">ALU · 32 个注册表 R0R31</text>
+        <text x="350" y="72" fill="#E8F6EC" text-anchor="middle" font-weight="700">AVR CPU（8 位）</text>
+        <text x="350" y="92" fill="#A8C7B2" text-anchor="middle" font-size="11">ALU · 32 个寄存器 R0–R31</text>
         <text x="350" y="110" fill="#A8C7B2" text-anchor="middle" font-size="11">PC · SP · SREG</text>
-        <text x="350" y="128" fill="#A8C7B2" text-anchor="middle" font-size="11">命令解码器</text>
-        <rect x="30" y="50" width="170" height="60" rx="10" fill="#1E293B" stroke="#60A5FA"/><text x="115" y="74" fill="#93C5FD" text-anchor="middle" font-weight="700">闪存 32 KB 的</text><text x="115" y="94" fill="#A8C7B2" text-anchor="middle" font-size="11">应用程序 （16-bit字）</text>
-        <rect x="500" y="50" width="170" height="44" rx="10" fill="#1E293B" stroke="#60A5FA"/><text x="585" y="70" fill="#93C5FD" text-anchor="middle" font-weight="700">2 KB 的 SRAM</text><text x="585" y="86" fill="#A8C7B2" text-anchor="middle" font-size="10">变量，调节器</text>
-        <rect x="500" y="102" width="170" height="44" rx="10" fill="#1E293B" stroke="#60A5FA"/><text x="585" y="122" fill="#93C5FD" text-anchor="middle" font-weight="700">EEPROM 1 KB 的时间</text><text x="585" y="138" fill="#A8C7B2" text-anchor="middle" font-size="10">常规设置</text>
-        <line x1="200" y1="80" x2="250" y2="80" stroke="#60A5FA" stroke-width="4"/><text x="225" y="72" fill="#60A5FA" text-anchor="middle" font-size="9">16 位的</text>
-        <line x1="40" y1="170" x2="660" y2="170" stroke="#FBBF24" stroke-width="5"/><text x="350" y="164" fill="#FBBF24" text-anchor="middle" font-size="11">8位数据链</text>
+        <text x="350" y="128" fill="#A8C7B2" text-anchor="middle" font-size="11">指令译码器</text>
+        <rect x="30" y="50" width="170" height="60" rx="10" fill="#1E293B" stroke="#60A5FA"/><text x="115" y="74" fill="#93C5FD" text-anchor="middle" font-weight="700">Flash 32 KB</text><text x="115" y="94" fill="#A8C7B2" text-anchor="middle" font-size="11">程序（16 位字）</text>
+        <rect x="500" y="50" width="170" height="44" rx="10" fill="#1E293B" stroke="#60A5FA"/><text x="585" y="70" fill="#93C5FD" text-anchor="middle" font-weight="700">SRAM 2 KB</text><text x="585" y="86" fill="#A8C7B2" text-anchor="middle" font-size="10">变量、栈</text>
+        <rect x="500" y="102" width="170" height="44" rx="10" fill="#1E293B" stroke="#60A5FA"/><text x="585" y="122" fill="#93C5FD" text-anchor="middle" font-weight="700">EEPROM 1 KB</text><text x="585" y="138" fill="#A8C7B2" text-anchor="middle" font-size="10">永久设置</text>
+        <line x1="200" y1="80" x2="250" y2="80" stroke="#60A5FA" stroke-width="4"/><text x="225" y="72" fill="#60A5FA" text-anchor="middle" font-size="9">16 位</text>
+        <line x1="40" y1="170" x2="660" y2="170" stroke="#FBBF24" stroke-width="5"/><text x="350" y="164" fill="#FBBF24" text-anchor="middle" font-size="11">8 位数据总线</text>
         <line x1="350" y1="146" x2="350" y2="170" stroke="#FBBF24" stroke-width="4"/><line x1="585" y1="146" x2="585" y2="170" stroke="#FBBF24" stroke-width="3"/><line x1="560" y1="94" x2="560" y2="102" stroke="#FBBF24" stroke-width="3"/>
         <g fill="#3F2A0C" stroke="#FBBF24">
           <rect x="30" y="190" width="100" height="50" rx="8"/><rect x="140" y="190" width="100" height="50" rx="8"/><rect x="250" y="190" width="100" height="50" rx="8"/><rect x="360" y="190" width="100" height="50" rx="8"/><rect x="470" y="190" width="90" height="50" rx="8"/><rect x="570" y="190" width="100" height="50" rx="8"/>
           <rect x="30" y="250" width="130" height="50" rx="8"/><rect x="170" y="250" width="130" height="50" rx="8"/><rect x="310" y="250" width="160" height="50" rx="8"/><rect x="480" y="250" width="190" height="50" rx="8"/>
         </g>
         <g fill="#FDE68A" text-anchor="middle" font-size="11">
-          <text x="80" y="212">端口 B</text><text x="80" y="228" fill="#A8C7B2" font-size="10">D8D13 没有</text>
-          <text x="190" y="212">端口为C</text><text x="190" y="228" fill="#A8C7B2" font-size="10">A0A5</text>
-          <text x="300" y="212">端口 D</text><text x="300" y="228" fill="#A8C7B2" font-size="10">D0D7 没有</text>
-          <text x="410" y="212">ADC</text><text x="410" y="228" fill="#A8C7B2" font-size="10">第十条</text>
-          <text x="515" y="212">USART</text><text x="515" y="228" fill="#A8C7B2" font-size="10">连续时间</text>
-          <text x="620" y="212">SPI · TWI 没有</text><text x="620" y="228" fill="#A8C7B2" font-size="10">（I2C） 在</text>
-          <text x="95" y="272">定时器 0， 2</text><text x="95" y="288" fill="#A8C7B2" font-size="10">第八条</text>
-          <text x="235" y="272">定时器 1</text><text x="235" y="288" fill="#A8C7B2" font-size="10">第十六节</text>
-          <text x="390" y="272">断开区块</text><text x="390" y="288" fill="#A8C7B2" font-size="10">INT0，INT1和b.</text>
-          <text x="575" y="272">节拍生成器</text><text x="575" y="288" fill="#A8C7B2" font-size="10">16 MHz 石英 · Watchdog</text>
+          <text x="80" y="212">端口 B</text><text x="80" y="228" fill="#A8C7B2" font-size="10">D8–D13</text>
+          <text x="190" y="212">端口 C</text><text x="190" y="228" fill="#A8C7B2" font-size="10">A0–A5</text>
+          <text x="300" y="212">端口 D</text><text x="300" y="228" fill="#A8C7B2" font-size="10">D0–D7</text>
+          <text x="410" y="212">ADC</text><text x="410" y="228" fill="#A8C7B2" font-size="10">10 位</text>
+          <text x="515" y="212">USART</text><text x="515" y="228" fill="#A8C7B2" font-size="10">Serial</text>
+          <text x="620" y="212">SPI · TWI</text><text x="620" y="228" fill="#A8C7B2" font-size="10">（I2C）</text>
+          <text x="95" y="272">定时器 0、2</text><text x="95" y="288" fill="#A8C7B2" font-size="10">8 位</text>
+          <text x="235" y="272">定时器 1</text><text x="235" y="288" fill="#A8C7B2" font-size="10">16 位</text>
+          <text x="390" y="272">中断单元</text><text x="390" y="288" fill="#A8C7B2" font-size="10">INT0、INT1 等</text>
+          <text x="575" y="272">时钟发生器</text><text x="575" y="288" fill="#A8C7B2" font-size="10">16 MHz 晶振 · Watchdog</text>
         </g>
       </g>
     </svg>
-    <figcaption><b>图2.1 这里.</b> 简化的ATmega328P区块链图：CPU，三种存储器，外围设备和轮胎</figcaption>
+    <figcaption><b>图 2.1.</b> ATmega328P 简化框图：CPU、三种存储器、外设和总线</figcaption>
   </figure>
 
-  <h3>哈佛和·尼曼的建筑</h3>
-  <p>计算机架构有两种经典的方法. <b>·尼曼</b> 在这个架构中，程序和数据都在一个内存上传输，并且通过一条线路传输. 处理器可以同时读取命令或数据 （波尼曼节点）. <b>哈佛大学</b> 在哈佛的架构中，当从Flash获取指令时，可以并行访问SRAM.</p>
-  <div class="table-wrap"><div class="cap">表2.1 两种架构的比较</div>
-  <table><thead><tr><th>标准</th><th>·尼曼</th><th>哈佛大学</th></tr></thead><tbody>
-    <tr><td>内存</td><td>应用程序和数据在一个共享内存中</td><td>应用内存 （Flash） 和数据内存 （SRAM） 不同</td></tr>
-    <tr><td>轮胎的使用</td><td>一个通用轮胎</td><td>两个独立轮胎</td></tr>
-    <tr><td>速度</td><td>命令和信息将按顺序传递</td><td>获取命令和处理数据并行</td></tr>
-    <tr><td>字宽：</td><td>相同</td><td>可能不同：命令在AVR是16位，数据为8位</td></tr>
-    <tr><td>示例</td><td>大多数通用计算机 （从程序员的角度）</td><td>AVR，PIC，多个DSP处理器</td></tr>
+  <h3>哈佛结构与冯·诺依曼结构</h3>
+  <p>计算机体系结构有两种经典方案。在<b>冯·诺依曼</b>结构中，程序和数据存放在同一个存储器里、通过同一条总线传输，处理器在某一时刻只能读指令或读数据（“冯·诺依曼瓶颈”）。而<b>哈佛</b>结构为程序和数据分别配备独立的存储器和总线。AVR 微控制器采用哈佛结构：从 Flash 取指令的同时，可以并行访问 SRAM。</p>
+  <div class="table-wrap"><div class="cap">表 2.1. 两种体系结构对比</div>
+  <table><thead><tr><th>评分标准</th><th>冯·诺依曼</th><th>哈佛</th></tr></thead><tbody>
+    <tr><td>内存</td><td>程序和数据位于同一公共存储器</td><td>程序存储器（Flash）和数据存储器（SRAM）彼此独立</td></tr>
+    <tr><td>总线</td><td>一条公共总线</td><td>两条独立总线</td></tr>
+    <tr><td>速度</td><td>指令和数据轮流传输</td><td>取指令与处理数据并行进行</td></tr>
+    <tr><td>字长</td><td>相同</td><td>可以不同：AVR 中指令为 16 位，数据为 8 位</td></tr>
+    <tr><td>示例</td><td>大多数通用计算机（从程序员角度看）</td><td>AVR、PIC、多数 DSP 处理器</td></tr>
   </tbody></table></div>
 
-  <div class="table-wrap"><div class="cap">表2.2 . ATmega328P 的基本特性</div>
+  <div class="table-wrap"><div class="cap">表 2.2. ATmega328P 主要参数</div>
   <table><thead><tr><th>参数</th><th>值</th></tr></thead><tbody>
-    <tr><td>内核</td><td>8位AVR RISC，131个指令，大多在 1 步内执行</td></tr>
-    <tr><td>节拍频率</td><td>在Arduino Uno上16 MHz （石英振荡器）</td></tr>
-    <tr><td>闪存 / SRAM / EEPROM 在</td><td>32 KB / 2 KB / 1 KB 的文件</td></tr>
-    <tr><td>寄存器</td><td>32个共 8 位 （R0R31）</td></tr>
-    <tr><td>输出方式</td><td>23 条GPIO线路 （其中包括14个数字D0D13和6个模拟A0A5）</td></tr>
-    <tr><td>外围设备</td><td>2个8位和1个16位定时器，6个PWM通道，10位ADC，USART，SPI，TWI （I2C），监控</td></tr>
-    <tr><td>保障</td><td>记忆中的5V</td></tr>
+    <tr><td>内核</td><td>8 位 AVR RISC，131 条指令，大多数在 1 个时钟周期内执行</td></tr>
+    <tr><td>时钟频率</td><td>Arduino Uno 中为 16 MHz（石英晶振）</td></tr>
+    <tr><td>Flash / SRAM / EEPROM</td><td>32 KB / 2 KB / 1 KB</td></tr>
+    <tr><td>寄存器</td><td>32 个 8 位通用寄存器（R0–R31）</td></tr>
+    <tr><td>输入输出</td><td>23 条 GPIO 线（Uno 上：14 个数字引脚 D0–D13 和 6 个模拟引脚 A0–A5）</td></tr>
+    <tr><td>外设</td><td>2 个 8 位和 1 个 16 位定时器、6 路 PWM、10 位 ADC、USART、SPI、TWI（I2C）、看门狗</td></tr>
+    <tr><td>保障类型</td><td>Uno 上为 5 V</td></tr>
   </tbody></table></div>
   <div class="w-tf" data-title="快速检测：主题 2.1"><script type="application/json">
   [{"s":"AVR mikrokontrollerlari Garvard arxitekturasida qurilgan.","a":true,"e":"Flash va SRAM alohida shinalar orqali ulangan."},
@@ -734,19 +734,19 @@ code{color:var(--accent)}
   </script></div>
 </section>
 
-<section class="sec" data-toc="如何理解CPU及其功能" data-sub="主题 2.2">
-  <h2>中央处理器（CPU）及其功能</h2>
-  <p class="lead-p">CPU 是微控制器的驱动器.它可以连续执行一个循环： <b>获取 → 解码 → 执行命令</b>这种循环在Arduino Uno上每秒发生100万次.</p>
+<section class="sec" data-toc="CPU 及其任务" data-sub="主题 2.2">
+  <h2>中央处理器（CPU）及其任务</h2>
+  <p class="lead-p">CPU 是微控制器的“指挥”。它不停地执行同一个循环：<b>取指令 → 译码 → 执行</b>。在 Arduino Uno 上，这个循环每秒重复数百万次。</p>
   <div class="grid c2">
-    <div class="card"><h4 style="margin-top:0">:ik-kalkulyator: ALU</h4><p style="margin:0">算法 （加，减，乘） 和逻辑 （AND，OR，XOR，移动）.结果被记录在注册表中，SREG标志更新.</p></div>
-    <div class="card"><h4 style="margin-top:0">:ik-quti: 寄存器堆</h4><p style="margin:0">32 个8位寄存器 R0R31. R26R31 的对将存储位置作为 X，Y，Z.</p></div>
-    <div class="card"><h4 style="margin-top:0">:ik-strelka: PC 和 SP</h4><p style="margin:0">PC 下一个命令的地址. SP 指针：当调用函数时，返回地址会被写入SRAM中的stech中.</p></div>
-    <div class="card"><h4 style="margin-top:0">:ik-bayroq: SREG</h4><p style="margin:0">8个旗：I （允许退出），T，H，S，V，N （负面），Z （零），C （移动）. 条件切换 （BRNE，BREQ） 是针对这些旗的.</p></div>
+    <div class="card"><h4 style="margin-top:0">:ik-kalkulyator: ALU</h4><p style="margin:0">算术运算（加、减、乘）和逻辑运算（AND、OR、XOR、移位）。结果写入寄存器，SREG 标志位随之更新。</p></div>
+    <div class="card"><h4 style="margin-top:0">:ik-quti: 寄存器堆</h4><p style="margin:0">32 个 8 位寄存器 R0–R31。其中 R26–R31 两两组成 X、Y、Z 指针，保存存储器地址。</p></div>
+    <div class="card"><h4 style="margin-top:0">:ik-strelka: PC 和 SP</h4><p style="margin:0">PC 保存下一条指令的地址。SP 是栈指针：调用函数时，返回地址写入 SRAM 中的栈。</p></div>
+    <div class="card"><h4 style="margin-top:0">:ik-bayroq: SREG</h4><p style="margin:0">8 个标志位：I（中断允许）、T、H、S、V、N（负）、Z（零）、C（进位）。条件跳转指令（BRNE、BREQ）依据这些标志判断。</p></div>
   </div>
-  <p>在AVR中 <b>RISC</b> （Reduced Instruction Set Computer） 处理器：指令简单且长度相同，通常只需一拍即可执行.此外 CPU 在当前指令执行时预测下一个指令 （单级传送），因此在 16 MHz 的速度每秒可以执行大约 1600 万个简单的指令. 下面的模拟器将逐步展示这些阶段，以使您更容易理解.</p>
+  <p>AVR 是 <b>RISC</b>（Reduced Instruction Set Computer，精简指令集）处理器：指令简单、长度统一，大多数只需一个时钟周期。此外，CPU 在执行当前指令时就预取下一条指令（单级流水线），因此在 16 MHz 下每秒可执行近 1600 万条简单指令。为便于理解，下面的模拟器按顺序依次显示各阶段。</p>
 
-  <h3>模拟器： 在AVR处理器中</h3>
-  <p>选择一个应用程序 <b>空间</b> 按一下，每次按一次都会完成一个步骤. 看看哪个轮胎被激活了，PC如何变化，注册表和LEDs. 指令是正确的AVR汇编指令，机器代码也是正确的.</p>
+  <h3>模拟器：AVR 处理器内部</h3>
+  <p>选择一个程序，按<b>“阶段”</b>按钮：每按一次执行一个阶段。观察哪条总线被激活、PC 如何变化，并留意寄存器和 LED。这些是真实的 AVR 汇编指令，机器码也是真实的。</p>
   <div class="card" id="m02-cpu">
     <style>
       #m02-cpu .m02-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
@@ -768,27 +768,27 @@ code{color:var(--accent)}
       #m02-cpu .m02-out{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);font-size:.93rem;min-height:2.6em}
     </style>
     <h4 style="margin-top:0">:ik-kompyuter: 虚拟 AVR CPU</h4>
-    <div class="row" style="flex-wrap:wrap;gap:8px;margin-bottom:10px"><select class="m02-prg" aria-label="程序"><option value="0">1. 启动LED （D13）</option><option value="1">2 ， 添加和 SRAM</option><option value="2">3 ， 二元计数器</option><option value="3">4. 循环：DEC和RCE</option></select>
+    <div class="row" style="flex-wrap:wrap;gap:8px;margin-bottom:10px"><select class="m02-prg" aria-label="程序"><option value="0">1. 点亮 LED（D13）</option><option value="1">2. 加法与 SRAM</option><option value="2">3. 二进制计数器</option><option value="3">4. 循环：DEC 与 BRNE</option></select>
       <button class="btn sm primary m02-fz" type="button">:ik-qadam: 阶段</button><button class="btn sm m02-in" type="button">:ik-oldinga: 指令</button><button class="btn sm m02-au" type="button">:ik-ijro: Avto</button><button class="btn sm m02-rs" type="button">:ik-takror: 重来</button></div>
     <div class="m02-g">
-      <div class="m02-bx"><h5>闪存 （应用内存）</h5><div class="table-wrap"><table class="m02-fl"></table></div></div>
+      <div class="m02-bx"><h5>Flash（程序存储器）</h5><div class="table-wrap"><table class="m02-fl"></table></div></div>
       <div class="m02-bx"><h5>CPU</h5>
         <div class="m02-ph"><span>取指</span><span>译码</span><span>执行</span></div>
-        <div>应用程序版本 （16位）</div><div class="m02-bus pg"></div>
-        <div>PC = 时间 <b class="m02-pc"></b> · IR = 时间 <b class="m02-ir"></b></div>
+        <div>程序总线（16 位）</div><div class="m02-bus pg"></div>
+        <div>PC = <b class="m02-pc"></b> · IR = <b class="m02-ir"></b></div>
         <div style="margin:4px 0 8px;color:var(--text-2)" class="m02-dec">&nbsp;</div>
         <div class="table-wrap"><table class="m02-rg"></table></div>
-        <div style="margin-top:6px">时间： <b class="m02-sr"></b></div>
-        <div style="margin-top:6px">时间： <b class="m02-cy">0</b> · 时间： <b class="m02-ns">0</b> ns （16 MHz） 的时间</div>
+        <div style="margin-top:6px">SREG：<b class="m02-sr"></b></div>
+        <div style="margin-top:6px">时钟周期：<b class="m02-cy">0</b> · 时间：<b class="m02-ns">0</b> ns（16 MHz）</div>
       </div>
-      <div class="m02-bx"><h5>数据字段</h5>
-        <div>数据链 （8位）</div><div class="m02-bus dt"></div>
+      <div class="m02-bx"><h5>数据空间</h5>
+        <div>数据总线（8 位）</div><div class="m02-bus dt"></div>
         <div class="table-wrap"><table class="m02-io"></table></div>
-        <div style="margin-top:8px">端口B引脚 （D8 ... D13）：</div>
+        <div style="margin-top:8px">端口 B 引脚（D8 … D13）：</div>
         <div class="m02-leds"></div>
       </div>
     </div>
-    <div class="m02-out" aria-live="polite">选择一个应用程序，然后点击空间.</div>
+    <div class="m02-out" aria-live="polite">选择一个程序，然后按“阶段”按钮。</div>
   </div>
   <script>
   (function(){
@@ -854,7 +854,7 @@ code{color:var(--accent)}
     build();
   })();
   </script>
-  <div class="callout tip"><span class="ct">请观察</span><p>在程序3中，按一下命令多次：LED显示二进制数 （1， 10， 11， 100...）.INC和OUT共2个节拍，RJMP  2个节拍，即每转4个节拍=250纳秒.在现实盘上，LED的秒速变化是百万倍，眼睛只能看到半光线.因此，实际应用会增加延迟.</p></div>
+  <div class="callout tip"><span class="ct">请观察</span><p>在程序 3 中多按几次“指令”：LED 按二进制计数（1、10、11、100 …）。INC 和 OUT 合计 2 个时钟周期，RJMP 2 个周期，即一圈 4 个周期 = 250 ns。在真实开发板上，LED 每秒变化几百万次，眼睛只能看到一半亮度。因此实际程序中要加入延时（delay）。</p></div>
 
   <div class="w-trials" data-title="请预测"><script type="application/json">
   [{"t":"PC qayerga ko‘rsatadi?","task":"<p>4-dasturda <code>BRNE 1</code> buyrug‘i birinchi marta bajarilmoqda. R16 = 2.</p>","predict":{"q":"BRNE dan keyin PC qaysi buyruqqa o‘tadi?","o":["DEC R16 (1-manzil)","SBI DDRB, 5","LDI R16, 3","Dastur to‘xtaydi"],"a":0},"result":"PC = 0x0001 (DEC)","why":"R16 = 2 ≠ 0, demak Z = 0. BRNE (Branch if Not Equal) Z = 0 bo‘lganda o‘tadi.","more":"Simulyatorda 4-dasturni tanlab, tekshirib ko‘ring."},
@@ -863,37 +863,37 @@ code{color:var(--accent)}
   </script></div>
 </section>
 
-<section class="sec" data-toc="闪存，SRAM 和 EEPROM" data-sub="主题 2.3">
+<section class="sec" data-toc="Flash、SRAM、EEPROM" data-sub="主题 2.3">
   <h2>存储器类型：Flash、SRAM 和 EEPROM</h2>
-  <p class="lead-p">记住你的手机：应用程序存储在内存中 （即使被删除，它们仍然存在），开放的应用程序则存储在操作内存中 （如果被删除，它们也会消失）.微控制器也是如此，只有第三种类型 - 小而永恒的"列表".</p>
-  <div class="table-wrap"><div class="cap">表2.3 . ATmega328P存储器</div>
-  <table><thead><tr><th>内存</th><th>体积</th><th>存储内容</th><th>停电情况</th><th>写入资源 （根据参考）</th></tr></thead><tbody>
-    <tr><td><b>在Flash中</b></td><td>32 KB （通常是0.5 KB 下载器，启动程序）</td><td>应用程序代码，常量表 （<code>PROGMEM</code>)</td><td>会被保存</td><td>10000 个写入/删除周期</td></tr>
-    <tr><td><b>SRAM</b></td><td>2 KB 的</td><td>全球变量和局部变量，磁盘存储</td><td>会丢失</td><td>没有限制</td></tr>
-    <tr><td><b>EEPROM</b></td><td>1 KB 的</td><td>设置，校准和计数器</td><td>会被保存</td><td>100000 个写入/删除周期</td></tr>
+  <p class="lead-p">想想你的手机：应用存放在存储空间里（关机后依然保留），打开的应用在内存里（关机即丢失）。微控制器也一样，只是还有第三种：一个小而持久的“记事本”。</p>
+  <div class="table-wrap"><div class="cap">表 2.3. ATmega328P 的存储器</div>
+  <table><thead><tr><th>内存</th><th>体积</th><th>存储内容</th><th>断电时</th><th>写入寿命（据数据手册）</th></tr></thead><tbody>
+    <tr><td><b>Flash</b></td><td>32 KB（Uno 上 0.5 KB 为引导加载程序 bootloader）</td><td>程序代码、常量表（<code>PROGMEM</code>）</td><td>会被保存</td><td>10 000 次擦写</td></tr>
+    <tr><td><b>SRAM</b></td><td>2 KB</td><td>全局变量和局部变量、栈、动态内存</td><td>会丢失</td><td>无限制</td></tr>
+    <tr><td><b>EEPROM</b></td><td>1 KB</td><td>设置、校准、计数器</td><td>会被保存</td><td>100 000 次擦写</td></tr>
   </tbody></table></div>
   <figure class="fig">
-    <svg viewBox="0 0 680 230" role="img" aria-label="数据存储卡">
+    <svg viewBox="0 0 680 230" role="img" aria-label="数据存储器映射">
       <g font-family="Space Mono, monospace" font-size="12">
-        <rect x="40" y="20" width="250" height="34" fill="#334155" stroke="#94A3B8"/><text x="165" y="42" fill="#E2E8F0" text-anchor="middle">32 注册表 （R0R31）</text>
-        <rect x="40" y="54" width="250" height="34" fill="#3F2A0C" stroke="#FBBF24"/><text x="165" y="76" fill="#FDE68A" text-anchor="middle">64个I/O注册表</text>
-        <rect x="40" y="88" width="250" height="34" fill="#3F2A0C" stroke="#FBBF24"/><text x="165" y="110" fill="#FDE68A" text-anchor="middle">160个扩展的I/O</text>
+        <rect x="40" y="20" width="250" height="34" fill="#334155" stroke="#94A3B8"/><text x="165" y="42" fill="#E2E8F0" text-anchor="middle">32 个寄存器（R0–R31）</text>
+        <rect x="40" y="54" width="250" height="34" fill="#3F2A0C" stroke="#FBBF24"/><text x="165" y="76" fill="#FDE68A" text-anchor="middle">64 个 I/O 寄存器</text>
+        <rect x="40" y="88" width="250" height="34" fill="#3F2A0C" stroke="#FBBF24"/><text x="165" y="110" fill="#FDE68A" text-anchor="middle">160 个扩展 I/O</text>
         <rect x="40" y="122" width="250" height="90" fill="#14532D" stroke="#4ADE80"/><text x="165" y="160" fill="#E8F6EC" text-anchor="middle" font-weight="700">内部 SRAM</text><text x="165" y="180" fill="#A8C7B2" text-anchor="middle">2048 字节</text>
-        <g fill="#A8C7B2" font-size="11"><text x="300" y="25">时间： 0x0000</text><text x="300" y="59">时间： 0x0020</text><text x="300" y="93">时间：</text><text x="300" y="127">时间：</text><text x="300" y="212">时间： 0x08FF</text></g>
+        <g fill="#A8C7B2" font-size="11"><text x="300" y="25">0x0000</text><text x="300" y="59">0x0020</text><text x="300" y="93">0x0060</text><text x="300" y="127">0x0100</text><text x="300" y="212">0x08FF</text></g>
         <rect x="420" y="122" width="220" height="90" fill="none" stroke="#4ADE80" stroke-dasharray="4 4"/>
         <rect x="420" y="122" width="220" height="22" fill="#1E3A8A" opacity=".6"/><text x="530" y="137" fill="#BFDBFE" text-anchor="middle" font-size="11">.data / .bss（全局变量）</text>
-        <rect x="420" y="144" width="220" height="18" fill="#7C2D12" opacity=".5"/><text x="530" y="157" fill="#FED7AA" text-anchor="middle" font-size="11">↓ （malloc， String） 在 heap 中</text>
+        <rect x="420" y="144" width="220" height="18" fill="#7C2D12" opacity=".5"/><text x="530" y="157" fill="#FED7AA" text-anchor="middle" font-size="11">堆 ↓（malloc、String）</text>
         <text x="530" y="178" fill="#6E8F78" text-anchor="middle" font-size="11">空格</text>
-        <rect x="420" y="186" width="220" height="26" fill="#14532D" opacity=".8"/><text x="530" y="204" fill="#BBF7D0" text-anchor="middle" font-size="11">↑ 斯克特 （本地时间，返回地址）</text>
+        <rect x="420" y="186" width="220" height="26" fill="#14532D" opacity=".8"/><text x="530" y="204" fill="#BBF7D0" text-anchor="middle" font-size="11">栈 ↑（局部变量、返回地址）</text>
         <line x1="290" y1="122" x2="420" y2="122" stroke="#4ADE80" stroke-dasharray="3 3"/><line x1="290" y1="212" x2="420" y2="212" stroke="#4ADE80" stroke-dasharray="3 3"/>
       </g>
     </svg>
-    <figcaption><b>图 2.2 这里.</b> ATmega328P数据地址域. 在SRAM中，全局变量从底部向下增长，而堆则从顶部向下 （0x08FF）</figcaption>
+    <figcaption><b>图 2.2.</b> ATmega328P 的数据地址空间。在 SRAM 内部，全局变量从低地址向上增长，栈则从顶部（0x08FF）向下增长</figcaption>
   </figure>
-  <div class="callout warn"><span class="ct">注意： 电池碰撞</span><p>堆上升，堆下降. 如果它们碰到一起，变量会自动毁，被压在盘面上或重新加载，并且不会发出任何错误信息.2KB太少： <code>int</code> 一个有500个元素的模块 （1000字节） 占据了内存的一半.</p></div>
+  <div class="callout warn"><span class="ct">注意：栈碰撞</span><p>堆向上增长，栈向下增长。一旦相遇，变量就会“莫名其妙”地损坏，开发板死机或重启，而且不给任何错误提示。2 KB 非常小：一个 500 个元素的 <code>int</code> 数组（1000 字节）就占去一半内存。</p></div>
 
-  <h3>交互式： SRAM预算</h3>
-  <p>设置您的应用程序中的全局变量. 在 AVR <code>byte</code>/<code>char</code> 1字节 <code>int</code> 2字节， <code>long</code> 和第 <code>float</code> 4字节.如果是串行，那么64+64字节将用于接收和传输缓冲区.这就是Arduino IDE编译后的信息.</p>
+  <h3>互动：SRAM 预算</h3>
+  <p>调整程序中的全局变量。在 AVR 上，<code>byte</code>/<code>char</code> 占 1 字节，<code>int</code> 占 2 字节，<code>long</code> 和 <code>float</code> 占 4 字节。若使用 Serial，接收和发送缓冲区要分配 64 + 64 字节。Arduino IDE 编译后给出的正是这样的报告。</p>
   <div class="card" id="m02-ram">
     <style>
       #m02-ram label{display:grid;grid-template-columns:minmax(150px,1.2fr) 2fr 70px;gap:8px;align-items:center;font-size:.9rem;margin:5px 0}
@@ -905,10 +905,10 @@ code{color:var(--accent)}
       #m02-ram .m02-rmsg.e{color:#FCA5A5}
     </style>
     <h4 style="margin-top:0">:ik-baza: 全局变量能放进 2048 字节吗？</h4>
-    <label>int质量 （每一个元素）<input type="range" class="m02-a" min="0" max="900" value="100"><b class="m02-va"></b></label>
-    <label>浮动面积 （每一个元素）<input type="range" class="m02-b" min="0" max="400" value="20"><b class="m02-vb"></b></label>
-    <label>char 文本缓冲区 （字节）<input type="range" class="m02-c" min="0" max="800" value="64"><b class="m02-vc"></b></label>
-    <label><span><input type="checkbox" class="m02-s" checked> 使用序列</span><span style="color:var(--muted);font-size:.85rem">RX 64 + TX 64 字节的缓冲区</span><b>128</b></label>
+    <label>int 数组（元素个数）<input type="range" class="m02-a" min="0" max="900" value="100"><b class="m02-va"></b></label>
+    <label>float 数组（元素个数）<input type="range" class="m02-b" min="0" max="400" value="20"><b class="m02-vb"></b></label>
+    <label>char 文本缓冲区（字节）<input type="range" class="m02-c" min="0" max="800" value="64"><b class="m02-vc"></b></label>
+    <label><span><input type="checkbox" class="m02-s" checked> 使用 Serial</span><span style="color:var(--muted);font-size:.85rem">RX 64 + TX 64 字节缓冲区</span><b>128</b></label>
     <div class="m02-rbar"><div class="m02-p1" style="background:#60A5FA"></div><div class="m02-p2" style="background:#F59E0B"></div><div class="m02-p3" style="background:#A78BFA"></div><div class="m02-p4" style="background:#94A3B8"></div></div>
     <div class="m02-rmsg" aria-live="polite"></div>
   </div>
@@ -926,31 +926,31 @@ code{color:var(--accent)}
     w.addEventListener('input',upd); upd();
   })();
   </script>
-  <div class="callout info"><span class="ct">你知道吗？</span><p><code>Serial.println("Juda uzun matn…")</code> 在静态程序启动时，将文本拷贝到SRAM中. <code>Serial.println(F("Juda uzun matn…"))</code> 您可以写下 <b>F()</b> 这样可以节省宝贵的 SRAM.</p></div>
-  <div class="w-match" data-title="信息存储在哪里？"><script type="application/json">
+  <div class="callout info"><span class="ct">你知道吗？</span><p><code>Serial.println("Juda uzun matn…")</code> 中的文本默认会在程序启动时复制到 SRAM。如果写成 <code>Serial.println(F("Juda uzun matn…"))</code>，<b>F()</b> 宏会把文本留在 Flash 中，节省宝贵的 SRAM。</p></div>
+  <div class="w-match" data-title="数据保存在哪里？"><script type="application/json">
   [["Dastur kodi (setup va loop)","Flash"],["Hozirgi harorat qiymati, sikl sanagichi","SRAM"],["Foydalanuvchi o‘rnatgan harorat chegarasi (o‘chganda ham qolsin)","EEPROM"],["Funksiyadan qaytish manzili","SRAM (stek)"],["F(\"…\") bilan yozilgan matn","Flash"]]
   </script></div>
 </section>
 
-<section class="sec" data-toc="端口，寄存器和轮胎" data-sub="主题 2.4">
+<section class="sec" data-toc="端口、寄存器、总线" data-sub="主题 2.4">
   <h2>端口、寄存器与数据总线</h2>
-  <p class="lead-p">微控制器脚 （引脚） 分组为八个 <b>输入端口</b> ATmega328P有三个端口：B，C和D. 每个端口都由三条8位的寄存器控制，每个比特是一个引脚.</p>
-  <div class="table-wrap"><div class="cap">表2.4. 端口注册表 （x = B，C或D）</div>
-  <table><thead><tr><th>寄存器</th><th>位数 = 0</th><th>位数 = 1</th><th>在Arduino上的交换机</th></tr></thead><tbody>
-    <tr><td><code>DDRx</code> （数据方向）</td><td>pin  的入口</td><td>pin  输出</td><td><code>pinMode(pin, INPUT / OUTPUT)</code></td></tr>
-    <tr><td><code>PORTx</code> （在退出时）</td><td>0 V （低）</td><td>5 V （HIGH） 在</td><td><code>digitalWrite(pin, LOW / HIGH)</code></td></tr>
-    <tr><td><code>PORTx</code> （入口）</td><td>拉开式打开</td><td>打开内部拉上功能</td><td><code>pinMode(pin, INPUT_PULLUP)</code></td></tr>
-    <tr><td><code>PINx</code> （阅读时间）</td><td>在 0</td><td>在第1</td><td><code>digitalRead(pin)</code></td></tr>
+  <p class="lead-p">微控制器的引脚按八个一组划分，每组称为一个<b>端口</b>。ATmega328P 有三个端口：B、C、D。每个端口由三个 8 位寄存器控制，每一位对应一个引脚。</p>
+  <div class="table-wrap"><div class="cap">表 2.4. 端口寄存器（x = B、C 或 D）</div>
+  <table><thead><tr><th>寄存器</th><th>位 = 0</th><th>位 = 1</th><th>Arduino 中的对应写法</th></tr></thead><tbody>
+    <tr><td><code>DDRx</code>（Data Direction）</td><td>引脚为输入</td><td>引脚为输出</td><td><code>pinMode(pin, INPUT / OUTPUT)</code></td></tr>
+    <tr><td><code>PORTx</code>（输出时）</td><td>0 V（LOW）</td><td>5 V（HIGH）</td><td><code>digitalWrite(pin, LOW / HIGH)</code></td></tr>
+    <tr><td><code>PORTx</code>（输入时）</td><td>上拉关闭</td><td>启用内部上拉</td><td><code>pinMode(pin, INPUT_PULLUP)</code></td></tr>
+    <tr><td><code>PINx</code>（读取）</td><td>引脚上为 0</td><td>引脚上为 1</td><td><code>digitalRead(pin)</code></td></tr>
   </tbody></table></div>
-  <div class="table-wrap"><div class="cap">表2.5. Arduino Uno 的引脚和端口</div>
-  <table><thead><tr><th>在 Arduino 引脚中</th><th>端口和位</th><th>备注</th></tr></thead><tbody>
-    <tr><td>D0D7 没有</td><td>PORTD, PD0–PD7</td><td>D0，D1 系列 （RX，TX）;请谨慎使用</td></tr>
-    <tr><td>D8D13 没有</td><td>PORTB, PB0–PB5</td><td>D13 = PB5 板上的LED;PB6 ，PB7 对石英共振器的使用</td></tr>
-    <tr><td>A0A5</td><td>没有任何问题.</td><td>模拟输入，但也可以作为数字引脚; PC6  RESET</td></tr>
+  <div class="table-wrap"><div class="cap">表 2.5. Arduino Uno 引脚与端口</div>
+  <table><thead><tr><th>Arduino 引脚</th><th>端口与位</th><th>说明</th></tr></thead><tbody>
+    <tr><td>D0–D7</td><td>PORTD，PD0–PD7</td><td>D0、D1 为串口（RX、TX），请谨慎使用</td></tr>
+    <tr><td>D8–D13</td><td>PORTB，PB0–PB5</td><td>D13 = PB5，板载“L” LED；PB6、PB7 被晶振占用</td></tr>
+    <tr><td>A0–A5</td><td>PORTC，PC0–PC5</td><td>模拟输入，也可用作数字引脚；PC6 为 RESET</td></tr>
   </tbody></table></div>
 
-  <h3>交互式：自动输入注册表位</h3>
-  <p>按下DDRB和PORTB的位数进行切换. LED连接到 D10D13上，GND连接至 D8上的键被认为是已连接的. PINB行中的真实状态 （只读）. 下面会自动编写C代码来提供该状态.</p>
+  <h3>互动：亲手写寄存器位</h3>
+  <p>点击 DDRB 和 PORTB 的位即可修改。假设 D10–D13 接有 LED，D8 接有一个连到 GND 的按钮。PINB 行显示引脚上的实际状态（只读）。下方会自动写出产生该状态的 C 代码。</p>
   <div class="card" id="m02-reg">
     <style>
       #m02-reg .m02-row{display:grid;grid-template-columns:78px repeat(8,minmax(28px,1fr));gap:4px;align-items:center;margin:4px 0;font-family:var(--f-mono);font-size:.82rem}
@@ -972,7 +972,7 @@ code{color:var(--accent)}
     <div class="m02-row" data-r="ddr"><b>DDRB</b></div>
     <div class="m02-row" data-r="port"><b>PORTB</b></div>
     <div class="m02-row" data-r="pin"><b>PINB</b></div>
-    <div class="m02-hw"><span>LED： D13 显示 <i class="m02-l" data-b="5"></i> D12 <i class="m02-l" data-b="4"></i> D11 <i class="m02-l" data-b="3"></i> D10 <i class="m02-l" data-b="2"></i></span><span>键 （D8 → GND）： <span class="m02-tb" role="button" tabindex="0" aria-label="D8 tugmasi"></span></span></div>
+    <div class="m02-hw"><span>LED：D13 <i class="m02-l" data-b="5"></i> D12 <i class="m02-l" data-b="4"></i> D11 <i class="m02-l" data-b="3"></i> D10 <i class="m02-l" data-b="2"></i></span><span>按钮（D8 → GND）：<span class="m02-tb" role="button" tabindex="0" aria-label="D8 tugmasi"></span></span></div>
     <pre class="code m02-code"></pre>
     <div class="m02-note" style="font-size:.92rem;color:var(--text-2)"></div>
   </div>
@@ -1006,18 +1006,18 @@ code{color:var(--accent)}
   })();
   </script>
 
-  <h3>比特操作： 在不触摸其他引脚的情况下更改单个比特</h3>
-  <p><code>PORTB = 0b00100000;</code> 它可以打开D13，但 <b>所有剩余的</b> 将PB引脚转换为0. 用比特操作来改变一个位：</p>
-  <div class="table-wrap"><div class="cap">表2.6 一位处理</div>
+  <h3>位操作：只改一位而不影响其他引脚</h3>
+  <p><code>PORTB = 0b00100000;</code> 会点亮 D13，却把<b>其余所有</b> PB 引脚清 0。要只改一位，需使用位操作：</p>
+  <div class="table-wrap"><div class="cap">表 2.6. 单个位的操作</div>
   <table><thead><tr><th>操作</th><th>记录</th><th>含义</th></tr></thead><tbody>
-    <tr><td>将位变为1</td><td><code>PORTB |= (1 &lt;&lt; 5);</code></td><td>5位是1，其余的不变</td></tr>
-    <tr><td>将位变为0</td><td><code>PORTB &amp;= ~(1 &lt;&lt; 5);</code></td><td>只有5位是0的</td></tr>
-    <tr><td>替换位</td><td><code>PORTB ^= (1 &lt;&lt; 5);</code></td><td>随机： 0 → 1， 1 → 0</td></tr>
-    <tr><td>检查位数</td><td><code>if (PINB &amp; (1 &lt;&lt; 0))</code></td><td>在d8上有1吗？</td></tr>
+    <tr><td>将某位置 1</td><td><code>PORTB |= (1 &lt;&lt; 5);</code></td><td>OR：第 5 位变为 1，其余不变</td></tr>
+    <tr><td>将某位清 0</td><td><code>PORTB &amp;= ~(1 &lt;&lt; 5);</code></td><td>与掩码做 AND：只有第 5 位变为 0</td></tr>
+    <tr><td>翻转某位</td><td><code>PORTB ^= (1 &lt;&lt; 5);</code></td><td>XOR：0 → 1，1 → 0</td></tr>
+    <tr><td>检测某位</td><td><code>if (PINB &amp; (1 &lt;&lt; 0))</code></td><td>D8 引脚上是否为 1？</td></tr>
   </tbody></table></div>
 
-  <h3>虚拟Arduino：使用注册表编程</h3>
-  <p>模拟器 <code>DDRB</code>, <code>PORTB</code>, <code>PINB</code> （以及 C 和 D 端口） 的寄存器，就像它是真正的平台一样. <code>digitalWrite</code> 和第 <code>pinMode</code> 只使用注册表！</p>
+  <h3>虚拟 Arduino：用寄存器编程</h3>
+  <p>模拟器像真实开发板一样支持 <code>DDRB</code>、<code>PORTB</code>、<code>PINB</code> 寄存器（以及 C、D 端口）。做题时不要使用 <code>digitalWrite</code> 和 <code>pinMode</code>，只用寄存器！</p>
   <div id="m02-s1"><textarea>
 // D13 (PB5) ni registr orqali miltillatish
 void setup() {
@@ -1658,18 +1658,18 @@ window[P+"Ardu"]=Ardu; window[P+"ArduU"]=U; window[P+"ArduTr"]=translate;
   })();
   </script>
 
-  <h3>线条：数据如何传输</h3>
-  <p>微控制器内有三个类型的轮胎： <b>数据链</b> （在ATmega328P上是8位 同时为1字节）， <b>地址字符</b> （正在寻求的单元格） 和 <b>控制信号</b> 哈佛大学的架构使得Flash有了一个独立的应用程序. <b>应用程序代码</b> 边缘注册表 （DDRB，PORTB，ADC，UART） 的数据位于地址字段中，因此CPU与它们的处理方式类似于普通内存：写=控制设备，读=了解状态.</p>
+  <h3>总线：数据如何传送</h3>
+  <p>微控制器内部有三类总线：<b>数据总线</b>（ATmega328P 为 8 位，一次传 1 字节）、<b>地址总线</b>（访问哪个单元）和<b>控制信号</b>（读还是写、何时进行）。由于采用哈佛结构，Flash 有独立的<b>程序总线</b>（16 位指令字）。外设寄存器（DDRB、PORTB、ADC、UART）位于数据地址空间，因此 CPU 像操作普通存储单元一样操作它们：写即控制设备，读即获知状态。</p>
   <div class="grid c2">
-    <div class="card"><h4 style="margin-top:0;color:var(--warn)">Arduino 的功能</h4><pre class="code" style="margin:0">pinMode(13, OUTPUT);
-digitalWrite(13, HIGH);</pre><p style="margin:8px 0 0">显然，移动 （它也可以在其他板上工作），但只是几微秒.</p></div>
-    <div class="card"><h4 style="margin-top:0;color:var(--ok)">直接注册表</h4><pre class="code" style="margin:0">DDRB  |= (1 &lt;&lt; 5);
-PORTB |= (1 &lt;&lt; 5);</pre><p style="margin:8px 0 0">非常快 （几次），它可以同时更换8个引脚，但只能连接到该芯片.</p></div>
+    <div class="card"><h4 style="margin-top:0;color:var(--warn)">Arduino 函数</h4><pre class="code" style="margin:0">pinMode(13, OUTPUT);
+digitalWrite(13, HIGH);</pre><p style="margin:8px 0 0">易懂、可移植（其他开发板也能用），但需要几微秒。</p></div>
+    <div class="card"><h4 style="margin-top:0;color:var(--ok)">直接操作寄存器</h4><pre class="code" style="margin:0">DDRB  |= (1 &lt;&lt; 5);
+PORTB |= (1 &lt;&lt; 5);</pre><p style="margin:8px 0 0">极快（几个时钟周期），可同时改变 8 个引脚，但只适用于该芯片。</p></div>
   </div>
 
-  <h3>计算：命令需要多长时间？</h3>
-  <p>执行时间 = 节拍数/频率. 16 MHz 的 1 节拍= 1/16 μs = 62.5 ns. 在程序中，计算一节拍和 2 节拍命令的总时间.</p>
-  <div class="w-py" id="py-1" data-title="节拍计算器" data-desc="输入：频率 f （MHz，整数），1拍的指令数，2拍的指令数. 输出： 节奏： N和 时间： X mx （3房间）." data-stdin="16\n10\n4">
+  <h3>计算：指令需要多长时间？</h3>
+  <p>执行时间 = 时钟周期数 / 频率。16 MHz 时 1 个周期 = 1/16 µs = 62.5 ns。已知 1 周期指令和 2 周期指令的数量，请计算总时间。</p>
+  <div class="w-py" id="py-1" data-title="时钟周期计算器" data-desc="输入：频率 f（MHz，整数）、1 周期指令数、2 周期指令数。输出：“Taktlar: N”和“Vaqt: X mks”（保留 3 位小数）。" data-stdin="16\n10\n4">
   <script type="text/plain" class="kod">
 f = int(input())
 n1 = int(input())
@@ -1691,23 +1691,23 @@ print(f"Vaqt: {vaqt:.3f} mks")
 <section class="sec" data-toc="常见错误" data-sub="注意">
   <h2>常见错误</h2>
   <div class="table-wrap"><table><thead><tr><th>错误</th><th>后果</th><th>正确答案</th></tr></thead><tbody>
-    <tr><td><code>PORTB = 0b00100000;</code> （只是试图启动D13）</td><td>其他D8D12输出也会消失</td><td><code>PORTB |= (1 &lt;&lt; 5);</code></td></tr>
-    <tr><td><code>PORTB &amp;= (1 &lt;&lt; 5);</code> （试图删除一个页面）</td><td>相反，除了5位之外的所有位都会被删除</td><td><code>PORTB &amp;= ~(1 &lt;&lt; 5);</code> 反向面具</td></tr>
-    <tr><td>在不设置 DDRB 的情况下写入 PORTB</td><td>引脚仍然是输入，只有拉上灯 LED 光</td><td>在此之前 <code>DDRB |= …</code></td></tr>
-    <tr><td>通过 PORTB 比特读取标签</td><td>PORTB 输出值，不是引脚中的真实状态</td><td>仅供阅读 <code>PINB</code></td></tr>
-    <tr><td>使用D0和D1作为普通输出</td><td>遇到系列和应用程序加载问题</td><td>如果可以 ，请使用D2D13</td></tr>
-    <tr><td>全球发布大数据群</td><td>没有任何原因，SRAM充满了</td><td>计算容量，使用PROGMEM/F() 将变量转换为flash</td></tr>
+    <tr><td><code>PORTB = 0b00100000;</code>（本来只想点亮 D13）</td><td>D8–D12 上的其他输出也被关闭</td><td><code>PORTB |= (1 &lt;&lt; 5);</code></td></tr>
+    <tr><td><code>PORTB &amp;= (1 &lt;&lt; 5);</code>（本想清除该位）</td><td>结果相反，除第 5 位外的所有位都被清零</td><td><code>PORTB &amp;= ~(1 &lt;&lt; 5);</code> —— 取反掩码</td></tr>
+    <tr><td>未设置 DDRB 就写 PORTB</td><td>引脚仍为输入，只是接通了上拉，LED 很暗</td><td>先写 <code>DDRB |= …</code></td></tr>
+    <tr><td>通过 PORTB 位读取按钮</td><td>PORTB 是输出值，不是引脚的实际状态</td><td>读取应使用 <code>PINB</code></td></tr>
+    <tr><td>把 D0、D1 当普通输出使用</td><td>与串口和程序上传冲突</td><td>尽量使用 D2–D13</td></tr>
+    <tr><td>把大数组声明为全局变量</td><td>SRAM 被占满，开发板“无缘无故”死机</td><td>计算大小；常量用 PROGMEM/F() 放入 Flash</td></tr>
   </tbody></table></div>
 </section>
 
 <section class="sec" data-toc="巩固" data-sub="练习">
   <h2>巩固</h2>
   <div class="minut"><h4>// 1 分钟记住</h4><ol>
-    <li>哈佛大学：Flash （软件，16位字） 和SRAM （8位数据） 在单独的轴上.</li>
-    <li>CPU：ALU，R0R31，PC，SP，SREG;循环：获取 → 解码 → 执行.</li>
-    <li>ATmega328P： 32KB的闪存，2KB的SRAM，1KB的EEPROM，16MHz （Uno），1个时钟是62.5秒.</li>
-    <li>DDRx 方向，PORTx 输出或拉开，PINx 读取.</li>
-    <li>1 位： <code>|= (1&lt;&lt;n)</code>, 0: <code>&amp;= ~(1&lt;&lt;n)</code>， 替换为： <code>^=</code>.</li>
+    <li>AVR 是哈佛结构：Flash（程序，16 位字）和 SRAM（数据，8 位）位于不同总线。</li>
+    <li>CPU：ALU、R0–R31、PC、SP、SREG；循环：取指 → 译码 → 执行。</li>
+    <li>ATmega328P：32 KB Flash，2 KB SRAM，1 KB EEPROM，16 MHz（Uno），1 个周期 = 62.5 ns。</li>
+    <li>DDRx 设方向，PORTx 设输出或上拉，PINx 用于读取。</li>
+    <li>位置 1：<code>|= (1&lt;&lt;n)</code>，清 0：<code>&amp;= ~(1&lt;&lt;n)</code>，翻转：<code>^=</code>。</li>
   </ol></div>
   <div class="hayot">
     <div><span class="e">:ik-tez:</span><b>快速信号</b>超声波、红外遥控器或 LED 灯带这类需要精确时序的信号，要在寄存器层面生成。</div>
@@ -1742,27 +1742,27 @@ print(f"Vaqt: {vaqt:.3f} mks")
 <section class="sec" data-toc="复习题" data-sub="问答">
   <h2>复习题</h2>
   <div class="qa-list">
-    <details class="qa"><summary>微控制器的整体架构是什么？</summary><p>CPU （ALU，注册表，PC，SP，SREG，解码器），程序存储器 （Flash），数据存储器 （SRAM），EEPROM，输入端口，外围设备 （定时器，ADC，USART，SPI，TWI），连接区块，调节发生器和它们的连接轮胎.</p></details>
-    <details class="qa"><summary>哈佛和·尼曼的建筑有什么不同？</summary><p>哈佛大学有单独的内存和磁盘来处理程序和数据，同时执行命令和处理数据.</p></details>
-    <details class="qa"><summary>解释一个 CPU 的获 → 解码 → 执行循环.</summary><p>从PC的位置，命令从Flash传输到IR;解码器将其分析并确定需要哪些操作和操作符;通过ALU或轮盘执行该操作，PC转向下一个命令.</p></details>
-    <details class="qa"><summary>什么是SREG的功能？Z和C标志意味着什么？</summary><p>最后一个动作结果的旗. Z  是零，C  是移动 （填写）. 条件传递命令处理这些; I bit允许断开.</p></details>
-    <details class="qa"><summary>在尺寸，功能和功耗方面比较Flash，SRAM和EEPROM.</summary><p>闪存 32 KB 程序，保存;SRAM 2 KB 变量和插卡，消失;EEPROM 1 KB 设置，保存，写入速度慢且资源有限.</p></details>
-    <details class="qa"><summary>什么是存储库，如果SRAM充满了会发生什么？</summary><p>存储局部变量和返回地址的区域.碰到堆会导致数据损坏，应用程序运行不当或重新加载磁盘.</p></details>
-    <details class="qa"><summary>描述DRx，PORTx和PINx寄存器的功能.</summary><p>DDRx 路径 （1 输出）; PORTx 输出的值，输入时的 pull-up; PINx 读取引脚中的真实状态.</p></details>
-    <details class="qa"><summary>如何让一个比特变为1或0而不触及其他比特？</summary><p>执行1 <code>REG |= (1 &lt;&lt; n)</code>设置为： <code>REG &amp;= ~(1 &lt;&lt; n)</code>; 替换为： <code>REG ^= (1 &lt;&lt; n)</code>.</p></details>
-    <details class="qa"><summary>在ATmega328P中，数据链和应用程序链的宽度是多少？</summary><p>数据链是8位，命令是16位 （有些命令是32位两个字）.</p></details>
-    <details class="qa"><summary>为什么直接使用注册表比用digitalWrite() 更快？</summary><p>digitalWrite将PIN转换为端口和比特，并执行PWM和其他检查; 而写入注册表只需要一两个机器命令.</p></details>
+    <details class="qa"><summary>微控制器的总体结构由哪些模块组成？</summary><p>CPU（ALU、寄存器、PC、SP、SREG、译码器）、程序存储器（Flash）、数据存储器（SRAM）、EEPROM、输入输出端口、外设（定时器、ADC、USART、SPI、TWI）、中断单元、时钟发生器以及连接它们的总线。</p></details>
+    <details class="qa"><summary>哈佛结构与冯·诺依曼结构有何区别？</summary><p>哈佛结构中程序和数据各有独立的存储器与总线，取指与处理数据可并行；冯·诺依曼结构使用公共存储器和单一总线。</p></details>
+    <details class="qa"><summary>解释 CPU 的“取指 → 译码 → 执行”循环。</summary><p>按 PC 所指地址从 Flash 取指令到 IR；译码器分析指令，确定所需操作和操作数；由 ALU 或经总线完成操作，PC 指向下一条指令。</p></details>
+    <details class="qa"><summary>SREG 寄存器的作用是什么？Z 和 C 标志代表什么？</summary><p>反映最近一次运算结果的标志。Z 表示结果为零，C 表示发生了进位（溢出）。条件跳转指令依据它们判断；I 位用于允许中断。</p></details>
+    <details class="qa"><summary>从容量、用途和是否依赖供电三方面比较 Flash、SRAM 和 EEPROM。</summary><p>Flash 32 KB：存程序，掉电保留；SRAM 2 KB：存变量和栈，掉电丢失；EEPROM 1 KB：存设置，掉电保留，写入慢且寿命有限。</p></details>
+    <details class="qa"><summary>什么是栈？SRAM 被占满会发生什么？</summary><p>存放局部变量和返回地址的区域。一旦与堆相撞，数据损坏，程序运行异常或开发板重启。</p></details>
+    <details class="qa"><summary>说出 DDRx、PORTx 和 PINx 寄存器的作用。</summary><p>DDRx 设方向（1 为输出）；PORTx 在输出时设电平、输入时控制上拉；PINx 读取引脚实际状态。</p></details>
+    <details class="qa"><summary>如何在不影响其他位的情况下把某一位置 1 或清 0？</summary><p>置 1：<code>REG |= (1 &lt;&lt; n)</code>；清 0：<code>REG &amp;= ~(1 &lt;&lt; n)</code>；翻转：<code>REG ^= (1 &lt;&lt; n)</code>。</p></details>
+    <details class="qa"><summary>ATmega328P 的数据总线和程序总线各多宽？</summary><p>数据总线为 8 位；指令是 16 位字（部分指令为 32 位，即两个字）。</p></details>
+    <details class="qa"><summary>为什么直接操作寄存器比 digitalWrite() 快？</summary><p>digitalWrite 要把引脚号换算成端口和位，并处理 PWM 等检查；而写寄存器只需一两条机器指令。</p></details>
   </div>
 </section>
 
 <section class="sec" data-toc="自主学习" data-sub="任务">
   <h2>自主学习</h2>
-  <p>科目课程中的独立教育主题： <b>准备一个按键控制LED.</b> 这将是我们在本课程中使用的 <b>在注册表层面</b> 您可以： <code>pinMode</code>, <code>digitalWrite</code>, <code>digitalRead</code> 而是使用DDRx，PORTx和PINx.</p>
+  <p>课程大纲中的自主学习课题：<b>“制作用按钮控制 LED 的装置。”</b>（6 学时）。本课在<b>寄存器层面</b>完成它：用 DDRx、PORTx 和 PINx 代替 <code>pinMode</code>、<code>digitalWrite</code>、<code>digitalRead</code>。</p>
   <ol class="num-list">
-    <li>根据您的选择，创建连接表：Arduino引脚 → 端口和位 → 组件.</li>
-    <li>仅使用注册表编写应用程序，并在"注册表实验室"模拟器或Walkwi中进行测试.</li>
-    <li>用Arduino函数编写同样的程序，并比较两个选项 （代码长度，读取性）.</li>
-    <li>在报告中添加连接表，代码和屏幕截图.</li>
+    <li>按你的题目编制接线表：Arduino 引脚 → 端口与位 → 元件。</li>
+    <li>只用寄存器编写程序，并在“寄存器实验室”模拟器或 Wokwi 中测试。</li>
+    <li>再用 Arduino 函数写同一程序，比较两种写法（代码长度、可读性）。</li>
+    <li>在报告中附上接线表、两份代码和截图。</li>
   </ol>
   <div class="w-variant" data-title="个人任务"><script type="application/json">
   ["Tugma D8 (PB0), LED D13 (PB5): tugma bosilganda LED yonadi.",
@@ -1779,25 +1779,25 @@ print(f"Vaqt: {vaqt:.3f} mks")
    "Tugma D8, LED D13 va D12: bosilmagan — D12 yoniq (kutish), bosilgan — D13 yoniq (ruxsat), turniket modeli."]
   </script></div>
   <div class="table-wrap"><div class="cap">评分标准（个人任务）</div>
-  <table><thead><tr><th>标准</th><th>分数</th></tr></thead><tbody>
-    <tr><td>应用程序只能使用注册表并正常运行</td><td>2</td></tr>
-    <tr><td>连接表 （pin → port/bit） 是正确的</td><td>1</td></tr>
-    <tr><td>正确的比特操作 （不会影响其他引脚）</td><td>1</td></tr>
-    <tr><td>与 Arduino 功能的比较和说明</td><td>1</td></tr>
+  <table><thead><tr><th>评分标准</th><th>分数</th></tr></thead><tbody>
+    <tr><td>程序仅用寄存器编写且运行正确</td><td>2</td></tr>
+    <tr><td>接线表（引脚 → 端口/位）正确，考虑了上拉</td><td>1</td></tr>
+    <tr><td>位操作正确（不影响其他引脚）</td><td>1</td></tr>
+    <tr><td>与 Arduino 函数的对比及说明</td><td>1</td></tr>
   </tbody></table></div>
 </section>
 
 <section class="sec" data-toc="小结" data-sub="总结">
   <h2>小结</h2>
   <div class="takeaways">
-    <div><b>建筑设计</b>通过电路线连接CPU + Flash + SRAM + EEPROM + 外围设备.</div>
-    <div><b>哈佛大学</b>程序和数据是分开的：命令为16位，数据为8位.</div>
-    <div><b>CPU 循环</b>获取 → 解码 → 执行; PC 将显示下一个位置.</div>
-    <div><b>注册表</b>R0R31 快速; SREG 旗 （Z，C，N，I...）.</div>
-    <div><b>备忘录：</b>32 KB 的Flash （软件）， 2 KB 的SRAM （变量，插件）， 1 KB 的EEPROM （设置）.</div>
-    <div><b>端口：</b>DDRx 方向，PORTx 值/pull-up，PINx 读取.</div>
-    <div><b>位操作</b>这样就好了. &amp;=~删除， ^=替换</div>
-    <div><b>时间</b>时间 = 拍数/频率; 16 MHz 的 1 个拍数= 62.5 ns.</div>
+    <div><b>体系结构</b>CPU + Flash + SRAM + EEPROM + 外设，通过总线相连。</div>
+    <div><b>哈佛结构</b>程序与数据分离：指令 16 位，数据 8 位。</div>
+    <div><b>CPU 循环</b>取指 → 译码 → 执行；PC 指向下一个地址。</div>
+    <div><b>寄存器</b>R0–R31 为高速寄存器；SREG 存标志（Z、C、N、I…）。</div>
+    <div><b>存储器</b>Flash 32 KB（程序）、SRAM 2 KB（变量、栈）、EEPROM 1 KB（设置）。</div>
+    <div><b>端口</b>DDRx 设方向，PORTx 设电平/上拉，PINx 读取。</div>
+    <div><b>位操作</b>|= 置位，&amp;= ~ 清位，^= 翻转。</div>
+    <div><b>时间</b>时间 = 周期数 / 频率；16 MHz 时 1 个周期 = 62.5 ns。</div>
   </div>
 </section>
 <section class="final" id="natija">

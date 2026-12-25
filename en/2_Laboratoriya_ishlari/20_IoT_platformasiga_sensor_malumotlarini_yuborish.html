@@ -612,7 +612,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/mikrokontroller/2_Laboratoriya_ishlari/20_IoT_platformasiga_sensor_malumotlarini_yuborish.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/mikrokontroller/en/2_Laboratoriya_ishlari/20_IoT_platformasiga_sensor_malumotlarini_yuborish.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/mikrokontroller/ru/2_Laboratoriya_ishlari/20_IoT_platformasiga_sensor_malumotlarini_yuborish.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/mikrokontroller/zh/2_Laboratoriya_ishlari/20_IoT_platformasiga_sensor_malumotlarini_yuborish.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/mikrokontroller/2_Laboratoriya_ishlari/20_IoT_platformasiga_sensor_malumotlarini_yuborish.html">
 </head>
 <body data-prog="mk">
-<script type="application/json" id="lesson-meta">{"id": "A20", "kind": "laboratoriya", "num": 20, "prog": "mk", "title": "Sending sensor data to an IoT platform (MQTT/Blynk/ThingSpeak)", "lead": "The greenhouse temperature is no longer only in the Serial Monitor — it is in the cloud: a chart is drawn, readings light up in a phone app, and a warning arrives if a limit is exceeded. Today you will send data from a single virtual ESP32 in three ways: <b>ThingSpeak</b> (HTTP), an <b>MQTT broker</b> and <b>Blynk</b>. The rules of each — intervals between requests, topics, virtual pins — are checked by automatic tests.", "duration": "2 academic hours (80 minutes)", "goals": ["You can send one or more fields to the ThingSpeak channel via HTTP GET", "you can schedule sending with millis(), taking into account the cloud service's limit on the interval between requests", "You can send JSON telemetry through the MQTT, subscribe to a command and re-declare status", "In Blynk, you can have a two-way connection with virtual pins, BlynkTimer and BLYNK_WRITE", "You can create a warning system without redundant messages based on the boundary and lattice"], "plan": ["Sending sensor data to an IoT platform (MQTT/Blynk/ThingSpeak)"], "file": "20_IoT_platformasiga_sensor_malumotlarini_yuborish.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "A20", "kind": "laboratoriya", "num": 20, "prog": "mk", "title": "Sending sensor data to an IoT platform (MQTT/Blynk/ThingSpeak)", "lead": "The greenhouse temperature is no longer only in the Serial Monitor — it is in the cloud: a chart is drawn, readings light up in a phone app, and a warning arrives if a limit is exceeded. Today you will send data from a single virtual ESP32 in three ways: <b>ThingSpeak</b> (HTTP), an <b>MQTT broker</b> and <b>Blynk</b>. The rules of each — intervals between requests, topics, virtual pins — are checked by automatic tests.", "duration": "2 academic hours (80 minutes)", "goals": ["send one or several fields to a ThingSpeak channel via HTTP GET", "schedule sending with millis(), taking into account the cloud service's limit on the interval between requests", "send JSON telemetry via MQTT, subscribe to a command and publish the state back", "build two-way communication in Blynk with virtual pins, BlynkTimer and BLYNK_WRITE", "create a warning system based on a threshold and hysteresis without redundant messages"], "plan": ["Sending sensor data to an IoT platform (MQTT/Blynk/ThingSpeak)"], "file": "20_IoT_platformasiga_sensor_malumotlarini_yuborish.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="Contents"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">µC</span><span>Microcontrollers and Programming</span></a>
@@ -639,12 +639,12 @@ code{color:var(--accent)}
     <span class="chip">:ik-kitob: <b>Lab work 20</b></span>
     <span class="chip">⏱ <b>2 academic hours (80 minutes)</b></span>
     <span class="chip">:ik-kompyuter: <b>Board simulators</b> · in the browser</span>
-    <span class="chip">⚡ A greenhouse in the cloud</span>
+    <span class="chip">⚡ Greenhouse in the cloud</span>
   </div>
   <div class="num">20</div>
 </header>
-<section class="sec" data-toc="Goals and plan" data-no="★"><h2>Lesson goals and plan</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">By the end of the lesson you will…</h4><ul class="clean"><li>You can send one or more fields to the ThingSpeak channel via HTTP GET</li><li>you can schedule sending with millis(), taking into account the cloud service's limit on the interval between requests</li><li>You can send JSON telemetry through the MQTT, subscribe to a command and re-declare status</li><li>In Blynk, you can have a two-way connection with virtual pins, BlynkTimer and BLYNK_WRITE</li><li>You can create a warning system without redundant messages based on the boundary and lattice</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">Plan (according to the syllabus)</h4><ol class="plan"><li>Sending sensor data to an IoT platform (MQTT/Blynk/ThingSpeak)</li></ol></div></div><div class="pyto"><p>Cloud services are not patient: ThingSpeak won't accept writes to a channel more often than 15 seconds on its free account. The virtual channel works the same way rejected request response will be 0. Look at the graph and see which requests went through.</p></div></section>
-<div class="hook"><b class="q">Is sending every second good or bad?</b><p>A beginner often thinks that the more information, the better. <code>loop()</code> and <code>delay(1000)</code> The result is that the cloud rejects requests, the battery runs out quickly, and graphics are cluttered with noise. The greenhouse temperature fluctuates slowly over a period of minutes so it's an engineering decision to pick the right interval.</p></div>
+<section class="sec" data-toc="Goals and plan" data-no="★"><h2>Lesson goals and plan</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">By the end of the lesson you will be able to…</h4><ul class="clean"><li>send one or several fields to a ThingSpeak channel via HTTP GET</li><li>schedule sending with millis(), taking into account the cloud service's limit on the interval between requests</li><li>send JSON telemetry via MQTT, subscribe to a command and publish the state back</li><li>build two-way communication in Blynk with virtual pins, BlynkTimer and BLYNK_WRITE</li><li>create a warning system based on a threshold and hysteresis without redundant messages</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">Plan (according to the syllabus)</h4><ol class="plan"><li>Sending sensor data to an IoT platform (MQTT/Blynk/ThingSpeak)</li></ol></div></div><div class="pyto"><p>Cloud services are not «patient»: on a free account ThingSpeak does not accept writes to one channel more often than every 15 seconds. The virtual channel works the same way — a rejected request gets the response «0». Look at the graph to see which requests got through.</p></div></section>
+<div class="hook"><b class="q">Sending every second — is it good or bad?</b><p>A beginner often thinks «the more data the better» and puts the sending into <code>loop()</code> with <code>delay(1000)</code>. As a result the cloud rejects requests, the battery drains quickly and the graph fills with noise. The greenhouse temperature changes slowly over minutes — so a well-chosen interval is also an engineering decision.</p></div>
 
 <section class="sec" data-toc="Key terms" data-sub="Glossary">
   <h2>Key terms</h2>
@@ -664,14 +664,14 @@ code{color:var(--accent)}
 
 <section class="sec" data-toc="Theory notes" data-sub="Review">
   <h2>Theory notes</h2>
-  <div class="table-wrap"><div class="cap">Table 20.1: The three roads the three rules</div>
-  <table><thead><tr><th></th><th>What is ThingSpeak ?</th><th>MQTT broker</th><th>Blynk is</th></tr></thead><tbody>
-    <tr><td>How to send</td><td><code>GET /update?api_key=…&amp;field1=…</code></td><td><code>client.publish(mavzu, matn)</code></td><td><code>Blynk.virtualWrite(V0, t)</code></td></tr>
-    <tr><td>Receiving commands</td><td>separate (TalkBack or read channel)</td><td><code>subscribe</code> + callback</td><td><code>BLYNK_WRITE(Vn)</code></td></tr>
-    <tr><td>Main rule</td><td>interval ≥ 15 s on the free account; response 0 not written</td><td><code>client.loop()</code> will always be called</td><td><code>Blynk.run()</code> unblocked <code>delay</code> instead of BlynkTimer</td></tr>
-    <tr><td>When convenient</td><td>history and graphs, analysis</td><td>multiple devices, instant commands</td><td>ready-made phone app, rapid prototype</td></tr>
+  <div class="table-wrap"><div class="cap">Table 20.1. Three ways — three rules</div>
+  <table><thead><tr><th></th><th>ThingSpeak (HTTP)</th><th>MQTT broker</th><th>Blynk</th></tr></thead><tbody>
+    <tr><td>How data is sent</td><td><code>GET /update?api_key=…&amp;field1=…</code></td><td><code>client.publish(mavzu, matn)</code></td><td><code>Blynk.virtualWrite(V0, t)</code></td></tr>
+    <tr><td>Receiving a command</td><td>separately (TalkBack or reading the channel)</td><td><code>subscribe</code> + callback</td><td><code>BLYNK_WRITE(Vn)</code></td></tr>
+    <tr><td>Main rule</td><td>interval ≥ 15 s on a free account; response «0» — not written</td><td><code>client.loop()</code> is always called</td><td>do not block <code>Blynk.run()</code> — BlynkTimer instead of <code>delay</code></td></tr>
+    <tr><td>When convenient</td><td>history and graphs, analysis</td><td>many devices, fast commands</td><td>a ready-made phone app, quick prototype</td></tr>
   </tbody></table></div>
-  <div class="callout info"><span class="ct">Blink sketch head</span><p>In Blynk IoT , the device is created based on a template and there are three lines at the beginning of the sketch: <code>#define BLYNK_TEMPLATE_ID "…"</code>, <code>#define BLYNK_TEMPLATE_NAME "…"</code>, <code>#define BLYNK_AUTH_TOKEN "…"</code> You can copy them from the device page on your Blink console. <code>#include &lt;BlynkSimpleEsp32.h&gt;</code>.</p></div>
+  <div class="callout info"><span class="ct">The start of a Blynk sketch</span><p>In Blynk IoT a device is created from a template, and the very beginning of the sketch has three lines: <code>#define BLYNK_TEMPLATE_ID "…"</code>, <code>#define BLYNK_TEMPLATE_NAME "…"</code>, <code>#define BLYNK_AUTH_TOKEN "…"</code> — you copy them from the device page in the Blynk console. Then <code>#include &lt;BlynkSimpleEsp32.h&gt;</code>.</p></div>
   <div class="w-tf" data-title="Warm-up"><script type="application/json">
   [{"s":"A recording (free account) to a ThingSpeak channel is successful every 5 seconds.","a":false,"e":"Bepul hisobda oraliq kamida 15 s; erta so‘rovga «0» qaytadi."},
    {"s":"Blynk sketchida loop() ichida delay(5000) yozish tavsiya etiladi.","a":false,"e":"Blynk.run() bloklanadi, ilova bilan aloqa uziladi. BlynkTimer ishlating."},
@@ -680,29 +680,29 @@ code{color:var(--accent)}
   </script></div>
 </section>
 
-<section class="sec" data-toc="Send to IoT platform" data-sub="Lab 20">
+<section class="sec" data-toc="Sending to an IoT platform" data-sub="Lab 20">
   <h2>Sending sensor data to an IoT platform (MQTT/Blynk/ThingSpeak)</h2>
   <div class="grid c2">
-    <div class="card"><h4 style="margin-top:0">:ik-maqsad: Aim of the work</h4><p>Using ESP32, send DHT22 measurements to ThingSpeak, the UNCTAD broker and Blynk cloud platforms, receive commands from them, and correctly organize service restrictions and alert logic.</p></div>
+    <div class="card"><h4 style="margin-top:0">:ik-maqsad: Aim of the work</h4><p>Send DHT22 readings with an ESP32 to the ThingSpeak cloud platform, an MQTT broker and the Blynk cloud platform, receive commands from them, and properly organize the service limits and warning logic.</p></div>
     <div class="card"><h4 style="margin-top:0">:ik-asbob: Equipment and software</h4><ul class="clean">
-      <li>ESP32 DevKit, DHT22, relay (or LED) GPIO4 and GPIO26</li>
-      <li>Arduino IDE + libraries include: <code>DHT sensor library</code>, <code>PubSubClient</code>, <code>Blynk</code></li>
-      <li>thingspeak.com account (channel + write API key)</li>
-      <li>SQL client: SQL Explorer (computer) or the phone app</li>
-      <li>Blynk IoT account and phone app; also known as Wokwi (ESP32 + DHT22)</li>
+      <li>ESP32 DevKit, DHT22, relay (or LED) — GPIO4 and GPIO26</li>
+      <li>Arduino IDE + libraries: <code>DHT sensor library</code>, <code>PubSubClient</code>, <code>Blynk</code></li>
+      <li>a thingspeak.com account (channel + Write API Key)</li>
+      <li>MQTT client: MQTT Explorer (computer) or a phone app</li>
+      <li>a Blynk IoT account and phone app; Wokwi (ESP32 + DHT22)</li>
     </ul></div>
   </div>
   <h3>Procedure</h3>
   <ol class="steps">
-    <li><div class="st-title">ThingSpeak kanali</div><p>thingspeak.com → <i>Channels → New Channel</i>Field 1 is temperature, field 2 is humidity. <i>API Keys</i> Get the Write API Key from the page.</p></li>
-    <li><div class="st-title">Writing with HTTP</div><p>Tasks 13: try in the browser to address bar <code>https://api.thingspeak.com/update?api_key=KALIT&amp;field1=25</code> And if you type in the answer, it's going to be a record number.</p></li>
-    <li><div class="st-title">MQTT</div><p>45 tasks: in the UNIX Explorer <code>broker.hivemq.com:1883</code> connected to <code>andijon/#</code> Subscribe to ESP32 and follow the news.</p></li>
-    <li><div class="st-title">Blynk is</div><p>Task 6: Create a template in the Blynk console, with Datastreams: V0 (temperature), V1 (humidity), V2 (pressure, 0/1). Add Gauge and Switch widgets to the app.</p></li>
-    <li><div class="st-title">Report</div><p>Add screenshots and graphs from each platform to the report.</p></li>
+    <li><div class="st-title">ThingSpeak kanali</div><p>thingspeak.com → <i>Channels → New Channel</i>: Field 1 «Harorat», Field 2 «Namlik». Get the Write API Key from the <i>API Keys</i> page.</p></li>
+    <li><div class="st-title">Writing via HTTP</div><p>Tasks 1–3: try them in a browser too — if you type <code>https://api.thingspeak.com/update?api_key=KALIT&amp;field1=25</code> into the address bar, the response shows the entry number.</p></li>
+    <li><div class="st-title">MQTT</div><p>Tasks 4–5: in MQTT Explorer connect to <code>broker.hivemq.com:1883</code>, subscribe to <code>andijon/#</code> and watch the ESP32 messages.</p></li>
+    <li><div class="st-title">Blynk</div><p>Task 6: create a template in the Blynk console, Datastreams: V0 (temperature), V1 (humidity), V2 (pump, 0/1). In the app add Gauge and Switch widgets.</p></li>
+    <li><div class="st-title">Report</div><p>Add screenshots from each platform and the graphs to the report.</p></li>
   </ol>
 
-  <h3>Example task: First write to ThingSpeak</h3>
-  <p>Sketch connects to Wi-Fi and measures temperature, but the URL is incomplete: <code>field1</code> Fill in the blank A dot appears on the virtual channel graph and is the answer entry number.</p>
+  <h3>Sample task: the first write to ThingSpeak</h3>
+  <p>The sketch connects to Wi-Fi and measures the temperature, but the URL is incomplete: the <code>field1</code> part is missing. Complete it — a point appears on the virtual channel graph and the response is the entry number.</p>
   <div id="a20-ide1"></div>
   <script type="text/plain" id="a20-c1">#include <WiFi.h>
 #include <HTTPClient.h>
@@ -778,8 +778,8 @@ void loop() {
 <section class="sec" data-toc="Independent tasks" data-sub="Practice">
   <h2>Independent tasks</h2>
 
-  <h3>Task 2: Respect the restriction on query spacing</h3>
-  <p>Sketch sends every 5 seconds many requests will be rejected. <code>millis()</code> with each <b>20 seconds</b> send , and the response is 0 <code>Rad etildi</code>, otherwise <code>Yozuv #N</code> The check plays 65 virtual seconds.</p>
+  <h3>Task 2. Respect the request interval limit</h3>
+  <p>The sketch sends every 5 seconds — many requests are rejected. Make it send every <b>20 seconds</b> using <code>millis()</code>, and print <code>Rad etildi</code> if the response is «0», otherwise <code>Yozuv #N</code>. The check plays 65 virtual seconds.</p>
   <div id="a20-ide2"></div>
   <script type="text/plain" id="a20-c2">#include <WiFi.h>
 #include <HTTPClient.h>
@@ -860,8 +860,8 @@ void loop() {
 }
 </script>
 
-  <h3>Task 3.Two fields: temperature and humidity</h3>
-  <p>In a single query <code>field1</code> (temperature) and <code>field2</code> And when the she-camel is cut off<code>isnan()</code>) do not send and <code>DHT xatosi</code> Write it down.</p>
+  <h3>Task 3. Two fields: temperature and humidity</h3>
+  <p>Send <code>field1</code> (temperature) and <code>field2</code> (humidity) in one request. If the sensor is disconnected (<code>isnan()</code>), do not send and print <code>DHT xatosi</code>.</p>
   <div id="a20-ide3"></div>
   <script type="text/plain" id="a20-c3">#include <WiFi.h>
 #include <HTTPClient.h>
@@ -923,8 +923,8 @@ void loop() {
 }
 </script>
 
-  <h3>Task 4 - JSON telemetry is used</h3>
-  <p>Every 10 seconds <code>andijon/issiqxona1/telemetriya</code> to the subject <code>{"t":26.4,"h":55.0}</code> Send a JSON in the form of .</p>
+  <h3>Task 4. MQTT: JSON telemetry</h3>
+  <p>Every 10 seconds send JSON like <code>{"t":26.4,"h":55.0}</code> to the topic <code>andijon/issiqxona1/telemetriya</code>.</p>
   <div id="a20-ide4"></div>
   <script type="text/plain" id="a20-c4">#include <WiFi.h>
 #include <PubSubClient.h>
@@ -991,8 +991,8 @@ void loop() {
 }
 </script>
 
-  <h3>Task 5 . CCS: order and confirmation</h3>
-  <p><code>andijon/issiqxona1/nasos</code> Subscribe to this theme: <code>ON</code> GPIO26 HIGH, <code>OFF</code> LOW. State after each command <code>andijon/issiqxona1/nasos/holat</code> and <code>YONIQ</code> or <code>O‘CHIQ</code> Do not follow an unknown command.</p>
+  <h3>Task 5. MQTT: command and acknowledgment</h3>
+  <p>Subscribe to the topic <code>andijon/issiqxona1/nasos</code>: <code>ON</code> — GPIO26 HIGH, <code>OFF</code> — LOW. After each command publish the state to <code>andijon/issiqxona1/nasos/holat</code> as <code>YONIQ</code> or <code>O‘CHIQ</code> (acknowledgment). Do not respond to an unknown command.</p>
   <div id="a20-ide5"></div>
   <script type="text/plain" id="a20-c5">#include <WiFi.h>
 #include <PubSubClient.h>
@@ -1075,8 +1075,8 @@ void loop() {
 }
 </script>
 
-  <h3>Task 6. blink: indicators and the pump knob</h3>
-  <p>Every 2 seconds with BlynkTimer <code>V0</code> the temperature, <code>V1</code> Write the humidity in g. <code>V2</code> button (0/1) to operate the pump (GPIO26): <code>BLYNK_WRITE(V2)</code> and <code>param.asInt()</code>. <code>loop()</code> only in <code>Blynk.run()</code> and <code>timer.run()</code> Try pressing the V2 button on the virtual blink panel.</p>
+  <h3>Task 6. Blynk: readings and a pump button</h3>
+  <p>With BlynkTimer, every 2 seconds write the temperature to <code>V0</code> and the humidity to <code>V1</code>. The <code>V2</code> button in the app (0/1) must control the pump (GPIO26): <code>BLYNK_WRITE(V2)</code> and <code>param.asInt()</code>. <code>loop()</code> must contain only <code>Blynk.run()</code> and <code>timer.run()</code>. Try pressing the V2 button in the virtual Blynk panel.</p>
   <div id="a20-ide6"></div>
   <script type="text/plain" id="a20-c6">#define BLYNK_TEMPLATE_ID "TMPL6xxxxxx"
 #define BLYNK_TEMPLATE_NAME "Issiqxona"
@@ -1154,24 +1154,24 @@ void loop() {
 
   <h3>Report format</h3>
   <ul class="checklist">
-    <li data-pts="2">Purpose, equipment, schematics; brief description of the three platforms</li>
-    <li data-pts="2">A screenshot of the ThingSpeak channel graph (at least 10 dots)</li>
-    <li data-pts="2">Telemetry and command/confirmation messages in the UNIX Explorer</li>
-    <li data-pts="2">Blynk app: Gauge and Switch running (screenshot or video)</li>
-    <li data-pts="1">16 assignments and Boss code, test results</li>
-    <li data-pts="1">Conclusion: which platform is suitable for what task and why</li>
+    <li data-pts="2">Goal, equipment, circuit; a short description of the three platforms</li>
+    <li data-pts="2">Screenshot of the ThingSpeak channel graph (at least 10 points)</li>
+    <li data-pts="2">Telemetry and command/acknowledgment messages in MQTT Explorer</li>
+    <li data-pts="2">Blynk app: Gauge and Switch working (screenshot or video)</li>
+    <li data-pts="1">Code of tasks 1–6 and the Boss, test results</li>
+    <li data-pts="1">Conclusions: which platform suits which task and why</li>
   </ul>
 </section>
 
 <section class="sec" data-toc="Common mistakes" data-sub="Warning">
   <h2>Common mistakes</h2>
   <div class="table-wrap"><table><thead><tr><th>Error</th><th>Consequence</th><th>Correct answer</th></tr></thead><tbody>
-    <tr><td>Speak to the Thing <code>delay(1000)</code> write to</td><td>multiple entries 0 will disappear</td><td>≥ 15 s (free account), <code>millis()</code></td></tr>
-    <tr><td>Verify only HTTP code</td><td>200 may not be written</td><td>check the answer text as well</td></tr>
-    <tr><td>In the Blynk Sketch <code>delay()</code></td><td>the device will be offline</td><td>BlynkTimer is</td></tr>
-    <tr><td><code>BLYNK_TEMPLATE_ID</code> after include</td><td>compilation warning / error</td><td>the #define lines go at the very top</td></tr>
-    <tr><td><code>isnan()</code> send without verification</td><td>nan or blank dots in the graph</td><td>catch the datch error</td></tr>
-    <tr><td>Warning for each dimension</td><td>the phone is full of spam</td><td>Once the state changes, with a geochemistry</td></tr>
+    <tr><td>writing to ThingSpeak with <code>delay(1000)</code></td><td>many writes get «0» — they are lost</td><td>≥ 15 s (free account), <code>millis()</code></td></tr>
+    <tr><td>Checking only the HTTP code</td><td>even 200 can mean «not written»</td><td>check the response text too</td></tr>
+    <tr><td><code>delay()</code> in a Blynk sketch</td><td>the device goes «offline»</td><td>BlynkTimer</td></tr>
+    <tr><td><code>BLYNK_TEMPLATE_ID</code> placed after the include</td><td>compilation warning/error</td><td>the #define lines go at the very top</td></tr>
+    <tr><td>sending without an <code>isnan()</code> check</td><td>«nan» or empty points on the graph</td><td>catch the sensor error</td></tr>
+    <tr><td>A warning on every reading</td><td>the phone fills up with «spam»</td><td>once on a state change, with hysteresis</td></tr>
     <tr><td>API key and token on GitHub</td><td>a stranger controls the channel</td><td><code>secrets.h</code> + <code>.gitignore</code></td></tr>
   </tbody></table></div>
 </section>
@@ -1179,8 +1179,8 @@ void loop() {
 <section class="sec" data-toc="Boss level" data-sub="Project">
   <h2>Boss level</h2>
   <div class="boss">
-    <h3>Boss level: Warning without spam</h3>
-    <p>Measure the temperature every second. <b>more than 35 °C</b> <code>andijon/issiqxona1/ogohlantirish</code> to the subject <b>once</b> <code>ISSIQ: 36.2</code> The next warning will only be the temperature <b>below 33 °C</b> Check: In 5 seconds the temperature rises to 36 °C and stays there for 10 seconds, in 15 seconds it drops to 30 °C, in 20 seconds it goes up to 37 °C. Expected result exactly 2 warnings. <span class="xp">+ 60 XP</span></p>
+    <h3>Boss level: warnings without «spam»</h3>
+    <p>Measure the temperature every second. When the temperature <b>rises above 35 °C</b>, send <b>once</b> to the topic <code>andijon/issiqxona1/ogohlantirish</code> a message like <code>ISSIQ: 36.2</code>. The next warning must be sent only after the temperature drops <b>below 33 °C</b> and exceeds 35 again (hysteresis). Check: at second 5 the temperature rises to 36 °C and stays for 10 seconds, at second 15 it falls to 30 °C, at second 20 it reaches 37 °C. Expected result — exactly 2 warnings. <span class="xp">+60 XP</span></p>
     <div id="a20-ide7"></div>
   </div>
   <script type="text/plain" id="a20-c7">#include <WiFi.h>
@@ -2022,40 +2022,40 @@ return {make: make, matchTopic: matchTopic, boardSvg: boardSvg};
 <section class="sec" data-toc="Review questions" data-sub="Q&A">
   <h2>Review questions</h2>
   <div class="qa-list">
-    <details class="qa"><summary>How do I write data over HTTP to a ThingSpeak channel?</summary><p>The GET query is: <code>http://api.thingspeak.com/update?api_key=KALIT&amp;field1=…&amp;field2=…</code>. The answer is the record number, and 0 is not recorded.</p></details>
-    <details class="qa"><summary>Why might the record not be saved even if it is HTTP code 200?</summary><p>The server accepted the request, but did not write it as a rule (space, key), and this is indicated by 0 in the response text.</p></details>
-    <details class="qa"><summary>How is acknowledgement organized in the WTO?</summary><p>The device subscribes to the command theme, and when it's done, announces a status in a separate .../status theme; the application monitors that theme.</p></details>
-    <details class="qa"><summary>What is a virtual pin in Blink, and how does it differ from a physical pin?</summary><p>A virtual pin is a logical channel (V0, V1...) between an application and the device; it carries whatever data you want, and how it's used in code is up to you.</p></details>
-    <details class="qa"><summary>Why isn't delay () used in a Blynk sketch?</summary><p>Blynk.run (()) maintains a connection to the server; during delays it is not called and the device is offline, delaying commands.</p></details>
-    <details class="qa"><summary>Tell me how to prevent spam alerts.</summary><p>Send only when the situation changes, gestures, minimum repetition intervals, daily limit.</p></details>
-    <details class="qa"><summary>Which of the three platforms is best suited for what task?</summary><p>ThingSpeak history and graphics; MQTT multi-device and fast two-way communication; Blynk rapid prototyping with a ready mobile interface.</p></details>
+    <details class="qa"><summary>How is data written to a ThingSpeak channel via HTTP?</summary><p>A GET request: <code>http://api.thingspeak.com/update?api_key=KALIT&amp;field1=…&amp;field2=…</code>. The response is the entry number; «0» means it was not written.</p></details>
+    <details class="qa"><summary>Why might an entry not be saved even if the HTTP code is 200?</summary><p>The server accepted the request but did not write it because of its rules (interval, key), and reports this with the response text «0».</p></details>
+    <details class="qa"><summary>How are a command and acknowledgment organized in MQTT?</summary><p>The device subscribes to a command topic and, after executing it, publishes the state to a separate «…/holat» topic; the app watches that topic.</p></details>
+    <details class="qa"><summary>What is a virtual pin in Blynk and how does it differ from a physical pin?</summary><p>A virtual pin is a logical channel between the app and the device (V0, V1…); it carries any data, and you define how it is used in the code.</p></details>
+    <details class="qa"><summary>Why is delay() not used in a Blynk sketch?</summary><p>Blynk.run() maintains the connection with the server; it is not called during a delay, so the device goes offline and commands are delayed.</p></details>
+    <details class="qa"><summary>Name ways to prevent warning «spam».</summary><p>Send only on a state change, hysteresis, a minimum repeat interval, a daily limit.</p></details>
+    <details class="qa"><summary>Which of the three platforms suits which task?</summary><p>ThingSpeak — history and graphs; MQTT — many devices and fast two-way communication; Blynk — a quick prototype with a ready mobile interface.</p></details>
   </div>
 </section>
 
 <section class="sec" data-toc="Independent work" data-sub="Assignment">
   <h2>Independent work</h2>
-  <p>The subject of independent education in the science program is: <b>Preparing an IoT monitoring system on the Blynk or ThingSpeak platform.</b> (6 hours). Create a monitoring system of your choice: send at least 2 measurements to the cloud, set up graphics/dashboard and operate one alert rule (with hysteresis).</p>
+  <p>Independent study topic from the course syllabus: <b>«Building an IoT monitoring system on the Blynk or ThingSpeak platform.»</b> (6 hours). Create a monitoring system for your variant: send at least 2 measurements to the cloud, set up a graph/dashboard and make one warning rule (with hysteresis) work.</p>
   <div class="w-variant" data-title="Individual assignment"><script type="application/json">
   ["The greenhouse: temperature and humidity ThingSpeak (20 s), 35 °C warning","Storage: temperature is in the Blink Gauge, with a Blynk warning if it exceeds 8 °C.","Water tower: Level (potentiometer) and pump status message to ThingSpeak, level is below 10%.","Classroom air: temperature and CO2 (potentiometer) In the Blink, window sill with V3 button.","Soil moisture: 3 of the ThingSpeak field13 datches, a drought warning.","Poultry farm: temperature in Blynk, heating relay automatic and manual (V2).","A model of a solar panel station: voltage and current (potentiometers) to ThingSpeak.","Aquarium: water temperature and lighting conditions in Blink, daily schedule.","The server room: temperature, humidity and door status (button) through the PTO, 30 °C warning.","Parking: Number of spaces in Blink, message when full.","The grape mail model: the number of cabinet door openings to ThingSpeak.","Model of a home electricity meter: power (potentiometer) and daily consumption graph."]
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (individual assignment)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
-    <tr><td>Data is delivered to the cloud on a regular basis and at regular intervals</td><td>2</td></tr>
-    <tr><td>Dashboard/graphic is configured, with warning gesture</td><td>1</td></tr>
-    <tr><td>Code: millis() /BlynkTimer, authentication, private keys are separated</td><td>1</td></tr>
-    <tr><td>Screenshots and short video, summary</td><td>1</td></tr>
+    <tr><td>Data reaches the cloud regularly and according to the rules (interval)</td><td>2</td></tr>
+    <tr><td>Dashboard/graph set up, warning with hysteresis</td><td>1</td></tr>
+    <tr><td>Code: millis()/BlynkTimer, isnan check, secret keys kept separately</td><td>1</td></tr>
+    <tr><td>Screenshots and a short video, conclusions</td><td>1</td></tr>
   </tbody></table></div>
 </section>
 
 <section class="sec" data-toc="Summary" data-sub="Wrap-up">
   <h2>Summary</h2>
   <div class="takeaways">
-    <div><b>What is ThingSpeak</b>GET /update, field1...8, answer 0 not written, free account ≥ 15 s</div>
-    <div><b>Check the answer</b>HTTP 200 ≠ success; see also text.</div>
-    <div><b>MQTT</b>JSON is a telemetry + command + confirmation theme.</div>
-    <div><b>Blynk is</b>Virtual pins, BlynkTimer, and BLYNK_WRITE; no delay is required.</div>
-    <div><b>Gysteresis is</b>Warning once, with a limit of return.</div>
-    <div><b>Security and Safety</b>The API key and tokens are outside the code.</div>
+    <div><b>ThingSpeak</b>GET /update, field1…8, response «0» — not written, ≥ 15 s on a free account.</div>
+    <div><b>Check the response</b>HTTP 200 ≠ success; look at the text too.</div>
+    <div><b>MQTT</b>JSON telemetry + command + acknowledgment topic.</div>
+    <div><b>Blynk</b>Virtual pins, BlynkTimer, BLYNK_WRITE; no delay.</div>
+    <div><b>Hysteresis</b>A warning is sent once, with a return threshold.</div>
+    <div><b>Security</b>API keys and tokens kept outside the code.</div>
   </div>
 </section>
 <section class="final" id="natija">

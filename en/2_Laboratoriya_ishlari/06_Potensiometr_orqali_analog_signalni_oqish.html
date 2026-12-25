@@ -612,7 +612,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/mikrokontroller/2_Laboratoriya_ishlari/06_Potensiometr_orqali_analog_signalni_oqish.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/mikrokontroller/en/2_Laboratoriya_ishlari/06_Potensiometr_orqali_analog_signalni_oqish.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/mikrokontroller/ru/2_Laboratoriya_ishlari/06_Potensiometr_orqali_analog_signalni_oqish.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/mikrokontroller/zh/2_Laboratoriya_ishlari/06_Potensiometr_orqali_analog_signalni_oqish.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/mikrokontroller/2_Laboratoriya_ishlari/06_Potensiometr_orqali_analog_signalni_oqish.html">
 </head>
 <body data-prog="mk">
-<script type="application/json" id="lesson-meta">{"id": "A06", "kind": "laboratoriya", "num": 6, "prog": "mk", "title": "Reading an analog signal with a potentiometer", "lead": "The temperature knob on an air conditioner remote, the volume control on a speaker, the throttle of an electric scooter — inside they all have the same part: a <b>potentiometer</b>. In this lab you will connect it to an Arduino and read the analog signal: convert the raw ADC value into voltage and percent, build an LED bar, deal with noise and the “dead zone”, and program a safe lock operated by a potentiometer. Everything is checked automatically on a virtual Arduino.", "duration": "2 academic hours (80 minutes)", "goals": ["you can connect the potentiometer directly to the Arduino as a voltage divider", "you can observe the analogRead() value in the Serial Monitor and Serial Plotter", "you can convert an ADC value into voltage, percentage and other units with map() and floating-point arithmetic", "You can control the LED scale and warning zones by reading", "You can calculate statistics like min/max by subtracting the noise from deadband.", "You can get lab results in the form of a report"], "plan": ["Reading an analog signal with a potentiometer"], "file": "06_Potensiometr_orqali_analog_signalni_oqish.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "A06", "kind": "laboratoriya", "num": 6, "prog": "mk", "title": "Reading an analog signal with a potentiometer", "lead": "The temperature knob on an air conditioner remote, the volume control on a speaker, the throttle of an electric scooter — inside they all have the same part: a <b>potentiometer</b>. In this lab you will connect it to an Arduino and read the analog signal: convert the raw ADC value into voltage and percent, build an LED bar, deal with noise and the “dead zone”, and program a safe lock operated by a potentiometer. Everything is checked automatically on a virtual Arduino.", "duration": "2 academic hours (80 minutes)", "goals": ["connect a potentiometer correctly to an Arduino as a voltage divider", "observe the analogRead() value in the Serial Monitor and Serial Plotter", "convert an ADC value into voltage, percentage and other units with map() and floating-point arithmetic", "control an LED bar and warning zones according to the value read", "reduce noise with a deadband and calculate statistics such as min/max", "write up lab results as a report"], "plan": ["Reading an analog signal with a potentiometer"], "file": "06_Potensiometr_orqali_analog_signalni_oqish.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="Contents"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">µC</span><span>Microcontrollers and Programming</span></a>
@@ -643,8 +643,8 @@ code{color:var(--accent)}
   </div>
   <div class="num">06</div>
 </header>
-<section class="sec" data-toc="Goals and plan" data-no="★"><h2>Lesson goals and plan</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">By the end of the lesson you will…</h4><ul class="clean"><li>you can connect the potentiometer directly to the Arduino as a voltage divider</li><li>you can observe the analogRead() value in the Serial Monitor and Serial Plotter</li><li>you can convert an ADC value into voltage, percentage and other units with map() and floating-point arithmetic</li><li>You can control the LED scale and warning zones by reading</li><li>You can calculate statistics like min/max by subtracting the noise from deadband.</li><li>You can get lab results in the form of a report</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">Plan (according to the syllabus)</h4><ol class="plan"><li>Reading an analog signal with a potentiometer</li></ol></div></div><div class="pyto"><p>No matter how slowly you push the potentiometer, the number on the Serial Monitor can vibrate by 12 units that's ADC noise and quantization.</p></div></section>
-<div class="hook"><b class="q">So you're going to have a voice button in the column. How does Arduino sense this?</b><p>A potentiometer is a three-legged variable resistor. If the outer legs are supplied with 5 V and GND, the voltage in the middle leg fluctuates smoothly from 0 to 5 V depending on the angle of rotation. The Arduino's ADC converts this voltage into numbers 01023. <code>analogRead(A0)</code> And then you decide what to do with that number: LED, motor, servo or display.</p></div>
+<section class="sec" data-toc="Goals and plan" data-no="★"><h2>Lesson goals and plan</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">By the end of the lesson you will be able to…</h4><ul class="clean"><li>connect a potentiometer correctly to an Arduino as a voltage divider</li><li>observe the analogRead() value in the Serial Monitor and Serial Plotter</li><li>convert an ADC value into voltage, percentage and other units with map() and floating-point arithmetic</li><li>control an LED bar and warning zones according to the value read</li><li>reduce noise with a deadband and calculate statistics such as min/max</li><li>write up lab results as a report</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">Plan (according to the syllabus)</h4><ol class="plan"><li>Reading an analog signal with a potentiometer</li></ol></div></div><div class="pyto"><p>However slowly you turn the potentiometer, the number in the Serial Monitor may “jitter” by 1–2 units: this is ADC noise and quantization. It's not a bug, it's nature! Today you will also learn how to “calm” it.</p></div></section>
+<div class="hook"><b class="q">You turn the volume knob on a speaker: how does an Arduino “feel” that?</b><p>A potentiometer is a variable resistor with three legs. Give the outer legs 5 V and GND, and the voltage on the middle leg changes smoothly from 0 to 5 V with the angle of rotation. The Arduino's ADC turns this voltage into numbers from 0 to 1023. A single <code>analogRead(A0)</code> line, and the movement of your hand becomes a number in the program. What to do with that number next is up to you: an LED, a motor, a servo or a screen.</p></div>
 
 <section class="sec" data-toc="Key terms" data-sub="Glossary">
   <h2>Key terms</h2>
@@ -664,13 +664,13 @@ code{color:var(--accent)}
 
 <section class="sec" data-toc="Theory notes" data-sub="Review">
   <h2>Theory notes</h2>
-  <div class="table-wrap"><div class="cap">Table 6.1 From the potentiometer to the number</div>
-  <table><thead><tr><th>Stage</th><th>Formula / code</th><th>Example (in the middle)</th></tr></thead><tbody>
-    <tr><td>Divider output</td><td><code>U = 5 V × R<sub>lower</sub> / R<sub>common</sub></code></td><td>5 kΩ / 10 kΩ → 2.5 V is</td></tr>
+  <div class="table-wrap"><div class="cap">Table 6.1. From potentiometer to number</div>
+  <table><thead><tr><th>Stage</th><th>Formula / code</th><th>Example (mid-position)</th></tr></thead><tbody>
+    <tr><td>Divider output</td><td><code>U = 5 V × R<sub>lower</sub> / R<sub>total</sub></code></td><td>5 kΩ / 10 kΩ → 2.5 V</td></tr>
     <tr><td>ADC</td><td><code>x = analogRead(A0)</code></td><td>≈ 512</td></tr>
-    <tr><td>Voltage</td><td><code>U = x * 5.0 / 1023</code></td><td>of 2,50 V</td></tr>
+    <tr><td>Voltage</td><td><code>U = x * 5.0 / 1023</code></td><td>2.50 V</td></tr>
     <tr><td>Percent</td><td><code>map(x, 0, 1023, 0, 100)</code></td><td>50%</td></tr>
-    <tr><td>PWM / Angle</td><td><code>map(x, 0, 1023, 0, 255)</code> / <code>map(x, 0, 1023, 0, 180)</code></td><td>127 / 90°</td></tr>
+    <tr><td>PWM / angle</td><td><code>map(x, 0, 1023, 0, 255)</code> / <code>map(x, 0, 1023, 0, 180)</code></td><td>127 / 90°</td></tr>
   </tbody></table></div>
   <div class="w-tf" data-title="Warm-up: 4 ideas"><script type="application/json">
   [{"s":"If the outer legs of a potentiometer are swapped, the direction of rotation is reversed.","a":true,"e":"In the left-hand corner, instead of 5 volts, GND is plotted."},
@@ -680,24 +680,24 @@ code{color:var(--accent)}
   </script></div>
 </section>
 
-<section class="sec" data-toc="Potentiometer reading" data-sub="Lab 6">
+<section class="sec" data-toc="Reading from a potentiometer" data-sub="Lab 6">
   <h2>Reading an analog signal with a potentiometer</h2>
   <div class="grid c2">
-    <div class="card"><h4 style="margin-top:0;color:var(--accent)">:ik-maqsad: Aim of the work</h4><p style="margin:0">Connecting the potentiometer as a voltage divider, reading an analog signal using AnalogRead (), converting it to a voltage and percentage, observing on Serial Monitor/Plotter and controlling LED indicators based on the read value and learning noise reduction techniques.</p></div>
-    <div class="card"><h4 style="margin-top:0;color:var(--accent)">:ik-asbob: Equipment and software</h4><p style="margin:0">The Arduino Uno (or virtual board), 10 kΩ potentiometer (B10K), 6 LEDs and 6 220 Ω resistors, a button, a model board, wires, an optional multimeter. <b>This is wokwi.com</b>the browser.</p></div>
+    <div class="card"><h4 style="margin-top:0;color:var(--accent)">:ik-maqsad: Aim of the work</h4><p style="margin:0">Connect a potentiometer as a voltage divider, read the analog signal with analogRead(), convert it to voltage and percent, watch it in the Serial Monitor/Plotter, and master controlling LED indicators from the value read and reducing noise.</p></div>
+    <div class="card"><h4 style="margin-top:0;color:var(--accent)">:ik-asbob: Equipment and software</h4><p style="margin:0">Arduino Uno (or virtual board), a 10 kΩ potentiometer (B10K), 6 LEDs and 6 resistors of 220 Ω, a button, a breadboard, wires, optionally a multimeter. Software: Arduino IDE 2.x (Serial Monitor and Serial Plotter), <b>wokwi.com</b>, a browser.</p></div>
   </div>
-  <div class="table-wrap"><div class="cap">Table 6.2 Connection: pin → component</div>
-  <table><thead><tr><th>The Arduino</th><th>Component</th><th>Note</th></tr></thead><tbody>
+  <div class="table-wrap"><div class="cap">Table 6.2. Wiring: pin → component</div>
+  <table><thead><tr><th>Arduino</th><th>Component</th><th>Note</th></tr></thead><tbody>
     <tr><td><code>5V</code></td><td>one outer leg of the potentiometer</td><td>—</td></tr>
-    <tr><td><code>GND</code></td><td>second outer leg</td><td>if replaced reverse direction</td></tr>
-    <tr><td><code>A0</code></td><td>middle foot (syrpangy)</td><td>—</td></tr>
-    <tr><td><code>2</code>–<code>6</code></td><td>5 LED scales (each with 220 Ω)</td><td>cathodes → GND</td></tr>
-    <tr><td><code>~9</code></td><td>warning LED (220 Ω)</td><td>PWM is also possible</td></tr>
-    <tr><td><code>7</code></td><td>button</td><td>second leg → GND, <code>INPUT_PULLUP</code> (for the boss)</td></tr>
+    <tr><td><code>GND</code></td><td>the other outer leg</td><td>swapping them reverses the direction</td></tr>
+    <tr><td><code>A0</code></td><td>middle leg (wiper)</td><td>—</td></tr>
+    <tr><td><code>2</code>–<code>6</code></td><td>5-LED bar (each through 220 Ω)</td><td>cathodes → GND</td></tr>
+    <tr><td><code>~9</code></td><td>warning LED (220 Ω)</td><td>PWM also possible</td></tr>
+    <tr><td><code>7</code></td><td>button</td><td>second leg → GND, <code>INPUT_PULLUP</code> (for the Boss)</td></tr>
   </tbody></table></div>
 
-  <h3>What's inside the potentiometer?</h3>
-  <p>Push the lever: The resistive path is divided into two parts high (R1) and low (R2). Output voltage R2's ratio to total resistance. Replace characteristic with A (logarithmic) to see why volume regulators are different.</p>
+  <h3>What is inside a potentiometer?</h3>
+  <p>Move the wiper: the resistive track is split into two parts, upper (R1) and lower (R2). The output voltage is set by the ratio of R2 to the total resistance. Switch the taper to “A (logarithmic)” to see why volume controls are different.</p>
   <div class="card" id="a06-pot">
     <style>
       #a06-pot .p-g{display:grid;grid-template-columns:220px 1fr;gap:14px;align-items:center}
@@ -713,7 +713,7 @@ code{color:var(--accent)}
     </style>
     <h4 style="margin-top:0">:ik-sozlama: Inside a potentiometer</h4>
     <div class="p-g">
-      <svg viewBox="0 0 220 200" width="100%" aria-label="Scheme of the potentiometer">
+      <svg viewBox="0 0 220 200" width="100%" aria-label="Potentiometer circuit">
         <g font-family="Space Mono, monospace" font-size="11">
           <path d="M40 160 A80 80 0 1 1 180 160" fill="none" stroke="#475569" stroke-width="14" stroke-linecap="round"/>
           <path class="p-arc" d="" fill="none" stroke="#4ADE80" stroke-width="14" stroke-linecap="round"/>
@@ -723,11 +723,11 @@ code{color:var(--accent)}
         </g>
       </svg>
       <div>
-        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span>Location:</span><input type="range" class="p-s" min="0" max="1000" value="500" aria-label="degree of bending" style="flex:1;min-width:150px"><label>Characteristic: <select class="p-t" aria-label="xarakteristika"><option value="B">B: linear</option><option value="A">A — logarifmik</option></select></label></div>
-        <canvas width="640" height="170" aria-label="The graph of u" style="margin-top:8px"></canvas>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span>Rotation:</span><input type="range" class="p-s" min="0" max="1000" value="500" aria-label="rotation amount" style="flex:1;min-width:150px"><label>Taper: <select class="p-t" aria-label="xarakteristika"><option value="B">B: linear</option><option value="A">A — logarifmik</option></select></label></div>
+        <canvas width="640" height="170" aria-label="U(angle) graph" style="margin-top:8px"></canvas>
       </div>
     </div>
-    <div class="p-n"><div><span>R2 (lower, GNDA0)</span><b class="n-r2">5,00 kΩ is</b></div><div><span>R1 (upper, A05V)</span><b class="n-r1">5,00 kΩ is</b></div><div><span>U ((A0))</span><b class="n-u">of 2,50 V</b></div><div><span>analogRead ((A0)) is</span><b class="n-x">512</b></div></div>
+    <div class="p-n"><div><span>R2 (lower, GND–A0)</span><b class="n-r2">5.00 kΩ</b></div><div><span>R1 (upper, A0–5V)</span><b class="n-r1">5.00 kΩ</b></div><div><span>U(A0)</span><b class="n-u">2.50 V</b></div><div><span>analogRead(A0)</span><b class="n-x">512</b></div></div>
   </div>
   <script>
   (function(){
@@ -754,15 +754,15 @@ code{color:var(--accent)}
 
   <h3>Procedure</h3>
   <ol class="steps">
-    <li><div class="st-title">Connect ...</div><p>According to Table 6.2: 5V, GND and A0. Add the LED scale later. If you have a multimeter, measure the voltage of A0GND and compare it with the calculated value.</p></li>
-    <li><div class="st-title">Sample program</div><p>On the virtual panel below, click "start" and see how the line in Serial Plotter changes when you drop a potentiometer.</p></li>
-    <li><div class="st-title">Measurement chart</div><p>Put the potentiometer in 5 positions (leftmost, quarter, middle, three-quarter, rightmost), each with ADC, calculated U and multimeter reading (if available).</p></li>
-    <li><div class="st-title">Missions</div><p>6 missions and a Boss level in Independent Tasks.</p></li>
-    <li><div class="st-title">The Walkway</div><p>wokwi.com → Arduino Uno → + → This is the <i>The potentiometer</i>, <i>LED</i> × 6 , <i>The resistor</i>, <i>The pushbutton</i>During the simulation, rotate the potentiometer with your mouse; Serial Monitor opens at the bottom.</p></li>
-    <li><div class="st-title">Report</div><p>Please complete the Report form items.</p></li>
+    <li><div class="st-title">Wire it up</div><p>Following Table 6.2: 5V, GND and A0. Add the LED bar later. If you have a multimeter, measure the A0–GND voltage and compare it with the calculated value.</p></li>
+    <li><div class="st-title">Sample program</div><p>On the virtual board below, click “Run” and watch how the line in the Serial Plotter changes as you turn the potentiometer.</p></li>
+    <li><div class="st-title">Measurement table</div><p>Set the potentiometer to 5 positions (far left, quarter, middle, three quarters, far right) and for each record the ADC value, the calculated U and (if available) the multimeter reading in a table.</p></li>
+    <li><div class="st-title">Missions</div><p>The 6 missions in “Independent tasks” and the Boss level.</p></li>
+    <li><div class="st-title">Wokwi</div><p>wokwi.com → Arduino Uno → “+” → <i>Potentiometer</i>, <i>LED</i> × 6, <i>Resistor</i>, <i>Pushbutton</i>. During the simulation turn the potentiometer with the mouse; the Serial Monitor opens at the bottom.</p></li>
+    <li><div class="st-title">Report</div><p>Fill in the items of the “Report form”.</p></li>
   </ol>
 
-  <h3>Sample assignment: read and write</h3>
+  <h3>Sample task: read and print</h3>
   <pre class="code"><span class="code-cap">pot_oqish.ino</span><span class="tk">void</span> <span class="tb">setup</span>() {
   Serial.<span class="tb">begin</span>(<span class="tn">9600</span>);
 }
@@ -1146,7 +1146,7 @@ return {board:board,compile:compile,translate:translate,makeRT:makeRT,helpers:he
    {"t":"Ulanmagan pin","task":"<pre class=\"code\">Serial.println(analogRead(A3));  // A3 ga hech narsa ulanmagan</pre>","predict":{"q":"What are the values?","o":["random, floating values","doim 0","doim 1023","xato"],"a":0},"result":"tasodifiy qiymatlar","why":"An unplugged input blocks the surrounding electrical fields, even if you move your hand around.","more":"Don't read the analog datasheet pin in an application that isn't being used."}]
   </script></div>
 
-  <div class="w-py" id="py-1" data-title="Write map () yourself" data-desc="Enter five numbers: x, a, b, c, d. Arduino map () as the result: (x − a) × (d − c) / (b − a) + c, minus the fractional part to zero (as in C). Note: // works differently for negative numbers in Python!" data-stdin="300\n0\n1023\n255\n0">
+  <div class="w-py" id="py-1" data-title="Write map() yourself" data-desc="Five numbers are entered: x, a, b, c, d. Print the result the way Arduino map() does: (x − a) × (d − c) / (b − a) + c, with the fraction dropped toward zero (as in C). Careful: Python's // behaves differently with negative numbers!" data-stdin="300\n0\n1023\n255\n0">
   <script type="text/plain" class="kod">
 x = int(input())
 a = int(input())
@@ -1166,18 +1166,18 @@ print(int((x - a) * (d - c) / (b - a)) + c)
 
   <h3>Report format</h3>
   <ul class="checklist">
-    <li data-pts="1">Purpose of work, equipment, connection table and schematic (picture or Walkwi screenshot)</li>
-    <li data-pts="2">5-point measurement chart: ADC, calculated U, (if any) multimeter; analysis of the differences</li>
-    <li data-pts="1">Serial plotter graph: difference between slow and fast rotation of the potentiometer</li>
-    <li data-pts="3">6 mission codes (with notes) and performed results</li>
-    <li data-pts="1">Be an integer and trace the map (()) rounding</li>
-    <li data-pts="2">Boss level: description of the safe lock code and algorithm</li>
+    <li data-pts="1">Goal, equipment, connection table and circuit (picture or Wokwi screenshot)</li>
+    <li data-pts="2">A 5-position measurement table: ADC, calculated U, multimeter (if available); analysis of the differences</li>
+    <li data-pts="1">Serial Plotter graph: the difference between turning the potentiometer slowly and quickly</li>
+    <li data-pts="3">Code for the 6 missions (with comments) and the “done” results</li>
+    <li data-pts="1">Observations on integer division and map() rounding</li>
+    <li data-pts="2">Boss level: the safe lock code and a description of the algorithm</li>
   </ul>
 </section>
 
 <section class="sec" data-toc="Independent tasks" data-sub="Practice">
   <h2>Independent tasks</h2>
-  <p class="lead-p">6 missions: The tester turns the potentiometer (sometimes with noise) and evaluates the result on Serial Monitor and LED pins.</p>
+  <p class="lead-p">6 missions. The checker turns the potentiometer itself (sometimes with “noise”) and grades the result by the Serial Monitor and the LED pins.</p>
   <div id="a06-b1"></div>
   <script>
   (function(){
@@ -1232,21 +1232,21 @@ print(int((x - a) * (d - c) / (b - a)) + c)
 <section class="sec" data-toc="Common mistakes" data-sub="Warning">
   <h2>Common mistakes</h2>
   <div class="table-wrap"><table><thead><tr><th>Error</th><th>Indicator</th><th>Fix</th></tr></thead><tbody>
-    <tr><td>The outer leg is connected to A0, not the middle leg</td><td>value is always 0 or 1023</td><td>spider (middle foot) → A0</td></tr>
-    <tr><td>Middle foot connected to 5V or GND</td><td>heat at the potentiometer edge, short exposure risk</td><td>only outer legs 5V and GND</td></tr>
-    <tr><td><code>x * 5 / 1023</code></td><td>the voltage is only 0, 1, 2, 3, 4, 5</td><td><code>x * 5.0 / 1023</code></td></tr>
-    <tr><td><code>Serial.begin()</code> not available</td><td>Serial Monitor is empty</td><td>in setup <code>Serial.begin(9600)</code></td></tr>
-    <tr><td>Monitor speed not 9600</td><td>weighted characters</td><td>Select 9600 bytes on the monitor</td></tr>
-    <tr><td>delay() you can output infinitely</td><td>The monitor fills up too fast, the computer slows down</td><td>50200 ms wait or output only on change</td></tr>
+    <tr><td>An outer leg, not the middle one, is connected to A0</td><td>the value is always 0 or 1023</td><td>wiper (middle leg) → A0</td></tr>
+    <tr><td>The middle leg is connected to 5V or GND</td><td>the potentiometer heats up at the end of travel, short-circuit risk</td><td>only the outer legs go to 5V and GND</td></tr>
+    <tr><td><code>x * 5 / 1023</code></td><td>the voltage comes out only as 0, 1, 2, 3, 4, 5</td><td><code>x * 5.0 / 1023</code></td></tr>
+    <tr><td>No <code>Serial.begin()</code></td><td>the Serial Monitor is completely empty</td><td><code>Serial.begin(9600)</code> in setup()</td></tr>
+    <tr><td>The Monitor speed is not 9600</td><td>garbled characters</td><td>select 9600 baud in the Monitor as well</td></tr>
+    <tr><td>Printing endlessly without delay()</td><td>the Monitor fills up very fast and the computer slows down</td><td>wait 50–200 ms or print only on change</td></tr>
   </tbody></table></div>
 </section>
 
 <section class="sec" data-toc="Boss level" data-sub="Project">
   <h2>Boss level</h2>
   <div class="boss">
-    <h3>Boss level: potentiometer lock for the safe</h3>
-    <p>The scale of the potentiometer is divided into 10 sectors: <code>raqam = analogRead(A0) / 103</code> (09). The user selects a number and presses the button (7th pin, INPUT_PULLUP) to enter a number. After three digits: code <b>3-7-2</b> If is set to Serial, the LED will light for ~9-LED 2 seconds; if it's not set to Serial, it will light up for ~9-LED 2. <span class="xp">+ 60 XP</span></p>
-    <p>Verification: 3 → 7 → 2 (true), followed by 1 → 1 → 1 (false).</p>
+    <h3>Boss level: a safe lock with a potentiometer</h3>
+    <p>The potentiometer scale is divided into 10 sectors: <code>raqam = analogRead(A0) / 103</code> (0–9). The user picks a digit and presses the button (pin 7, INPUT_PULLUP): the digit is entered. After three digits: if the code is <b>3-7-2</b>, print “OCHIQ” to Serial and light the ~9 LED for 2 seconds; if it is wrong, print “XATO”. Then entry starts over. Each entered digit must also be printed to Serial. <span class="xp">+60 XP</span></p>
+    <p>Check: 3 → 7 → 2 (correct), then 1 → 1 → 1 (wrong).</p>
     <div id="a06-boss"></div>
     <script>
     (function(){
@@ -1286,20 +1286,20 @@ print(int((x - a) * (d - c) / (b - a)) + c)
 <section class="sec" data-toc="Review questions" data-sub="Q&A">
   <h2>Review questions</h2>
   <div class="qa-list">
-    <details class="qa"><summary>How is the potentiometer configured and connected?</summary><p>Resistive path and slip contact; outer legs 5V and GND, middle leg A0.</p></details>
-    <details class="qa"><summary>analogRead () returns what value, and how long does it take?</summary><p>In memory, 01023 is an integer (10 bits), one reading ≈ 100 mx.</p></details>
-    <details class="qa"><summary>How do you convert an ADC value to a gain?</summary><p><code>U = x * 5.0 / 1023</code> For a fractional calculation, write 5.0.</p></details>
-    <details class="qa"><summary>What are the properties of map?</summary><p>Linear proportion, an integer result (the fraction is discarded), a reversed range is also possible, the result may go outside the range: use constrain() if needed.</p></details>
-    <details class="qa"><summary>What's the difference between a Serial Monitor and a Serial Plotter?</summary><p>The monitor is in text mode; the plotter is a real-time graph of output numbers.</p></details>
-    <details class="qa"><summary>How does deadband work?</summary><p>The new value is only considered if it differs significantly from the limit set by the last accepted one; minor fluctuations are ignored.</p></details>
-    <details class="qa"><summary>What is the number of LEDs that light up on a scale?</summary><p><code>n = map(x, 0, 1023, 0, 5)</code>, then in a cycle <code>i &lt; n</code> And then the LEDs will light up.</p></details>
-    <details class="qa"><summary>Why do you need front when typing a number with a key?</summary><p>For one click to be a single number, it is considered as HIGH → LOW rather than .</p></details>
+    <details class="qa"><summary>How is a potentiometer built and connected?</summary><p>A resistive track and a sliding contact; outer legs to 5V and GND, middle leg to A0. It acts as a voltage divider.</p></details>
+    <details class="qa"><summary>What value does analogRead() return and how long does it take?</summary><p>On the Uno, an integer 0–1023 (10 bits); one reading takes ≈ 100 µs.</p></details>
+    <details class="qa"><summary>How do you convert an ADC value to voltage?</summary><p><code>U = x * 5.0 / 1023</code>: you must write 5.0 to get fractional arithmetic.</p></details>
+    <details class="qa"><summary>What are the features of map()?</summary><p>Linear proportion, an integer result (the fraction is discarded), a reversed range is also possible, the result may go outside the range: use constrain() if needed.</p></details>
+    <details class="qa"><summary>How do the Serial Monitor and Serial Plotter differ?</summary><p>The Monitor shows text; the Plotter shows a real-time graph of the printed numbers.</p></details>
+    <details class="qa"><summary>How does a deadband work?</summary><p>A new value is taken into account only if it differs from the last accepted one by more than a set threshold; small jitter is ignored.</p></details>
+    <details class="qa"><summary>How is the number of lit LEDs in the bar calculated?</summary><p><code>n = map(x, 0, 1023, 0, 5)</code>, then a loop lights the LEDs where <code>i &lt; n</code>.</p></details>
+    <details class="qa"><summary>Why is an “edge” needed when entering digits with a button?</summary><p>So that one press means one digit: the HIGH → LOW transition is counted, not the state.</p></details>
   </div>
 </section>
 
 <section class="sec" data-toc="Independent work" data-sub="Assignment">
   <h2>Independent work</h2>
-  <p>The subject of independent education in the science program is: <b>Preparation of a virtual device consisting of sensors, displays and actuators in the Walkwi environment.</b> (6 hours). Choose your device <b>This is wokwi.com</b> Add: potentiometer input (detector), LED scale or LCD/7 segment indicator display, servo/buzzer/LED actuator. Include in the report a reference to the Walkwi project, connection table, code and operation specification.</p>
+  <p>Independent work topic from the course syllabus: <b>“Building a virtual device with sensors, a display and actuators in Wokwi.”</b> (6 hours). Assemble your variant's device on <b>wokwi.com</b>: a potentiometer as the input (sensor), an LED bar or LCD/7-segment indicator as the display, a servo/buzzer/LED as the actuator. In the report include the Wokwi project link, the connection table, the code and a description of how it works.</p>
   <div class="w-variant" data-title="Individual assignment"><script type="application/json">
   ["Air conditioning panel: the potentiometer selects 1630 °C, the value is displayed on a 16×2 LCD, and the cooling LED lights up with PWM.",
    "Volume indicator: potentiometer → 8 LEDs, with a short buzzer at the top.",
@@ -1316,23 +1316,23 @@ print(int((x - a) * (d - c) / (b - a)) + c)
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (individual assignment)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
-    <tr><td>The Wokwi device is fully compatible with the variant condition (with reference)</td><td>2</td></tr>
-    <tr><td>Potentiometer readings and conversion formulas are correct</td><td>1</td></tr>
-    <tr><td>Display and actuator correctly connected, code explained</td><td>1</td></tr>
-    <tr><td>Report: table of contents, screenshots and summary</td><td>1</td></tr>
+    <tr><td>The Wokwi device works exactly as the variant requires (with a link)</td><td>2</td></tr>
+    <tr><td>The sensor (potentiometer) reading and conversion formulas are correct</td><td>1</td></tr>
+    <tr><td>Display and actuator correctly connected, code commented</td><td>1</td></tr>
+    <tr><td>Report: connection table, screenshots, conclusion</td><td>1</td></tr>
   </tbody></table></div>
 </section>
 
 <section class="sec" data-toc="Summary" data-sub="Wrap-up">
   <h2>Summary</h2>
   <div class="takeaways">
-    <div><b>The potentiometer</b>Voltage factor: edges 5V and GND, center A0.</div>
-    <div><b>analogRead</b>01023, ≈ 100 mks; the unconnected pin will be removed.</div>
-    <div><b>Strength</b>U = x * 5.0 / 1023 is a fraction.</div>
-    <div><b>map()</b>Proportion is an integer; the inverse of a ratio is also possible.</div>
-    <div><b>Indications</b>You can see the LED scale, zones, miltilisation number.</div>
-    <div><b>Noise and noise</b>±12 LSB Vibration is normal; it disappears with dead zone or mean.</div>
-    <div><b>The plotter</b>The graph is the fastest way to interpret a signal.</div>
+    <div><b>Potentiometer</b>Voltage divider: ends to 5V and GND, middle to A0.</div>
+    <div><b>analogRead</b>0–1023, ≈ 100 µs; an unconnected pin “floats”.</div>
+    <div><b>Voltage</b>U = x * 5.0 / 1023, with fractional arithmetic.</div>
+    <div><b>map()</b>Integer proportion; a reversed range also works.</div>
+    <div><b>Indication</b>LED bar, zones, blinking: the number becomes visible.</div>
+    <div><b>Noise</b>±1–2 LSB jitter is normal; a deadband or averaging removes it.</div>
+    <div><b>Plotter</b>A graph is the fastest way to understand a signal.</div>
   </div>
 </section>
 <section class="final" id="natija">

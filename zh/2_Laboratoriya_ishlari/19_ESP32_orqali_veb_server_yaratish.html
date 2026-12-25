@@ -612,7 +612,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/mikrokontroller/2_Laboratoriya_ishlari/19_ESP32_orqali_veb_server_yaratish.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/mikrokontroller/en/2_Laboratoriya_ishlari/19_ESP32_orqali_veb_server_yaratish.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/mikrokontroller/ru/2_Laboratoriya_ishlari/19_ESP32_orqali_veb_server_yaratish.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/mikrokontroller/zh/2_Laboratoriya_ishlari/19_ESP32_orqali_veb_server_yaratish.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/mikrokontroller/2_Laboratoriya_ishlari/19_ESP32_orqali_veb_server_yaratish.html">
 </head>
 <body data-prog="mk">
-<script type="application/json" id="lesson-meta">{"id": "A19", "kind": "laboratoriya", "num": 19, "prog": "mk", "title": "使用 ESP32 创建 Web 服务器", "lead": "ESP32内部可以运行一个小“网站”：在手机浏览器里输入地址，就能看到温室温度、水泵状态和控制按钮。不需要任何云服务、应用或订阅。今天你将用<b>WebServer</b>库创建路由（route）、HTML页面、JSON API、请求参数和404页面——并通过虚拟手机浏览器全部试一遍。", "duration": "2 个学时（80 分钟）", "goals": ["能够在ESP32上创建WebServer对象，并配置路由（server.on）和响应（server.send）", "能够解释loop()中server.handleClient()的作用", "您可以使用String组装HTML页面，以动态显示数据库值和构件状态", "能够读取请求参数（server.arg、server.hasArg）并控制执行器", "可以使用正确的HTTP代码返回JSON API和404 （onNotFound） 响应", "可以将web管理与自动模式 （边界） 结合起来"], "plan": ["使用 ESP32 创建 Web 服务器"], "file": "19_ESP32_orqali_veb_server_yaratish.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "A19", "kind": "laboratoriya", "num": 19, "prog": "mk", "title": "使用 ESP32 创建 Web 服务器", "lead": "ESP32内部可以运行一个小“网站”：在手机浏览器里输入地址，就能看到温室温度、水泵状态和控制按钮。不需要任何云服务、应用或订阅。今天你将用<b>WebServer</b>库创建路由（route）、HTML页面、JSON API、请求参数和404页面——并通过虚拟手机浏览器全部试一遍。", "duration": "2 个学时（80 分钟）", "goals": ["在ESP32上创建WebServer对象，并配置路由（server.on）和响应（server.send）", "解释loop()中server.handleClient()的作用", "用 String 拼接 HTML 页面，动态显示传感器数值和设备状态", "读取请求参数（server.arg、server.hasArg）并控制执行器", "以正确的 HTTP 状态码返回 JSON API 和 404（onNotFound）响应", "把网页控制与自动模式（按阈值）结合起来"], "plan": ["使用 ESP32 创建 Web 服务器"], "file": "19_ESP32_orqali_veb_server_yaratish.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">µC</span><span>微控制器与编程</span></a>
@@ -632,23 +632,23 @@ code{color:var(--accent)}
 </aside>
 <main>
 <header class="hero">
-  <span class="kicker">实验课 · 微控制器 · Arduino</span>
+  <span class="kicker">实验课 · 单片机 · Arduino</span>
   <h1>使用 ESP32 创建 Web 服务器</h1>
   <p class="lead">ESP32内部可以运行一个小“网站”：在手机浏览器里输入地址，就能看到温室温度、水泵状态和控制按钮。不需要任何云服务、应用或订阅。今天你将用<b>WebServer</b>库创建路由（route）、HTML页面、JSON API、请求参数和404页面——并通过虚拟手机浏览器全部试一遍。</p>
   <div class="meta">
     <span class="chip">:ik-kitob: <b>实验课 19</b></span>
-    <span class="chip">⏱ <b>2 学时（80 分钟）</b></span>
-    <span class="chip">:ik-kompyuter: <b>开发板模拟器</b> · 在浏览器中</span>
+    <span class="chip">⏱ <b>2学时（80分钟）</b></span>
+    <span class="chip">:ik-kompyuter: <b>开发板仿真器</b> · 浏览器中运行</span>
     <span class="chip">⚡ 浏览器里的温室</span>
   </div>
   <div class="num">19</div>
 </header>
-<section class="sec" data-toc="目标与计划" data-no="★"><h2>课程目标与计划</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">学完本课后，你将…</h4><ul class="clean"><li>能够在ESP32上创建WebServer对象，并配置路由（server.on）和响应（server.send）</li><li>能够解释loop()中server.handleClient()的作用</li><li>您可以使用String组装HTML页面，以动态显示数据库值和构件状态</li><li>能够读取请求参数（server.arg、server.hasArg）并控制执行器</li><li>可以使用正确的HTTP代码返回JSON API和404 （onNotFound） 响应</li><li>可以将web管理与自动模式 （边界） 结合起来</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">计划（依据课程大纲）</h4><ol class="plan"><li>使用 ESP32 创建 Web 服务器</li></ol></div></div><div class="pyto"><p>在虚拟浏览器的地址行中输入路径 （例如 <code>/on</code>） 按下"打开". 如果"没有回复"， <code>loop()</code> 第四十条 <code>server.handleClient()</code> chaqirilyaptimi?</p></div></section>
-<div class="hook"><b class="q">为什么您的家庭路由器设置会在 192.168.1.1 打开"网站"？</b><p>因为路由器内有一个小的Web服务器.同样，ESP32也可以接收HTTP请求并返回HTML. <code>http://192.168.1.137/</code> 这是一个实验室，你可以一步步地把它建造起来.</p></div>
+<section class="sec" data-toc="目标与计划" data-no="★"><h2>课程目标与计划</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">学完本课后，你将能够…</h4><ul class="clean"><li>在ESP32上创建WebServer对象，并配置路由（server.on）和响应（server.send）</li><li>解释loop()中server.handleClient()的作用</li><li>用 String 拼接 HTML 页面，动态显示传感器数值和设备状态</li><li>读取请求参数（server.arg、server.hasArg）并控制执行器</li><li>以正确的 HTTP 状态码返回 JSON API 和 404（onNotFound）响应</li><li>把网页控制与自动模式（按阈值）结合起来</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">计划（依据课程大纲）</h4><ol class="plan"><li>使用 ESP32 创建 Web 服务器</li></ol></div></div><div class="pyto"><p>在虚拟浏览器的地址栏输入路径（例如 <code>/on</code>）并点击“打开”。如果提示“无响应”，请检查 <code>loop()</code>：是否调用了 <code>server.handleClient()</code>？</p></div></section>
+<div class="hook"><b class="q">为什么家里路由器的设置页面会以“网站”的形式在 192.168.1.1 打开？</b><p>因为路由器内部也运行着一个小型 Web 服务器。同样，ESP32 也能接收 HTTP 请求并返回 HTML。农民在手机上打开 <code>http://192.168.1.137/</code>——温室面板就出现了。在本实验中，你将一步步搭建这个面板。</p></div>
 
 <section class="sec" data-toc="关键术语" data-sub="术语表">
   <h2>关键术语</h2>
-  <div class="w-flip" data-title="8个术语"><script type="application/json">
+  <div class="w-flip" data-title="8 个术语"><script type="application/json">
   [
    {"t":"Veb-server","d":"HTTP so‘rovlarni qabul qilib, javob (HTML, JSON, matn) qaytaruvchi dastur. ESP32 da: WebServer server(80);"},
    {"t":"Marshrut (route)","d":"Yo‘l va uni qayta ishlovchi funksiya juftligi: server.on(\"/on\", yoqish);"},
@@ -665,16 +665,16 @@ code{color:var(--accent)}
 <section class="sec" data-toc="理论提示" data-sub="复习">
   <h2>理论提示</h2>
   <figure class="fig">
-    <svg viewBox="0 0 700 170" role="img" aria-label="HTTP 请求和回复">
+    <svg viewBox="0 0 700 170" role="img" aria-label="HTTP 请求与响应">
       <g font-family="Space Mono, monospace" font-size="12">
         <rect x="10" y="40" width="170" height="90" rx="14" fill="#12301F" stroke="#A78BFA"/><text x="95" y="72" fill="#E8F6EC" text-anchor="middle">手机浏览器</text><text x="95" y="96" fill="#A8C7B2" text-anchor="middle" font-size="10">192.168.1.25</text>
-        <rect x="520" y="40" width="170" height="90" rx="14" fill="#12301F" stroke="#4ADE80"/><text x="605" y="72" fill="#E8F6EC" text-anchor="middle">ESP32： 80 没有</text><text x="605" y="96" fill="#A8C7B2" text-anchor="middle" font-size="10">网站服务器</text>
-        <path d="M180 65 H520" stroke="#FBBF24" stroke-width="2"/><text x="350" y="56" fill="#FDE68A" text-anchor="middle">GET /nasos？状态=1 HTTP/1.1 时间</text>
-        <path d="M520 110 H180" stroke="#4ADE80" stroke-width="2"/><text x="350" y="128" fill="#B8F7C8" text-anchor="middle">HTTP/1.1 200 OK · text/plain ·  来源： 新</text>
-        <text x="350" y="156" fill="#6E8F78" text-anchor="middle" font-size="10">handleClient （（（） → 路由 /nasos → 处理器 → 服务器.send （（...）</text>
+        <rect x="520" y="40" width="170" height="90" rx="14" fill="#12301F" stroke="#4ADE80"/><text x="605" y="72" fill="#E8F6EC" text-anchor="middle">ESP32 :80</text><text x="605" y="96" fill="#A8C7B2" text-anchor="middle" font-size="10">WebServer</text>
+        <path d="M180 65 H520" stroke="#FBBF24" stroke-width="2"/><text x="350" y="56" fill="#FDE68A" text-anchor="middle">GET /nasos?holat=1 HTTP/1.1</text>
+        <path d="M520 110 H180" stroke="#4ADE80" stroke-width="2"/><text x="350" y="128" fill="#B8F7C8" text-anchor="middle">HTTP/1.1 200 OK · text/plain · «Nasos: YONIQ»</text>
+        <text x="350" y="156" fill="#6E8F78" text-anchor="middle" font-size="10">handleClient() → 路由“/nasos” → handler → server.send(...)</text>
       </g>
     </svg>
-    <figcaption><b>19.1 图</b> 浏览器发送请求，调用ESP32的相应路由函数并回复</figcaption>
+    <figcaption><b>图19.1</b> 浏览器发送请求，ESP32 调用对应的路由函数并返回响应</figcaption>
   </figure>
   <pre class="code"><span class="code-cap">WebServer 骨架</span><span class="tk">#include</span> <span class="ts">&lt;WebServer.h&gt;</span>
 WebServer server(<span class="tn">80</span>);                       <span class="tc">// 80 — standart HTTP porti</span>
@@ -699,35 +699,35 @@ WebServer server(<span class="tn">80</span>);                       <span class=
   </script></div>
 </section>
 
-<section class="sec" data-toc="创建一个 Web 服务器" data-sub="实验课 19">
+<section class="sec" data-toc="创建 Web 服务器" data-sub="实验课 19">
   <h2>使用 ESP32 创建 Web 服务器</h2>
   <div class="grid c2">
-    <div class="card"><h4 style="margin-top:0">:ik-maqsad: 实验目的</h4><p>在ESP32中创建一个HTTP网络服务器，通过浏览器显示文件数据和控制执行器;培养路由，HTML/JSON响应，参数和错误处理技能.</p></div>
+    <div class="card"><h4 style="margin-top:0">:ik-maqsad: 实验目的</h4><p>在 ESP32 上创建 HTTP Web 服务器，通过浏览器显示传感器数据并控制执行器；培养处理路由、HTML/JSON 响应、参数和错误的能力。</p></div>
     <div class="card"><h4 style="margin-top:0">:ik-asbob: 设备与软件</h4><ul class="clean">
-      <li>ESP32 DevKit，USB电缆，模型板</li>
-      <li>DHT22 传感器 （GPIO4） + 10 公里拉升</li>
-      <li>继电器模块或LED+220Ω （GPIO26）</li>
-      <li>Arduino IDE + esp32 套件 （包含 WebServer. h）</li>
-      <li>智能手机 （使用ESP32的Wi-Fi网络） 或 wokwi. com</li>
+      <li>ESP32 DevKit、USB 线、面包板</li>
+      <li>DHT22 传感器（GPIO4）+ 10 千欧上拉电阻</li>
+      <li>继电器模块或 LED + 220 欧（GPIO26）——充当“水泵”</li>
+      <li>Arduino IDE + esp32 开发板包（自带 WebServer.h）</li>
+      <li>智能手机（与 ESP32 在同一 Wi-Fi 网络）或 wokwi.com</li>
     </ul></div>
   </div>
-  <div class="table-wrap"><div class="cap">19.1 表 . 连接图</div>
-  <table><thead><tr><th>ESP32</th><th>组件</th><th>备注</th></tr></thead><tbody>
-    <tr><td>3V3，GND 时间</td><td>DHT22 VCC，GND 在</td><td>DHT22 在3.3V 工作</td></tr>
-    <tr><td>GPIO4</td><td>DHT22 DATA （+10 公里 → 3V3）</td><td>在多模块上准备拉动</td></tr>
-    <tr><td>GPIO26</td><td>继电器IN （或LED+220Ω）</td><td>检查继电模块是否接受 3.3 V 的控制</td></tr>
-    <tr><td>GPIO2</td><td>在板上的LED</td><td>对于12任务</td></tr>
+  <div class="table-wrap"><div class="cap">表19.1 接线方案</div>
+  <table><thead><tr><th>ESP32</th><th>组件</th><th>说明</th></tr></thead><tbody>
+    <tr><td>3V3、GND</td><td>DHT22 VCC、GND</td><td>DHT22 可在 3.3 V 下工作</td></tr>
+    <tr><td>GPIO4</td><td>DHT22 DATA（+10 千欧 → 3V3）</td><td>很多模块已自带上拉电阻</td></tr>
+    <tr><td>GPIO26</td><td>继电器 IN（或 LED + 220 欧）</td><td>确认继电器模块支持 3.3 V 控制信号</td></tr>
+    <tr><td>GPIO2</td><td>板载 LED</td><td>用于第1–2题</td></tr>
   </tbody></table></div>
   <h3>执行步骤</h3>
   <ol class="steps">
-    <li><div class="st-title">汇集图表</div><p>按时间表连接DHT22和继电器. 在车上：添加ESP32 + DHT22 + LED （或继电器模块）.</p></li>
-    <li><div class="st-title">样本草图</div><p>下面的草图可以在Serial Monitor上下载 <code>Brauzerda oching: http://192.168.1.x</code> 这样就可以了.</p></li>
-    <li><div class="st-title">在手机上打开</div><p>让手机与ESP32连接到相同的Wi-Fi. 请输入浏览器的IP地址. 在Wokwi中，使用Wokwi专用网关功能来打开页面 （在Wokwi文档中的"私有网关"部分）.</p></li>
-    <li><div class="st-title">添加路由</div><p>在虚拟浏览器中测试每一个任务.</p></li>
+    <li><div class="st-title">搭建电路</div><p>按表格连接 DHT22 和继电器。在 Wokwi 中：添加 ESP32 + DHT22 + LED（或 relay module）。</p></li>
+    <li><div class="st-title">示例 sketch</div><p>上传下面的 sketch。Serial Monitor 中会出现 <code>Brauzerda oching: http://192.168.1.x</code>。</p></li>
+    <li><div class="st-title">用手机打开</div><p>手机要与 ESP32 连接同一个 Wi-Fi。在浏览器中输入 IP 地址。在 Wokwi 中打开页面需要使用 Wokwi 的专用网关功能（见 Wokwi 文档的“Private Gateway”部分）。</p></li>
+    <li><div class="st-title">添加路由</div><p>依次完成第2–6题，每道题都在虚拟浏览器中测试。</p></li>
   </ol>
 
-  <h3>样本任务：第一页</h3>
-  <p>图表已经完成，但缺少一个重要的行因此虚拟浏览器表示没有回复. <code>/</code> 找到问题并修复它.</p>
+  <h3>示例题：第一个页面</h3>
+  <p>sketch 已经写好，只缺一行关键代码——所以虚拟浏览器提示“无响应”。运行后在地址栏输入 <code>/</code> 并点击“打开”，找出问题并修复。</p>
   <div id="a19-ide1"></div>
   <script type="text/plain" id="a19-c1">#include <WiFi.h>
 #include <WebServer.h>
@@ -802,10 +802,10 @@ void loop() {
 
 <section class="sec" data-toc="自主任务" data-sub="实践">
   <h2>自主任务</h2>
-  <p class="lead-p">在每个任务中，检查会在特定时间发送虚拟浏览器的请求并比较回复代码，类型，文本和引脚状态.</p>
+  <p class="lead-p">每道题中，检查程序会在指定时刻从虚拟浏览器发送请求，并比对响应码、类型、正文和引脚状态。</p>
 
-  <h3>任务2 . 打开和关闭LED</h3>
-  <p><code>/on</code> GPIO2 LED 点亮并使用 <code>LED yoqildi</code>; <code>/off</code> 关闭并 <code>LED o‘chirildi</code> （两者均为 <code>text/plain</code>（第200条） 项</p>
+  <h3>第2题：点亮和熄灭 LED</h3>
+  <p><code>/on</code>——GPIO2 LED 点亮并返回 <code>LED yoqildi</code>；<code>/off</code>——熄灭并返回 <code>LED o‘chirildi</code>（两者均为 <code>text/plain</code>，状态码 200）。</p>
   <div id="a19-ide2"></div>
   <script type="text/plain" id="a19-c2">#include <WiFi.h>
 #include <WebServer.h>
@@ -861,8 +861,8 @@ void loop() {
 }
 </script>
 
-  <h3>任务3 . JSON API</h3>
-  <p><code>/api</code> 地址为 DHT22 <code>{"t":26.4,"h":55.0}</code> 它们看起来像 <code>application/json</code> 返回类型 （精确度为 1 位）. 这种 API 是其他程序使用的，比如手机应用程序或Python脚本.</p>
+  <h3>第3题：JSON API</h3>
+  <p><code>/api</code> 地址应以 <code>{"t":26.4,"h":55.0}</code> 的格式返回 DHT22 测量值，类型为 <code>application/json</code>（保留1位小数）。其他程序（手机应用、Python 脚本）会使用这类 API。</p>
   <div id="a19-ide3"></div>
   <script type="text/plain" id="a19-c3">#include <WiFi.h>
 #include <WebServer.h>
@@ -926,8 +926,8 @@ void loop() {
 }
 </script>
 
-  <h3>第四个任务：创建自己的404页面</h3>
-  <p>如果请求不存在的地址，则代码 <b>404</b> 和第 <code>Topilmadi: /manzil</code> 返回文本 （<code>server.onNotFound()</code>, <code>server.uri()</code>） 首页 <code>/</code> 让他继续使用200个.</p>
+  <h3>第4题：自定义 404 页面</h3>
+  <p>请求不存在的地址时，应返回状态码 <b>404</b> 和文本 <code>Topilmadi: /manzil</code>（用 <code>server.onNotFound()</code>、<code>server.uri()</code>）。首页 <code>/</code> 仍应以 200 正常工作。</p>
   <div id="a19-ide4"></div>
   <script type="text/plain" id="a19-c4">#include <WiFi.h>
 #include <WebServer.h>
@@ -980,8 +980,8 @@ void loop() {
 }
 </script>
 
-  <h3>任务5 . 用参数控制</h3>
-  <p><code>/nasos?holat=1</code> GPIO26 HIGH 和 <code>Nasos: YONIQ</code>; <code>holat=0</code> LOW 和 <code>Nasos: O‘CHIQ</code>. 如果参数不存在或不同于0 / 1 ，则代码 <b>400</b> 和第 <code>Xato parametr</code>保持的状态.</p>
+  <h3>第5题：带参数的水泵控制</h3>
+  <p><code>/nasos?holat=1</code>——GPIO26 置 HIGH 并返回 <code>Nasos: YONIQ</code>；<code>holat=0</code>——置 LOW 并返回 <code>Nasos: O‘CHIQ</code>。参数缺失或不是 0/1 时返回状态码 <b>400</b> 和 <code>Xato parametr</code>，水泵状态保持不变。</p>
   <div id="a19-ide5"></div>
   <script type="text/plain" id="a19-c5">#include <WiFi.h>
 #include <WebServer.h>
@@ -1047,8 +1047,8 @@ void loop() {
 }
 </script>
 
-  <h3>任务6 . 动态控制页面</h3>
-  <p>主页 （<code>/</code>） 时温 （<code>Harorat: 26.4 °C</code>），检查的状态 （<code>Nasos: YONIQ</code> 或根据 <code>Nasos: O‘CHIQ</code>） 和两个链接 （<code>/on</code>, <code>/off</code>） 显示;每5秒自动更新 （<code>&lt;meta http-equiv='refresh' content='5'&gt;</code>). <code>/on</code> 和第 <code>/off</code> 让他把水调回来，然后再回到头页.</p>
+  <h3>第6题：动态控制页面</h3>
+  <p>首页（<code>/</code>）应显示当前温度（<code>Harorat: 26.4 °C</code>）、水泵状态（<code>Nasos: YONIQ</code> 或 <code>Nasos: O‘CHIQ</code>）和两个链接（<code>/on</code>、<code>/off</code>）；并每 5 秒自动刷新（<code>&lt;meta http-equiv='refresh' content='5'&gt;</code>）。<code>/on</code> 和 <code>/off</code> 控制水泵后再返回首页。</p>
   <div id="a19-ide6"></div>
   <script type="text/plain" id="a19-c6">#include <WiFi.h>
 #include <WebServer.h>
@@ -1137,33 +1137,33 @@ void loop() {
 
   <h3>报告格式</h3>
   <ul class="checklist">
-    <li data-pts="2">目的，设备，连接图和PIN表</li>
-    <li data-pts="3">16任务代码和虚拟浏览器/手机的屏幕截图</li>
-    <li data-pts="2">路由表：路径 → 处理器 → 代码 → Content-Type → 回复</li>
-    <li data-pts="1">400和404错误测试结果</li>
-    <li data-pts="1">证明从手机上打开有效的板 （或 Wokwi）</li>
-    <li data-pts="1">总结：网络服务器和云平台的优缺点</li>
+    <li data-pts="2">目的、设备、接线方案和引脚表</li>
+    <li data-pts="3">第1–6题代码及虚拟浏览器/手机截图</li>
+    <li data-pts="2">路由表：路径 → handler → 状态码 → Content-Type → 响应</li>
+    <li data-pts="1">400 和 404 错误的测试结果</li>
+    <li data-pts="1">用手机打开实物开发板（或 Wokwi）页面的证明</li>
+    <li data-pts="1">结论：Web 服务器与云平台的优缺点</li>
   </ul>
 </section>
 
 <section class="sec" data-toc="常见错误" data-sub="注意">
   <h2>常见错误</h2>
   <div class="table-wrap"><table><thead><tr><th>错误</th><th>后果</th><th>正确答案</th></tr></thead><tbody>
-    <tr><td><code>loop()</code> 在 <code>handleClient()</code> 没有</td><td>页面无法打开 （会被关闭）</td><td>在每个周期中调用</td></tr>
-    <tr><td><code>loop()</code> 这样长 <code>delay()</code></td><td>页面缓慢打开</td><td><code>millis()</code></td></tr>
-    <tr><td>在手柄中 <code>send()</code> 没有或两次</td><td>没有回复 / 有错误</td><td>每个问题只有一条答案</td></tr>
-    <tr><td>电话在另一个网络 （移动互联网）</td><td>不能打开 192.168.x.x</td><td>使用 ESP32 连接到一个 Wi-Fi</td></tr>
-    <tr><td>在HTML中 <code>"</code> 没有删除</td><td>编译错误</td><td>在属性中 <code>'</code> 或根据 <code>\"</code></td></tr>
-    <tr><td>塞里尔/拉丁字母失效</td><td>符号如：</td><td><code>&lt;meta charset='utf-8'&gt;</code></td></tr>
-    <tr><td>没有密码的管理页面在开放网络中</td><td>任何人都可以打开</td><td>密码/HTTP验证，封闭网络</td></tr>
+    <tr><td><code>loop()</code> 中缺少 <code>handleClient()</code></td><td>页面打不开（一直等待）</td><td>每次循环都要调用</td></tr>
+    <tr><td><code>loop()</code> 中使用了很长的 <code>delay()</code></td><td>页面打开很慢</td><td><code>millis()</code></td></tr>
+    <tr><td>handler 中缺少 <code>send()</code> 或调用了两次</td><td>无响应 / 出错</td><td>每个请求恰好响应一次</td></tr>
+    <tr><td>手机在别的网络上（移动数据）</td><td>192.168.x.x 打不开</td><td>连接与 ESP32 相同的 Wi-Fi</td></tr>
+    <tr><td>HTML 中的 <code>"</code> 未转义</td><td>编译错误</td><td>属性中使用 <code>'</code> 或 <code>\"</code></td></tr>
+    <tr><td>西里尔/拉丁字母出现乱码</td><td>出现“Ð¾”之类的字符</td><td><code>&lt;meta charset='utf-8'&gt;</code></td></tr>
+    <tr><td>开放网络上没有密码的控制页面</td><td>任何人都能开启水泵</td><td>设置密码/HTTP 认证，使用封闭网络</td></tr>
   </tbody></table></div>
 </section>
 
 <section class="sec" data-toc="Boss level" data-sub="项目">
   <h2>Boss level</h2>
   <div class="boss">
-    <h3>主人级： 智能温室面板</h3>
-    <p>让面板接受以下温度界限： <code>/chegara?t=30</code> → 答案 <code>Chegara: 30.0</code> （text/plain）. 让ESP32每秒读取一个DHT22 （<code>millis()</code> 根据 <code>delay</code>如果温度高于该值，请打开通风机 （GPIO26），否则关闭. 首页 <code>/</code> 目前的温度 <code>Chegara: …</code> 和第 <code>Shamollatgich: YONIQ/O‘CHIQ</code> 输入边界的表格 （<code>&lt;form action='/chegara'&gt;&lt;input name='t'&gt;</code>35°C. 这是一个极端温度， <span class="xp">+ 60 XP 的时间</span></p>
+    <h3>Boss level：“智能”温室面板</h3>
+    <p>面板应能接收温度阈值：<code>/chegara?t=30</code> → 返回 <code>Chegara: 30.0</code>（text/plain）。ESP32 每秒读取一次 DHT22（用 <code>millis()</code>，不用 <code>delay</code>），温度高于阈值时开启风扇（GPIO26），否则关闭。首页 <code>/</code> 应显示当前温度、<code>Chegara: …</code> 和 <code>Shamollatgich: YONIQ/O‘CHIQ</code>，并带有输入阈值的表单（<code>&lt;form action='/chegara'&gt;&lt;input name='t'&gt;</code>）。初始阈值为 35 °C。<span class="xp">+60 XP</span></p>
     <div id="a19-ide7"></div>
   </div>
   <script type="text/plain" id="a19-c7">#include <WiFi.h>
@@ -1958,7 +1958,7 @@ return {make: make, matchTopic: matchTopic, boardSvg: boardSvg};
 
 <section class="sec" data-toc="巩固" data-sub="练习">
   <h2>巩固</h2>
-  <div class="w-quiz" data-title="5个问题"><script type="application/json">
+  <div class="w-quiz" data-title="5 个问题"><script type="application/json">
   [{"q":"ESP32 WebServer kutubxonasida kelgan so‘rovni qayta ishlash uchun loop() da nima chaqiriladi?","o":["server.handleClient()","server.begin()","server.on()","WiFi.status()"],"a":0,"e":"handleClient() so‘rovni o‘qiydi va mos handlerni chaqiradi."},
    {"q":"/nasos?holat=1 so‘rovida «holat» qiymatini qanday olasiz?","o":["server.arg(\"holat\")","server.uri()","server.hasArg(1)","WiFi.arg(\"holat\")"],"a":0,"e":"server.arg() matn qaytaradi; mavjudligini server.hasArg() tekshiradi."},
    {"q":"这是一个不存在的页面的正确HTTP代码吗？","o":["404","200","301","500"],"a":0,"e":"404 Not Found."},
@@ -1970,28 +1970,28 @@ return {make: make, matchTopic: matchTopic, boardSvg: boardSvg};
 <section class="sec" data-toc="复习题" data-sub="问答">
   <h2>复习题</h2>
   <div class="qa-list">
-    <details class="qa"><summary>在 ESP32 中创建 Web 服务器的步骤是什么？</summary><p>连接Wi-Fi → WebServer server(80) → 用server.on()设置路由 → server.begin() → 在loop()中调用server.handleClient()。</p></details>
-    <details class="qa"><summary>server.send() 的三个参数表示什么？</summary><p>HTTP 状态代码 （200， 404...），内容类型 （text/html， application/json...） 和回复文本.</p></details>
-    <details class="qa"><summary>命名函数和路由与lambda的区别是什么？</summary><p>内容相同; lambda （<code>[]() { … }</code>） 方便短处理器，命名函数可重复使用或长处理器.</p></details>
-    <details class="qa"><summary>什么时候会有400和404回复？</summary><p>400  请求不正确 （缺失参数或错误）; 404  不存在此类地址.</p></details>
-    <details class="qa"><summary>为什么页面 &lt;meta charset='utf-8' 这是一个很好的方法&gt; 我们需要什么？</summary><p>告诉浏览器编码以使汉字 （如 ʼ） 和其它符号看起来正确.</p></details>
-    <details class="qa"><summary>比较服务器和云平台.</summary><p>网络服务器是本地免费的，可以在线运行，但只能从该网络上访问并且不存储历史记录.云端是随处可用的，有图形和历史记录，但依赖于互联网和服务.</p></details>
-    <details class="qa"><summary>如何保护ESP32网络面板？</summary><p>关闭 （密码） Wi-Fi，HTTP认证 （server.authenticate），验证重要命令，避免直接访问互联网</p></details>
+    <details class="qa"><summary>在 ESP32 上创建 Web 服务器需要哪些步骤？</summary><p>连接Wi-Fi → WebServer server(80) → 用server.on()设置路由 → server.begin() → 在loop()中调用server.handleClient()。</p></details>
+    <details class="qa"><summary>server.send() 的三个参数分别表示什么？</summary><p>HTTP 状态码（200、404……）、Content-Type（text/html、application/json……）和响应正文。</p></details>
+    <details class="qa"><summary>用命名函数和用 lambda 编写路由有什么区别？</summary><p>本质相同；lambda（<code>[]() { … }</code>）适合简短的 handler，命名函数适合需要复用或较长的 handler。</p></details>
+    <details class="qa"><summary>什么时候返回 400 和 404 状态码？</summary><p>400 表示请求有误（缺少参数或参数错误）；404 表示没有这个地址（路由）。</p></details>
+    <details class="qa"><summary>为什么页面需要 &lt;meta charset='utf-8'&gt;？</summary><p>它告诉浏览器所用的编码，使乌兹别克语字符（如 ‘ ’）及其他字符正确显示。</p></details>
+    <details class="qa"><summary>比较 Web 服务器和云平台。</summary><p>Web 服务器是本地的、免费的，无需互联网即可运行，但只能从同一网络访问且不保存历史记录。云平台可在任何地方访问，带图表和历史记录，但依赖互联网和服务商。</p></details>
+    <details class="qa"><summary>如何保护 ESP32 的网页控制面板？</summary><p>使用带密码的 Wi-Fi、HTTP 认证（server.authenticate）、对重要命令进行确认、不直接暴露到互联网。</p></details>
   </div>
 </section>
 
 <section class="sec" data-toc="自主学习" data-sub="任务">
   <h2>自主学习</h2>
-  <p>科目课程中的独立教育主题： <b>基于ESP32开发智能房间模型.</b> （6小时）. 创建一个通过ESP32 Web服务器控制的智能房间模型：至少有1个触摸板，2个执行器，状态页面和JSON API.</p>
+  <p>课程大纲中的自主学习题目：<b>“开发一个基于 ESP32 的智能房间模型。”</b>（6学时）。制作一个通过 ESP32 Web 服务器控制的智能房间模型：至少包含1个传感器、2个执行器、一个显示状态的页面和 JSON API。</p>
   <div class="w-variant" data-title="个人任务"><script type="application/json">
   ["Yotoqxona: DHT22, chiroq (rele), konditsioner modeli (LED); harorat chegarasi formasi.","课堂：LDR，三组灯，一个\"关闭全部\"按和/或键.","厨房：用电位计代替气，使用直流发动机 （PWM） 的风扇，使用噪声器.","酒店：通过外选择RGB LED （PWM） 的颜色，状态页.","学生宿舍：门，灯光和开口的数量在页面上","实验室：温度和湿度，加热器继电机，自动/手动调节.","鱼室：水温 （用电位计代替DHT），加热器，照明表.","停车场：服务门 （/oof， /op），PIR 在动态页面上.","温室：土壤湿度，，通风机 （水龙头窗） 和边界模具.","办公室：自动调节灯光，手动控制页面.","孩子的房间：夜灯PWM，有声提醒睡觉时间.","服务器房间：温度超过30°C时发出警告 （页面上的红色），风扇中继."]
   </script></div>
   <div class="table-wrap"><div class="cap">评分标准（个人任务）</div>
-  <table><thead><tr><th>标准</th><th>分数</th></tr></thead><tbody>
-    <tr><td>页面显示了正确的触摸器值和执行状态，控制工作</td><td>2</td></tr>
-    <tr><td>JSON API 和错误处理 （400/404）</td><td>1</td></tr>
-    <tr><td>图表，PIN表，路线表</td><td>1</td></tr>
-    <tr><td>屏幕截图，手机打开页面的代码注释</td><td>1</td></tr>
+  <table><thead><tr><th>评分标准</th><th>分数</th></tr></thead><tbody>
+    <tr><td>页面正确显示传感器数值和执行器状态，控制功能正常</td><td>2</td></tr>
+    <tr><td>JSON API 与错误处理（400/404）</td><td>1</td></tr>
+    <tr><td>电路图、引脚表、路由表</td><td>1</td></tr>
+    <tr><td>手机打开页面的截图、代码注释</td><td>1</td></tr>
   </tbody></table></div>
 </section>
 
@@ -1999,12 +1999,12 @@ return {make: make, matchTopic: matchTopic, boardSvg: boardSvg};
   <h2>小结</h2>
   <div class="takeaways">
     <div><b>框架</b>WebServer server(80) → on() → begin() → 在loop()中调用handleClient()。</div>
-    <div><b>答案是</b>服务器.send （（代码，类型，文本） 每请求一个.</div>
-    <div><b>路线：</b>被命名的函数或lambda;对于onNotFound  404.</div>
-    <div><b>参数</b>server.hasArg()和server.arg()；值无效时返回400。</div>
-    <div><b>JSON API 没有</b>application/json 用于其他应用程序.</div>
-    <div><b>快速处理器</b>在一个测量循环中，处理器将发送已完成的值.</div>
-    <div><b>安全性</b>当地网络，密码和身份验证.</div>
+    <div><b>响应</b>server.send(状态码, 类型, 正文)——每个请求一次。</div>
+    <div><b>路由</b>命名函数或 lambda；onNotFound 用于 404。</div>
+    <div><b>参数</b>server.hasArg() 和 server.arg()；值无效返回 400。</div>
+    <div><b>JSON API</b>application/json——供其他程序使用。</div>
+    <div><b>快速 handler</b>在 loop() 中用 millis() 测量，handler 只发送现成的数值。</div>
+    <div><b>安全</b>局域网、密码、身份认证。</div>
   </div>
 </section>
 <section class="final" id="natija">

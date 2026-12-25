@@ -612,7 +612,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/mikrokontroller/1_Maruza_darslari/08_Analog_signallar_ADC_va_sensorlardan_malumot_olish.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/mikrokontroller/en/1_Maruza_darslari/08_Analog_signallar_ADC_va_sensorlardan_malumot_olish.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/mikrokontroller/ru/1_Maruza_darslari/08_Analog_signallar_ADC_va_sensorlardan_malumot_olish.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/mikrokontroller/zh/1_Maruza_darslari/08_Analog_signallar_ADC_va_sensorlardan_malumot_olish.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/mikrokontroller/1_Maruza_darslari/08_Analog_signallar_ADC_va_sensorlardan_malumot_olish.html">
 </head>
 <body data-prog="mk">
-<script type="application/json" id="lesson-meta">{"id": "M08", "kind": "maruza", "num": 8, "prog": "mk", "title": "Analog signals, ADC and getting data from sensors", "lead": "Temperature, light, soil moisture, sound, gas level — almost all quantities in nature are <b>analog</b>: they change continuously. A microcontroller, however, understands only numbers. The “interpreter” between them is the <b>ADC</b> (analog-to-digital converter). In this lesson you will see sampling and quantization with your own eyes, carry out the ADC's internal operation step by step, read data from a potentiometer, a photoresistor and an LM35, and filter a noisy sensor signal.", "duration": "2 academic hours (80 minutes)", "goals": ["You can distinguish between analog and digital signals, the concepts of discretion and quantization.", "You can calculate the ADC resolution, support voltage and quantization step (LSB)", "can you explain the algorithm for running a sequential approximation (SAR) ADC", "you can read potentiometer, photoresistor and LM35 values with analogRead() and convert them into voltage and physical quantities", "you can connect resistive sensors via a voltage divider", "With the mean, median and exponential filters and geochemistry, you can manipulate sensor data."], "plan": ["Analog and digital signals", "The principle of operation of the ADC (Analog to Digital Converter)", "Read data from analog sensors", "Processing and application of sensor data"], "file": "08_Analog_signallar_ADC_va_sensorlardan_malumot_olish.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "M08", "kind": "maruza", "num": 8, "prog": "mk", "title": "Analog signals, ADC and getting data from sensors", "lead": "Temperature, light, soil moisture, sound, gas level — almost all quantities in nature are <b>analog</b>: they change continuously. A microcontroller, however, understands only numbers. The “interpreter” between them is the <b>ADC</b> (analog-to-digital converter). In this lesson you will see sampling and quantization with your own eyes, carry out the ADC's internal operation step by step, read data from a potentiometer, a photoresistor and an LM35, and filter a noisy sensor signal.", "duration": "2 academic hours (80 minutes)", "goals": ["distinguish between analog and digital signals and between sampling and quantization", "calculate ADC resolution, reference voltage and quantization step (LSB)", "explain the operating algorithm of a successive approximation (SAR) ADC", "read potentiometer, photoresistor and LM35 values with analogRead() and convert them into voltage and physical quantities", "connect resistive sensors through a voltage divider", "process sensor data with average, median and exponential filters and with hysteresis"], "plan": ["Analog and digital signals", "How an ADC (Analog-to-Digital Converter) works", "Reading data from analog sensors", "Processing and applying sensor data"], "file": "08_Analog_signallar_ADC_va_sensorlardan_malumot_olish.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="Contents"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">µC</span><span>Microcontrollers and Programming</span></a>
@@ -643,12 +643,12 @@ code{color:var(--accent)}
   </div>
   <div class="num">08</div>
 </header>
-<section class="sec" data-toc="Goals and plan" data-no="★"><h2>Lesson goals and plan</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">By the end of the lesson you will…</h4><ul class="clean"><li>You can distinguish between analog and digital signals, the concepts of discretion and quantization.</li><li>You can calculate the ADC resolution, support voltage and quantization step (LSB)</li><li>can you explain the algorithm for running a sequential approximation (SAR) ADC</li><li>you can read potentiometer, photoresistor and LM35 values with analogRead() and convert them into voltage and physical quantities</li><li>you can connect resistive sensors via a voltage divider</li><li>With the mean, median and exponential filters and geochemistry, you can manipulate sensor data.</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">Plan (according to the syllabus)</h4><ol class="plan"><li>Analog and digital signals</li><li>The principle of operation of the ADC (Analog to Digital Converter)</li><li>Read data from analog sensors</li><li>Processing and application of sensor data</li></ol></div></div><div class="pyto"><p>Today ' s basic formula is: <b>U = ADC × U<sub>and ref</sub> / 1023</b>. Unouda He<sub>and ref</sub> = 5 V, the ESP32 normally has 3.3 V and 4095. <code>x * 5 / 1023</code> is calculated as a whole number and subtracts the fraction <code>5.0</code> Write it down!</p></div></section>
-<div class="hook"><b class="q">If the thermometer is reading 24.9 degrees Celsius, what does Arduino actually see?</b><p>In a greenhouse in Andijan, the LM35 delivers 0.249 volts of voltage, which Arduino doesn't know either as volts or degrees. <b>51</b> And the answer to these questions is something that's going on inside of ADC, and if you understand it today, then any analog sensor will be easy to work with.</p></div>
+<section class="sec" data-toc="Goals and plan" data-no="★"><h2>Lesson goals and plan</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">By the end of the lesson you will be able to…</h4><ul class="clean"><li>distinguish between analog and digital signals and between sampling and quantization</li><li>calculate ADC resolution, reference voltage and quantization step (LSB)</li><li>explain the operating algorithm of a successive approximation (SAR) ADC</li><li>read potentiometer, photoresistor and LM35 values with analogRead() and convert them into voltage and physical quantities</li><li>connect resistive sensors through a voltage divider</li><li>process sensor data with average, median and exponential filters and with hysteresis</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">Plan (according to the syllabus)</h4><ol class="plan"><li>Analog and digital signals</li><li>How an ADC (Analog-to-Digital Converter) works</li><li>Reading data from analog sensors</li><li>Processing and applying sensor data</li></ol></div></div><div class="pyto"><p>Today’s key formula: <b>U = ADC × U<sub>ref</sub> / 1023</b>. On the Uno U<sub>ref</sub> = 5 V, on the ESP32 it is usually 3.3 V and 4095. Caution: <code>x * 5 / 1023</code> is calculated in integers and “swallows” the fraction — write <code>5.0</code>!</p></div></section>
+<div class="hook"><b class="q">If a thermometer shows 24.9 °C, what did the Arduino actually “see”?</b><p>In a greenhouse in Andijan an LM35 sensor outputs 0.249 V. The Arduino knows this neither as volts nor as degrees — it sees only the integer <b>51</b>. Where did this number come from, why not 51.0, and why does it sometimes “jump” to 50 or 52? The answers lie inside the ADC. Once you understand it today, working with any analog sensor becomes easy.</p></div>
 
 <section class="sec" data-toc="Key terms" data-sub="Glossary">
   <h2>Key terms</h2>
-  <p class="lead-p">First, try to remember the meaning of a term and then click on it to check.</p>
+  <p class="lead-p">First recall the meaning of the term yourself, then tap the card to check.</p>
   <div class="w-flip" data-title="10 key terms"><script type="application/json">
   [
    {"t":"Analog signal","d":"A signal that is continuous in time and can accept any interval: temperature, sound, light."},
@@ -667,13 +667,13 @@ code{color:var(--accent)}
 
 <section class="sec" data-toc="Analog and digital" data-sub="Topic 8.1">
   <h2>Analog and digital signals</h2>
-  <p class="lead-p">An analog thermometer can stop at both 24.93 °C and 24.931 °C values are continuous. A digital thermometer is only known <b>in seconds</b> measures and knows the result <b>to step</b> These two processes -- discretion and quantization -- are the essence of converting analog to digital.</p>
+  <p class="lead-p">The mercury in an analog thermometer can stop at 24.93 °C or at 24.931 °C — the values are continuous. A digital thermometer measures only at certain <b>moments</b> and rounds the result to a certain <b>step</b>. These two operations, sampling and quantization, are the essence of turning analog into digital.</p>
   <div class="grid c2">
-    <div class="card"><h4 style="margin-top:0;color:var(--accent)">Analog</h4><p style="margin:0">It's a continuous timing, infinite multivalues thing like the microphone output, the potentiometer, the LM35, the photoresistor substrate, and on an Arduino it connects to A0A5 pins.</p></div>
-    <div class="card"><h4 style="margin-top:0;color:var(--accent)">Digital</h4><p style="margin:0">Discrete time, bounded values. The simplest case is two levels (HIGH/LOW): button, PIR sensor. Multi-bit digital data I2C/SPI sensors (DHT22, BMP280).</p></div>
+    <div class="card"><h4 style="margin-top:0;color:var(--accent)">Analog</h4><p style="margin:0">Continuous time, infinitely many values. Examples: microphone output, potentiometer, LM35, photoresistor divider. On the Arduino they connect to pins A0–A5.</p></div>
+    <div class="card"><h4 style="margin-top:0;color:var(--accent)">Digital</h4><p style="margin:0">Discrete time, a finite set of values. The simplest case is two levels (HIGH/LOW): a button, a PIR sensor. Multi-bit digital data: I2C/SPI sensors (DHT22, BMP280).</p></div>
   </div>
-  <h3>Discretion and quantization: a living experiment</h3>
-  <p>Below is the 3 Hz analog signal (inverted line). Change the resolution and frequency of discretization: points ADC measured values, stairs microcontroller observed signals. Lower the discretization frequency below 6 Hz and see what happens.</p>
+  <h3>Sampling and quantization: a live experiment</h3>
+  <p>Below is a 3 Hz analog signal (thin line). Change the resolution and the sampling frequency: the dots are the values measured by the ADC, the staircase is the signal the microcontroller “saw”. Lower the sampling frequency below 6 Hz and watch what happens.</p>
   <div class="card" id="m08-smp">
     <style>
       #m08-smp .s-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:6px 0}
@@ -687,10 +687,10 @@ code{color:var(--accent)}
       #m08-smp .s-st b{font:700 1rem var(--f-mono);color:var(--accent)}
     </style>
     <h4 style="margin-top:0">:ik-grafik: Sampling and quantization lab</h4>
-    <div class="s-row"><span>N = number of rows</span><input type="range" class="s-b" min="1" max="10" value="3" aria-label="number of bits"><span class="s-v s-bv">3 bits</span></div>
-    <div class="s-row"><span>and f<sub>and d</sub> =</span><input type="range" class="s-f" min="2" max="80" value="30" aria-label="discrete frequency"><span class="s-v s-fv">30 Hz or more</span></div>
-    <canvas width="640" height="230" aria-label="Signal chart"></canvas>
-    <div class="s-st"><div><span>Number of degrees</span><b class="t-l">8</b></div><div><span>LSB (at 5 V)</span><b class="t-q">625 mV or more</b></div><div><span>Max. quantization error is</span><b class="t-e">—</b></div><div><span>and f<sub>and d</sub> and / f<sub>the signal</sub></span><b class="t-r">10</b></div></div>
+    <div class="s-row"><span>Resolution n =</span><input type="range" class="s-b" min="1" max="10" value="3" aria-label="number of bits"><span class="s-v s-bv">3 bit</span></div>
+    <div class="s-row"><span>and f<sub>and d</sub> =</span><input type="range" class="s-f" min="2" max="80" value="30" aria-label="sampling frequency"><span class="s-v s-fv">30 Hz</span></div>
+    <canvas width="640" height="230" aria-label="Signal plot"></canvas>
+    <div class="s-st"><div><span>Number of levels</span><b class="t-l">8</b></div><div><span>LSB (at 5 V)</span><b class="t-q">625 mV</b></div><div><span>Max. quantization error</span><b class="t-e">—</b></div><div><span>f<sub>d</sub> / f<sub>signal</sub></span><b class="t-r">10</b></div></div>
     <p class="s-msg" style="margin:8px 0 0;font-size:.92rem;color:var(--text-2)"></p>
   </div>
   <script>
@@ -725,21 +725,21 @@ code{color:var(--accent)}
   </script></div>
 </section>
 
-<section class="sec" data-toc="Principle of the ADC" data-sub="Topic 8.2">
-  <h2>The principle of operation of the ADC (Analog to Digital Converter)</h2>
-  <p class="lead-p">The ATmega328P has a single 10-bit ADC; the multiplexer connects it in turn to A0A5 inputs. <code>ADC = U<sub>entering</sub> × 1024 / U<sub>and ref</sub></code> (at most 1023). In practice , it is often necessary to return the voltage <code>U = ADC × 5.0 / 1023</code> The difference between the two methods is less than one LSB.</p>
-  <div class="table-wrap"><div class="cap">Table 8.1 Arduino Uno and the ESP32 ADC</div>
-  <table><thead><tr><th>Property</th><th>ATmega328P (Uno) is</th><th>ESP32</th></tr></thead><tbody>
-    <tr><td>Type</td><td>sequential approach (SAR)</td><td>SAR (two blocks: ADC1 and ADC2)</td></tr>
-    <tr><td>Division number</td><td>10 bits: 01023</td><td>12 bits: 04095</td></tr>
-    <tr><td>Scale and scale</td><td>05 V (DEFAULT), 1.1 V (INTERNAL) and AREF (EXTERNAL) are the most common</td><td>pinga ≈ up to 3,3 V; the range is tuned by attenuation</td></tr>
-    <tr><td>LSB</td><td>5 V / 1024 ≈ 4.9 mV</td><td>3,3 V / 4096 ≈ 0,8 mV , and</td></tr>
-    <tr><td>Speed</td><td>one <code>analogRead()</code> ≈ 100 mx → 10 000 units in a second</td><td>much faster</td></tr>
-    <tr><td>Delicate aspect</td><td>the first measurement may be a bit unclear when switching channels</td><td>wireless at the edges; when Wi-Fi is active , ADC2 pins are free Connect analog sensors to ADC1</td></tr>
+<section class="sec" data-toc="ADC principle" data-sub="Topic 8.2">
+  <h2>How an ADC (Analog-to-Digital Converter) works</h2>
+  <p class="lead-p">The ATmega328P contains one 10-bit ADC; a multiplexer connects it to inputs A0–A5 in turn. The result: <code>ADC = U<sub>in</sub> × 1024 / U<sub>ref</sub></code> (at most 1023). In practice, <code>U = ADC × 5.0 / 1023</code> is often used to convert back to voltage — the difference between the two methods is less than one LSB.</p>
+  <div class="table-wrap"><div class="cap">Table 8.1. ADC of Arduino Uno and ESP32</div>
+  <table><thead><tr><th>Feature</th><th>ATmega328P (Uno)</th><th>ESP32</th></tr></thead><tbody>
+    <tr><td>Type</td><td>successive approximation (SAR)</td><td>SAR (two units: ADC1, ADC2)</td></tr>
+    <tr><td>Width</td><td>10 bit: 0–1023</td><td>12 bit: 0–4095</td></tr>
+    <tr><td>Scale</td><td>0–5 V (DEFAULT), 1.1 V (INTERNAL), AREF (EXTERNAL)</td><td>up to ≈ 3.3 V on the pin; the range is set by attenuation</td></tr>
+    <tr><td>LSB</td><td>5 V / 1024 ≈ 4.9 mV</td><td>3.3 V / 4096 ≈ 0.8 mV</td></tr>
+    <tr><td>Speed</td><td>one <code>analogRead()</code> ≈ 100 µs → ≈ 10,000 per second</td><td>much faster</td></tr>
+    <tr><td>Subtlety</td><td>the first reading after switching channels may be slightly inaccurate</td><td>non-linear near the ends; while Wi‑Fi is running the ADC2 pins are busy — connect analog sensors to ADC1</td></tr>
   </tbody></table></div>
 
-  <h3>Sequential Approach (SAR): a game of 20 questions</h3>
-  <p>The SAR ADC finds the number just like I thought it would in a top game: first, it tests for the largest bit (is the voltage greater than 2.5 V?), then the next one, and so on. 10 questions per 10 bits 10 steps. Select the voltage and press Step to see what the comparator decides.</p>
+  <h3>Successive approximation (SAR): the “20 questions” game</h3>
+  <p>A SAR ADC finds the number just as in a “guess my number” game: first it tests the most significant bit (“is the voltage above 2.5 V?”), then the next one, and so on. 10 bits mean 10 questions — 10 steps. Choose a voltage, press the “Step” button and watch the comparator’s decisions.</p>
   <div class="card" id="m08-sar">
     <style>
       #m08-sar .a-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}
@@ -757,10 +757,10 @@ code{color:var(--accent)}
       #m08-sar .a-res{margin-top:8px;padding:8px 12px;border-radius:10px;background:var(--surface-2);font-size:.95rem}
     </style>
     <h4 style="margin-top:0">:ik-miya: SAR ADC step by step</h4>
-    <div class="a-row"><span>It is<sub>entering</sub> =</span><input type="range" class="a-u" min="0" max="5" step="0.001" value="3.217" aria-label="input voltage"><span class="a-v">3,217 V or more</span></div>
+    <div class="a-row"><span>It is<sub>entering</sub> =</span><input type="range" class="a-u" min="0" max="5" step="0.001" value="3.217" aria-label="input voltage"><span class="a-v">3.217 V</span></div>
     <div class="a-row"><button class="btn sm primary a-st" type="button">:ik-qadam: Step</button><button class="btn sm a-all" type="button">:ik-oldinga: To the end</button><button class="btn sm a-rs" type="button">:ik-takror: Again</button></div>
     <div class="a-bits"></div>
-    <div class="a-log"><div class="table-wrap"><table><thead><tr><th>Step</th><th>Testing code</th><th>DAC voltage is</th><th>The comparator</th><th>Decision</th></tr></thead><tbody></tbody></table></div></div>
+    <div class="a-log"><div class="table-wrap"><table><thead><tr><th>Step</th><th>Trial code</th><th>DAC voltage</th><th>Comparator</th><th>Decision</th></tr></thead><tbody></tbody></table></div></div>
     <div class="a-res" aria-live="polite">Click the “Step” button.</div>
   </div>
   <script>
@@ -785,7 +785,7 @@ code{color:var(--accent)}
   })();
   </script>
 
-  <div class="w-py" id="py-1" data-title="Calculation: ADC code → voltage" data-desc="Three values are entered: razryad n (bit), U_ref (V, fraction) and the ADC code. Subtract U = code × U_ref / (2^n − 1) as U = 2.50 V (Uno is 10 bits, 5 V; ESP32 is 12 bits, 3.3 V)." data-stdin="10\n5\n512">
+  <div class="w-py" id="py-1" data-title="Calculation: ADC code → voltage" data-desc="Three values are entered: resolution n (bits), U_ref (V, decimal) and the ADC code. Print U = code × U_ref / (2^n − 1) in the form “U = 2.50 V” (Uno: 10 bit, 5 V; ESP32: 12 bit, 3.3 V)." data-stdin="10\n5\n512">
   <script type="text/plain" class="kod">
 n = int(input())
 uref = float(input())
@@ -799,38 +799,38 @@ kod = int(input())
 u = kod * uref / (2 ** n - 1)
 print(f"U = {u:.2f} V")
   </script></div>
-  <div class="callout tip"><span class="ct">Increase resolution</span><p>When measuring small voltages (e.g., a probe giving 01 V) <code>analogReference(INTERNAL)</code> The step decreases from 4.9 mV to ≈1.1 mV, but a voltage greater than 1.1 V is 1023 times the rated value. Read the data sheet for warnings about AREF pin and first measurements after ref change.</p></div>
+  <div class="callout tip"><span class="ct">Improving accuracy</span><p>When measuring small voltages (for example, a sensor that outputs 0–1 V), lower the scale to 1.1 V with <code>analogReference(INTERNAL)</code>: the step shrinks from 4.9 mV to ≈ 1.1 mV. But then any voltage above 1.1 V “saturates” at 1023. Read the warnings in the datasheet about the AREF pin and about the first readings after changing the reference.</p></div>
 </section>
 
-<section class="sec" data-toc="Analog sensors are" data-sub="Topic 8.3">
-  <h2>Read data from analog sensors</h2>
-  <p class="lead-p">Most analog sensors have a physical size <b>to intensify</b> or <b>to resistance</b> The voltage sensor (LM35) connects directly to the A-pin; the resistance sensor (photoresistor, thermistor) connects first. <b>voltage divider</b>is added to the table.</p>
-  <div class="table-wrap"><div class="cap">Table 8.2: Popular analog datchets are the following:</div>
-  <table><thead><tr><th>The Datch</th><th>What it measures</th><th>The output</th><th>Calculation</th></tr></thead><tbody>
-    <tr><td>The potentiometer</td><td>the angle of rotation</td><td>05 V (divider)</td><td><code>map(x, 0, 1023, …)</code></td></tr>
+<section class="sec" data-toc="Analog sensors" data-sub="Topic 8.3">
+  <h2>Reading data from analog sensors</h2>
+  <p class="lead-p">Most analog sensors convert a physical quantity into a <b>voltage</b> or a <b>resistance</b>. A sensor that outputs a voltage (LM35) connects directly to an analog pin; a sensor with variable resistance (photoresistor, thermistor) is first placed in a <b>voltage divider</b>.</p>
+  <div class="table-wrap"><div class="cap">Table 8.2. Popular analog sensors</div>
+  <table><thead><tr><th>Sensor</th><th>What it measures</th><th>Output</th><th>Calculation</th></tr></thead><tbody>
+    <tr><td>Potentiometer</td><td>rotation angle</td><td>0–5 V (divider)</td><td><code>map(x, 0, 1023, …)</code></td></tr>
     <tr><td>LM35</td><td>temperature</td><td>10 mV/°C, 0 V at 0 °C</td><td><code>T = U × 100</code></td></tr>
     <tr><td>TMP36</td><td>temperature</td><td>10 mV/°C, 0.5 V at 0 °C</td><td><code>T = (U − 0,5) × 100</code></td></tr>
-    <tr><td>The photoresistor (LDR)</td><td>light</td><td>resistance → divider</td><td>relative level or calibration</td></tr>
-    <tr><td>NTC thermistor</td><td>temperature</td><td>resistance → divider</td><td>The formula for beta (or SteinhartHart)</td></tr>
+    <tr><td>Photoresistor (LDR)</td><td>light</td><td>resistance → divider</td><td>relative level or calibration</td></tr>
+    <tr><td>NTC thermistor</td><td>temperature</td><td>resistance → divider</td><td>Beta (or Steinhart–Hart) formula</td></tr>
     <tr><td>Soil moisture (analog)</td><td>namlik</td><td>voltage</td><td>calibration at dry/wet points</td></tr>
-    <tr><td>Joystick is</td><td>X/Y deviation</td><td>two potentiometers</td><td>mean ≈ 512</td></tr>
+    <tr><td>Joystick</td><td>X/Y deflection</td><td>2 potentiometers</td><td>center ≈ 512</td></tr>
   </tbody></table></div>
   <figure class="fig">
-    <svg viewBox="0 0 640 180" role="img" aria-label="Schematic of the voltage divider">
+    <svg viewBox="0 0 640 180" role="img" aria-label="Voltage divider circuit">
       <g font-family="Space Mono, monospace" font-size="12" fill="none" stroke-width="2">
         <text x="70" y="22" fill="#FDA4AF" stroke="none">5V</text><path d="M80 28v14" stroke="#FB7185"/>
         <rect x="65" y="42" width="30" height="44" rx="4" stroke="#FBBF24"/><text x="104" y="68" fill="#FDE68A" stroke="none">R1 (LDR)</text>
-        <path d="M80 86v24" stroke="#E5E7EB"/><circle cx="80" cy="110" r="4" fill="#4ADE80" stroke="#4ADE80"/><path d="M80 110h120" stroke="#4ADE80"/><text x="206" y="114" fill="#86EFAC" stroke="none">A1 (U exit)</text>
+        <path d="M80 86v24" stroke="#E5E7EB"/><circle cx="80" cy="110" r="4" fill="#4ADE80" stroke="#4ADE80"/><path d="M80 110h120" stroke="#4ADE80"/><text x="206" y="114" fill="#86EFAC" stroke="none">A1 (U out)</text>
         <path d="M80 110v14" stroke="#E5E7EB"/><rect x="65" y="124" width="30" height="34" rx="4" stroke="#60A5FA"/><text x="104" y="146" fill="#93C5FD" stroke="none">R2 = 10 kΩ</text>
         <path d="M80 158v14" stroke="#94a3b8"/><text x="68" y="178" fill="#94a3b8" stroke="none">GND</text>
         <text x="330" y="70" fill="#E8F6EC" stroke="none">U out = U in · R2 / (R1 + R2)</text>
-        <text x="330" y="100" fill="#A8C7B2" stroke="none">light → R1 smaller → U larger than</text>
-        <text x="330" y="124" fill="#A8C7B2" stroke="none">dark → R1 large → U small</text>
+        <text x="330" y="100" fill="#A8C7B2" stroke="none">bright → R1 small → U out large</text>
+        <text x="330" y="124" fill="#A8C7B2" stroke="none">dark → R1 large → U out small</text>
       </g>
     </svg>
-    <figcaption><b>Figure 8.1 is shown below.</b> A voltage divider: converts the resistor sensor ' s resistance into a voltage that can be read by an ADC</figcaption>
+    <figcaption><b>Figure 8.1.</b> Voltage divider: turns the resistance of a resistive sensor into a voltage the ADC can read</figcaption>
   </figure>
-  <div class="w-py" id="py-2" data-title="Account: LDR common factor" data-desc="The photoresistor resistance (Ω, integer) is entered; R2 = 10 kΩ, the source 5 V (Figure 8.1). Extract the output voltage with 2 room precision and its corresponding ADC code by round ((U × 1023 / 5)): U = 3.40 V and ADC = 696." data-stdin="4700">
+  <div class="w-py" id="py-2" data-title="Calculation: LDR divider" data-desc="The photoresistor resistance (Ω, integer) is entered; R2 = 10 kΩ, supply 5 V (Figure 8.1). Print the output voltage to 2 decimal places and the matching ADC code round(U × 1023 / 5): “U = 3.40 V” and “ADC = 696”." data-stdin="4700">
   <script type="text/plain" class="kod">
 r_ldr = int(input())
   </script>
@@ -842,8 +842,8 @@ print(f"U = {u:.2f} V")
 print(f"ADC = {round(u * 1023 / 5)}")
   </script></div>
 
-  <h3>Virtual Arduino: potentiometer, photoresistor and the LM35</h3>
-  <p>The sliders datchets: the potentiometer (A0), the luminance in lux (A1, by divider), the temperature in °C (A2, LM35). <b>Serial Plotter</b>: the first number in each row is drawn. Perform Missions automatically changes the checkers.</p>
+  <h3>Virtual Arduino: potentiometer, photoresistor and LM35</h3>
+  <p>The sliders are the sensors: potentiometer (A0), light in lux (A1, through a divider), temperature in °C (A2, LM35). The plot below is the <b>Serial Plotter</b>: the first number in each line is plotted. Complete the missions — the checker changes the sensors by itself.</p>
   <pre class="code"><span class="code-cap">voltmetr.ino</span><span class="tk">void</span> <span class="tb">setup</span>() {
   Serial.<span class="tb">begin</span>(<span class="tn">9600</span>);
 }
@@ -1244,19 +1244,19 @@ return {board:board,compile:compile,translate:translate,makeRT:makeRT,helpers:he
       ]});
   })();
   </script>
-  <div class="callout note"><span class="ct">On the walkie-talkie and on the actual plate</span><p>I have contributed to an Arduino Uno project on wokwi.com . <i>The potentiometer</i>, <i>Sensor with photoresistor (LDR)</i> and <i>NTC Temperature Sensor is</i> add (Walkwi has an NTC module instead of LM35 get its formula from the part document). When connecting a real LM35, note the foot order (+Vs, Vout, GND): reversed-connected LM35 is fast heating.</p></div>
+  <div class="callout note"><span class="ct">In Wokwi and on a real board</span><p>On wokwi.com add a <i>Potentiometer</i>, a <i>Photoresistor (LDR) sensor</i> and an <i>NTC Temperature Sensor</i> to an “Arduino Uno” project (Wokwi offers an NTC module instead of the LM35 — take its formula from the part’s documentation). When wiring a real LM35, watch the pin order (+Vs, Vout, GND): a reversed LM35 heats up quickly.</p></div>
 </section>
 
-<section class="sec" data-toc="Processing of data" data-sub="Topic 8.4">
-  <h2>Processing and application of sensor data</h2>
-  <p class="lead-p">The raw ADC value is not yet data. There are four steps to make it useful: <b>filtered</b> (reduction of noise), <b>calibrate</b> (transfer to real unit), <b>decision-making</b> (border, border) and <b>support</b> (actuator, display, and network).</p>
+<section class="sec" data-toc="Data processing" data-sub="Topic 8.4">
+  <h2>Processing and applying sensor data</h2>
+  <p class="lead-p">A raw ADC value is not yet “information”. There are four stages to make it useful: <b>filtering</b> (reducing noise), <b>calibration</b> (converting to real units), <b>decision making</b> (threshold, hysteresis) and <b>application</b> (actuator, display, network).</p>
   <div class="grid c2">
-    <div class="card"><h4 style="margin-top:0;color:var(--accent)">Filters and ...</h4><p style="margin:0"><b>Moving Average</b> (Last N value) is simple, but delayed. <b>Median of</b> It's a good way to lose the pulse noise of singles. <b>Exponentially</b>: <code>y = y + α·(x − y)</code> has less memory, and the smaller α is, the smoother it is.</p></div>
-    <div class="card"><h4 style="margin-top:0;color:var(--accent)">Calibrate the</h4><p style="margin:0">Two-point: 820 measured on dry soil, 410 in wet → <code>namlik = map(x, 820, 410, 0, 100)</code> and <code>constrain(…, 0, 100)</code>. Each copy of the datch is slightly different so calibration is necessary.</p></div>
+    <div class="card"><h4 style="margin-top:0;color:var(--accent)">Filters</h4><p style="margin:0"><b>Moving average</b> (of the last N values) is simple but lags. <b>Median</b> removes isolated “spikes” (impulse noise) well. <b>Exponential</b>: <code>y = y + α·(x − y)</code> needs little memory; the smaller α, the smoother.</p></div>
+    <div class="card"><h4 style="margin-top:0;color:var(--accent)">Calibration</h4><p style="margin:0">Two-point: 820 was measured in dry soil and 410 in wet → <code>moisture = map(x, 820, 410, 0, 100)</code> and <code>constrain(…, 0, 100)</code>. Every copy of a sensor differs slightly — that is why calibration is needed.</p></div>
   </div>
 
-  <h3>Laboratory of filtration and geotherapy</h3>
-  <p>The photoresist signal (grey dots): first daylight, then dark; there is noise and occasional sharp flashes. <b>once</b> Pick the type of filter and border, and look at how many times the light has been changed.</p>
+  <h3>Filter and hysteresis lab</h3>
+  <p>Photoresistor signal (grey dots): first daytime, then darkness falls; there is noise and an occasional sharp “spike”. Task: the lamp must switch on <b>once</b> when it gets dark. Choose a filter and threshold type and see how many times the lamp switched.</p>
   <div class="card" id="m08-flt">
     <style>
       #m08-flt .f-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:6px 0}
@@ -1267,10 +1267,10 @@ return {board:board,compile:compile,translate:translate,makeRT:makeRT,helpers:he
       #m08-flt .f-res.ok{border:1px solid var(--ok)}#m08-flt .f-res.bad{border:1px solid var(--bad)}
     </style>
     <h4 style="margin-top:0">:ik-sozlama: Filter and hysteresis</h4>
-    <div class="f-row"><label>The filter: <select class="f-t" aria-label="type of filter"><option value="raw">filtrsiz</option><option value="sma">moving average</option><option value="med">median (5)</option><option value="ema">eksponensial</option></select></label>
-      <label class="f-pl">N / α: <input type="range" class="f-p" min="2" max="20" value="8" aria-label="the filter parameter"> <b class="f-pv">8</b></label></div>
-    <div class="f-row"><label>Boundary: <select class="f-h" aria-label="boundary type"><option value="one">one: 450</option><option value="hys">the following: 400 / 500</option></select></label><button class="btn sm f-new" type="button">:ik-aralash: New noise</button></div>
-    <canvas width="640" height="240" aria-label="Signal and filter graph"></canvas>
+    <div class="f-row"><label>Filter: <select class="f-t" aria-label="filter type"><option value="raw">filtrsiz</option><option value="sma">moving average</option><option value="med">median (5)</option><option value="ema">eksponensial</option></select></label>
+      <label class="f-pl">N / α: <input type="range" class="f-p" min="2" max="20" value="8" aria-label="filter parameter"> <b class="f-pv">8</b></label></div>
+    <div class="f-row"><label>Threshold: <select class="f-h" aria-label="threshold type"><option value="one">single: 450</option><option value="hys">hysteresis: 400 / 500</option></select></label><button class="btn sm f-new" type="button">:ik-aralash: New noise</button></div>
+    <canvas width="640" height="240" aria-label="Signal and filter plot"></canvas>
     <div class="f-res" aria-live="polite"></div>
   </div>
   <script>
@@ -1316,7 +1316,7 @@ return {board:board,compile:compile,translate:translate,makeRT:makeRT,helpers:he
   <span class="tk">if</span> (x &gt; <span class="tn">500</span>) yoniq = <span class="tk">false</span>;                <span class="tc">// yorug‘</span>
   <span class="tb">digitalWrite</span>(<span class="tn">13</span>, yoniq);
 }</pre>
-  <div class="w-py" id="py-3" data-title="Moving average" data-desc="The window size k in the first row, ADC values separated by a space in the second. For each full window, subtract the entire median (//) with one row of spaces." data-stdin="3\n500 540 500 540 520">
+  <div class="w-py" id="py-3" data-title="Moving average" data-desc="The first line contains the window size k, the second the ADC values separated by spaces. For every complete window print the integer average (//) on one line, separated by spaces." data-stdin="3\n500 540 500 540 520">
   <script type="text/plain" class="kod">
 k = int(input())
 a = list(map(int, input().split()))
@@ -1338,23 +1338,23 @@ print(*natija)
 <section class="sec" data-toc="Common mistakes" data-sub="Warning">
   <h2>Common mistakes</h2>
   <div class="table-wrap"><table><thead><tr><th>Error</th><th>Consequence</th><th>Correct answer</th></tr></thead><tbody>
-    <tr><td><code>float u = x * 5 / 1023;</code></td><td>be an integer: 2,00 (or 0) instead of 2.50</td><td><code>x * 5.0 / 1023</code></td></tr>
-    <tr><td>Reading A-Pin without any connections</td><td>random suffering values</td><td>Check that the pin is connected to the datasheet</td></tr>
-    <tr><td>Connected without photoresistors</td><td>value almost unchanged</td><td>sum divided by 10 kΩ resistor</td></tr>
-    <tr><td>ESP32 has an analogue router on the ADC2 pin, no Wi-Fi</td><td>read failed or returned an error</td><td>Connect the datasheet to ADC1 pins</td></tr>
-    <tr><td>ESP32 pin with 5 V</td><td>pin may be damaged</td><td>Use ESP32 inputs with a factor of about 3.3 V</td></tr>
-    <tr><td>Automation with one boundary</td><td>chirt-chirt at the relay/light boundary</td><td>and filter</td></tr>
+    <tr><td><code>float u = x * 5 / 1023;</code></td><td>integer division: 2.00 (or 0) instead of 2.50</td><td><code>x * 5.0 / 1023</code></td></tr>
+    <tr><td>An analog pin with nothing connected is being read</td><td>random “floating” values</td><td>check that the pin is connected to the sensor</td></tr>
+    <tr><td>Photoresistor connected without a divider</td><td>the value hardly changes</td><td>build a divider with a 10 kΩ resistor</td></tr>
+    <tr><td>On an ESP32 the analog sensor is on an ADC2 pin and Wi‑Fi is on</td><td>reading does not work or returns an error</td><td>connect the sensor to the ADC1 pins</td></tr>
+    <tr><td>5 V applied to an ESP32 pin</td><td>the pin may be damaged</td><td>ESP32 inputs accept up to ≈ 3.3 V — use a divider</td></tr>
+    <tr><td>Automation with a single threshold</td><td>the relay/lamp “clicks on and off” at the threshold</td><td>hysteresis + filter</td></tr>
   </tbody></table></div>
 </section>
 
 <section class="sec" data-toc="Reinforcement" data-sub="Exercises">
   <h2>Reinforcement</h2>
   <div class="minut"><h4>// REMEMBER IN 1 MINUTE</h4><ol>
-    <li>ADC: discretization (time) + quantization (cost). f is defined as<sub>and d</sub> ≥ 2 · f<sub>max is</sub>.</li>
-    <li>Uno: 10 bits, 01023, 5 V → LSB ≈ 4,9 mV; <code>analogRead</code> ≈ 100 mx ESP32 is 12 bits, 04095.</li>
+    <li>ADC: sampling (time) + quantization (value). f<sub>d</sub> ≥ 2 · f<sub>max</sub>.</li>
+    <li>Uno: 10 bit, 0–1023, 5 V → LSB ≈ 4.9 mV; <code>analogRead</code> ≈ 100 µs. ESP32: 12 bit, 0–4095.</li>
     <li><code>U = x * 5.0 / 1023</code> — <b>5.0</b> with!</li>
-    <li>Resistive index → divisor: U is equal to U<sub>entering</sub> · R2 / (R1 + R2). LM35: T is equal to U × 100.</li>
-    <li>Rework: filter (mean, median, EMA) → calibrate (map, constrain) → guess the result → decide.</li>
+    <li>Resistive sensor → divider: U = U<sub>in</sub> · R2 / (R1 + R2). LM35: T = U × 100.</li>
+    <li>Processing: filter (average, median, EMA) → calibration (map, constrain) → hysteresis → decision.</li>
   </ol></div>
   <div class="hayot">
     <div><span class="e">:ik-daraxt:</span><b>Greenhouse</b>LM35/NTC temperature and soil moisture control the fan and the pump.</div>
@@ -1390,22 +1390,22 @@ print(*natija)
 <section class="sec" data-toc="Review questions" data-sub="Q&A">
   <h2>Review questions</h2>
   <div class="qa-list">
-    <details class="qa"><summary>What's the difference between analog and digital signals?</summary><p>The analog is continuous in time and value; the digital is measured at specific times and rounded to finite degrees.</p></details>
-    <details class="qa"><summary>What is discretion and quantization?</summary><p>Discretion is the measurement of a signal at points in time; quantization is rounding off the measured value to the nearest acceptable level.</p></details>
-    <details class="qa"><summary>What does the Kotelnikov-Naykvist theorem require?</summary><p>The discrete frequency must be at least twice the maximum frequency in the signal; otherwise, aliasing will occur.</p></details>
-    <details class="qa"><summary>Compare the ATmega328P and the ESP32 ADCs.</summary><p>ATmega328P: 10 bits (01023), 05 V (or 1.1 V internally), A0A5. ESP32: 12 bits (04095), up to ≈3.3 V, ADC1 and ADC2 blocks, with no wires on the edges.</p></details>
-    <details class="qa"><summary>How does a SAR ADC work?</summary><p>Tests each bit starting from the largest bit: internal DAC provides test voltage, comparator compares to input, leaves bit 1 or 0. n bits n steps.</p></details>
-    <details class="qa"><summary>What is the formula for the stress factor and how does it work?</summary><p>It is<sub>and exit</sub> = U<sub>entering</sub> · R2 / (R1 + R2). Connecting resistors (LDR, thermistor) to the ADC to reduce high voltage.</p></details>
-    <details class="qa"><summary>What is the temperature from LM35 and TMP36?</summary><p>LM35: T = U × 100 (10 mV/°C, 0 V at 0 °C) and TMP36: T = (U − 0.5) × 100.</p></details>
-    <details class="qa"><summary>Which filter should I use?</summary><p>The minor noise is the oscillating or exponential mean; the single sharp jumps are median; the slow, low-memory system is exponential.</p></details>
-    <details class="qa"><summary>How does two-point calibration work?</summary><p>The datum is measured in two given conditions (e.g., dry and wet soil), then a linear relationship between these two points with the map ((() is constructed, and bounded by constrain (().</p></details>
-    <details class="qa"><summary>Why is hysteresis necessary?</summary><p>A double boundary is used so that the output (relay, light) does not change frequently when the signal oscillates with noise around the boundary.</p></details>
+    <details class="qa"><summary>What is the difference between analog and digital signals?</summary><p>Analog is continuous in time and value; digital is measured at certain moments and rounded to a finite set of levels.</p></details>
+    <details class="qa"><summary>What are sampling and quantization?</summary><p>Sampling is measuring the signal at points in time; quantization is rounding the measured value to the nearest permitted level.</p></details>
+    <details class="qa"><summary>What does the Nyquist–Shannon (Kotelnikov) theorem require?</summary><p>The sampling frequency must be at least twice the highest frequency in the signal; otherwise aliasing occurs.</p></details>
+    <details class="qa"><summary>Compare the ADCs of the ATmega328P and the ESP32.</summary><p>ATmega328P: 10 bit (0–1023), 0–5 V (or 1.1 V internal), A0–A5. ESP32: 12 bit (0–4095), up to ≈ 3.3 V, ADC1 and ADC2 units, non-linear near the ends.</p></details>
+    <details class="qa"><summary>How does a SAR ADC work?</summary><p>It tests every bit starting from the most significant one: an internal DAC produces a trial voltage, the comparator compares it with the input, and the bit is left as 1 or 0. n bits take n steps.</p></details>
+    <details class="qa"><summary>The voltage divider formula and its use?</summary><p>U<sub>out</sub> = U<sub>in</sub> · R2 / (R1 + R2). It is used to connect resistive sensors (LDR, thermistor) to an ADC and to reduce a high voltage.</p></details>
+    <details class="qa"><summary>How is temperature calculated from the LM35 and TMP36?</summary><p>LM35: T = U × 100 (10 mV/°C, 0 V at 0 °C). TMP36: T = (U − 0.5) × 100.</p></details>
+    <details class="qa"><summary>Which filter should be used when?</summary><p>Small noise — moving or exponential average; isolated sharp spikes — median; a slow system with little memory — exponential.</p></details>
+    <details class="qa"><summary>How is two-point calibration done?</summary><p>The sensor is measured in two known states (for example, dry and wet soil), then map() builds a linear relationship between these two points and constrain() limits it.</p></details>
+    <details class="qa"><summary>Why is hysteresis needed?</summary><p>Two different thresholds are used so that the output (relay, lamp) does not switch constantly when a noisy signal fluctuates around the threshold.</p></details>
   </div>
 </section>
 
 <section class="sec" data-toc="Independent work" data-sub="Assignment">
   <h2>Independent work</h2>
-  <p>The subject of independent education in the science program is: <b>Preparation of a digital thermometer using a temperature sensor.</b> (6 hours) Assemble your option thermometer on the virtual plate or Walkwife (NTC module) on this page. Included in the report: connection table, formula and calibration, code, Serial Plotter chart, and summary.</p>
+  <p>Independent study topic from the course syllabus: <b>“Build a digital thermometer using a temperature sensor.”</b> (6 hours). Assemble the thermometer for your variant on the virtual board on this page or in Wokwi (NTC module). Include in the report: a wiring table, the formula and calibration, the code, a Serial Plotter graph and a summary.</p>
   <div class="w-variant" data-title="Individual assignment"><script type="application/json">
   ["LM35 termometri: haroratni har soniyada «T = 24.9 C» ko‘rinishida chiqaring, 10 ta o‘lchov o‘rtachasi bilan.",
    "Greenhouse control: red LED lights up when the temperature is above 30 °C, blue LED lights up if it's below 15 °C (hysteresis 1 °C).",
@@ -1422,24 +1422,24 @@ print(*natija)
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (individual assignment)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
-    <tr><td>The thermometer is working as per the option, temperature correctly calculated</td><td>2</td></tr>
-    <tr><td>Connection and formula based (datch type, U<sub>and ref</sub>, units)</td><td>1</td></tr>
-    <tr><td>Filter/hysteresis/calibration is supported, code explained</td><td>1</td></tr>
-    <tr><td>Report: Serial plotter graph, observations, and concluding</td><td>1</td></tr>
+    <tr><td>The thermometer works according to the variant requirements, the temperature is calculated correctly</td><td>2</td></tr>
+    <tr><td>The wiring and formula are justified (sensor type, U<sub>ref</sub>, units)</td><td>1</td></tr>
+    <tr><td>Filter/hysteresis/calibration applied, code commented</td><td>1</td></tr>
+    <tr><td>Report: Serial Plotter graph, observations, summary</td><td>1</td></tr>
   </tbody></table></div>
 </section>
 
 <section class="sec" data-toc="Summary" data-sub="Wrap-up">
   <h2>Summary</h2>
   <div class="takeaways">
-    <div><b>Analogue → number</b>Discrete (time) + quantize (cost); f is the<sub>and d</sub> ≥ 2 · f<sub>max is</sub>.</div>
-    <div><b>ADC</b>Uno is 10 bits, 01023, LSB ≈ 4.9 mV; ESP32 is 12 bits, 04095.</div>
-    <div><b>SAR</b>One question for each bit 10 steps for every 10 bits.</div>
-    <div><b>The formula</b>U = x · 5.0 / 1023 is a fraction.</div>
-    <div><b>Dividing factor</b>Resistive weights: U = U<sub>entering</sub> · R2 / (R1 + R2).</div>
-    <div><b>The Datchets</b>LM35: 10 mV/°C; TMP36: 0.5 V offset; LDR, NTC through the divider.</div>
-    <div><b>Filter by</b>The mean is minor noise, the median jumps, and the EMA low memory.</div>
-    <div><b>Decision</b>Calibration + gearshift = reliable automation.</div>
+    <div><b>Analog → digital</b>Sampling (time) + quantization (value); f<sub>d</sub> ≥ 2 · f<sub>max</sub>.</div>
+    <div><b>ADC</b>Uno: 10 bit, 0–1023, LSB ≈ 4.9 mV; ESP32: 12 bit, 0–4095.</div>
+    <div><b>SAR</b>One question per bit — 10 steps for 10 bits.</div>
+    <div><b>Formula</b>U = x · 5.0 / 1023 — with floating-point arithmetic.</div>
+    <div><b>Divider</b>Resistive sensors: U = U<sub>in</sub> · R2 / (R1 + R2).</div>
+    <div><b>Sensors</b>LM35: 10 mV/°C; TMP36: 0.5 V offset; LDR, NTC — through a divider.</div>
+    <div><b>Filter</b>Average for small noise, median for spikes, EMA when memory is scarce.</div>
+    <div><b>Decision</b>Calibration + hysteresis = reliable automation.</div>
   </div>
 </section>
 <section class="final" id="natija">

@@ -612,7 +612,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/mikrokontroller/2_Laboratoriya_ishlari/19_ESP32_orqali_veb_server_yaratish.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/mikrokontroller/en/2_Laboratoriya_ishlari/19_ESP32_orqali_veb_server_yaratish.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/mikrokontroller/ru/2_Laboratoriya_ishlari/19_ESP32_orqali_veb_server_yaratish.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/mikrokontroller/zh/2_Laboratoriya_ishlari/19_ESP32_orqali_veb_server_yaratish.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/mikrokontroller/2_Laboratoriya_ishlari/19_ESP32_orqali_veb_server_yaratish.html">
 </head>
 <body data-prog="mk">
-<script type="application/json" id="lesson-meta">{"id": "A19", "kind": "laboratoriya", "num": 19, "prog": "mk", "title": "Creating a web server with the ESP32", "lead": "A small “website” can run inside the ESP32: you type its address into your phone's browser and see the greenhouse temperature, the pump status and control buttons. No cloud, app or subscription needed. Today, with the <b>WebServer</b> library, you will create routes, an HTML page, a JSON API, request parameters and a 404 page — and try it all out in a virtual phone browser.", "duration": "2 academic hours (80 minutes)", "goals": ["you can create a WebServer object on the ESP32 and set up routes (server.on) and responses (server.send)", "you can explain the role of server.handleClient() in loop()", "You can group an HTML page with a String to dynamically display the datasheet value and device state", "you can read request parameters (server.arg, server.hasArg) and control an actuator", "You can return JSON API and 404 (onNotFound) responses with valid HTTP codes", "you can combine web-management with automatic mode (borderline)"], "plan": ["Creating a web server with the ESP32"], "file": "19_ESP32_orqali_veb_server_yaratish.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "A19", "kind": "laboratoriya", "num": 19, "prog": "mk", "title": "Creating a web server with the ESP32", "lead": "A small “website” can run inside the ESP32: you type its address into your phone's browser and see the greenhouse temperature, the pump status and control buttons. No cloud, app or subscription needed. Today, with the <b>WebServer</b> library, you will create routes, an HTML page, a JSON API, request parameters and a 404 page — and try it all out in a virtual phone browser.", "duration": "2 academic hours (80 minutes)", "goals": ["create a WebServer object on the ESP32 and set up routes (server.on) and responses (server.send)", "explain the role of server.handleClient() in loop()", "assemble an HTML page as a String and dynamically show the sensor value and device state", "read request parameters (server.arg, server.hasArg) and control an actuator", "return a JSON API and 404 (onNotFound) responses with the correct HTTP codes", "combine web control with an automatic mode (by threshold)"], "plan": ["Creating a web server with the ESP32"], "file": "19_ESP32_orqali_veb_server_yaratish.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="Contents"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">µC</span><span>Microcontrollers and Programming</span></a>
@@ -639,12 +639,12 @@ code{color:var(--accent)}
     <span class="chip">:ik-kitob: <b>Lab work 19</b></span>
     <span class="chip">⏱ <b>2 academic hours (80 minutes)</b></span>
     <span class="chip">:ik-kompyuter: <b>Board simulators</b> · in the browser</span>
-    <span class="chip">⚡ A greenhouse in the browser</span>
+    <span class="chip">⚡ Greenhouse in the browser</span>
   </div>
   <div class="num">19</div>
 </header>
-<section class="sec" data-toc="Goals and plan" data-no="★"><h2>Lesson goals and plan</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">By the end of the lesson you will…</h4><ul class="clean"><li>you can create a WebServer object on the ESP32 and set up routes (server.on) and responses (server.send)</li><li>you can explain the role of server.handleClient() in loop()</li><li>You can group an HTML page with a String to dynamically display the datasheet value and device state</li><li>you can read request parameters (server.arg, server.hasArg) and control an actuator</li><li>You can return JSON API and 404 (onNotFound) responses with valid HTTP codes</li><li>you can combine web-management with automatic mode (borderline)</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">Plan (according to the syllabus)</h4><ol class="plan"><li>Creating a web server with the ESP32</li></ol></div></div><div class="pyto"><p>Write a path to the virtual browser address bar (for example, <code>/on</code>If there is no response, click on <code>loop()</code> See also: <code>server.handleClient()</code> Are they called?</p></div></section>
-<div class="hook"><b class="q">Why do your home router settings open as site in 192.168.1.1?</b><p>Because there's a little web server inside the router, so ESP32 can take HTTP requests and return HTML. <code>http://192.168.1.137/</code> So in this lab, you're going to build it step-by-step.</p></div>
+<section class="sec" data-toc="Goals and plan" data-no="★"><h2>Lesson goals and plan</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">By the end of the lesson you will be able to…</h4><ul class="clean"><li>create a WebServer object on the ESP32 and set up routes (server.on) and responses (server.send)</li><li>explain the role of server.handleClient() in loop()</li><li>assemble an HTML page as a String and dynamically show the sensor value and device state</li><li>read request parameters (server.arg, server.hasArg) and control an actuator</li><li>return a JSON API and 404 (onNotFound) responses with the correct HTTP codes</li><li>combine web control with an automatic mode (by threshold)</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">Plan (according to the syllabus)</h4><ol class="plan"><li>Creating a web server with the ESP32</li></ol></div></div><div class="pyto"><p>Type a path into the virtual browser's address bar (for example, <code>/on</code>) and press «Open». If you get «no response», look at <code>loop()</code>: is <code>server.handleClient()</code> being called?</p></div></section>
+<div class="hook"><b class="q">Why do your home router's settings open as a «website» at 192.168.1.1?</b><p>Because a small web server runs inside the router too. In the same way, the ESP32 can accept HTTP requests and return HTML. The farmer opens <code>http://192.168.1.137/</code> on a phone — and the greenhouse panel is ready. In this lab you will build that panel step by step.</p></div>
 
 <section class="sec" data-toc="Key terms" data-sub="Glossary">
   <h2>Key terms</h2>
@@ -667,14 +667,14 @@ code{color:var(--accent)}
   <figure class="fig">
     <svg viewBox="0 0 700 170" role="img" aria-label="HTTP request and response">
       <g font-family="Space Mono, monospace" font-size="12">
-        <rect x="10" y="40" width="170" height="90" rx="14" fill="#12301F" stroke="#A78BFA"/><text x="95" y="72" fill="#E8F6EC" text-anchor="middle">Browser of the phone</text><text x="95" y="96" fill="#A8C7B2" text-anchor="middle" font-size="10">192.168.1.25</text>
-        <rect x="520" y="40" width="170" height="90" rx="14" fill="#12301F" stroke="#4ADE80"/><text x="605" y="72" fill="#E8F6EC" text-anchor="middle">ESP32: 80 by default</text><text x="605" y="96" fill="#A8C7B2" text-anchor="middle" font-size="10">The web server</text>
-        <path d="M180 65 H520" stroke="#FBBF24" stroke-width="2"/><text x="350" y="56" fill="#FDE68A" text-anchor="middle">GET /message?condition=1 HTTP/1.1 This is the</text>
+        <rect x="10" y="40" width="170" height="90" rx="14" fill="#12301F" stroke="#A78BFA"/><text x="95" y="72" fill="#E8F6EC" text-anchor="middle">Phone browser</text><text x="95" y="96" fill="#A8C7B2" text-anchor="middle" font-size="10">192.168.1.25</text>
+        <rect x="520" y="40" width="170" height="90" rx="14" fill="#12301F" stroke="#4ADE80"/><text x="605" y="72" fill="#E8F6EC" text-anchor="middle">ESP32 :80</text><text x="605" y="96" fill="#A8C7B2" text-anchor="middle" font-size="10">WebServer</text>
+        <path d="M180 65 H520" stroke="#FBBF24" stroke-width="2"/><text x="350" y="56" fill="#FDE68A" text-anchor="middle">GET /nasos?holat=1 HTTP/1.1</text>
         <path d="M520 110 H180" stroke="#4ADE80" stroke-width="2"/><text x="350" y="128" fill="#B8F7C8" text-anchor="middle">HTTP/1.1 200 OK · text/plain · «Nasos: YONIQ»</text>
-        <text x="350" y="156" fill="#6E8F78" text-anchor="middle" font-size="10">handleClient ((() → route /nasos → handler → server.send (((...) is the name of the</text>
+        <text x="350" y="156" fill="#6E8F78" text-anchor="middle" font-size="10">handleClient() → route «/nasos» → handler → server.send(...)</text>
       </g>
     </svg>
-    <figcaption><b>Figure 19.1 is shown below.</b> The browser sends a request, calls the ESP32 compatible routing function and returns</figcaption>
+    <figcaption><b>Figure 19.1.</b> The browser sends a request, the ESP32 calls the matching route function and returns a response</figcaption>
   </figure>
   <pre class="code"><span class="code-cap">WebServer skeleton</span><span class="tk">#include</span> <span class="ts">&lt;WebServer.h&gt;</span>
 WebServer server(<span class="tn">80</span>);                       <span class="tc">// 80 — standart HTTP porti</span>
@@ -702,32 +702,32 @@ WebServer server(<span class="tn">80</span>);                       <span class=
 <section class="sec" data-toc="Creating a web server" data-sub="Lab 19">
   <h2>Creating a web server with the ESP32</h2>
   <div class="grid c2">
-    <div class="card"><h4 style="margin-top:0">:ik-maqsad: Aim of the work</h4><p>Creating an HTTP web server in ESP32 to display datagram data and manage actuators through the browser; building routing, HTML/JSON responses, parameters and error handling skills.</p></div>
+    <div class="card"><h4 style="margin-top:0">:ik-maqsad: Aim of the work</h4><p>Create an HTTP web server on the ESP32, show sensor data and control actuators through a browser; develop skills in handling routes, HTML/JSON responses, parameters and errors.</p></div>
     <div class="card"><h4 style="margin-top:0">:ik-asbob: Equipment and software</h4><ul class="clean">
-      <li>ESP32 DevKit, USB cable, and the motherboard</li>
-      <li>DHT22 sensor (GPIO4) + 10 kOm pull-up is also available</li>
-      <li>Relay module or LED + 220 Ohms (GPIO26)</li>
-      <li>Arduino IDE + esp32 package (WebServer.h is included)</li>
-      <li>Smartphone (on a Wi-Fi network with ESP32) or wokwi.com</li>
+      <li>ESP32 DevKit, USB cable, breadboard</li>
+      <li>DHT22 sensor (GPIO4) + 10 kohm pull-up</li>
+      <li>Relay module or LED + 220 ohm (GPIO26) — the «pump»</li>
+      <li>Arduino IDE + the esp32 package (WebServer.h included)</li>
+      <li>Smartphone (on the same Wi-Fi network as the ESP32) or wokwi.com</li>
     </ul></div>
   </div>
-  <div class="table-wrap"><div class="cap">Table 19.1 . Scheme of connection</div>
+  <div class="table-wrap"><div class="cap">Table 19.1. Wiring diagram</div>
   <table><thead><tr><th>ESP32</th><th>Component</th><th>Note</th></tr></thead><tbody>
     <tr><td>3V3, GND</td><td>DHT22 VCC, GND</td><td>DHT22 works at 3.3 V</td></tr>
-    <tr><td>GPIO4</td><td>DHT22 DATA (+10 km / h is 3V3)</td><td>ready to pull-up on multiple modules</td></tr>
-    <tr><td>GPIO26</td><td>relay IN (or LED + 220 Ohm)</td><td>Check that the relay module accepts 3.3 V control</td></tr>
-    <tr><td>GPIO2</td><td>LED on the plate</td><td>for assignments 12</td></tr>
+    <tr><td>GPIO4</td><td>DHT22 DATA (+10 kohm → 3V3)</td><td>many modules already have the pull-up</td></tr>
+    <tr><td>GPIO26</td><td>relay IN (or LED + 220 ohm)</td><td>check that the relay module accepts 3.3 V control</td></tr>
+    <tr><td>GPIO2</td><td>on-board LED</td><td>for tasks 1–2</td></tr>
   </tbody></table></div>
   <h3>Procedure</h3>
   <ol class="steps">
-    <li><div class="st-title">Gather the schema</div><p>Connect the DHT22 and relay on schedule. In the walkie: add ESP32 + DHT22 + LED (or relay module)</p></li>
-    <li><div class="st-title">Sample sketch</div><p>Upload the following sketch. on Serial Monitor <code>Brauzerda oching: http://192.168.1.x</code> It's going to come out.</p></li>
-    <li><div class="st-title">Open from your phone</div><p>Make sure your phone is connected to the same Wi-Fi with ESP32. Type an IP address into the browser. Walkwi uses a special gateway feature of Walkwi to open the page (the Private Gateway section in Walkwi documents).</p></li>
-    <li><div class="st-title">Add routes</div><p>Perform 2×6 tasks in sequence; test each one in a virtual browser.</p></li>
+    <li><div class="st-title">Assemble the circuit</div><p>Connect the DHT22 and the relay according to the table. In Wokwi: add ESP32 + DHT22 + LED (or relay module).</p></li>
+    <li><div class="st-title">Sample sketch</div><p>Upload the sketch below. Serial Monitor will show <code>Brauzerda oching: http://192.168.1.x</code>.</p></li>
+    <li><div class="st-title">Open from a phone</div><p>The phone must be connected to the same Wi-Fi as the ESP32. Type the IP address into the browser. In Wokwi, opening the page uses Wokwi's special gateway feature (the «Private Gateway» section in the Wokwi documentation).</p></li>
+    <li><div class="st-title">Add the routes</div><p>Do tasks 2–6 one after another; test each in the virtual browser.</p></li>
   </ol>
 
-  <h3>Sample assignment: first page</h3>
-  <p>The sketch is ready, but it's missing one important line so the virtual browser says no response. <code>/</code> Click on the record button, find the problem and fix it.</p>
+  <h3>Sample task: the first page</h3>
+  <p>The sketch is ready, only one important line is missing — so the virtual browser says «no response». Run it, type <code>/</code> into the address bar and press «Open», find the problem and fix it.</p>
   <div id="a19-ide1"></div>
   <script type="text/plain" id="a19-c1">#include <WiFi.h>
 #include <WebServer.h>
@@ -802,10 +802,10 @@ void loop() {
 
 <section class="sec" data-toc="Independent tasks" data-sub="Practice">
   <h2>Independent tasks</h2>
-  <p class="lead-p">In each task, the check sends a request to the virtual browser at specified times and compares the response code, type, text, and pin state.</p>
+  <p class="lead-p">In each task, the checker sends requests from the virtual browser at set times and compares the response code, type, text and pin states.</p>
 
-  <h3>Task 2: Turn the LED on and off</h3>
-  <p><code>/on</code> The GPIO2 LED lights up and <code>LED yoqildi</code>; <code>/off</code> turns off and <code>LED o‘chirildi</code> (both <code>text/plain</code>, code 200).</p>
+  <h3>Task 2. Turning the LED on and off</h3>
+  <p><code>/on</code> — the GPIO2 LED lights and <code>LED yoqildi</code>; <code>/off</code> — it goes off and <code>LED o‘chirildi</code> (both <code>text/plain</code>, code 200).</p>
   <div id="a19-ide2"></div>
   <script type="text/plain" id="a19-c2">#include <WiFi.h>
 #include <WebServer.h>
@@ -861,8 +861,8 @@ void loop() {
 }
 </script>
 
-  <h3>Task 3 is to create a JSON API</h3>
-  <p><code>/api</code> the DHT22 measurement of address <code>{"t":26.4,"h":55.0}</code> in the form of <code>application/json</code> This API is used by other applications (a phone app, a Python script).</p>
+  <h3>Task 3. JSON API</h3>
+  <p>The <code>/api</code> address must return the DHT22 reading as <code>{"t":26.4,"h":55.0}</code> with type <code>application/json</code> (1 decimal place). Other programs (a phone app, a Python script) use such an API.</p>
   <div id="a19-ide3"></div>
   <script type="text/plain" id="a19-c3">#include <WiFi.h>
 #include <WebServer.h>
@@ -926,8 +926,8 @@ void loop() {
 }
 </script>
 
-  <h3>Task 4. Create your own 404 page.</h3>
-  <p>Code if a non-existent address is requested <b>404</b> and <code>Topilmadi: /manzil</code> return the text (<code>server.onNotFound()</code>, <code>server.uri()</code>) Main page <code>/</code> Let's say you have 200 people, and they keep working on 200.</p>
+  <h3>Task 4. Your own 404 page</h3>
+  <p>If a non-existent address is requested, return code <b>404</b> and the text <code>Topilmadi: /manzil</code> (<code>server.onNotFound()</code>, <code>server.uri()</code>). The home page <code>/</code> must keep working with 200.</p>
   <div id="a19-ide4"></div>
   <script type="text/plain" id="a19-c4">#include <WiFi.h>
 #include <WebServer.h>
@@ -980,8 +980,8 @@ void loop() {
 }
 </script>
 
-  <h3>Task 5 - Pump control with parameter</h3>
-  <p><code>/nasos?holat=1</code> GPIO26 HIGH and <code>Nasos: YONIQ</code>; <code>holat=0</code> LOW and <code>Nasos: O‘CHIQ</code>. Code if parameter is null or other than 0/1 <b>400</b> and <code>Xato parametr</code>Keep the pump in place.</p>
+  <h3>Task 5. Pump control with a parameter</h3>
+  <p><code>/nasos?holat=1</code> — GPIO26 HIGH and <code>Nasos: YONIQ</code>; <code>holat=0</code> — LOW and <code>Nasos: O‘CHIQ</code>. If the parameter is missing or is not 0/1 — code <b>400</b> and <code>Xato parametr</code>, and the pump state must not change.</p>
   <div id="a19-ide5"></div>
   <script type="text/plain" id="a19-c5">#include <WiFi.h>
 #include <WebServer.h>
@@ -1047,8 +1047,8 @@ void loop() {
 }
 </script>
 
-  <h3>Task 6 - Dynamic control of the page</h3>
-  <p>The home page (<code>/</code>) the current temperature (<code>Harorat: 26.4 °C</code>), the condition of pump (<code>Nasos: YONIQ</code> or <code>Nasos: O‘CHIQ</code>) and two references (<code>/on</code>, <code>/off</code>); update itself every 5 seconds (<code>&lt;meta http-equiv='refresh' content='5'&gt;</code>). <code>/on</code> and <code>/off</code> I'm going to turn the pump back on and go back to square one.</p>
+  <h3>Task 6. A dynamic control page</h3>
+  <p>The home page (<code>/</code>) must show the current temperature (<code>Harorat: 26.4 °C</code>), the pump state (<code>Nasos: YONIQ</code> or <code>Nasos: O‘CHIQ</code>) and two links (<code>/on</code>, <code>/off</code>); it must refresh itself every 5 seconds (<code>&lt;meta http-equiv='refresh' content='5'&gt;</code>). <code>/on</code> and <code>/off</code> must control the pump and return the home page again.</p>
   <div id="a19-ide6"></div>
   <script type="text/plain" id="a19-c6">#include <WiFi.h>
 #include <WebServer.h>
@@ -1137,33 +1137,33 @@ void loop() {
 
   <h3>Report format</h3>
   <ul class="checklist">
-    <li data-pts="2">Purpose, equipment, connection scheme and pin table</li>
-    <li data-pts="3">16 assignment code and virtual browser/phone screenshots</li>
-    <li data-pts="2">Routing table: path → handler → code → Content-Type → reply</li>
-    <li data-pts="1">400 and 404 error test results</li>
-    <li data-pts="1">Proof that the phone has been opened to a valid tablet (or Wokwi) page</li>
-    <li data-pts="1">Conclusion: advantages / disadvantages of web server and cloud platform</li>
+    <li data-pts="2">Goal, equipment, wiring diagram and pin table</li>
+    <li data-pts="3">Code of tasks 1–6 and virtual browser/phone screenshots</li>
+    <li data-pts="2">Route table: path → handler → code → Content-Type → response</li>
+    <li data-pts="1">Results of testing the 400 and 404 errors</li>
+    <li data-pts="1">Proof that the page of a real board (or Wokwi) was opened from a phone</li>
+    <li data-pts="1">Conclusions: advantages/disadvantages of a web server and a cloud platform</li>
   </ul>
 </section>
 
 <section class="sec" data-toc="Common mistakes" data-sub="Warning">
   <h2>Common mistakes</h2>
   <div class="table-wrap"><table><thead><tr><th>Error</th><th>Consequence</th><th>Correct answer</th></tr></thead><tbody>
-    <tr><td><code>loop()</code> in the <code>handleClient()</code> not available</td><td>page cannot be opened (will wait)</td><td>call each cycle</td></tr>
-    <tr><td><code>loop()</code> as long <code>delay()</code></td><td>page is slowly opening</td><td><code>millis()</code></td></tr>
-    <tr><td>In the Handler <code>send()</code> no or twice</td><td>no reply / error</td><td>exactly one answer for each query</td></tr>
-    <tr><td>The phone is on a different network (mobile Internet)</td><td>192.168.x.x cannot be opened</td><td>Connect to a Wi-Fi using ESP32</td></tr>
-    <tr><td>Within the HTML <code>"</code> not deleted</td><td>compilation error</td><td>in attributes <code>'</code> or <code>\"</code></td></tr>
-    <tr><td>Cyrillic/Latin is broken</td><td>Symbols such as Ð3⁄4</td><td><code>&lt;meta charset='utf-8'&gt;</code></td></tr>
-    <tr><td>Control without password page is in the open network</td><td>anyone can turn on the pump</td><td>password/HTTP authentication, closed network</td></tr>
+    <tr><td>no <code>handleClient()</code> in <code>loop()</code></td><td>the page does not open (keeps waiting)</td><td>call it on every cycle</td></tr>
+    <tr><td>a long <code>delay()</code> in <code>loop()</code></td><td>the page opens slowly</td><td><code>millis()</code></td></tr>
+    <tr><td><code>send()</code> is missing in a handler or called twice</td><td>no response / error</td><td>exactly one response per request</td></tr>
+    <tr><td>The phone is on another network (mobile Internet)</td><td>192.168.x.x does not open</td><td>connect to the same Wi-Fi as the ESP32</td></tr>
+    <tr><td>unescaped <code>"</code> inside the HTML</td><td>compilation error</td><td>in attributes use <code>'</code> or <code>\"</code></td></tr>
+    <tr><td>Cyrillic/Latin letters are garbled</td><td>characters like «Ð¾»</td><td><code>&lt;meta charset='utf-8'&gt;</code></td></tr>
+    <tr><td>A control page without a password on an open network</td><td>anyone can switch the pump on</td><td>password/HTTP authentication, a closed network</td></tr>
   </tbody></table></div>
 </section>
 
 <section class="sec" data-toc="Boss level" data-sub="Project">
   <h2>Boss level</h2>
   <div class="boss">
-    <h3>Boss level: Smart greenhouse panel</h3>
-    <p>Let the panel accept a temperature limit of: <code>/chegara?t=30</code> → answer <code>Chegara: 30.0</code> (text/plain). Let ESP32 read DHT22 every second (<code>millis()</code> with <code>delay</code>you) and turn on the fan (GPIO26) if it's above the threshold, otherwise turn off. <code>/</code> the current temperature, <code>Chegara: …</code> and <code>Shamollatgich: YONIQ/O‘CHIQ</code> and form to insert the boundary (<code>&lt;form action='/chegara'&gt;&lt;input name='t'&gt;</code>The initial limit is 35 °C. <span class="xp">+ 60 XP</span></p>
+    <h3>Boss level: a «smart» greenhouse panel</h3>
+    <p>The panel must accept a temperature threshold: <code>/chegara?t=30</code> → response <code>Chegara: 30.0</code> (text/plain). The ESP32 must read the DHT22 every second (using <code>millis()</code>, without <code>delay</code>) and turn the fan (GPIO26) on if the temperature is above the threshold, otherwise off. The home page <code>/</code> must show the current temperature, <code>Chegara: …</code> and <code>Shamollatgich: YONIQ/O‘CHIQ</code>, and have a form for entering the threshold (<code>&lt;form action='/chegara'&gt;&lt;input name='t'&gt;</code>). The initial threshold is 35 °C. <span class="xp">+60 XP</span></p>
     <div id="a19-ide7"></div>
   </div>
   <script type="text/plain" id="a19-c7">#include <WiFi.h>
@@ -1970,28 +1970,28 @@ return {make: make, matchTopic: matchTopic, boardSvg: boardSvg};
 <section class="sec" data-toc="Review questions" data-sub="Q&A">
   <h2>Review questions</h2>
   <div class="qa-list">
-    <details class="qa"><summary>What are the steps to create a web server in ESP32?</summary><p>Connect to Wi-Fi → WebServer server(80) → routes with server.on() → server.begin() → server.handleClient() in loop().</p></details>
-    <details class="qa"><summary>What do the three arguments to server.send (() mean?</summary><p>The HTTP status code (200, 404...), the Content-Type (text/html, application/json...) and also the response text.</p></details>
-    <details class="qa"><summary>What's the difference between writing a named function and a lambda route?</summary><p>Content is the same; lambda (<code>[]() { … }</code>) is convenient for short handlers, named function reusable or for long handlers.</p></details>
-    <details class="qa"><summary>When do the 400 and 404 codes come back?</summary><p>400 invalid query (missing parameter or error); 404 no such address.</p></details>
-    <details class="qa"><summary>Why on the page &lt;the meta character set is 'utf-8'&gt; What do you need?</summary><p>Tells the browser to encode characters such as English (like ʼ) and other characters so that they look correct.</p></details>
-    <details class="qa"><summary>Compare the web server and cloud platform.</summary><p>A web server is local, free of charge, offline, but accessed only from that network and does not store any history; a cloud can be anywhere, with graphics and history, but it depends on the Internet and service.</p></details>
-    <details class="qa"><summary>How can I protect an ESP32 web panel?</summary><p>Closed (password) Wi-Fi, HTTP authentication (server.authenticate), validation of important commands, not opening directly to the Internet</p></details>
+    <details class="qa"><summary>What steps are needed to create a web server on the ESP32?</summary><p>Connect to Wi-Fi → WebServer server(80) → routes with server.on() → server.begin() → server.handleClient() in loop().</p></details>
+    <details class="qa"><summary>What do the three arguments of server.send() mean?</summary><p>The HTTP status code (200, 404…), the Content-Type (text/html, application/json…) and the response text.</p></details>
+    <details class="qa"><summary>What is the difference between defining a route with a named function and with a lambda?</summary><p>They are the same in substance; a lambda (<code>[]() { … }</code>) is convenient for short handlers, a named function — for reused or long handlers.</p></details>
+    <details class="qa"><summary>When are codes 400 and 404 returned?</summary><p>400 — the request is wrong (a parameter is missing or invalid); 404 — there is no such address (route).</p></details>
+    <details class="qa"><summary>Why does the page need &lt;meta charset='utf-8'&gt;?</summary><p>It tells the browser the encoding so that Uzbek (‘ ’ and the like) and other characters display correctly.</p></details>
+    <details class="qa"><summary>Compare a web server with a cloud platform.</summary><p>A web server is local, free and works without the Internet, but opens only from the same network and keeps no history. The cloud is accessible from anywhere, with graphs and history, but depends on the Internet and the service.</p></details>
+    <details class="qa"><summary>How can an ESP32 web panel be protected?</summary><p>A closed (password-protected) Wi-Fi, HTTP authentication (server.authenticate), confirmation of important commands, not exposing it directly to the Internet.</p></details>
   </div>
 </section>
 
 <section class="sec" data-toc="Independent work" data-sub="Assignment">
   <h2>Independent work</h2>
-  <p>The subject of independent education in the science program is: <b>Developing a smart room model based on ESP32 .</b> (6 hours) Create a smart room model that is controlled by an ESP32 web server: have at least 1 datasheet, 2 actuators, a status page and JSON API.</p>
+  <p>Independent study topic from the course syllabus: <b>«Developing a smart room model based on ESP32.»</b> (6 hours). Create a smart room model controlled through an ESP32 web server: with at least 1 sensor, 2 actuators, a page showing the state and a JSON API.</p>
   <div class="w-variant" data-title="Individual assignment"><script type="application/json">
   ["Yotoqxona: DHT22, chiroq (rele), konditsioner modeli (LED); harorat chegarasi formasi.","Classroom: LDR, 3 groups of lights, a all off button and key.","Kitchen: a potentiometer instead of the gas pump, a fan (DC motor PWM), and a buzzer.","Hotel: Select the RGB LED (PWM) color through the form, status page.","Student accommodation: number of door handles (buttons), lights, and openings on the page.","Laboratory: temperature and humidity, heating relay, automatic/manual mode switching.","Aquarium room: water temperature (potentiometer instead of DHT), heater, lighting chart.","Garage: servo gate (/ooh, /op), PIR is on the status page.","Greenhouse: soil moisture, pump, air conditioner (servo window) and boundary form.","Office: servo automatically on the light sensor, manual control page.","Children's room: night light PWM, with a buzzer to remind you it's time for bed.","Server room: Warning if the temperature is above 30 °C (red on page), ventilator relay."]
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (individual assignment)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
-    <tr><td>The page correctly displays the sensor values and actuator state, with controls working</td><td>2</td></tr>
-    <tr><td>JSON API and error recovery (400/404)</td><td>1</td></tr>
-    <tr><td>Scheme, pin chart, route chart</td><td>1</td></tr>
-    <tr><td>Screenshot of the page opened from the phone, code annotations</td><td>1</td></tr>
+    <tr><td>The page correctly shows sensor values and actuator states, and control works</td><td>2</td></tr>
+    <tr><td>JSON API and error handling (400/404)</td><td>1</td></tr>
+    <tr><td>Circuit, pin table, route table</td><td>1</td></tr>
+    <tr><td>Screenshot of the page opened from a phone, code comments</td><td>1</td></tr>
   </tbody></table></div>
 </section>
 
@@ -1999,12 +1999,12 @@ return {make: make, matchTopic: matchTopic, boardSvg: boardSvg};
   <h2>Summary</h2>
   <div class="takeaways">
     <div><b>Skeleton</b>WebServer server(80) → on() → begin() → handleClient() in loop().</div>
-    <div><b>The Answer</b>server.send ((code, type, text) one for each request</div>
-    <div><b>Routes</b>Named function or lambda; for onNotFound 404.</div>
-    <div><b>Parameters</b>server.hasArg() and server.arg(); invalid value — 400.</div>
-    <div><b>The JSON API is</b>application/json for other applications.</div>
-    <div><b>Quick handler is</b>In the measurement loop (), with milliseconds (), the handler sends a finished value.</div>
-    <div><b>Security and Safety</b>Local area network, password and authentication.</div>
+    <div><b>Response</b>server.send(code, type, text) — one per request.</div>
+    <div><b>Routes</b>A named function or lambda; onNotFound — for 404.</div>
+    <div><b>Parameters</b>server.hasArg() and server.arg(); an invalid value — 400.</div>
+    <div><b>JSON API</b>application/json — for other programs.</div>
+    <div><b>Fast handler</b>Measure in loop() with millis(); the handler sends the ready value.</div>
+    <div><b>Security</b>Local network, password, authentication.</div>
   </div>
 </section>
 <section class="final" id="natija">

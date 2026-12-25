@@ -612,7 +612,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/mikrokontroller/2_Laboratoriya_ishlari/16_UART_orqali_kompyuter_bilan_malumot_almashish.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/mikrokontroller/en/2_Laboratoriya_ishlari/16_UART_orqali_kompyuter_bilan_malumot_almashish.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/mikrokontroller/ru/2_Laboratoriya_ishlari/16_UART_orqali_kompyuter_bilan_malumot_almashish.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/mikrokontroller/zh/2_Laboratoriya_ishlari/16_UART_orqali_kompyuter_bilan_malumot_almashish.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/mikrokontroller/2_Laboratoriya_ishlari/16_UART_orqali_kompyuter_bilan_malumot_almashish.html">
 </head>
 <body data-prog="mk">
-<script type="application/json" id="lesson-meta">{"id": "A16", "kind": "laboratoriya", "num": 16, "prog": "mk", "title": "Обмен данными с компьютером через UART", "lead": "Как Arduino и компьютер «разговаривают» друг с другом? Каждый раз, когда вы пишете <code>Serial.println()</code>, по USB-кабелю бегут кадры <b>UART</b>: стартовый бит, 8 бит данных, стоповый бит. Сегодня вы увидите эти кадры на логическом анализаторе, на опыте проверите, что будет при несовпадении скоростей, и напишете <b>собственный протокол</b>, принимающий команды с компьютера и управляющий лампочками.", "duration": "2 академических часа (80 минут)", "goals": ["сможете объяснить кадр UART (стартовый бит, данные, бит чётности, стоповый бит) и скорость baud", "сможете вычислять длительность бита и скорость передачи и будете знать последствия несовпадения скоростей", "сможете принимать данные с компьютера с помощью Serial.available(), read(), readStringUntil(), parseInt()", "сможете управлять устройством, разбирая текстовые команды (trim, toUpperCase, indexOf, substring)", "сможете объединить неблокирующую (millis) телеметрию и быстрый отклик на команды", "сможете организовать обмен данными через порт на стороне компьютера с помощью Python (pyserial)"], "plan": ["Обмен данными с компьютером через UART"], "file": "16_UART_orqali_kompyuter_bilan_malumot_almashish.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "A16", "kind": "laboratoriya", "num": 16, "prog": "mk", "title": "Обмен данными с компьютером через UART", "lead": "Как Arduino и компьютер «разговаривают» друг с другом? Каждый раз, когда вы пишете <code>Serial.println()</code>, по USB-кабелю бегут кадры <b>UART</b>: стартовый бит, 8 бит данных, стоповый бит. Сегодня вы увидите эти кадры на логическом анализаторе, на опыте проверите, что будет при несовпадении скоростей, и напишете <b>собственный протокол</b>, принимающий команды с компьютера и управляющий лампочками.", "duration": "2 академических часа (80 минут)", "goals": ["объяснить кадр UART (стартовый бит, данные, бит чётности, стоповый бит) и скорость baud", "вычислять длительность бита и скорость передачи и будете знать последствия несовпадения скоростей", "принимать данные с компьютера с помощью Serial.available(), read(), readStringUntil(), parseInt()", "управлять устройством, разбирая текстовые команды (trim, toUpperCase, indexOf, substring)", "объединить неблокирующую (millis) телеметрию и быстрый отклик на команды", "организовать обмен данными через порт на стороне компьютера с помощью Python (pyserial)"], "plan": ["Обмен данными с компьютером через UART"], "file": "16_UART_orqali_kompyuter_bilan_malumot_almashish.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="Содержание"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">µC</span><span>Микроконтроллеры и программирование</span></a>
@@ -643,8 +643,8 @@ code{color:var(--accent)}
   </div>
   <div class="num">16</div>
 </header>
-<section class="sec" data-toc="Цели и план" data-no="★"><h2>Цели и план урока</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">К концу урока вы…</h4><ul class="clean"><li>сможете объяснить кадр UART (стартовый бит, данные, бит чётности, стоповый бит) и скорость baud</li><li>сможете вычислять длительность бита и скорость передачи и будете знать последствия несовпадения скоростей</li><li>сможете принимать данные с компьютера с помощью Serial.available(), read(), readStringUntil(), parseInt()</li><li>сможете управлять устройством, разбирая текстовые команды (trim, toUpperCase, indexOf, substring)</li><li>сможете объединить неблокирующую (millis) телеметрию и быстрый отклик на команды</li><li>сможете организовать обмен данными через порт на стороне компьютера с помощью Python (pyserial)</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">План (по рабочей программе)</h4><ol class="plan"><li>Обмен данными с компьютером через UART</li></ol></div></div><div class="pyto"><p>Золотое правило UART: <b>обе стороны одинаковой скорости</b> Попробуйте настроить список бадов в серийном мониторе, и вы увидите, откуда берутся эти странные символы: ÿþ¿.</p></div></section>
-<div class="hook"><b class="q">А как же метрополитен узнает вашу карту?</b><p>На турникете Ташкентского метро есть модуль считывания карт, маленький микроконтроллер и центральный компьютер. <b>последовательный порт</b> Подобная последовательная связь (UART и ее промышленные родственники, такие как RS-485) используется сегодня для подключения кассовых аппаратов, GPS-модулей, 3D-принтеров и даже ESP32 к Arduino.</p></div>
+<section class="sec" data-toc="Цели и план" data-no="★"><h2>Цели и план урока</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">К концу урока вы сможете…</h4><ul class="clean"><li>объяснить кадр UART (стартовый бит, данные, бит чётности, стоповый бит) и скорость baud</li><li>вычислять длительность бита и скорость передачи и будете знать последствия несовпадения скоростей</li><li>принимать данные с компьютера с помощью Serial.available(), read(), readStringUntil(), parseInt()</li><li>управлять устройством, разбирая текстовые команды (trim, toUpperCase, indexOf, substring)</li><li>объединить неблокирующую (millis) телеметрию и быстрый отклик на команды</li><li>организовать обмен данными через порт на стороне компьютера с помощью Python (pyserial)</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">План (по рабочей программе)</h4><ol class="plan"><li>Обмен данными с компьютером через UART</li></ol></div></div><div class="pyto"><p>Золотое правило UART: <b>обе стороны должны «говорить» на одной скорости</b>. Намеренно выберите в списке baud в Serial Monitor другое значение — и своими глазами увидите, откуда берутся странные символы вроде «ÿþ¿».</p></div></section>
+<div class="hook"><b class="q">Как турникет метро «узнаёт» вашу карту?</b><p>В турникете ташкентского метро есть модуль считывания карт, небольшой микроконтроллер и центральный компьютер. Модуль считывает номер карты и побайтно отправляет его через <b>последовательный порт</b>; контроллер ждёт ответ — «OK, открывай» или «Недостаточно средств». Подобная последовательная связь (UART и его промышленные «родственники» вроде RS-485) и сейчас применяется в кассовых аппаратах, GPS-модулях, 3D-принтерах и даже при подключении ESP32 к Arduino. Сегодня мы изучим этот язык «разговора».</p></div>
 
 <section class="sec" data-toc="Ключевые понятия" data-sub="Словарь">
   <h2>Ключевые понятия</h2>
@@ -664,16 +664,16 @@ code{color:var(--accent)}
 
 <section class="sec" data-toc="Теоретическая справка" data-sub="Повторение">
   <h2>Теоретическая справка</h2>
-  <p>В лекции 10 мы сравнивали UART, SPI и I2C. UART — самый простой: всего два сигнальных провода (TX, RX) и общий GND, тактового сигнала нет. Поэтому «договорённость о скорости» очень важна: приёмник улавливает спадающий фронт стартового бита, а затем по своим часам берёт отсчёт <b>в середине</b> каждого бита.</p>
-  <div class="table-wrap"><div class="cap">Таблица 16.1 UART на Arduino Uno</div>
-  <table><thead><tr><th>Аспект</th><th>Уно (ATmega328P)</th><th>Примечание</th></tr></thead><tbody>
-    <tr><td>Число UART устройства</td><td>1 шт . (<code>Serial</code>)</td><td>4 на Мега 2560, 3 на ESP32</td></tr>
-    <tr><td>Штыки</td><td>D0 (RX), D1 (TX)</td><td>USB-серийная микросхема (ATmega16U2) также подключена к ним не присоединяйте к ним другие устройства</td></tr>
-    <tr><td>Уровень сигнала</td><td>TTL: 0 В / 5 В</td><td>Невозможно напрямую подключить RS-232 (± 12 В); ESP32 3,3 V</td></tr>
-    <tr><td>Буфер приема</td><td>64 байта</td><td>читать ее регулярно</td></tr>
-    <tr><td>Дополнительный порт</td><td><code>SoftwareSerial</code> библиотека</td><td>программные, надежные на низких скоростях</td></tr>
+  <p>На 10-й лекции мы сравнивали UART, SPI и I2C. UART — самый простой: всего два сигнальных провода (TX, RX) и общий GND, тактового сигнала нет. Поэтому так важна «договорённость о скорости»: приёмник улавливает спадающий фронт старт-бита, а затем по своим часам берёт отсчёт в <b>середине</b> каждого бита.</p>
+  <div class="table-wrap"><div class="cap">Таблица 16.1. UART на Arduino Uno</div>
+  <table><thead><tr><th>Аспект</th><th>Uno (ATmega328P)</th><th>Примечание</th></tr></thead><tbody>
+    <tr><td>Число аппаратных UART</td><td>1 (<code>Serial</code>)</td><td>на Mega 2560 — 4, на ESP32 — 3</td></tr>
+    <tr><td>Пины</td><td>D0 (RX), D1 (TX)</td><td>К ним же подключена микросхема USB-serial (ATmega16U2) — не подключайте к ним другие устройства</td></tr>
+    <tr><td>Уровень сигнала</td><td>TTL: 0 V / 5 V</td><td>RS-232 (±12 V) напрямую подключать нельзя; ESP32 — 3,3 V</td></tr>
+    <tr><td>Приёмный буфер</td><td>64 байта</td><td>читайте часто</td></tr>
+    <tr><td>Дополнительный порт</td><td>библиотека <code>SoftwareSerial</code></td><td>программный, надёжен на низких скоростях</td></tr>
   </tbody></table></div>
-  <div class="callout def"><span class="ct">Основные формулы</span><p>Время бит: <code>t_bit = 1 / baud</code> (9600 → 104,17 мкм; 115200 → 8,68 мкм). Кадр: 8N1 = 10 бит → <code>bayt/s = baud / 10</code> (9600 → 960 байт/с). Если добавить двойные биты, то получится 11 бит.</p></div>
+  <div class="callout def"><span class="ct">Основные формулы</span><p>Время бита: <code>t_bit = 1 / baud</code> (9600 → 104,17 µs; 115200 → 8,68 µs). Кадр: 8N1 = 10 бит → <code>bayt/s = baud / 10</code> (9600 → 960 байт/с). С битом чётности — 11 бит.</p></div>
   <div class="w-tf" data-title="Разминка: 4 мысли"><script type="application/json">
   [{"s":"Ikki Arduino’ni ulashda TX ni TX ga, RX ni RX ga ulash kerak.","a":false,"e":"Kesishgan ulanish: TX → RX. Va albatta umumiy GND."},
    {"s":"9600 baud da 1 soniyada 9600 ta harf uzatiladi.","a":false,"e":"Har harf 10 bit (8N1) — 960 bayt/s."},
@@ -682,46 +682,46 @@ code{color:var(--accent)}
   </script></div>
 </section>
 
-<section class="sec" data-toc="Обмен через UART" data-sub="Тема 16.1">
+<section class="sec" data-toc="Обмен по UART" data-sub="Тема 16.1">
   <h2>Обмен данными с компьютером через UART</h2>
-  <p class="lead-p">План: (1) Вы держите UART-кадр в логическом анализаторе, читаете биты и проверяете несоответствие частот; (2) на виртуальной платформе вы отправляете команды через Serial Monitor и управляете светодиодами; (3) 8 заданий (6 на платформе, 2 на Python) и boss level; (4) повторяйте их на реальной платформе с помощью компьютерной программы Python.</p>
+  <p class="lead-p">План: (1) «поймаете» кадр UART в логическом анализаторе, прочитаете биты и проверите несовпадение скоростей; (2) на виртуальной плате будете управлять светодиодами, отправляя команды через Serial Monitor; (3) 8 заданий (6 на плате, 2 на Python) и boss level; (4) повторите на настоящей плате с Python-программой на стороне компьютера.</p>
   <div class="grid c2">
-    <div class="card"><h4>:ik-maqsad: Цель работы</h4><p>Обучение структуре UART-кадра и частоте бадов, передача данных с Arduino на компьютер и получение текстовых команд от компьютера для их анализа, проектирование простых протоколов команд и программирование на стороне компьютера через Python (pyserial).</p></div>
+    <div class="card"><h4>:ik-maqsad: Цель работы</h4><p>Изучить на практике структуру кадра UART и скорость baud, отправлять данные из Arduino на компьютер, принимать и разбирать текстовые команды от компьютера, спроектировать простой командный протокол и запрограммировать сторону компьютера на Python (pyserial).</p></div>
     <div class="card"><h4>:ik-asbob: Оборудование и программы</h4><ul>
-      <li>Arduino Uno и USB-кабель (на компьютере появится порт COM)</li>
-      <li>RGB LED (общий катод) и 3 резистора 220 Ом или 3 обычных светодиода</li>
-      <li>Arduino IDE 2.x (Serial Monitor), необязательно: Python 3 + <code>pyserial</code></li>
-      <li>Опционально: второй адаптер Arduino или USB-TTL (CH340, CP2102)</li>
+      <li>Arduino Uno и USB-кабель (на компьютере появится COM-порт)</li>
+      <li>RGB-светодиод (с общим катодом) и 3 резистора 220 Ω или 3 обычных светодиода</li>
+      <li>Arduino IDE 2.x (Serial Monitor), по желанию: Python 3 + <code>pyserial</code></li>
+      <li>По желанию: вторая Arduino или USB-TTL-адаптер (CH340, CP2102)</li>
       <li>Логический анализатор и виртуальная плата на этой странице</li>
     </ul></div>
   </div>
-  <div class="table-wrap"><div class="cap">Таблица 16.2 . График подключения</div>
-  <table><thead><tr><th>Ардуино Уно</th><th>Компонент</th><th>Примечание</th></tr></thead><tbody>
-    <tr><td>USB</td><td>компьютер</td><td>Серия (D0/D1) проходит через это</td></tr>
-    <tr><td><code>D9</code> / <code>D10</code> / <code>D11</code></td><td>RGB LED: R / G / B (через 220 Ом)</td><td>Штыки PWM <code>analogWrite()</code></td></tr>
-    <tr><td><code>GND</code></td><td>Общий катод RGB LED</td><td>длинная нога</td></tr>
-    <tr><td><code>D13</code></td><td>L LED на пластинке</td><td>внешнее подключение необязательно</td></tr>
+  <div class="table-wrap"><div class="cap">Таблица 16.2. Таблица соединений</div>
+  <table><thead><tr><th>Arduino Uno</th><th>Компонент</th><th>Примечание</th></tr></thead><tbody>
+    <tr><td>USB</td><td>компьютер</td><td>через него идёт Serial (D0/D1)</td></tr>
+    <tr><td><code>D9</code> / <code>D10</code> / <code>D11</code></td><td>RGB-светодиод: R / G / B (через 220 Ω)</td><td>PWM-пины — <code>analogWrite()</code></td></tr>
+    <tr><td><code>GND</code></td><td>Общий катод RGB-светодиода</td><td>длинная ножка</td></tr>
+    <tr><td><code>D13</code></td><td>светодиод «L» на плате</td><td>внешнее подключение не нужно</td></tr>
   </tbody></table></div>
 
-  <h3>Логический анализатор: внутри UART</h3>
-  <p>Введите текст и посмотрите, какие биты появляются на линии. Затем установите значение скорость приема в другом значении. приемник отбирает образец из неправильного места, а не из середины битов, и получится совершенно другой символ.</p>
+  <h3>Логический анализатор: внутри кадра UART</h3>
+  <p>Введите текст и посмотрите, какие биты выходят на линию. Затем задайте другое значение «Скорости приёмника» — приёмник берёт отсчёты не из середины битов, а из «неправильного места», и получаются совсем другие символы.</p>
   <div class="card" id="a16-uw">
     <div class="a16-row"><label>Текст <input type="text" class="a16-txt" value="Hi" maxlength="6"></label>
-      <label>Бауд <select class="a16-b"><option>9600</option><option>4800</option><option>19200</option><option>115200</option></select></label>
-      <label>Пара <select class="a16-p"><option value="N">нет (N)</option><option value="E">двойная (E)</option><option value="O">нечетная (O)</option></select></label>
-      <label>Остановить <select class="a16-s"><option>1</option><option>2</option></select></label>
-      <label>Скорость приема <select class="a16-rb"><option value="0">одинаково</option><option>4800</option><option>9600</option><option>19200</option><option>115200</option></select></label></div>
-    <div class="a16-cw"><canvas class="a16-cv" width="1100" height="170" aria-label="Форма волны UART"></canvas></div>
+      <label>Baud <select class="a16-b"><option>9600</option><option>4800</option><option>19200</option><option>115200</option></select></label>
+      <label>Напарник <select class="a16-p"><option value="N">нет (N)</option><option value="E">чётная (E)</option><option value="O">нечётная (O)</option></select></label>
+      <label>Stop <select class="a16-s"><option>1</option><option>2</option></select></label>
+      <label>Скорость приёмника <select class="a16-rb"><option value="0">одинаково</option><option>4800</option><option>9600</option><option>19200</option><option>115200</option></select></label></div>
+    <div class="a16-cw"><canvas class="a16-cv" width="1100" height="170" aria-label="Форма сигнала UART"></canvas></div>
     <div class="a16-info"></div>
   </div>
 
   <h3>Порядок выполнения (типовое задание)</h3>
   <ol class="steps">
-    <li><div class="st-title">Открыть порт</div><p><code>Serial.begin(9600);</code> — в Serial Monitor тоже выберите 9600. Конец строки: <b>Newline</b>.</p></li>
-    <li><div class="st-title">Проверить исходные данные</div><p><code>if (Serial.available() &gt; 0)</code> возвращает количество байтов в буфере; если он пуст, мы переходим к следующему заданию без ожидания.</p></li>
-    <li><div class="st-title">Прочитать и очистить строку</div><p><code>String cmd = Serial.readStringUntil('\n'); cmd.trim(); cmd.toUpperCase();</code> — пробелы и <code>\r</code> удаляются, текст переводится в верхний регистр.</p></li>
-    <li><div class="st-title">Выполнить команду и ответить</div><p><code>if (cmd == "ON") …</code>; конкретный ответ на каждую команду (<code>OK</code> / <code>ERR</code>) компьютерная программа ожидает ответа.</p></li>
-    <li><div class="st-title">Попробуйте</div><p>На виртуальной платформе на нижнее поле ввода <code>on</code>, <code>off</code>, <code>salom</code> Нажмите на клавишу Enter</p></li>
+    <li><div class="st-title">Откройте порт</div><p><code>Serial.begin(9600);</code> — в Serial Monitor тоже выберите 9600. Конец строки: <b>Newline</b>.</p></li>
+    <li><div class="st-title">Проверьте поступившие данные</div><p><code>if (Serial.available() &gt; 0)</code> — возвращает число байт в буфере; если он пуст, не ждём и переходим к следующему делу.</p></li>
+    <li><div class="st-title">Прочитайте строку и очистите её</div><p><code>String cmd = Serial.readStringUntil('\n'); cmd.trim(); cmd.toUpperCase();</code> — пробелы и <code>\r</code> удаляются, текст переводится в верхний регистр.</p></li>
+    <li><div class="st-title">Выполните команду и ответьте</div><p><code>if (cmd == "ON") …</code>; на каждую команду — чёткий ответ (<code>OK</code> / <code>ERR</code>): программа на компьютере ждёт именно его.</p></li>
+    <li><div class="st-title">Попробуйте</div><p>На виртуальной плате введите в поле ниже <code>on</code>, <code>off</code>, <code>salom</code> и нажмите Enter.</p></li>
   </ol>
   <div class="a16-host" data-cfg="demo"><script type="text/plain" class="a16-kod">
 // Serial orqali buyruq: ON / OFF / BLINK
@@ -760,8 +760,8 @@ void loop() {
 }
 </script></div>
 
-  <h3>Компьютерная сторона: Python и pyserial</h3>
-  <p>Serial Monitor ручной разговор. Планета в реальной системе (касса, турникет метро, тепличный сервер) <b>программа</b> Он управляет вашим компьютером. <code>pip install pyserial</code> запустить следующий скрипт (название порта: в Windows <code>COM3</code> как в Linux. <code>/dev/ttyACM0</code>; см. Tools → Port в Arduino IDE). Пусть Serial Monitor будет закрыт порт доступен только одной программе одновременно</p>
+  <h3>Сторона компьютера: Python и pyserial</h3>
+  <p>Serial Monitor — это разговор вручную. В настоящей системе (касса, турникет метро, сервер теплицы) платой управляет <b>программа</b>. Выполните на компьютере <code>pip install pyserial</code> и запустите приведённый ниже скрипт (имя порта: в Windows вроде <code>COM3</code>, в Linux <code>/dev/ttyACM0</code>; смотрите Tools → Port в Arduino IDE). Serial Monitor должен быть закрыт — порт одновременно отдаётся только одной программе.</p>
   <pre class="code"><span class="code-cap">kompyuter.py (работает на настоящей плате)</span><span class="tk">import</span> serial, time
 
 port = serial.Serial(<span class="ts">"COM3"</span>, <span class="tn">9600</span>, timeout=<span class="tn">1</span>)
@@ -773,10 +773,10 @@ time.sleep(<span class="tn">2</span>)                  <span class="tc"># port o
     javob = port.readline().decode().strip()   <span class="tc"># "\n" gacha o‘qiydi yoki 1 s kutadi</span>
     <span class="tb">print</span>(buyruq, <span class="ts">"→"</span>, javob)
 port.close()</pre>
-  <div class="callout info"><span class="ct">Почему мы ждём 2 секунды?</span><p>Пластинка сигнала DTR при открытии порта в памяти компьютера <b>перезагрузка</b> Загрузчик запускается на некоторое время, а затем начинается ваш эскиз.</p></div>
+  <div class="callout info"><span class="ct">Почему ждём 2 секунды?</span><p>На Uno, когда компьютер открывает порт, сигнал DTR <b>перезагружает</b> плату (благодаря этому IDE может загружать код). На мгновение запускается bootloader, затем начинается ваш sketch. Байты, отправленные в это время, могут потеряться.</p></div>
 
-  <h3>Расчет в Python: кадры и скорость</h3>
-  <div class="w-py" id="py-1" data-title="A. Построение кадра UART (8N1)" data-desc="Введите один символ и baud. Кадр: 0 XXXXXXXX 1 (start, 8 бит меньше, stop) и вынесите Время: N us (10 бит, 1 комната точности). Совет: ord(), (код &gt;&gt; (и) в &amp; 1." data-stdin="A\n9600">
+  <h3>Расчёт на Python: кадр и скорость</h3>
+  <div class="w-py" id="py-1" data-title="A. Постройте кадр UART (8N1)" data-desc="Вводятся один символ и baud. Выведите «Kadr: 0 XXXXXXXX 1» (start, 8 бит начиная с младшего, stop) и «Vaqt: N us» (10 бит, 1 знак после запятой). Подсказка: ord(), (код &gt;&gt; i) &amp; 1." data-stdin="A\n9600">
   <script type="text/plain" class="kod">
 ch = input()
 baud = int(input())
@@ -791,7 +791,7 @@ data = "".join(str((code >> i) & 1) for i in range(8))
 print(f"Kadr: 0 {data} 1")
 print(f"Vaqt: {10 / baud * 1e6:.1f} us")
   </script></div>
-  <div class="w-py" id="py-2" data-title="Б. Скоростной калькулятор" data-desc="Четыре строки: бады, биты данных (59), парные (N, E или O), стоп-биты (1 или 2)." data-stdin="9600\n8\nE\n1">
+  <div class="w-py" id="py-2" data-title="B. Калькулятор скорости" data-desc="Четыре строки: baud, биты данных (5–9), чётность (N, E или O), стоповые биты (1 или 2). Выведите: «Kadr: N bit», «Bit vaqti: X us» (2 знака), «Tezlik: Y bayt/s» (целая часть)." data-stdin="9600\n8\nE\n1">
   <script type="text/plain" class="kod">
 baud = int(input())
 data = int(input())
@@ -818,21 +818,21 @@ print(f"Tezlik: {baud // bits} bayt/s")
    {"t":"read() nima qaytaradi?","task":"<pre class=\"code\">char c = Serial.read();\nSerial.println(c);\nSerial.println((int)c);</pre><p>Monitor’dan <code>A</code> yuborilgan.</p>","predict":{"q":"Ikki qatorda nima chiqadi?","o":["A va 65","65 va A","A va A","65 va 65"],"a":0},"result":"<code>A</code> va <code>65</code>","why":"read() bayt kodini qaytaradi; char turida u belgi sifatida chop etiladi, int ga keltirilsa — ASCII kod.","more":"ASCII: 'A' = 65, '0' = 48, '\\n' = 10."}]
   </script></div>
 
-  <h3>Повторить на воквиде и подлинной пластинке</h3>
+  <h3>Повторение в Wokwi и на настоящей плате</h3>
   <ol class="steps">
-    <li><div class="st-title">Вокви</div><p>Напишите код в проекте Uno и нажмите ▶: в окне Serial Monitor внизу есть поле ввода. В Wokwi конец строки по умолчанию — <code>\n</code>.</p></li>
-    <li><div class="st-title">Настоящая пластина</div><p>Загрузите код, Serial Monitor (Ctrl+Shift+M) 9600, Newline. Отправьте команды, следите за миганием светодиодов TX/RX.</p></li>
-    <li><div class="st-title">С помощью Python</div><p>Выключить монитор <code>kompyuter.py</code> Запустите программу "Обратите внимание на то, что вы делаете".</p></li>
+    <li><div class="st-title">Wokwi</div><p>Напишите код в проекте Uno и нажмите ▶: в окне Serial Monitor внизу есть поле ввода. В Wokwi конец строки по умолчанию — <code>\n</code>.</p></li>
+    <li><div class="st-title">Настоящая плата</div><p>Загрузите код, откройте Serial Monitor (Ctrl+Shift+M) — 9600, Newline. Отправляйте команды и наблюдайте, как мигают светодиоды TX/RX.</p></li>
+    <li><div class="st-title">С Python</div><p>Закройте Monitor и запустите <code>kompyuter.py</code>. Перенесите ответы в отчёт.</p></li>
   </ol>
 
   <h3>Форма отчёта</h3>
   <ul class="checklist">
-    <li data-pts="1">Цель работы, оборудование, график подключения.</li>
-    <li data-pts="2">Логический анализатор: биты кадров (рукопись) для 2 букв вашего имени и длительность в 9600 baud.</li>
-    <li data-pts="1">Эксперимент с диссонансом скоростей: скриншот и объяснение.</li>
-    <li data-pts="3">Код самостоятельных заданий и результаты Проверки (не менее 4 единиц).</li>
+    <li data-pts="1">Цель работы, оборудование, таблица соединений.</li>
+    <li data-pts="2">Логический анализатор: биты кадра для 2 букв вашего имени (записаны от руки) и их длительность при 9600 baud.</li>
+    <li data-pts="1">Опыт с несовпадением скоростей: скриншот и объяснение.</li>
+    <li data-pts="3">Код самостоятельных заданий и результаты «Проверить» (не менее 4).</li>
     <li data-pts="2">Boss level: таблица протокола (команда → ответ) и код.</li>
-    <li data-pts="1">Результат обмена с Python (pyserial) или ссылка на Wokwi.</li>
+    <li data-pts="1">Результат обмена через Python (pyserial) или ссылка Wokwi.</li>
   </ul>
 </section>
 
@@ -840,8 +840,8 @@ print(f"Tezlik: {baud // bits} bayt/s")
   <h2>Самостоятельные задания</h2>
   <p class="lead-p">Во время «Проверки» роль компьютера играет автомат: в заданные моменты он отправляет вашей плате текст (конец строки — <code>\n</code>) и проверяет ваши ответы и состояние пинов. Пины: RGB LED — 9 (R), 10 (G), 11 (B), «L» — 13. Скорость везде 9600.</p>
 
-  <div class="a16-task"><h3>1.Эхо (эхо)</h3>
-  <p>На каждую последовательную строку <code>Qabul: …</code> Проверка: <code>Salom</code> → <code>Qabul: Salom</code>, <code>Andijon</code> → <code>Qabul: Andijon</code>.</p>
+  <div class="a16-task"><h3>1. Эхо (echo)</h3>
+  <p>На каждую пришедшую строку отвечайте <code>Qabul: …</code>. Проверка: <code>Salom</code> → <code>Qabul: Salom</code>, <code>Andijon</code> → <code>Qabul: Andijon</code>.</p>
   <div class="a16-host" data-cfg="t1"><script type="text/plain" class="a16-kod">
 void setup() {
   Serial.begin(9600);
@@ -867,8 +867,8 @@ void loop() {
 }
 </script></div></div>
 
-  <div class="a16-task"><h3>2 , Команды LED (не обращая внимания на большие и малые буквы)</h3>
-  <p><code>on</code>/<code>ON</code> → D13 горит, ответ <code>LED ON</code>; <code>off</code> → выключается, <code>LED OFF</code>; любая другая команда → <code>ERR</code>. Проверка проводится: <code>on</code>, <code>OFF</code>, <code>On</code>, <code>yoq</code>.</p>
+  <div class="a16-task"><h3>2. Команды для светодиода (без учёта регистра)</h3>
+  <p><code>on</code>/<code>ON</code> → D13 загорается, ответ <code>LED ON</code>; <code>off</code> → гаснет, <code>LED OFF</code>; любая другая команда → <code>ERR</code>. Проверка: <code>on</code>, <code>OFF</code>, <code>On</code>, <code>yoq</code>.</p>
   <div class="a16-host" data-cfg="t2"><script type="text/plain" class="a16-kod">
 const int LED = 13;
 
@@ -909,8 +909,8 @@ void loop() {
 }
 </script></div></div>
 
-  <div class="a16-task"><h3>3 . Принятие числа: квадрат</h3>
-  <p>Компьютер выводит цельное число; на плите его квадрат <code>Kvadrat: X</code> Проверка: 12 → 144, −7 → 49, <b>250 → 62500</b>. Осторожно: Не запомнить <code>int</code> 16-битный (−32768 ... 32767)!</p>
+  <div class="a16-task"><h3>3. Приём числа: квадрат</h3>
+  <p>Компьютер отправляет целое число; плата должна вернуть его квадрат в виде <code>Kvadrat: X</code>. Проверка: 12 → 144, −7 → 49, <b>250 → 62500</b>. Осторожно: на Uno <code>int</code> 16-битный (−32768 … 32767)!</p>
   <div class="a16-host" data-cfg="t3"><script type="text/plain" class="a16-kod">
 void setup() {
   Serial.begin(9600);
@@ -941,7 +941,7 @@ void loop() {
 }
 </script></div></div>
 
-  <div class="a16-task"><h3>4 . Команды с одним знаком (switch)</h3>
+  <div class="a16-task"><h3>4. Односимвольные команды (switch)</h3>
   <p>Одна буква с клавиатуры: <code>r</code> переключает красный (D9) (горит ↔ не горит), <code>g</code> — зелёный (D10), <code>b</code> — синий (D11), <code>0</code> — выключает всё. Остальные символы (в том числе <code>\n</code>) следует игнорировать. Используйте <code>Serial.read()</code> и <code>switch</code>.</p>
   <div class="a16-host" data-cfg="t4"><script type="text/plain" class="a16-kod">
 const int R = 9;
@@ -995,7 +995,7 @@ void loop() {
 }
 </script></div></div>
 
-  <div class="a16-task"><h3>5. Команда с параметрами: PWM 0...255</h3>
+  <div class="a16-task"><h3>5. Команда с параметром: PWM 0…255</h3>
   <p>Формат: <code>PWM 128</code> → на D9 <code>analogWrite(9, 128)</code> и ответ <code>OK 128</code>. Если значение вне 0…255 или команда другая → <code>ERR</code>. Подсказка: <code>cmd.startsWith("PWM ")</code>, <code>cmd.substring(4).toInt()</code>.</p>
   <div class="a16-host" data-cfg="t5"><script type="text/plain" class="a16-kod">
 const int R = 9;
@@ -1040,8 +1040,8 @@ void loop() {
 }
 </script></div></div>
 
-  <div class="a16-task"><h3>6 . Телеметрия + оперативный ответ (без блокировки)</h3>
-  <p>Плата каждые 1000 мс <code>T=&lt;soniya&gt;</code> (например, <code>T=3</code>) и при этом <code>PING</code> придет, <b>В течение 100 мс</b> <code>PONG</code> - пусть ответит. <code>delay(1000)</code> с этим не работает <code>millis()</code> Используйте его.</p>
+  <div class="a16-task"><h3>6. Телеметрия + быстрый ответ (без блокировки)</h3>
+  <p>Плата должна каждые 1000 мс отправлять <code>T=&lt;секунды&gt;</code> (например, <code>T=3</code>) и при этом, получив <code>PING</code>, отвечать <code>PONG</code> <b>в течение 100 мс</b>. С <code>delay(1000)</code> это не работает — используйте <code>millis()</code>.</p>
   <div class="a16-host" data-cfg="t6"><script type="text/plain" class="a16-kod">
 unsigned long oxirgi = 0;
 
@@ -1084,15 +1084,15 @@ void loop() {
 <section class="sec" data-toc="Частые ошибки" data-sub="Предупреждение">
   <h2>Частые ошибки</h2>
   <div class="table-wrap"><table><thead><tr><th>Признак</th><th>Причина</th><th>Исправление</th></tr></thead><tbody>
-    <tr><td>Знаки , такие как ÿþ¿</td><td>несовместимые бады</td><td><code>Serial.begin()</code> и Монитор с одинаковой скоростью</td></tr>
-    <tr><td>При загрузке port busy / access denied</td><td>порт открыт в другой программе (Python, Monitor)</td><td>закрыть, а затем загрузить</td></tr>
-    <tr><td>Загрузка прервана при подключении модуля к D0/D1</td><td>эти пин-коды совместимы с USB-серией</td><td>при загрузке выключить или <code>SoftwareSerial</code></td></tr>
-    <tr><td>Команда всегда ERR</td><td>невидимый <code>\r</code>, пробелы, большое-маленькое</td><td><code>trim()</code>, <code>toUpperCase()</code></td></tr>
-    <tr><td>Ответ задерживается ~ 1 с</td><td>Ожидает тайм- аут readString() /readStringUntil</td><td>отправляйте конец строки <code>\n</code> или используйте <code>Serial.setTimeout()</code></td></tr>
-    <tr><td>250² = −3036</td><td>16- битовый <code>int</code> переполнено</td><td><code>long</code> Использовать</td></tr>
-    <tr><td>Не соединяется с двумя платами</td><td>TX→TX подключен или GND не общий; 5 V 3,3 V</td><td>TX→RX, общий GND, переменная уровня</td></tr>
+    <tr><td>символы вроде «ÿþ¿»</td><td>не совпадает скорость (baud)</td><td>одинаковая скорость в <code>Serial.begin()</code> и в Monitor</td></tr>
+    <tr><td>При загрузке «port busy / access denied»</td><td>порт открыт в другой программе (Python, другой Monitor)</td><td>закройте её, затем загружайте</td></tr>
+    <tr><td>при подключённом к D0/D1 модуле загрузка не проходит</td><td>эти пины общие с USB-serial</td><td>отключайте на время загрузки или используйте <code>SoftwareSerial</code></td></tr>
+    <tr><td>Команда всегда даёт ERR</td><td>невидимый <code>\r</code>, пробел, регистр букв</td><td><code>trim()</code>, <code>toUpperCase()</code></td></tr>
+    <tr><td>Ответ запаздывает на ~1 с</td><td>readString()/readStringUntil ждут тайм-аута</td><td>отправляйте конец строки <code>\n</code> или используйте <code>Serial.setTimeout()</code></td></tr>
+    <tr><td>250² = −3036</td><td>переполнился 16-битный <code>int</code></td><td>используйте <code>long</code></td></tr>
+    <tr><td>Две платы не «разговаривают»</td><td>TX соединён с TX или нет общего GND; 5 V ↔ 3,3 V</td><td>TX→RX, общий GND, преобразователь уровней</td></tr>
   </tbody></table></div>
-  <div class="callout bad"><span class="ct">Паровая печать</span><p>Этот код <code>LED 1</code> / <code>LED 0</code> приказом управлять Д13 и <code>OK</code> Он должен был ответить. <b>3 ошибки</b> Найдите и исправьте.</p></div>
+  <div class="callout bad"><span class="ct">Bug hunt</span><p>Этот код должен был управлять D13 командами <code>LED 1</code> / <code>LED 0</code> и отвечать <code>OK</code>. Найдите и исправьте <b>3 ошибки</b>.</p></div>
   <div class="a16-host" data-cfg="bug"><script type="text/plain" class="a16-kod">
 void setup() {
   pinMode(13, OUTPUT);
@@ -1135,12 +1135,12 @@ void loop() {
 <section class="sec" data-toc="Boss level" data-sub="Проект">
   <h2>Boss level</h2>
   <div class="boss">
-    <h3>Boss level: Умный домашний фонарь</h3>
+    <h3>Boss level: терминал освещения «умного дома»</h3>
     <p>Мобильное приложение (или программа на Python) управляет RGB-лампой по следующему протоколу. Все команды приходят в верхнем регистре, в конце <code>\n</code> <span class="xp">+70 XP</span>:</p>
     <div class="table-wrap"><table><thead><tr><th>Команда</th><th>Действие</th><th>Ответ</th></tr></thead><tbody>
-      <tr><td><code>SET R 255</code> (R, G или B; 0...255)</td><td>совпадает с пингой <code>analogWrite</code> (R=9, G=10, B=11)</td><td><code>OK</code></td></tr>
+      <tr><td><code>SET R 255</code> (R, G или B; 0…255)</td><td><code>analogWrite</code> на соответствующий пин (R=9, G=10, B=11)</td><td><code>OK</code></td></tr>
       <tr><td><code>GET</code></td><td>—</td><td><code>R=255 G=0 B=128</code></td></tr>
-      <tr><td><code>OFF</code></td><td>тройной канал 0</td><td><code>OK</code></td></tr>
+      <tr><td><code>OFF</code></td><td>все три канала 0</td><td><code>OK</code></td></tr>
       <tr><td>неверный канал, значение или команда</td><td>ничего не меняется</td><td><code>ERR</code></td></tr>
     </tbody></table></div>
     <div class="a16-host" data-cfg="boss"><script type="text/plain" class="a16-kod">
@@ -1238,15 +1238,15 @@ void loop() {
 <section class="sec" data-toc="Контрольные вопросы" data-sub="Вопросы и ответы">
   <h2>Контрольные вопросы</h2>
   <div class="qa-list">
-    <details class="qa"><summary>Как устроена UART-кадра?</summary><p>Спокойный режим HIGH. Биты начала (LOW) → 59 битов данных (обычно 8, самый маленький первый) → произвольные парные биты → 1 или 2 стоп-бита (HIGH).</p></details>
-    <details class="qa"><summary>Почему UART называют "асинхронным"?</summary><p>Отдельного тактового (clock) сигнала нет: приемник считает биты по согласованному баду, начиная с стартового бит-фронта со своим часом.</p></details>
-    <details class="qa"><summary>Сколько времени уходит на передачу одного сигнала в 9600 батов?</summary><p>10 бит × 104,17 мс ≈ 1,04 мс.</p></details>
-    <details class="qa"><summary>Чем отличаются readStringUntil (), read () и available ()?</summary><p>available() количество байтов в буфере; read() принимает один байт (если пустой -1); читает текст до знака c или окончания тайм-аута.</p></details>
-    <details class="qa"><summary>Для чего нужны trim ((() и toUpperCase ((()?</summary><p>Конец строки <code>\r</code>, убрать пробелы и сделать большие и малые буквы одинаковыми для надежной сравнения команд.</p></details>
-    <details class="qa"><summary>Почему в Уно не рекомендуется подключать другие модули к D0 и D1?</summary><p>Они подключены к серийной микросхеме USB: загрузка и столкновение с серийным монитором.</p></details>
-    <details class="qa"><summary>Что может определить бита пары, а что - нет?</summary><p>Один (целый) бит обнаруживает ошибку; два бита не замечают и не исправляют ошибку, если они изменяются.</p></details>
-    <details class="qa"><summary>Как вы одновременно обрабатываете телеметрию и команды?</summary><p>delay() вы можете: периодически отправлять с миллисекундами и проверять доступность в каждом цикле.</p></details>
-    <details class="qa"><summary>Что ожидается после открытия порта в PC?</summary><p>Открытие порта перезагружает Uno; требуется ~ 12 с, прежде чем загрузка завершится и набросок будет запущен.</p></details>
+    <details class="qa"><summary>Как устроен кадр UART?</summary><p>Состояние покоя — HIGH. Старт-бит (LOW) → 5–9 бит данных (обычно 8, младший первым) → необязательный бит чётности → 1 или 2 стоп-бита (HIGH).</p></details>
+    <details class="qa"><summary>Почему UART называют «асинхронным»?</summary><p>Отдельного тактового сигнала (clock) нет: приёмник, начиная с фронта старт-бита, отсчитывает биты по своим часам на согласованной скорости baud.</p></details>
+    <details class="qa"><summary>За какое время передаётся один символ при 9600 baud?</summary><p>10 бит × 104,17 µs ≈ 1,04 мс.</p></details>
+    <details class="qa"><summary>Чем отличаются available(), read() и readStringUntil()?</summary><p>available() — число байт в буфере; read() забирает один байт (−1, если пусто); readStringUntil(c) читает текст до символа c или до истечения тайм-аута.</p></details>
+    <details class="qa"><summary>Зачем нужны trim() и toUpperCase()?</summary><p>Убрать <code>\r</code> и пробелы в конце строки и привести буквы к одному регистру — для надёжного сравнения команд.</p></details>
+    <details class="qa"><summary>Почему на Uno не рекомендуется подключать другие модули к D0 и D1?</summary><p>Они соединены с микросхемой USB-serial: возникает конфликт с загрузкой и Serial Monitor.</p></details>
+    <details class="qa"><summary>Что бит чётности может обнаружить, а что нет?</summary><p>Обнаруживает ошибку в одном (нечётном числе) бите; изменение двух бит сразу не замечает и ошибку не исправляет.</p></details>
+    <details class="qa"><summary>Как одновременно обрабатывать телеметрию и команды?</summary><p>Без delay(): периодическая отправка по millis() и проверка available() в каждом цикле.</p></details>
+    <details class="qa"><summary>Почему в pyserial после открытия порта ждут?</summary><p>Открытие порта перезагружает Uno; пока bootloader закончит и запустится sketch, нужно ~1–2 с.</p></details>
   </div>
 </section>
 
@@ -1269,24 +1269,24 @@ void loop() {
   </script></div>
   <div class="table-wrap"><div class="cap">Критерии оценивания (индивидуальное задание)</div>
   <table><thead><tr><th>Критерий</th><th>Баллы</th></tr></thead><tbody>
-    <tr><td>Протокол полностью рабочий (видео или ссылка на Wokwi)</td><td>2</td></tr>
-    <tr><td>Таблица протокола: команда → действие → ответ, учитывая ошибки (ERR)</td><td>1</td></tr>
-    <tr><td>Код неблокировки (миллис), trim/toUpperCase, проверка</td><td>1</td></tr>
-    <tr><td>Демонстрация управления по телефону (Bluetooth) или Python, чистый код</td><td>1</td></tr>
+    <tr><td>Протокол работает полностью (видео или ссылка Wokwi)</td><td>2</td></tr>
+    <tr><td>Таблица протокола: команда → действие → ответ, ошибки (ERR) учтены</td><td>1</td></tr>
+    <tr><td>Неблокирующий код (millis), trim/toUpperCase, проверки</td><td>1</td></tr>
+    <tr><td>Демонстрация управления с телефона (Bluetooth) или из Python, чистый код</td><td>1</td></tr>
   </tbody></table></div>
 </section>
 
 <section class="sec" data-toc="Итоги" data-sub="Завершение">
   <h2>Итоги</h2>
   <div class="takeaways">
-    <div><b>UART</b>TX, RX и общая GND; без такта скорость предварительно согласовывается.</div>
-    <div><b>Кадр 8N1</b>Start (0) + 8 бит (LSB первый) + stop (1) = 10 бит.</div>
-    <div><b>Счет</b>t_bit = 1/бауд; байт/с = baud/10 (9600 → 960).</div>
+    <div><b>UART</b>TX, RX и общий GND; такта нет — скорость согласуется заранее.</div>
+    <div><b>Кадр 8N1</b>Start (0) + 8 бит (LSB первым) + stop (1) = 10 бит.</div>
+    <div><b>Расчёт</b>t_bit = 1/baud; байт/с = baud/10 (9600 → 960).</div>
     <div><b>Приём</b>available() → read() / readStringUntil('\n') / parseInt().</div>
-    <div><b>Очистить</b>trim ((() и toUpperCase ((() против проблемы \r невидимых букв.</div>
-    <div><b>Протокол</b>Каждая команда получает правильный ответ: OK, value или ERR.</div>
-    <div><b>Не блокировать</b>Телеметрия не задерживает ответ на команду с миллисекундами.</div>
-    <div><b>Компьютерная сторона</b>pyserial: Serial (("COM3", 9600), 2 с ожидания, write/readline.</div>
+    <div><b>Очистка</b>trim() и toUpperCase() — против невидимого \r и проблем с регистром.</div>
+    <div><b>Протокол</b>На каждую команду чёткий ответ: OK, значение или ERR.</div>
+    <div><b>Без блокировки</b>Телеметрия на millis() — ответ на команду не задерживается.</div>
+    <div><b>Сторона компьютера</b>pyserial: Serial("COM3", 9600), ожидание 2 с, write/readline.</div>
   </div>
 <style>
 .a16-sim{border:1px solid var(--line);border-radius:16px;background:var(--surface);padding:12px;margin:14px 0}

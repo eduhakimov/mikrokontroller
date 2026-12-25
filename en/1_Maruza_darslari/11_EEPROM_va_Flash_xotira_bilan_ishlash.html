@@ -612,7 +612,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/mikrokontroller/1_Maruza_darslari/11_EEPROM_va_Flash_xotira_bilan_ishlash.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/mikrokontroller/en/1_Maruza_darslari/11_EEPROM_va_Flash_xotira_bilan_ishlash.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/mikrokontroller/ru/1_Maruza_darslari/11_EEPROM_va_Flash_xotira_bilan_ishlash.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/mikrokontroller/zh/1_Maruza_darslari/11_EEPROM_va_Flash_xotira_bilan_ishlash.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/mikrokontroller/1_Maruza_darslari/11_EEPROM_va_Flash_xotira_bilan_ishlash.html">
 </head>
 <body data-prog="mk">
-<script type="application/json" id="lesson-meta">{"id": "M11", "kind": "maruza", "num": 11, "prog": "mk", "title": "Working with EEPROM and Flash memory", "lead": "When you switch your phone off and on, the photos and the Wi-Fi password are still there. A microcontroller must “remember” in the same way: program code, settings, calibration, counters. In this lesson you will look inside the memories of the ATmega328P and ESP32, <b>Flash</b>, <b>SRAM</b> and <b>EEPROM</b>: which one stores what, why EEPROM “gets tired”, how “moving” texts to Flash rescues SRAM, and how to control all of this in Arduino code.", "duration": "2 academic hours (80 minutes)", "goals": ["you can compare microcontroller memory types (Flash, SRAM, EEPROM) by purpose, size and properties", "you can explain the structure of an EEPROM cell, the write process, endurance and data retention", "you can explain the page structure of AVR Flash memory, the bootloader and PROGMEM", "you can read the Arduino IDE compilation message and solve SRAM shortage with F() and PROGMEM", "you can save settings and restore them reliably with EEPROM.h (read, write, update, put, get)", "you can name the ways of working with Preferences (NVS) and a file system (LittleFS) on the ESP32"], "plan": ["Microcontroller memories and their types", "Structure and operating principle of EEPROM memory", "Features and use of Flash memory", "Programming with EEPROM and Flash memories"], "file": "11_EEPROM_va_Flash_xotira_bilan_ishlash.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "M11", "kind": "maruza", "num": 11, "prog": "mk", "title": "Working with EEPROM and Flash memory", "lead": "When you switch your phone off and on, the photos and the Wi-Fi password are still there. A microcontroller must “remember” in the same way: program code, settings, calibration, counters. In this lesson you will look inside the memories of the ATmega328P and ESP32, <b>Flash</b>, <b>SRAM</b> and <b>EEPROM</b>: which one stores what, why EEPROM “gets tired”, how “moving” texts to Flash rescues SRAM, and how to control all of this in Arduino code.", "duration": "2 academic hours (80 minutes)", "goals": ["compare microcontroller memory types (Flash, SRAM, EEPROM) by purpose, size and properties", "explain the structure of an EEPROM cell, the write process, endurance and data retention", "explain the page structure of AVR Flash memory, the bootloader and PROGMEM", "read the Arduino IDE compilation message and solve SRAM shortage with F() and PROGMEM", "save settings and restore them reliably with EEPROM.h (read, write, update, put, get)", "name the ways of working with Preferences (NVS) and a file system (LittleFS) on the ESP32"], "plan": ["Microcontroller memories and their types", "Structure and operating principle of EEPROM memory", "Features and use of Flash memory", "Programming with EEPROM and Flash memories"], "file": "11_EEPROM_va_Flash_xotira_bilan_ishlash.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="Contents"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">µC</span><span>Microcontrollers and Programming</span></a>
@@ -643,12 +643,12 @@ code{color:var(--accent)}
   </div>
   <div class="num">11</div>
 </header>
-<section class="sec" data-toc="Goals and plan" data-no="★"><h2>Lesson goals and plan</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">By the end of the lesson you will…</h4><ul class="clean"><li>you can compare microcontroller memory types (Flash, SRAM, EEPROM) by purpose, size and properties</li><li>you can explain the structure of an EEPROM cell, the write process, endurance and data retention</li><li>you can explain the page structure of AVR Flash memory, the bootloader and PROGMEM</li><li>you can read the Arduino IDE compilation message and solve SRAM shortage with F() and PROGMEM</li><li>you can save settings and restore them reliably with EEPROM.h (read, write, update, put, get)</li><li>you can name the ways of working with Preferences (NVS) and a file system (LittleFS) on the ESP32</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">Plan (according to the syllabus)</h4><ol class="plan"><li>Microcontroller memories and their types</li><li>Structure and operating principle of EEPROM memory</li><li>Features and use of Flash memory</li><li>Programming with EEPROM and Flash memories</li></ol></div></div><div class="pyto"><p>The big question today is: <b>Is this information useful in the event of a power outage?</b> If needed EEPROM or Flash (NVS); if not SRAM. And remember: Uno has only 2048 bytes of SRAM less than one average image pixel!</p></div></section>
-<div class="hook"><b class="q">Why does the Arduino reboot for no reason and make these weird symbols?</b><p>A student has written a greenhouse design with an OLED display, temperature sensor and 15 beautiful Serial messages. The compilation is successful, the download is successful as well. But it works for 10 seconds on the board, re-loads, and the screen says errror. The code looks perfect... Guilty <b>memory</b>2 KB of SRAM filled with text, display buffer and stack overlapping variables. <code>F("…")</code> Today, we're going to make friends with memories.</p></div>
+<section class="sec" data-toc="Goals and plan" data-no="★"><h2>Lesson goals and plan</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">By the end of the lesson you will be able to…</h4><ul class="clean"><li>compare microcontroller memory types (Flash, SRAM, EEPROM) by purpose, size and properties</li><li>explain the structure of an EEPROM cell, the write process, endurance and data retention</li><li>explain the page structure of AVR Flash memory, the bootloader and PROGMEM</li><li>read the Arduino IDE compilation message and solve SRAM shortage with F() and PROGMEM</li><li>save settings and restore them reliably with EEPROM.h (read, write, update, put, get)</li><li>name the ways of working with Preferences (NVS) and a file system (LittleFS) on the ESP32</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">Plan (according to the syllabus)</h4><ol class="plan"><li>Microcontroller memories and their types</li><li>Structure and operating principle of EEPROM memory</li><li>Features and use of Flash memory</li><li>Programming with EEPROM and Flash memories</li></ol></div></div><div class="pyto"><p>Today’s main question: <b>“Is this data needed after the power goes off?”</b> If yes — EEPROM or Flash (NVS); if not — SRAM. And remember: the Uno has only 2048 bytes of SRAM — less than the pixels of a single average picture!</p></div></section>
+<div class="hook"><b class="q">Why does an Arduino restart “for no reason” and print strange characters?</b><p>A student wrote a greenhouse project with an OLED display, a temperature sensor and 15 nice Serial messages. Compilation succeeded, and so did the upload. But the board runs for 10 seconds and restarts, and “garbage” appears on the display. The code seems error-free… The culprit is <b>memory</b>: the 2 KB SRAM was filled with strings, the display buffer and the stack, and variables overwrote one another. The fix is a single letter: keep the strings in Flash with <code>F("…")</code>. Today we will “make friends” with memory.</p></div>
 
 <section class="sec" data-toc="Key terms" data-sub="Glossary">
   <h2>Key terms</h2>
-  <p class="lead-p">First, try to memorize the meaning of a term and then click on it to check.</p>
+  <p class="lead-p">First try to recall the meaning of the term yourself, then click the card to check.</p>
   <div class="w-flip" data-title="10 key terms"><script type="application/json">
   [
    {"t":"Energiyaga bog‘liq xotira (volatile)","d":"Quvvat o‘chsa tarkibi yo‘qoladi: SRAM, DRAM. Tez, cheksiz yoziladi."},
@@ -665,53 +665,53 @@ code{color:var(--accent)}
   </script></div>
 </section>
 
-<section class="sec" data-toc="Memory types" data-sub="Topic 11.1">
+<section class="sec" data-toc="Types of memory" data-sub="Topic 11.1">
   <h2>Microcontroller memories and their types</h2>
-  <p class="lead-p">In a computer, RAM and SSD are separate boxes; in a microcontroller, they're all contained within the same crystal: next to the processor is program memory, data memory, and a small table EEPROM.In lesson 2, we saw their role in architecture; now let's go inside each one.</p>
-  <div class="callout def"><span class="ct">Definition</span><p><strong>The Memory</strong> A device that stores information in the form of bits. It can be divided into two main groups: <b>energy dependent</b> (volatile is lost along with the power ) and <b>not energy-dependent</b> (non-volatile maintained without power).</p></div>
+  <p class="lead-p">In a computer RAM and SSD are separate “boxes”. In a microcontroller everything is on one chip: next to the processor sit the program memory, the data memory and a small “notebook” — the EEPROM. In Lecture 2 we saw their place in the architecture; now we look inside each one.</p>
+  <div class="callout def"><span class="ct">Definition</span><p><strong>Memory</strong> is a device that stores information as bits. It falls into two main groups: <b>volatile</b> (it “forgets” when the power goes off) and <b>non-volatile</b> (it keeps data without power).</p></div>
   <figure class="fig">
     <svg viewBox="0 0 680 250" role="img" aria-label="Classification of memory types">
       <g font-family="Space Mono, monospace" font-size="12" text-anchor="middle">
         <rect x="270" y="10" width="140" height="34" rx="8" fill="#0E3B2A" stroke="#4ADE80"/><text x="340" y="32" fill="#4ADE80">Memory</text>
         <path d="M340 44 V62 H170 V80 M340 62 H510 V80" stroke="#A8C7B2" fill="none"/>
-        <rect x="90" y="80" width="160" height="34" rx="8" fill="#3B1D1D" stroke="#F87171"/><text x="170" y="102" fill="#F87171">The Volatile</text>
-        <rect x="410" y="80" width="200" height="34" rx="8" fill="#1E2A44" stroke="#60A5FA"/><text x="510" y="102" fill="#60A5FA">Other non-volatile</text>
+        <rect x="90" y="80" width="160" height="34" rx="8" fill="#3B1D1D" stroke="#F87171"/><text x="170" y="102" fill="#F87171">Volatile</text>
+        <rect x="410" y="80" width="200" height="34" rx="8" fill="#1E2A44" stroke="#60A5FA"/><text x="510" y="102" fill="#60A5FA">Non-volatile</text>
         <path d="M170 114 V132 H110 V150 M170 132 H230 V150" stroke="#A8C7B2" fill="none"/>
         <rect x="60" y="150" width="100" height="30" rx="7" fill="#04100A" stroke="#F87171"/><text x="110" y="170" fill="#E8F6EC">SRAM</text>
         <rect x="180" y="150" width="100" height="30" rx="7" fill="#04100A" stroke="#F87171"/><text x="230" y="170" fill="#E8F6EC">DRAM</text>
         <path d="M510 114 V132 H350 V150 M510 132 H460 V150 M510 132 H570 V150 M510 132 H660 V150" stroke="#A8C7B2" fill="none"/>
-        <rect x="305" y="150" width="90" height="30" rx="7" fill="#04100A" stroke="#60A5FA"/><text x="350" y="170" fill="#E8F6EC">ROM or OTP</text>
+        <rect x="305" y="150" width="90" height="30" rx="7" fill="#04100A" stroke="#60A5FA"/><text x="350" y="170" fill="#E8F6EC">ROM/OTP</text>
         <rect x="415" y="150" width="90" height="30" rx="7" fill="#04100A" stroke="#4ADE80" stroke-width="2"/><text x="460" y="170" fill="#4ADE80">EEPROM</text>
         <rect x="525" y="150" width="90" height="30" rx="7" fill="#04100A" stroke="#4ADE80" stroke-width="2"/><text x="570" y="170" fill="#4ADE80">Flash</text>
         <rect x="625" y="150" width="50" height="30" rx="7" fill="#04100A" stroke="#60A5FA"/><text x="650" y="170" fill="#E8F6EC">FRAM</text>
-        <text x="170" y="210" fill="#A8C7B2" font-size="11">variables, steak</text>
-        <text x="510" y="210" fill="#A8C7B2" font-size="11">the program code, settings, files</text>
-        <text x="340" y="240" fill="#FBBF24" font-size="11">The ATmega328P has the following: 32 KB Flash · 2 KB SRAM · 1 KB EEPROM</text>
+        <text x="170" y="210" fill="#A8C7B2" font-size="11">variables, stack</text>
+        <text x="510" y="210" fill="#A8C7B2" font-size="11">program code, settings, files</text>
+        <text x="340" y="240" fill="#FBBF24" font-size="11">Inside the ATmega328P: Flash 32 KB · SRAM 2 KB · EEPROM 1 KB</text>
       </g>
     </svg>
-    <figcaption><b>Figure 11.1 is shown below.</b> A classification of memory types. Green are the main characters in today's lesson.</figcaption>
+    <figcaption><b>Figure 11.1.</b> Classification of memory types. Green — the main “heroes” of today’s lesson.</figcaption>
   </figure>
-  <div class="table-wrap"><div class="cap">Table 11.1: Memory for the Arduino Uno and ESP32</div>
-  <table><thead><tr><th>Memory</th><th>It is ATmega328P</th><th>ESP32 (such as the ESP32-WROOM-32 module)</th><th>What is stored</th></tr></thead><tbody>
-    <tr><td><b>The Flash</b></td><td>32 KB internally (0.5 KB bootloader)</td><td>external SPI Flash, typically 4 MB per module</td><td>program, constants, NVS and file system in ESP32</td></tr>
-    <tr><td><b>SRAM</b></td><td>2 KB</td><td>~ 520 KB of internal SRAM</td><td>variables, stakes and heaps</td></tr>
-    <tr><td><b>EEPROM</b></td><td>1 KB separately</td><td>not Flash emulation</td><td>settings, counters</td></tr>
-    <tr><td>Architecture</td><td>Harvard: code and data on separate tiles</td><td>Flash is mapped to the address space by cache</td><td>The AVR requires a special command (LPM) to read Flash data</td></tr>
+  <div class="table-wrap"><div class="cap">Table 11.1. Memory of the ATmega328P (Arduino Uno) and ESP32</div>
+  <table><thead><tr><th>Memory</th><th>ATmega328P</th><th>ESP32 (for example, the ESP32-WROOM-32 module)</th><th>What is stored</th></tr></thead><tbody>
+    <tr><td><b>Flash</b></td><td>32 KB internal (0.5 KB — bootloader)</td><td>external SPI Flash, usually 4 MB on the module</td><td>program, constants, on the ESP32 also NVS and a file system</td></tr>
+    <tr><td><b>SRAM</b></td><td>2 KB</td><td>~520 KB internal SRAM</td><td>variables, stack, heap</td></tr>
+    <tr><td><b>EEPROM</b></td><td>1 KB separate</td><td>none — emulated in Flash</td><td>settings, counters</td></tr>
+    <tr><td>Architecture</td><td>Harvard: code and data on separate buses</td><td>Flash is “mapped” into the address space through a cache</td><td>on AVR a special instruction (LPM) is needed to read data from Flash</td></tr>
   </tbody></table></div>
   <div class="grid c3">
-    <div class="feature"><div class="ic">and F</div><h4>Flash</h4><p>Books: printed once (upload), then read only.</p></div>
-    <div class="feature"><div class="ic">S is</div><h4>SRAM</h4><p>Desktop: writes and shuts down quickly, but when the light goes out The desk is cleaned.</p></div>
-    <div class="feature"><div class="ic">E and</div><h4>EEPROM</h4><p>Pocket notebook: small, you can write each byte separately, but cells are used.</p></div>
+    <div class="feature"><div class="ic">and F</div><h4>Flash</h4><p>A “book”: printed once (at upload), then only read. Large, cheap, erased page by page.</p></div>
+    <div class="feature"><div class="ic">S is</div><h4>SRAM</h4><p>A “desk”: written and erased quickly, but when the light goes out the desk is cleared. Very small.</p></div>
+    <div class="feature"><div class="ic">E and</div><h4>EEPROM</h4><p>A “pocket notebook”: small, each byte can be written separately, but the cells “wear out”.</p></div>
   </div>
 
-  <h3>Interactive: Uno memory map is also available</h3>
-  <p>Add parts to your sketch and watch the Arduino IDE report after compilation. <b>F()</b> and <b>PROGMEM</b> Turn on How much does SRAM light up? <b>and global</b> Counts variables; stack and heap (display buffer, String) are added after the run.</p>
+  <h3>Interactive: Uno memory map</h3>
+  <p>Add parts to your sketch and watch what the Arduino IDE reports after compilation. Then turn on <b>F()</b> and <b>PROGMEM</b> — how much “lighter” does the SRAM get? Note: the IDE counts only <b>global</b> variables; the stack and heap (display buffer, String) are added after startup.</p>
   <div class="card" id="m11-mm">
     <div class="m11-opts"></div>
     <div class="m11-bxs"></div>
     <pre class="m11-ide"></pre>
     <div class="m11-rt"></div>
-    <p class="m11-note">The numbers are approximate (depending on the compiler and library version), but the ratios are close to reality.</p>
+    <p class="m11-note">The figures are approximate (they differ with the compiler and library version), but the proportions are close to reality.</p>
   </div>
   <div class="w-tf" data-title="Quick check: Topic 11.1"><script type="application/json">
   [{"s":"Arduino Uno’da global o‘zgaruvchilar Flash’da saqlanadi.","a":false,"e":"O‘zgaruvchilar SRAM da. Flash’da faqat ularning boshlang‘ich qiymatlari (ishga tushganda SRAM ga ko‘chiriladi)."},
@@ -721,38 +721,38 @@ code{color:var(--accent)}
   </script></div>
 </section>
 
-<section class="sec" data-toc="The structure of the EEPROM" data-sub="Topic 11.2">
+<section class="sec" data-toc="EEPROM structure" data-sub="Topic 11.2">
   <h2>Structure and operating principle of EEPROM memory</h2>
-  <p class="lead-p">A ROM called EEPROM (Electrically Erasable Programmable Read-Only Memory) history: it can be erased and rewritten, but only if you <b>electrically</b> and <b>byte-byte</b> The previous EPROMs were turned off by being exposed to ultraviolet light for 10 minutes and 20 seconds!</p>
-  <h3>What's inside the cell?</h3>
+  <p class="lead-p">EEPROM (Electrically Erasable Programmable Read-Only Memory) — the “ROM” in its name is historical: it can be erased and rewritten, but this is done <b>electrically</b> and <b>byte by byte</b>. The earlier EPROMs were erased by “baking” them under an ultraviolet lamp for 10–20 minutes!</p>
+  <h3>What is inside a cell?</h3>
   <figure class="fig">
-    <svg viewBox="0 0 680 220" role="img" aria-label="Transistor with floating gate">
+    <svg viewBox="0 0 680 220" role="img" aria-label="Floating-gate transistor">
       <g font-family="Space Mono, monospace" font-size="12">
-        <rect x="60" y="150" width="300" height="50" fill="#3B2A0E" stroke="#FBBF24"/><text x="210" y="182" fill="#FBBF24" text-anchor="middle">silicon base (substrate)</text>
+        <rect x="60" y="150" width="300" height="50" fill="#3B2A0E" stroke="#FBBF24"/><text x="210" y="182" fill="#FBBF24" text-anchor="middle">silicon substrate</text>
         <rect x="70" y="135" width="70" height="20" fill="#1E2A44" stroke="#60A5FA"/><text x="105" y="149" fill="#60A5FA" text-anchor="middle" font-size="10">istok</text>
         <rect x="280" y="135" width="70" height="20" fill="#1E2A44" stroke="#60A5FA"/><text x="315" y="149" fill="#60A5FA" text-anchor="middle" font-size="10">stok</text>
-        <rect x="140" y="118" width="140" height="10" fill="#334155"/><rect x="140" y="92" width="140" height="22" fill="#0E3B2A" stroke="#4ADE80" stroke-width="2"/><text x="210" y="108" fill="#4ADE80" text-anchor="middle" font-size="11">floating prison</text>
+        <rect x="140" y="118" width="140" height="10" fill="#334155"/><rect x="140" y="92" width="140" height="22" fill="#0E3B2A" stroke="#4ADE80" stroke-width="2"/><text x="210" y="108" fill="#4ADE80" text-anchor="middle" font-size="11">floating gate</text>
         <g fill="#FBBF24"><circle cx="165" cy="103" r="3"/><circle cx="185" cy="103" r="3"/><circle cx="235" cy="103" r="3"/><circle cx="255" cy="103" r="3"/></g>
-        <rect x="140" y="80" width="140" height="10" fill="#334155"/><rect x="140" y="50" width="140" height="28" fill="#1F2937" stroke="#A8C7B2"/><text x="210" y="69" fill="#E8F6EC" text-anchor="middle" font-size="11">the name of the control</text>
-        <text x="210" y="40" fill="#A8C7B2" text-anchor="middle" font-size="11">thin oxide electrons pass through tunnel</text>
-        <g font-size="12" fill="#E8F6EC"><text x="400" y="60">Charged → transistor closed → 0</text><text x="400" y="88">Uncharged → open → 1 (off = 0xFF)</text>
-        <text x="400" y="122" fill="#A8C7B2">Write/write: high voltage electrons</text><text x="400" y="140" fill="#A8C7B2">excavated by oxide (Fowler Nordheim tunneling).</text>
-        <text x="400" y="170" fill="#F87171">Each cycle damages the oxide slightly →</text><text x="400" y="188" fill="#F87171">~ After 100,000 cycles, the cell is unreliable.</text></g>
+        <rect x="140" y="80" width="140" height="10" fill="#334155"/><rect x="140" y="50" width="140" height="28" fill="#1F2937" stroke="#A8C7B2"/><text x="210" y="69" fill="#E8F6EC" text-anchor="middle" font-size="11">control gate</text>
+        <text x="210" y="40" fill="#A8C7B2" text-anchor="middle" font-size="11">thin oxide — electrons pass through by “tunneling”</text>
+        <g font-size="12" fill="#E8F6EC"><text x="400" y="60">Charge present → transistor closed → “0”</text><text x="400" y="88">No charge → open → “1” (erased = 0xFF)</text>
+        <text x="400" y="122" fill="#A8C7B2">Writing/erasing: a high voltage “pushes” electrons</text><text x="400" y="140" fill="#A8C7B2">through the oxide (Fowler–Nordheim tunneling).</text>
+        <text x="400" y="170" fill="#F87171">Each cycle damages the oxide a little →</text><text x="400" y="188" fill="#F87171">after ~100,000 cycles the cell is unreliable.</text></g>
       </g>
     </svg>
-    <figcaption><b>Figure 11.2 is shown below.</b> The EEPROM/Flash cell is charged instantaneously floating.</figcaption>
+    <figcaption><b>Figure 11.2.</b> EEPROM/Flash cell: the charge “trap” — the floating gate.</figcaption>
   </figure>
-  <div class="table-wrap"><div class="cap">Table 11.2 . Description of the ATmega328P EEPROM (according to the datasheet)</div>
-  <table><thead><tr><th>Parameter</th><th>Value of</th><th>Practical conclusion</th></tr></thead><tbody>
-    <tr><td>Size</td><td>1024 bytes, address is 0...1023</td><td>enough for settings, no for journal</td></tr>
-    <tr><td>Unit of record</td><td>1 byte (delete + write together)</td><td>one cell can be changed without touching the others</td></tr>
-    <tr><td>Writing time</td><td>~ 3.3 ms / byte</td><td>Full writing of 1 KB takes ~ 3.4 s</td></tr>
-    <tr><td>Resource</td><td>100 000 write/delete cycles</td><td><code>loop()</code> unconditional writing prohibited</td></tr>
-    <tr><td>Duration of storage</td><td>20 years at 85 °C, 100 years at 25 °C</td><td>settings are retained for the lifetime of the device</td></tr>
-    <tr><td>New state</td><td>and 0xFF (255)</td><td>not written needs to be checked</td></tr>
+  <div class="table-wrap"><div class="cap">Table 11.2. ATmega328P EEPROM characteristics (from the datasheet)</div>
+  <table><thead><tr><th>Parameter</th><th>Value</th><th>Practical conclusion</th></tr></thead><tbody>
+    <tr><td>Size</td><td>1024 bytes, addresses 0…1023</td><td>enough for settings, not for a log</td></tr>
+    <tr><td>Write unit</td><td>1 byte (erase + write together)</td><td>one cell can be changed without touching the others</td></tr>
+    <tr><td>Write time</td><td>~3.3 ms / byte</td><td>writing the whole 1 KB takes ~3.4 s</td></tr>
+    <tr><td>Resource</td><td>100,000 write/erase cycles</td><td>unconditional writing in <code>loop()</code> is forbidden</td></tr>
+    <tr><td>Data retention</td><td>20 years at 85 °C, 100 years at 25 °C</td><td>settings are kept for the whole life of the device</td></tr>
+    <tr><td>New state</td><td>0xFF (255)</td><td>a check is needed to detect “never written”</td></tr>
   </tbody></table></div>
-  <h3>At the register level, how do you write EEPROM?</h3>
-  <p><code>EEPROM.write()</code> behind it there are three registers: <b>EEAR</b> (address), <b>EEDR</b> (information) and <b>EECR</b> (administrative bits: EEPE start writing, EEMPE basic permission, EERE read). Example C from the datasheet:</p>
+  <h3>At register level: how is EEPROM written?</h3>
+  <p>Behind <code>EEPROM.write()</code> stand three registers: <b>EEAR</b> (address), <b>EEDR</b> (data) and <b>EECR</b> (control bits: EEPE — start writing, EEMPE — “master enable”, EERE — read). The C example from the datasheet:</p>
   <pre class="code"><span class="code-cap">ATmega328P datasheet — writing to EEPROM</span><span class="tk">void</span> <span class="tb">EEPROM_write</span>(<span class="tk">unsigned int</span> manzil, <span class="tk">unsigned char</span> qiymat) {
   <span class="tk">while</span> (EECR &amp; (<span class="tn">1</span> &lt;&lt; EEPE));   <span class="tc">// oldingi yozish tugashini kutamiz (~3,3 ms)</span>
   EEAR = manzil;                     <span class="tc">// manzil registri</span>
@@ -760,15 +760,15 @@ code{color:var(--accent)}
   EECR |= (<span class="tn">1</span> &lt;&lt; EEMPE);            <span class="tc">// «asosiy ruxsat»</span>
   EECR |= (<span class="tn">1</span> &lt;&lt; EEPE);             <span class="tc">// 4 takt ichida — yozishni boshlash</span>
 }</pre>
-  <div class="callout note"><span class="ct">Why in 4 bars?</span><p>This is random write protection: even if a program inserted the companion EEPE bit, it would not be possible to write without pre-inserting EEMPE. Therefore, during this sequence, interrupts (Lecture 6) are deleted otherwise the interrupt might hide 4 tacks .</p></div>
-  <h3>Interactive: How long does an EEPROM last?</h3>
-  <p>Choose a range and strategy to type, then move the time forward. You'll see how old each of the 64 cells is (red outdated).</p>
+  <div class="callout note"><span class="ct">Why “within 4 clock cycles”?</span><p>This protects against accidental writes: even if the program “strays” and sets the EEPE bit, no write happens unless EEMPE was set just before. That is why interrupts (Lecture 6) are disabled during this sequence — otherwise an interrupt could “eat up” the 4 clock cycles.</p></div>
+  <h3>Interactive: how long does EEPROM “live”?</h3>
+  <p>Choose the write interval and strategy, then move time forward. You will see how worn each of the 64 cells is (red — endurance used up).</p>
   <div class="card" id="m11-wear">
     <div class="m11-wrow">
-      <label>Writing intervals <select class="m11-int"><option value="0.01">every 10 ms</option><option value="0.1">every 100 ms</option><option value="1" selected>every 1 s</option><option value="60">every minute</option><option value="3600">every hour</option></select></label>
-      <label>Strategy <select class="m11-str"><option value="w">write() every time</option><option value="u">update ((() changes less than 10 times</option><option value="n">storage every 10th case</option><option value="l">wear leveling 64 cells</option></select></label>
+      <label>Write interval <select class="m11-int"><option value="0.01">every 10 ms</option><option value="0.1">every 100 ms</option><option value="1" selected>every 1 s</option><option value="60">every minute</option><option value="3600">every hour</option></select></label>
+      <label>Strategy <select class="m11-str"><option value="w">write() — every time</option><option value="u">update() — the value changes 10 times less often</option><option value="n">save on every 10th event</option><option value="l">wear leveling — spread over 64 cells</option></select></label>
     </div>
-    <label class="m11-tl">Date and time: <input type="range" min="0" max="1000" value="0" class="m11-t" aria-label="Time"><output class="m11-to">0</output></label>
+    <label class="m11-tl">Time: <input type="range" min="0" max="1000" value="0" class="m11-t" aria-label="Time"><output class="m11-to">0</output></label>
     <div class="m11-grid"></div>
     <div class="m11-wres"></div>
   </div>
@@ -779,32 +779,32 @@ code{color:var(--accent)}
 
 <section class="sec" data-toc="Flash memory" data-sub="Topic 11.3">
   <h2>Features and use of Flash memory</h2>
-  <p class="lead-p">Flash is the older brother of EEPROM: it's the same floating cell, but not byte-by-byte. <b>large blocks</b> This makes it cheap and compact so the code actually lives in Flash.</p>
-  <div class="table-wrap"><div class="cap">Table 11.3 Comparison between EEPROM and Flash</div>
-  <table><thead><tr><th>Property</th><th>This is EEPROM (ATmega328P)</th><th>Flash (ATmega328P) is also available .</th><th>Flash (ESP32 module) is not supported</th></tr></thead><tbody>
-    <tr><td>Size</td><td>1 KB of data</td><td>32 KB or more</td><td>typically 4 MB (output)</td></tr>
-    <tr><td>Unit of Deletion</td><td>1 byte</td><td>page 128 bytes (64 words)</td><td>sector 4 KB</td></tr>
-    <tr><td>Resource</td><td>100 000</td><td>10 000</td><td>micro-schema dependent (usually tens of thousands)</td></tr>
-    <tr><td>Who writes</td><td>the program (EEPROM.h)</td><td>bootloader / programmer</td><td>bootloader, OTA, NVS, and file system</td></tr>
-    <tr><td>Regular content</td><td>settings</td><td>the program, the PROGMEM tables</td><td>the program, OTA copy, NVS, LittleFS files</td></tr>
+  <p class="lead-p">Flash is the “big brother” of EEPROM: the same floating-gate cell, but erased not byte by byte but in <b>large blocks</b>. That makes it cheap and dense — which is why program code lives in Flash.</p>
+  <div class="table-wrap"><div class="cap">Table 11.3. Comparison of EEPROM and Flash</div>
+  <table><thead><tr><th>Feature</th><th>EEPROM (ATmega328P)</th><th>Flash (ATmega328P)</th><th>Flash (ESP32 module)</th></tr></thead><tbody>
+    <tr><td>Size</td><td>1 KB</td><td>32 KB</td><td>usually 4 MB (external)</td></tr>
+    <tr><td>Erase unit</td><td>1 byte</td><td>page — 128 bytes (64 words)</td><td>sector — 4 KB</td></tr>
+    <tr><td>Resource</td><td>100 000</td><td>10 000</td><td>depends on the chip (usually tens of thousands)</td></tr>
+    <tr><td>Who writes it</td><td>the program (EEPROM.h)</td><td>bootloader / programmer</td><td>bootloader, OTA, NVS, file system</td></tr>
+    <tr><td>Typical contents</td><td>settings</td><td>program, PROGMEM tables</td><td>program, OTA copy, NVS, LittleFS files</td></tr>
   </tbody></table></div>
-  <h3>Bootloader: How do you write to Arduino on a USB?</h3>
+  <h3>Bootloader: how is an Arduino “written over USB”?</h3>
   <ol class="steps">
-    <li><div class="st-title">Open the IDE port</div><p>The DTR signal will reload Uno and the control will appear at the end of Flash <b>Optiboot is</b> This is a 512 byte file.</p></li>
-    <li><div class="st-title">Bootloader is turned off</div><p>It waits for a command from the UART, and if it doesn't, it runs a simple sketch.</p></li>
-    <li><div class="st-title">Write page by page</div><p>The new code is accepted in 128 byte pages: page deleted → written → checked. Therefore, the Flash resource (10,000) is measured as number of downloads</p></li>
-    <li><div class="st-title">EEPROM is not touched</div><p>Bootloader writes only Flash The settings in the EEPROM are saved after a new sketch.</p></li>
+    <li><div class="st-title">The IDE opens the port</div><p>The DTR signal restarts the Uno and control passes to <b>Optiboot</b> at the end of Flash (512 bytes).</p></li>
+    <li><div class="st-title">The bootloader “listens”</div><p>It waits briefly for a command from the UART. If none comes, it starts the ordinary sketch.</p></li>
+    <li><div class="st-title">Writing page by page</div><p>The new code is received in 128-byte pages: a page is erased → written → verified. That is why Flash endurance (10,000) is measured in “number of uploads”.</p></li>
+    <li><div class="st-title">EEPROM is not touched</div><p>The bootloader writes only Flash — the settings in EEPROM are kept even after a new sketch.</p></li>
   </ol>
-  <h3>PROGMEM and F(): Rescue the SRAM</h3>
-  <p>The AVR <b>The Harvard architecture</b>: code (Flash) and data (SRAM) in separate address fields. <code>Serial.println("Salom")</code> when the text Hello in <b>Moved to SRAM</b> even <code>const</code> It's 30 long messages, and half of the 2KB is gone.</p>
+  <h3>PROGMEM and F(): rescuing SRAM</h3>
+  <p>AVR has a <b>Harvard architecture</b>: code (Flash) and data (SRAM) are in separate address spaces. So the text “Salom” in <code>Serial.println("Salom")</code> is <b>copied into SRAM</b> at startup — even if it is <code>const</code>! 30 long messages — and half of the 2 KB is gone.</p>
   <div class="grid c2">
-    <div class="card"><h4 style="margin-top:0;color:var(--bad)">Eats up SRAM</h4><pre class="code">Serial.println(<span class="ts">"Issiqxona: harorat me’yorda"</span>);
+    <div class="card"><h4 style="margin-top:0;color:var(--bad)">✕ eats SRAM</h4><pre class="code">Serial.println(<span class="ts">"Issiqxona: harorat me’yorda"</span>);
 <span class="tk">const int</span> sinus[<span class="tn">256</span>] = { … };   <span class="tc">// 512 bayt SRAM!</span></pre></div>
-    <div class="card"><h4 style="margin-top:0;color:var(--ok)">✓ Remains in Flash</h4><pre class="code">Serial.println(F(<span class="ts">"Issiqxona: harorat me’yorda"</span>));
+    <div class="card"><h4 style="margin-top:0;color:var(--ok)">✓ stays in Flash</h4><pre class="code">Serial.println(F(<span class="ts">"Issiqxona: harorat me’yorda"</span>));
 <span class="tk">const int</span> sinus[<span class="tn">256</span>] PROGMEM = { … };
 <span class="tk">int</span> y = pgm_read_word(&amp;sinus[i]);  <span class="tc">// maxsus o‘qish</span></pre></div>
   </div>
-  <div class="callout info"><span class="ct">What about ESP32?</span><p>In ESP32 <code>const</code> the data is automatically stored in Flash and read by cache as a normal variable, <code>F()</code> and <code>PROGMEM</code> Flash is partitioned: an app, a second copy for OTA, <b>NVS</b> (Preferences) and the file system (<b>The LittleFS</b> or old SPIFFS).</p></div>
+  <div class="callout info"><span class="ct">And on the ESP32?</span><p>On the ESP32 <code>const</code> data automatically stays in Flash and is read through the cache like an ordinary variable, while <code>F()</code> and <code>PROGMEM</code> “do nothing” and exist for compatibility. Flash is divided into partitions: the application (app), a second copy for OTA, <b>NVS</b> (Preferences) and a file system (<b>LittleFS</b> or the old SPIFFS).</p></div>
   <div class="w-tf" data-title="Quick check: Topic 11.3"><script type="application/json">
   [{"s":"Yangi sketch yuklanganda EEPROM dagi ma’lumotlar o‘chib ketadi.","a":false,"e":"Bootloader faqat Flash’ni yozadi."},
    {"s":"ATmega328P Flash’ini bitta bayt bo‘yicha o‘chirib yozish mumkin.","a":false,"e":"Flash sahifa (128 bayt) bo‘yicha o‘chiriladi."},
@@ -813,27 +813,27 @@ code{color:var(--accent)}
   </script></div>
 </section>
 
-<section class="sec" data-toc="Operating software" data-sub="Topic 11.4">
+<section class="sec" data-toc="Working from software" data-sub="Topic 11.4">
   <h2>Programming with EEPROM and Flash memories</h2>
-  <p class="lead-p">And now for the practical: Arduino <code>EEPROM.h</code> You can test each function on the virtual board at the bottom, which shows you how many times each cell of EEPROM has been written.</p>
-  <div class="table-wrap"><div class="cap">Table 11.4 - The functions of EEPROM.h</div>
-  <table><thead><tr><th>Function</th><th>Purpose</th><th>Effects on the resource</th></tr></thead><tbody>
-    <tr><td><code>EEPROM.read(a)</code></td><td>byte at a-address</td><td>no</td></tr>
-    <tr><td><code>EEPROM.write(a, b)</code></td><td>writes byte</td><td>1 cycle for each call</td></tr>
-    <tr><td><code>EEPROM.update(a, b)</code></td><td>write if there is a difference</td><td>only when changed</td></tr>
-    <tr><td><code>EEPROM.put(a, x)</code></td><td>writes any type (int, float, struct) to bytes</td><td>update only bytes changed in</td></tr>
-    <tr><td><code>EEPROM.get(a, x)</code></td><td>resets bytes to x</td><td>no</td></tr>
-    <tr><td><code>EEPROM[a]</code>, <code>EEPROM.length()</code></td><td>Massive style, size (1024)</td><td>write 1 cycle</td></tr>
+  <p class="lead-p">Now practice: Arduino’s <code>EEPROM.h</code> library, tables in Flash and modern methods on the ESP32. You will try each function on the virtual board below — there every EEPROM cell and the number of times it was written are visible.</p>
+  <div class="table-wrap"><div class="cap">Table 11.4. EEPROM.h functions</div>
+  <table><thead><tr><th>Function</th><th>Purpose</th><th>Effect on endurance</th></tr></thead><tbody>
+    <tr><td><code>EEPROM.read(a)</code></td><td>the byte at address a</td><td>no</td></tr>
+    <tr><td><code>EEPROM.write(a, b)</code></td><td>writes a byte</td><td>1 cycle on every call</td></tr>
+    <tr><td><code>EEPROM.update(a, b)</code></td><td>writes if different</td><td>only when changed</td></tr>
+    <tr><td><code>EEPROM.put(a, x)</code></td><td>writes any type (int, float, struct) into bytes</td><td>uses update inside — only changed bytes</td></tr>
+    <tr><td><code>EEPROM.get(a, x)</code></td><td>reassembles the bytes into x</td><td>no</td></tr>
+    <tr><td><code>EEPROM[a]</code>, <code>EEPROM.length()</code></td><td>array style, size (1024)</td><td>writing — 1 cycle</td></tr>
   </tbody></table></div>
-  <h3>Confidential settings: rule 4</h3>
+  <h3>Reliable settings: 4 rules</h3>
   <ol class="num-list">
-    <li><b>Map of addresses:</b> allocate space for each value: 0 magic byte, 1 brightness (byte), 2 5 temperature limit (float) and so on. Next address = previous + <code>sizeof()</code>.</li>
-    <li><b>Magic byte:</b> Write as the default setting if there is no special value at 0 (e.g., 0x42).</li>
-    <li><b>Control sum:</b> Add a checksum (or CRC) at the end of settings If power is lost while writing, you'll find corrupted data.</li>
-    <li><b>Subscribe to:</b> <code>put()</code>/<code>update()</code>, only when it changes, and if possible when the user clicks Save.</li>
+    <li><b>Address map:</b> allocate a place for each value: 0 — magic byte, 1 — brightness (byte), 2–5 — temperature threshold (float) and so on. Next address = previous + <code>sizeof()</code>.</li>
+    <li><b>Magic byte:</b> if address 0 does not hold a special value (for example, 0x42), write the default settings.</li>
+    <li><b>Checksum:</b> add a checksum (or CRC) at the end of the settings — if power fails during writing, you will detect the corrupted data.</li>
+    <li><b>Write rarely:</b> <code>put()</code>/<code>update()</code>, only on change and, if possible, when the user presses “Save”.</li>
   </ol>
-  <h3>Virtual board: Smart room settings</h3>
-  <p>Code Accepts Serial commands: <code>YORQIN 200</code>, <code>CHEGARA 26.5</code>, <code>KORSAT</code>Change the settings, then <b>Power on and off</b>Click to return values from EEPROM. Watch the bytes appear in the table below: what does a 2×5 float look like?</p>
+  <h3>Virtual board: “smart room” settings</h3>
+  <p>The code accepts Serial commands: <code>YORQIN 200</code>, <code>CHEGARA 26.5</code>, <code>KORSAT</code>. Change the settings, then press <b>↻ Power off and on</b> — the values come back from EEPROM. Watch the bytes appear in the table below: what does the float in cells 2–5 look like?</p>
   <div class="m11-host" data-cfg="demo"><script type="text/plain" class="m11-kod">
 #include <EEPROM.h>
 // Manzillar xaritasi
@@ -902,15 +902,15 @@ void loop() {
 }
 </script></div>
 
-  <h3>In ESP32: Preferences and LittleFS</h3>
+  <h3>On the ESP32: Preferences and LittleFS</h3>
   <div class="tabs">
     <div class="tab" data-label="Preferences (NVS)"><pre class="code"><span class="code-cap">ESP32 — key-value storage</span><span class="tk">#include</span> <span class="ts">&lt;Preferences.h&gt;</span>
 Preferences prefs;
 
 <span class="tk">void</span> <span class="tb">setup</span>() {
   Serial.begin(<span class="tn">115200</span>);
-  prefs.begin(<span class="ts">"xona"</span>, <span class="tk">false</span>);              <span class="tc">// "xona" nomli bo‘lim, yozish rejimi</span>
-  <span class="tk">int</span> n = prefs.getInt(<span class="ts">"yoqilish"</span>, <span class="tn">0</span>);     <span class="tc">// yo‘q bo‘lsa — 0</span>
+  prefs.begin(<span class="ts">"xona"</span>, <span class="tk">false</span>);              <span class="tc">// namespace "xona", read-write mode</span>
+  <span class="tk">int</span> n = prefs.getInt(<span class="ts">"yoqilish"</span>, <span class="tn">0</span>);     <span class="tc">// 0 if absent</span>
   prefs.putInt(<span class="ts">"yoqilish"</span>, n + <span class="tn">1</span>);
   String ssid = prefs.getString(<span class="ts">"ssid"</span>, <span class="ts">"—"</span>);
   Serial.printf(<span class="ts">"Yoqilish: %d, Wi-Fi: %s\n"</span>, n + <span class="tn">1</span>, ssid.c_str());
@@ -940,7 +940,7 @@ Preferences prefs;
 
   <div class="boss">
     <h3>Mini-task: greenhouse settings</h3>
-    <p>Write two functions: <code>saqla()</code> — <code>minHarorat</code> (float, address 4) and <code>sugorishDaqiqa</code> writes (int, address 8) to an EEPROM; <code>yukla()</code> reads them. <code>18.5</code> and <code>40</code> comes; when re-initiated <code>Min: 18.50 Sugorish: 40</code> should be (NaN and −1 instead of 15.00 and 30 on the new chip). <span class="xp">+ 40 XP</span></p>
+    <p>Write two functions: <code>saqla()</code> writes <code>minHarorat</code> (float, address 4) and <code>sugorishDaqiqa</code> (int, address 8) to EEPROM; <code>yukla()</code> reads them. <code>18.5</code> and <code>40</code> come from Serial; after restarting, <code>Min: 18.50 Sugorish: 40</code> must be printed (on a new chip, 15.00 and 30 instead of NaN and −1). <span class="xp">+40 XP</span></p>
     <div class="m11-host" data-cfg="task"><script type="text/plain" class="m11-kod">
 #include <EEPROM.h>
 float minHarorat = 15.0;
@@ -1010,9 +1010,9 @@ void loop() {
 </script></div>
   </div>
 
-  <h3>In Python: integrity checking with control set</h3>
-  <p>If the power goes out while writing to EEPROM, some of the settings will be new and some old. Simple protection: select the last byte so that all bytes are summed (mod 256) <b>0</b> If the sum is 0 or less, then is corrupted.</p>
-  <div class="w-py" id="py-1" data-title="Checking the EEPROM record" data-desc="Bytes in a row (decimal digits, last control byte). Sum of all bytes &amp; If 0xFF == 0, the data is intact, otherwise it's corrupted." data-stdin="10 20 30 196">
+  <h3>In Python: checking integrity with a checksum</h3>
+  <p>If power fails while writing to EEPROM, part of the settings stays new and part old. A simple protection: choose the last byte so that the sum of all bytes (mod 256) is <b>0</b>. If the sum is not 0 when reading, the data is corrupted.</p>
+  <div class="w-py" id="py-1" data-title="Checking an EEPROM record" data-desc="Bytes on one line (decimal numbers, the last is the check byte). If the sum of all bytes &amp; 0xFF == 0, print “Ma’lumot butun”, otherwise “Ma’lumot buzilgan”." data-stdin="10 20 30 196">
   <script type="text/plain" class="kod">
 baytlar = list(map(int, input().split()))
   </script>
@@ -1024,7 +1024,7 @@ if sum(baytlar) & 0xFF == 0:
 else:
     print("Ma’lumot buzilgan")
   </script></div>
-  <div class="w-order" data-title="How to safely update settings" data-desc="Put the steps in the correct order."><script type="application/json">
+  <div class="w-order" data-title="How to update settings safely" data-desc="Put the steps in the correct order."><script type="application/json">
   ["Foydalanuvchi yangi qiymatni kiritadi va «Saqlash»ni bosadi","Qiymat ruxsat etilgan oraliqda ekanini tekshiramiz","Yangi nazorat yig‘indisini hisoblaymiz","EEPROM.put() bilan qiymat va yig‘indini yozamiz","Qayta o‘qib, yig‘indi to‘g‘riligini tasdiqlaymiz","Foydalanuvchiga «Saqlandi» deb javob beramiz"]
   </script></div>
 </section>
@@ -1032,30 +1032,30 @@ else:
 <section class="sec" data-toc="Common mistakes" data-sub="Warning">
   <h2>Common mistakes</h2>
   <div class="table-wrap"><table><thead><tr><th>Error</th><th>Consequence</th><th>Correct answer</th></tr></thead><tbody>
-    <tr><td><code>loop()</code> per cycle <code>EEPROM.write()</code></td><td>cell invalidated in a few hours</td><td>only when changed: <code>update()</code>/<code>put()</code>, write less</td></tr>
-    <tr><td>int or float <code>write()</code> write to</td><td>only small bytes are stored</td><td><code>put()</code> / <code>get()</code></td></tr>
-    <tr><td>Addresses are stacked (int to 1, float to 2)</td><td>the values cancel out</td><td>map of addresses + <code>sizeof()</code></td></tr>
-    <tr><td>Too much text <code>F()</code> you</td><td>SRAM shortage: reload, waste</td><td><code>Serial.print(F("…"))</code></td></tr>
-    <tr><td>Large <code>const</code> the table PROGRAM you (AVR)</td><td>table takes up SRAM</td><td><code>PROGMEM</code> + <code>pgm_read_…()</code></td></tr>
-    <tr><td>Reading the PROGMEM array with a simple index</td><td>Read from another address in SRAM, not Flash</td><td><code>pgm_read_byte(&amp;jadval[i])</code></td></tr>
-    <tr><td>In ESP32 <code>EEPROM.commit()</code> forgotten</td><td>nothing when restarting</td><td>commit ((() or Preferences</td></tr>
+    <tr><td><code>EEPROM.write()</code> on every cycle of <code>loop()</code></td><td>the cell is unusable within a few hours</td><td>only on change: <code>update()</code>/<code>put()</code>, write less often</td></tr>
+    <tr><td>writing an int or float with <code>write()</code></td><td>only the low byte is saved</td><td><code>put()</code> / <code>get()</code></td></tr>
+    <tr><td>Addresses overlap (int at 1, float at 2)</td><td>the values corrupt each other</td><td>an address map + <code>sizeof()</code></td></tr>
+    <tr><td>Many long strings without <code>F()</code></td><td>SRAM shortage: restarts, “garbage”</td><td><code>Serial.print(F("…"))</code></td></tr>
+    <tr><td>A large <code>const</code> table without PROGMEM (AVR)</td><td>the table occupies SRAM</td><td><code>PROGMEM</code> + <code>pgm_read_…()</code></td></tr>
+    <tr><td>Reading a PROGMEM array with an ordinary index</td><td>a different address in SRAM is read, not Flash — “garbage”</td><td><code>pgm_read_byte(&amp;jadval[i])</code></td></tr>
+    <tr><td><code>EEPROM.commit()</code> forgotten on ESP32</td><td>nothing is there after restarting</td><td>commit() or Preferences</td></tr>
   </tbody></table></div>
 </section>
 
 <section class="sec" data-toc="Reinforcement" data-sub="Exercises">
   <h2>Reinforcement</h2>
   <div class="minut"><h4>// REMEMBER IN 1 MINUTE</h4><ol>
-    <li>Uno: 32 KB of flash (code), 2 KB of SRAM (variables) and 1 KB of EEPROM (settings).</li>
-    <li>EEPROM: byte-by-byte, ~3.3 ms, 100,000 cycles, which is new = 0xFF.</li>
-    <li>Flash: deleted with page (128 bytes), ~10,000 cycles, bootloader writes.</li>
-    <li>F() and PROGMEM leaves the text and tables in Flash (AVR).</li>
-    <li>put/get multi-byte types; update saves resources; magic byte + checksum reliability.  binary codes in computer science.</li>
-    <li>ESP32: EEPROM emulation (commit!), Preferences (NVS), and LittleFS are also included.</li>
+    <li>Uno: Flash 32 KB (code), SRAM 2 KB (variables), EEPROM 1 KB (settings).</li>
+    <li>EEPROM: byte by byte, ~3.3 ms, 100,000 cycles, new = 0xFF.</li>
+    <li>Flash: erased by page (128 bytes), ~10,000 cycles, written by the bootloader.</li>
+    <li>F() and PROGMEM keep strings and tables in Flash (AVR).</li>
+    <li>put/get — multi-byte types; update — saves endurance; magic byte + checksum — reliability.</li>
+    <li>ESP32: EEPROM emulation (commit!), Preferences (NVS), LittleFS.</li>
   </ol></div>
   <div class="hayot">
     <div><span class="e">:ik-uy:</span><b>Air conditioner</b>The last mode and temperature are in EEPROM: even if the power goes off and on, it carries on at 24 °C in “cooling” mode.</div>
     <div><span class="e">:ik-mashina:</span><b>Car mileage</b>The odometer value is updated frequently for many years, so wear leveling methods are used.</div>
-    <div><span class="e">:ik-wifi:</span><b>Smart widget</b>The ESP32-based socket stores the Wi-Fi name and password in NVS you don't have to reset it every time.</div>
+    <div><span class="e">:ik-wifi:</span><b>Smart socket</b>An ESP32-based socket keeps the Wi-Fi name and password in NVS — no need to set it up again every time.</div>
   </div>
   <div class="w-tf" data-title="True or false?"><script type="application/json">
   [{"s":"EEPROM.update() bir xil qiymat yozilganda resurs sarflamaydi.","a":true,"e":"Avval o‘qiydi, farq bo‘lmasa yozmaydi."},
@@ -1085,22 +1085,22 @@ else:
 <section class="sec" data-toc="Review questions" data-sub="Q&A">
   <h2>Review questions</h2>
   <div class="qa-list">
-    <details class="qa"><summary>What are the differences and examples of energy-dependent and non-energy-dependent memories?</summary><p>The volatile (SRAM, DRAM) is purged when the power goes out; the non-volatile (Flash, EEPROM, ROM, FRAM) is retained.</p></details>
-    <details class="qa"><summary>Compare the memory of ATmega328P and ESP32.</summary><p>ATmega328P: 32 KB of Flash, 2 KB of SRAM, 1 KB of EEPROM (all built-in). ESP32: ~520 KB of internal SRAM, external SPI Flash (usually 4 MB), no separate EEPROM Emulation or NVS in the flash.</p></details>
-    <details class="qa"><summary>How does an EEPROM cell work and why is it obsolete?</summary><p>A charge is stored in the floating cell; electrons are tunnelled through a thin oxide during write/write. Each cycle damages the oxide ~100,000 cycles, after which the cell becomes unreliable.</p></details>
-    <details class="qa"><summary>Why do we need the EEAR, EEDR, and EECR registers?</summary><p>EEAR is the address, EEDR is the write/read byte, and EECR is the control (reading sequence of EERE, writing sequence of EEMPE + EEPE).</p></details>
-    <details class="qa"><summary>Key differences between Flash and EEPROM?</summary><p>Flash is large and dense, deleted with page/sector, less resource (AVR: 10,000), for code. EEPROM is small, written byte-by-byte, larger resource (100,000), for settings.</p></details>
-    <details class="qa"><summary>What is a bootloader, and how does it write to Flash?</summary><p>A small program at the end of Flash that receives new code from UART when it is reloaded and deletes, writes, and checks 128 byte pages.</p></details>
-    <details class="qa"><summary>Why do we need PROGMEM and F(?</summary><p>In the Harvard architecture of AVR, constants are also moved to SRAM. PROGMEM/F() leaves them in Flash; read pgm_read_byte/word() or F() via functions that accept it.</p></details>
-    <details class="qa"><summary>What are the ways to save EEPROM resources?</summary><p>update/put; write only when changed or requested by the user; write every N occurrences; wear leveling split records into multiple cells.</p></details>
-    <details class="qa"><summary>What safeguards are in place to keep settings secure?</summary><p>Address mapping, magic byte (version), control sum/CRC, checking the range and going back to default.</p></details>
-    <details class="qa"><summary>When is EEPROM emulation, Preferences and LittleFS used in ESP32?</summary><p>EEPROM when moving (begin/commit) old Arduino code Preferences settings LittleFS files: logs, webpages, configuration JSON  command-line arguments.</p></details>
+    <details class="qa"><summary>The difference between volatile and non-volatile memory, with examples?</summary><p>Volatile (SRAM, DRAM) is cleared when power goes off; non-volatile (Flash, EEPROM, ROM, FRAM) keeps data. In an MCU: SRAM — variables, Flash — code, EEPROM — settings.</p></details>
+    <details class="qa"><summary>Compare the memory of the ATmega328P and the ESP32.</summary><p>ATmega328P: 32 KB Flash, 2 KB SRAM, 1 KB EEPROM (all internal). ESP32: ~520 KB internal SRAM, external SPI Flash (usually 4 MB), no separate EEPROM — emulation in Flash or NVS.</p></details>
+    <details class="qa"><summary>How does an EEPROM cell work and why does it wear out?</summary><p>A charge is stored on the floating gate; during writing/erasing electrons tunnel through a thin oxide. Each cycle damages the oxide — after ~100,000 cycles the cell becomes unreliable.</p></details>
+    <details class="qa"><summary>What are the EEAR, EEDR and EECR registers for?</summary><p>EEAR — address, EEDR — the byte to be written or just read, EECR — control (EERE read, the EEMPE + EEPE write sequence).</p></details>
+    <details class="qa"><summary>What are the main differences between Flash and EEPROM?</summary><p>Flash is large and dense, erased by page/sector, has lower endurance (AVR: 10,000), for code. EEPROM is small, written byte by byte, has higher endurance (100,000), for settings.</p></details>
+    <details class="qa"><summary>What is a bootloader and how does it write to Flash?</summary><p>A small program at the end of Flash: after a restart it receives new code from the UART and erases, writes and verifies it in 128-byte pages. On the Uno it is Optiboot, 512 bytes.</p></details>
+    <details class="qa"><summary>Why are PROGMEM and F() needed? How is the data read?</summary><p>In the AVR Harvard architecture even constants are copied into SRAM. PROGMEM/F() keep them in Flash; they are read with pgm_read_byte/word() or through functions that accept F().</p></details>
+    <details class="qa"><summary>Ways of saving EEPROM endurance?</summary><p>update/put; write only on change or when the user asks; write every N events; wear leveling — spreading records over many cells.</p></details>
+    <details class="qa"><summary>What protection is used to store settings reliably?</summary><p>An address map, a magic byte (version), a checksum/CRC, range checking and falling back to default values.</p></details>
+    <details class="qa"><summary>On the ESP32, when are EEPROM emulation, Preferences and LittleFS used?</summary><p>EEPROM — when porting old Arduino code (begin/commit). Preferences — settings (key-value). LittleFS — files: logs, web pages, configuration JSON.</p></details>
   </div>
 </section>
 
 <section class="sec" data-toc="Independent work" data-sub="Assignment">
   <h2>Independent work</h2>
-  <p>The subject of independent education in the science program is: <b>Developing a smart room model based on ESP32 .</b> This is a lesson in how your smart room can control all of the settings (lighting, temperature thresholds, timetables) that you want to set up. <b>in non-energy dependent memory</b> If you don't have ESP32, use the Arduino Uno + EEPROM or ESP32 on your Walkwi.</p>
+  <p>Independent study topic from the course syllabus: <b>“Develop a smart room model based on the ESP32.”</b> (6 hours). Linked to this lesson: your smart room must keep all its settings (lamp mode, temperature threshold, schedule) in <b>non-volatile memory</b> and restore them after being switched on again. If you have no ESP32, use an Arduino Uno + EEPROM or the ESP32 in Wokwi.</p>
   <div class="w-variant" data-title="Individual assignment"><script type="application/json">
   ["Chiroq: 3 ta rejim (kunduzgi/kechki/tungi) va yorqinlik — Preferences’da; tugma rejimni almashtiradi.",
    "Konditsioner modeli: maqsadli harorat (float) va rejim — NVS da; DHT22 bilan ventilyatorni boshqarish.",
@@ -1117,24 +1117,24 @@ else:
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (individual assignment)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
-    <tr><td>The model works according to the variant conditions, with settings reset when rebooted (video/Wokwi)</td><td>2</td></tr>
-    <tr><td>Storage mode correctly selected and justified (EEPROM / NVS / LittleFS), addresses or key maps</td><td>1</td></tr>
-    <tr><td>Reliability: standard values, checks and resource saving calculations</td><td>1</td></tr>
-    <tr><td>Schema, connection table, clean and annotated code</td><td>1</td></tr>
+    <tr><td>The model works according to the variant requirements, settings are restored after restarting (video/Wokwi)</td><td>2</td></tr>
+    <tr><td>The storage method is chosen correctly and justified (EEPROM / NVS / LittleFS), a map of addresses or keys</td><td>1</td></tr>
+    <tr><td>Reliability: default values, checks, a calculation of endurance savings</td><td>1</td></tr>
+    <tr><td>Schematic, wiring table, clean and commented code</td><td>1</td></tr>
   </tbody></table></div>
 </section>
 
 <section class="sec" data-toc="Summary" data-sub="Wrap-up">
   <h2>Summary</h2>
   <div class="takeaways">
-    <div><b>Three memories</b>This is Flash code, SRAM variables, and EEPROM settings.</div>
-    <div><b>Unicode numbers</b>Flash is 32 KB (for 32,256 sketches), SRAM is 2 KB, and EEPROM is 1 KB.</div>
-    <div><b>The EEPROM cell is</b>Floating prison; byte-by-byte, ~3.3 ms, 100,000 cycles, new = 0xFF.</div>
-    <div><b>The Flash</b>128 bytes, ~10,000 cycles; written in the bootloader, not in EEPROM.</div>
-    <div><b>Protect the SRAM</b>F() and PROGMEM; IDE only counts globals there's also a stack and heap.</div>
-    <div><b>EEPROM.h is</b>read/write/update bytes; put/get any type; update saves time.</div>
-    <div><b>Reliability</b>It has a map of destinations, magic bytes, checksums, default values.</div>
-    <div><b>ESP32</b>EEPROM emulation (commit), Preferences (NVS), and LittleFS files are also included.</div>
+    <div><b>Three memories</b>Flash — code, SRAM — variables, EEPROM — settings.</div>
+    <div><b>Uno figures</b>Flash 32 KB (32,256 for the sketch), SRAM 2 KB, EEPROM 1 KB.</div>
+    <div><b>EEPROM cell</b>Floating gate; byte by byte, ~3.3 ms, 100,000 cycles, new = 0xFF.</div>
+    <div><b>Flash</b>128-byte pages, ~10,000 cycles; written by the bootloader, which does not touch EEPROM.</div>
+    <div><b>Save SRAM</b>F() and PROGMEM; the IDE counts only globals — there are also the stack and heap.</div>
+    <div><b>EEPROM.h</b>read/write/update — a byte; put/get — any type; update saves endurance.</div>
+    <div><b>Reliability</b>Address map, magic byte, checksum, default values.</div>
+    <div><b>ESP32</b>EEPROM emulation (commit), Preferences (NVS), LittleFS files.</div>
   </div>
 <style>
 .m11-sim{border:1px solid var(--line);border-radius:16px;background:var(--surface);padding:12px;margin:14px 0}

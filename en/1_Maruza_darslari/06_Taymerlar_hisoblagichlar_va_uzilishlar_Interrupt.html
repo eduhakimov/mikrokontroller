@@ -612,7 +612,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/mikrokontroller/1_Maruza_darslari/06_Taymerlar_hisoblagichlar_va_uzilishlar_Interrupt.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/mikrokontroller/en/1_Maruza_darslari/06_Taymerlar_hisoblagichlar_va_uzilishlar_Interrupt.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/mikrokontroller/ru/1_Maruza_darslari/06_Taymerlar_hisoblagichlar_va_uzilishlar_Interrupt.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/mikrokontroller/zh/1_Maruza_darslari/06_Taymerlar_hisoblagichlar_va_uzilishlar_Interrupt.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/mikrokontroller/1_Maruza_darslari/06_Taymerlar_hisoblagichlar_va_uzilishlar_Interrupt.html">
 </head>
 <body data-prog="mk">
-<script type="application/json" id="lesson-meta">{"id": "M06", "kind": "maruza", "num": 6, "prog": "mk", "title": "Timers, counters and interrupts", "lead": "To find out that a Telegram message has arrived, you do not open the app every minute to check: the phone sends a <b>notification</b> itself. And when you put the kettle on, you do not stand next to it: you set a <b>timer</b>. It is the same in a microcontroller: <b>timers</b> measure time and count events, and <b>interrupts</b> call the processor immediately when something important happens. In this lesson you will learn how the ATmega328P timers work internally, the prescaler and CTC mode, the types of interrupts and their practical use in Arduino.", "duration": "2 academic hours (80 minutes)", "goals": ["you can explain the concepts of timer and counter, the Timer0, Timer1 and Timer2 timers of the ATmega328P and their roles in Arduino", "you can calculate the timer frequency and period from the prescaler, the TCNT and OCR registers and the Normal/CTC modes", "you can compare polling and interrupts and distinguish the types of interrupts (external, pin change, timer, peripheral)", "you can write an ISR with attachInterrupt() and follow the rules of volatile, atomic reading and ISRs", "you can write a non-blocking multitasking program based on millis()", "you can apply timers and interrupts to practical tasks such as a counter, a motion sensor and a reaction meter"], "plan": ["General idea of timers and counters", "How timers work in microcontrollers", "Interrupts and their types", "Using timers and interrupts in practical programming"], "file": "06_Taymerlar_hisoblagichlar_va_uzilishlar_Interrupt.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "M06", "kind": "maruza", "num": 6, "prog": "mk", "title": "Timers, counters and interrupts", "lead": "To find out that a Telegram message has arrived, you do not open the app every minute to check: the phone sends a <b>notification</b> itself. And when you put the kettle on, you do not stand next to it: you set a <b>timer</b>. It is the same in a microcontroller: <b>timers</b> measure time and count events, and <b>interrupts</b> call the processor immediately when something important happens. In this lesson you will learn how the ATmega328P timers work internally, the prescaler and CTC mode, the types of interrupts and their practical use in Arduino.", "duration": "2 academic hours (80 minutes)", "goals": ["explain the concepts of timer and counter, the Timer0, Timer1 and Timer2 timers of the ATmega328P and their roles in Arduino", "calculate the timer frequency and period from the prescaler, the TCNT and OCR registers and the Normal/CTC modes", "compare polling and interrupts and distinguish the types of interrupts (external, pin change, timer, peripheral)", "write an ISR with attachInterrupt() and follow the rules of volatile, atomic reading and ISRs", "write a non-blocking multitasking program based on millis()", "apply timers and interrupts to practical tasks such as a counter, a motion sensor and a reaction meter"], "plan": ["General idea of timers and counters", "How timers work in microcontrollers", "Interrupts and their types", "Using timers and interrupts in practical programming"], "file": "06_Taymerlar_hisoblagichlar_va_uzilishlar_Interrupt.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="Contents"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">µC</span><span>Microcontrollers and Programming</span></a>
@@ -643,12 +643,12 @@ code{color:var(--accent)}
   </div>
   <div class="num">06</div>
 </header>
-<section class="sec" data-toc="Goals and plan" data-no="★"><h2>Lesson goals and plan</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">By the end of the lesson you will…</h4><ul class="clean"><li>you can explain the concepts of timer and counter, the Timer0, Timer1 and Timer2 timers of the ATmega328P and their roles in Arduino</li><li>you can calculate the timer frequency and period from the prescaler, the TCNT and OCR registers and the Normal/CTC modes</li><li>you can compare polling and interrupts and distinguish the types of interrupts (external, pin change, timer, peripheral)</li><li>you can write an ISR with attachInterrupt() and follow the rules of volatile, atomic reading and ISRs</li><li>you can write a non-blocking multitasking program based on millis()</li><li>you can apply timers and interrupts to practical tasks such as a counter, a motion sensor and a reaction meter</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">Plan (according to the syllabus)</h4><ol class="plan"><li>General idea of timers and counters</li><li>How timers work in microcontrollers</li><li>Interrupts and their types</li><li>Using timers and interrupts in practical programming</li></ol></div></div><div class="pyto"><p>This is the simulator in this lesson <code>attachInterrupt()</code>, <code>volatile</code> and <code>millis()</code> So, in the ISR <code>delay()</code> The simulator will warn you that if you try to write a timer, it won't work like a real Arduino. <code>pre</code> in blocks: try it on a Walkwi or real record.</p></div></section>
-<div class="hook"><b class="q">Why doesn't Telegram drain the battery from the server every second?</b><p>If the phone said, "Any new messages every second?" it wouldn't have enough battery for a day. <b>disconnect</b> A microcontroller is like that: you can ask for a button to be pressed at any given moment, but the correct way would be if it stopped the processor and said, "Button pressed!" <b>the timer</b> It counts the beats even when the CPU is doing something else.</p></div>
+<section class="sec" data-toc="Goals and plan" data-no="★"><h2>Lesson goals and plan</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">By the end of the lesson you will be able to…</h4><ul class="clean"><li>explain the concepts of timer and counter, the Timer0, Timer1 and Timer2 timers of the ATmega328P and their roles in Arduino</li><li>calculate the timer frequency and period from the prescaler, the TCNT and OCR registers and the Normal/CTC modes</li><li>compare polling and interrupts and distinguish the types of interrupts (external, pin change, timer, peripheral)</li><li>write an ISR with attachInterrupt() and follow the rules of volatile, atomic reading and ISRs</li><li>write a non-blocking multitasking program based on millis()</li><li>apply timers and interrupts to practical tasks such as a counter, a motion sensor and a reaction meter</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">Plan (according to the syllabus)</h4><ol class="plan"><li>General idea of timers and counters</li><li>How timers work in microcontrollers</li><li>Interrupts and their types</li><li>Using timers and interrupts in practical programming</li></ol></div></div><div class="pyto"><p>The simulator in this lesson understands <code>attachInterrupt()</code>, <code>volatile</code> and <code>millis()</code>. If you write <code>delay()</code> inside an ISR, it will not work, just as on a real Arduino, and the simulator warns you. Code that configures a timer directly through registers is in the <code>pre</code> blocks: try it in Wokwi or on a real board.</p></div></section>
+<div class="hook"><b class="q">Why doesn’t Telegram drain the battery by asking the server every second?</b><p>If a phone asked “any new messages?” every second, the battery would not last a day. Instead it waits and receives an <b>interrupt</b> (a push notification) when a message arrives. A microcontroller is the same: it can “ask every instant” whether a button is pressed (polling), but the right way is for the hardware itself to stop the processor and call out “button pressed!”. Measuring time is the job of a separate piece of hardware, the <b>timer</b>: it keeps counting clock ticks even while the processor is busy with something else.</p></div>
 
 <section class="sec" data-toc="Key terms" data-sub="Glossary">
   <h2>Key terms</h2>
-  <p class="lead-p">First, try to memorize the meaning of a term and then click on it to check.</p>
+  <p class="lead-p">First try to recall the meaning of the term yourself, then click the card to check.</p>
   <div class="w-flip" data-title="10 key terms"><script type="application/json">
   [
    {"t":"Taymer (timer)","d":"Takt signalidan har tikda 1 ga oshadigan apparat hisoblagich. Vaqtni protsessorga bog‘liq bo‘lmagan holda o‘lchaydi."},
@@ -667,23 +667,23 @@ code{color:var(--accent)}
 
 <section class="sec" data-toc="Timer and counter" data-sub="Topic 6.1">
   <h2>General idea of timers and counters</h2>
-  <p class="lead-p">A timer is a second-hand clock inside the processor that counts the number of pulses coming from the clock generator and keeps going no matter what the processor is doing. <b>counter</b> It says,</p>
-  <div class="callout def"><span class="ct">Definition</span><p><strong>Timer or counter</strong> (Timer/Counter) An N-bit hardware register whose value increases by one bit with each input pulse. If the source of the impulse is an internal clock (via a prescaler) <b>the timer</b>, if it is an external pin <b>counter</b>. N-bit counter from 0 to 2<sup>N</sup> - Counts to 1 and then returns to 0 (overflow).</p></div>
+  <p class="lead-p">A timer is the “stopwatch” inside the processor. It counts pulses from the clock generator and keeps running whatever the processor is busy with. When the same block counts pulses on an external pin, it is called a <b>counter</b>.</p>
+  <div class="callout def"><span class="ct">Definition</span><p>A <strong>timer/counter</strong> (Timer/Counter) is an N-bit hardware register whose value increases by one on every pulse at its input. If the pulse source is the internal clock (via a prescaler) it is a <b>timer</b>; if an external pin, a <b>counter</b>. An N-bit counter counts from 0 to 2<sup>N</sup> − 1 and then returns to 0 (overflow).</p></div>
   <div class="grid c2">
-    <div class="card"><h4 style="margin-top:0">:ik-soat: As a timer</h4><p>16 MHz clock → prescaler → TCNT. For example, if the prescaler is 64, every 4 msec. <code>millis()</code>, <code>delay()</code>, PWM, <code>tone()</code> It's all built on timers.</p></div>
-    <div class="card"><h4 style="margin-top:0">:ik-kalkulyator: As a counter</h4><p>Each front on the outer pin (T0 or T1) increases the TCNT.The pulses of a water or gas meter, cycling wheel rotations are counted without processor intervention.</p></div>
+    <div class="card"><h4 style="margin-top:0">:ik-soat: As a timer</h4><p>16 MHz clock → prescaler → TCNT. For example, with a prescaler of 64 each tick is 4 µs. <code>millis()</code>, <code>delay()</code>, PWM, <code>tone()</code> are all built on top of timers.</p></div>
+    <div class="card"><h4 style="margin-top:0">:ik-kalkulyator: As a counter</h4><p>Every edge on an external pin (T0 or T1) increments TCNT. Pulses from a water or gas meter or the revolutions of a bicycle wheel are counted without the processor being involved.</p></div>
   </div>
-  <div class="table-wrap"><div class="cap">Table 6.1 Timers from the Arduino Uno ATmega328P</div>
-  <table><thead><tr><th>Timer</th><th>Division number</th><th>What Arduino is used for</th><th>PWM pins</th></tr></thead><tbody>
-    <tr><td><b>Timer0 is</b></td><td>8 bits (0255)</td><td><code>millis()</code>, <code>micros()</code>, <code>delay()</code></td><td>D5 and D6</td></tr>
-    <tr><td><b>Timer1 is</b></td><td>16 bits (065 535)</td><td>Servo library; best suited for specific periodic outages</td><td>D9 and D10</td></tr>
-    <tr><td><b>Timer2 is</b></td><td>8 bits (0255)</td><td><code>tone()</code></td><td>D3 and D11</td></tr>
+  <div class="table-wrap"><div class="cap">Table 6.1. ATmega328P (Arduino Uno) timers</div>
+  <table><thead><tr><th>Timer</th><th>Width</th><th>What Arduino uses it for</th><th>PWM pins</th></tr></thead><tbody>
+    <tr><td><b>Timer0</b></td><td>8 bit (0–255)</td><td><code>millis()</code>, <code>micros()</code>, <code>delay()</code></td><td>D5, D6</td></tr>
+    <tr><td><b>Timer1</b></td><td>16 bit (0–65,535)</td><td>Servo library; the most convenient for precise periodic interrupts</td><td>D9, D10</td></tr>
+    <tr><td><b>Timer2</b></td><td>8 bit (0–255)</td><td><code>tone()</code></td><td>D3, D11</td></tr>
   </tbody></table></div>
-  <div class="callout warn"><span class="ct">Attention</span><p>When you change the timer0 registers, <code>millis()</code> and <code>delay()</code> So you're going to want to make sure that your timer breaks. <b>Timer1 is</b> is selected (but it cannot be used in conjunction with the Servo library).</p></div>
-  <div class="callout info"><span class="ct">In ESP32</span><p>The ESP32 has four 64-bit general-purpose timers (two in each group), each with a 16-bit prescaler. The Arduino-ESP32 core contains special functions for them (such as timerBegin, timerAttachInterrupt); their parameters may vary depending on the kernel version check official documentation.</p></div>
+  <div class="callout warn"><span class="ct">Attention</span><p>If you change the Timer0 registers, <code>millis()</code> and <code>delay()</code> break. So <b>Timer1</b> is usually chosen for your own timer interrupts (but it cannot be used together with the Servo library).</p></div>
+  <div class="callout info"><span class="ct">On the ESP32</span><p>The ESP32 has four 64-bit general-purpose timers (two in each of two groups), each with a 16-bit prescaler. The Arduino-ESP32 core provides special functions for them (such as timerBegin and timerAttachInterrupt); their parameters may differ between core versions, so check the official documentation.</p></div>
 
-  <h3>Lab: Inside the 8-bit counter</h3>
-  <p>Here's an 8-bit timer like Timer0 running in slow mode. Select the prescaler: you can see how fast the counter is filling up in real time. When overflow occurs, a TOV flag will light up and increase the shutdown timer.</p>
+  <h3>Lab: inside an 8-bit counter</h3>
+  <p>Below an 8-bit counter similar to Timer0 is running in slow motion. Choose a prescaler and you will see how fast the counter overflows in “real” time. On overflow the TOV flag lights and the interrupt counter goes up.</p>
   <div class="card" id="m06-cnt">
     <style>
       #m06-cnt .m06c-bits{display:flex;gap:6px;margin:10px 0;flex-wrap:wrap}
@@ -699,8 +699,8 @@ code{color:var(--accent)}
       #m06-cnt .m06c-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent-2));width:0}
     </style>
     <h4 style="margin-top:0">:ik-soat: TCNT0: an 8-bit counter</h4>
-    <div class="m06c-r"><label>Prescaler is <select class="m06c-p" aria-label="The Prescaler"><option>1</option><option>8</option><option selected>64</option><option>256</option><option>1024</option></select></label>
-      <label>The animation speed: <select class="m06c-s" aria-label="The animation speed"><option value="40">slow</option><option value="12" selected>medium</option><option value="3">tez</option></select></label>
+    <div class="m06c-r"><label>Prescaler: <select class="m06c-p" aria-label="Prescaler"><option>1</option><option>8</option><option selected>64</option><option>256</option><option>1024</option></select></label>
+      <label>Animation speed: <select class="m06c-s" aria-label="Animation speed"><option value="40">slow</option><option value="12" selected>medium</option><option value="3">tez</option></select></label>
       <button type="button" class="btn sm m06c-pp">Pause</button><span class="m06c-tov">TOV0</span></div>
     <div class="m06c-bits" aria-label="TCNT0 bits"></div>
     <div class="m06c-bar"><i></i></div>
@@ -729,46 +729,46 @@ code{color:var(--accent)}
   </script></div>
 </section>
 
-<section class="sec" data-toc="Principle of timing" data-sub="Topic 6.2">
+<section class="sec" data-toc="How a timer works" data-sub="Topic 6.2">
   <h2>How timers work in microcontrollers</h2>
-  <p class="lead-p">The timer chain consists of four links: <b>the time source → prescaler → counter (TCNT) → block of comparison (OCR)</b>The result of the comparison sets a flag, calls an interrupt or replaces the pin itself without any processor input.</p>
+  <p class="lead-p">The timer chain has four links: <b>clock source → prescaler → counter (TCNT) → compare unit (OCR)</b>. The result of the comparison sets a flag, raises an interrupt or toggles a pin by itself, without the processor.</p>
   <figure class="fig">
-    <svg viewBox="0 0 700 200" role="img" aria-label="Block diagram of the timer">
+    <svg viewBox="0 0 700 200" role="img" aria-label="Timer block diagram">
       <defs><marker id="m06ar" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#A8C7B2"/></marker></defs>
       <g font-family="Space Mono, monospace" font-size="12">
         <rect x="10" y="70" width="100" height="50" rx="8" fill="#13324A" stroke="#60A5FA"/><text x="60" y="92" fill="#BFE3F2" text-anchor="middle">clk 16 MHz</text><text x="60" y="108" fill="#7FB8E0" text-anchor="middle" font-size="10">or pin T0/T1</text>
         <rect x="150" y="70" width="110" height="50" rx="8" fill="#2A2410" stroke="#FBBF24"/><text x="205" y="92" fill="#FBBF24" text-anchor="middle">prescaler</text><text x="205" y="108" fill="#FBBF24" text-anchor="middle" font-size="10">÷1 ÷8 ÷64 ÷256 ÷1024</text>
-        <rect x="300" y="70" width="110" height="50" rx="8" fill="#0F2A1C" stroke="#4ADE80"/><text x="355" y="92" fill="#4ADE80" text-anchor="middle">TCNTn is</text><text x="355" y="108" fill="#A8C7B2" text-anchor="middle" font-size="10">+1 on each vertex</text>
-        <rect x="450" y="20" width="110" height="46" rx="8" fill="#2B1840" stroke="#C084FC"/><text x="505" y="40" fill="#C084FC" text-anchor="middle">What is OCRnA = ?</text><text x="505" y="56" fill="#C084FC" text-anchor="middle" font-size="10">comparison</text>
-        <rect x="450" y="124" width="110" height="46" rx="8" fill="#3a0d1a" stroke="#FB7185"/><text x="505" y="144" fill="#FB7185" text-anchor="middle">overflow?</text><text x="505" y="160" fill="#FB7185" text-anchor="middle" font-size="10">The flag of TOVn</text>
+        <rect x="300" y="70" width="110" height="50" rx="8" fill="#0F2A1C" stroke="#4ADE80"/><text x="355" y="92" fill="#4ADE80" text-anchor="middle">TCNTn</text><text x="355" y="108" fill="#A8C7B2" text-anchor="middle" font-size="10">+1 on every tick</text>
+        <rect x="450" y="20" width="110" height="46" rx="8" fill="#2B1840" stroke="#C084FC"/><text x="505" y="40" fill="#C084FC" text-anchor="middle">OCRnA = ?</text><text x="505" y="56" fill="#C084FC" text-anchor="middle" font-size="10">comparison</text>
+        <rect x="450" y="124" width="110" height="46" rx="8" fill="#3a0d1a" stroke="#FB7185"/><text x="505" y="144" fill="#FB7185" text-anchor="middle">overflow?</text><text x="505" y="160" fill="#FB7185" text-anchor="middle" font-size="10">TOVn flag</text>
         <rect x="600" y="70" width="90" height="50" rx="8" fill="#1E1E1E" stroke="#A8C7B2"/><text x="645" y="92" fill="#E8F6EC" text-anchor="middle">ISR</text><text x="645" y="108" fill="#A8C7B2" text-anchor="middle" font-size="10">or pin OCnA</text>
         <path d="M110 95 H148" stroke="#A8C7B2" stroke-width="2" marker-end="url(#m06ar)"/><path d="M260 95 H298" stroke="#A8C7B2" stroke-width="2" marker-end="url(#m06ar)"/>
         <path d="M410 88 L448 50" stroke="#A8C7B2" stroke-width="2" marker-end="url(#m06ar)"/><path d="M410 104 L448 140" stroke="#A8C7B2" stroke-width="2" marker-end="url(#m06ar)"/>
         <path d="M560 46 L598 84" stroke="#A8C7B2" stroke-width="2" marker-end="url(#m06ar)"/><path d="M560 146 L598 108" stroke="#A8C7B2" stroke-width="2" marker-end="url(#m06ar)"/>
-        <path d="M505 20 V8 H355 V68" stroke="#C084FC" stroke-dasharray="4 3" fill="none" marker-end="url(#m06ar)"/><text x="360" y="18" fill="#C084FC" font-size="10">CTC: TCNT is equal to 0</text>
+        <path d="M505 20 V8 H355 V68" stroke="#C084FC" stroke-dasharray="4 3" fill="none" marker-end="url(#m06ar)"/><text x="360" y="18" fill="#C084FC" font-size="10">CTC: TCNT = 0</text>
       </g>
     </svg>
-    <figcaption><b>Figure 6.1 is shown below.</b> Simplified block diagram of the timer/calculator</figcaption>
+    <figcaption><b>Fig. 6.1.</b> Simplified block diagram of a timer/counter</figcaption>
   </figure>
-  <h3>Basic formulas</h3>
-  <div class="table-wrap"><div class="cap">Table 6.2 . Timer accounts (F) and<sub>CPU</sub> = 16 MHz)</div>
+  <h3>Main formulas</h3>
+  <div class="table-wrap"><div class="cap">Table 6.2. Timer calculations (F<sub>CPU</sub> = 16 MHz)</div>
   <table><thead><tr><th>Quantity</th><th>Formula</th><th>Example</th></tr></thead><tbody>
-    <tr><td>Static time</td><td>t = N / F<sub>CPU</sub> (N prescaler)</td><td>N = 64 → 4 μS</td></tr>
-    <tr><td>Overflow period (n bits)</td><td>T = 2<sup>and n</sup> · N / F<sub>CPU</sub></td><td>8 bits, N = 64 → 1,024 ms (based on milliseconds)</td></tr>
-    <tr><td>CTC disconnect frequency</td><td>f = F<sub>CPU</sub> / (N · OCR + 1)</td><td>N = 256, OCR1A = 62 499 → 1 Hz is the</td></tr>
-    <tr><td>Required OCR</td><td>OCR = F<sub>CPU</sub> / (N · f) − 1</td><td>f = 1000 Hz, N = 64 → OCR is equal to 249</td></tr>
+    <tr><td>Duration of one tick</td><td>t = N / F<sub>CPU</sub> (N is the prescaler)</td><td>N = 64 → 4 µs</td></tr>
+    <tr><td>Overflow period (n bit)</td><td>T = 2<sup>n</sup> · N / F<sub>CPU</sub></td><td>8 bit, N = 64 → 1.024 ms (the basis of millis)</td></tr>
+    <tr><td>CTC interrupt frequency</td><td>f = F<sub>CPU</sub> / (N · (OCR + 1))</td><td>N = 256, OCR1A = 62,499 → 1 Hz</td></tr>
+    <tr><td>Required OCR</td><td>OCR = F<sub>CPU</sub> / (N · f) − 1</td><td>f = 1000 Hz, N = 64 → OCR = 249</td></tr>
   </tbody></table></div>
-  <div class="table-wrap"><div class="cap">Table 6.3 - Timer modes are</div>
+  <div class="table-wrap"><div class="cap">Table 6.3. Timer modes</div>
   <table><thead><tr><th>Mode</th><th>How it works</th><th>Where</th></tr></thead><tbody>
-    <tr><td>Normal</td><td>0 → MAX → overflow → 0</td><td>measuring long time, in milliseconds</td></tr>
-    <tr><td>CTC</td><td>0 → OCR → 0 (TOP is equal to OCR)</td><td>specific periodic interrupt, frequency generator</td></tr>
-    <tr><td>Fast PWM</td><td>0 → TOP; changes the output pin in OCR</td><td>analogWrite (), engine, LED brightness (lecture 7)</td></tr>
-    <tr><td>Phase Correct PWM</td><td>0 → TOP → 0 (not a number, but a triangle)</td><td>symmetrical PWM for engines</td></tr>
-    <tr><td>Input Capture (Timed by 1)</td><td>TCNT1 is copied at the front moment in a pin</td><td>measurement of pulse length, frequency</td></tr>
+    <tr><td>Normal</td><td>0 → MAX → overflow → 0</td><td>measuring long intervals, millis()</td></tr>
+    <tr><td>CTC</td><td>0 → OCR → 0 (TOP = OCR)</td><td>precise periodic interrupt, frequency generator</td></tr>
+    <tr><td>Fast PWM</td><td>0 → TOP; the output pin toggles at OCR</td><td>analogWrite(), motor, LED brightness (Lecture 7)</td></tr>
+    <tr><td>Phase Correct PWM</td><td>0 → TOP → 0 (a triangle, not a sawtooth)</td><td>symmetric PWM for motors</td></tr>
+    <tr><td>Input Capture (Timer1)</td><td>TCNT1 is copied at the moment of an edge on the pin</td><td>measuring pulse width and frequency</td></tr>
   </tbody></table></div>
 
-  <h3>Laboratory: Normal and CTC modes</h3>
-  <p>The graph shows the TCNT value over time (shaped like an interval). Change mode, prescaler and OCR: red lines interrupt (ISR) moments, bottom signal OCnA pin (rectangular signal generator) that changes at each match in CTC.</p>
+  <h3>Lab: Normal and CTC modes</h3>
+  <p>The graph shows the TCNT value over time (a sawtooth). Change the mode, prescaler and OCR: the red lines are the moments of interrupts (ISR), and the signal below is the OCnA pin that toggles on every match in CTC (a square wave generator).</p>
   <div class="card" id="m06-tim">
     <style>
       #m06-tim .m06t-c{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
@@ -781,10 +781,10 @@ code{color:var(--accent)}
     <h4 style="margin-top:0">:ik-grafik: Timer1 (16 bit) waveform</h4>
     <div class="m06t-c">
       <label>Mode: <select class="m06t-m" aria-label="Mode"><option value="ctc" selected>CTC</option><option value="nor">Normal</option></select></label>
-      <label>Prescaler is <select class="m06t-p" aria-label="The Prescaler"><option>1</option><option>8</option><option>64</option><option selected>256</option><option>1024</option></select></label>
-      <label>The OCR1A: <input type="range" class="m06t-r" min="100" max="65535" value="15624" aria-label="OCR1A"> <b class="m06t-rv"></b></label>
+      <label>Prescaler: <select class="m06t-p" aria-label="Prescaler"><option>1</option><option>8</option><option>64</option><option selected>256</option><option>1024</option></select></label>
+      <label>OCR1A: <input type="range" class="m06t-r" min="100" max="65535" value="15624" aria-label="OCR1A"> <b class="m06t-rv"></b></label>
     </div>
-    <canvas aria-label="Graph of TCNT1"></canvas>
+    <canvas aria-label="TCNT1 graph"></canvas>
     <div class="m06t-o"></div>
   </div>
   <script>
@@ -809,7 +809,7 @@ code{color:var(--accent)}
     w.querySelectorAll('select,input').forEach(function(e){ e.addEventListener('input',draw); e.addEventListener('change',draw); }); window.addEventListener('resize',draw); draw();
   })();
   </script>
-  <p>For example, prescaler 256 and OCR1A = 15,624 with a break of 4 Hz (every 250 ms). <code>loop()</code> and completely empty:</p>
+  <p>For example, with prescaler 256 and OCR1A = 15,624 the interrupt is 4 Hz (every 250 ms). Now let us write the same thing with registers on a real Uno: the D13 LED toggles in a 1 Hz interrupt while <code>loop()</code> is completely empty:</p>
   <pre class="code"><span class="code-cap">Timer1, CTC, 1 Hz interrupt (AVR registers)</span><span class="tk">void</span> <span class="tb">setup</span>() {
   <span class="tb">pinMode</span>(<span class="tn">13</span>, OUTPUT);
   <span class="tb">noInterrupts</span>();                 <span class="tc">// sozlash paytida uzilishlarni o‘chiramiz</span>
@@ -830,7 +830,7 @@ ISR(TIMER1_COMPA_vect) {              <span class="tc">// har 1 s da avtomatik c
 <span class="tk">void</span> <span class="tb">loop</span>() {
   <span class="tc">// bo‘sh — vaqtni taymer o‘lchaydi</span>
 }</pre>
-  <div class="w-py" id="py-1" data-title="Calculator of CTC" data-stdin="16000000\n1\n16" data-desc="Enter F_CPU (Hz), desired shutdown frequency f (Hz) and timer resolution (8 or 16). Test prescalers in the order [1, 8, 64, 256, 1024] to find the FIRST prescaler that does not exceed OCR = round(F/(N·f)) − 1 max (2^bit − 1). Extract N=256 OCR=62499 f=1.000 Hz (f actual frequency, 3 room). If no prescaler is found: It's not possible.">
+  <div class="w-py" id="py-1" data-title="CTC calculator" data-stdin="16000000\n1\n16" data-desc="F_CPU (Hz), the required interrupt frequency f (Hz) and the timer width (8 or 16) are input. Try the prescalers in the order [1, 8, 64, 256, 1024] and find the FIRST one for which OCR = round(F/(N·f)) − 1 does not exceed the maximum (2^bit − 1). Print in the form “N=256 OCR=62499 f=1.000 Hz” (f is the actual frequency, 3 decimals). If no suitable prescaler is found: “Mumkin emas”.">
   <script type="text/plain" class="kod">
 F = int(input())
 f = float(input())
@@ -858,29 +858,29 @@ if not topildi:
   </script></div>
 </section>
 
-<section class="sec" data-toc="Breaks and types" data-sub="Topic 6.3">
+<section class="sec" data-toc="Interrupts and their types" data-sub="Topic 6.3">
   <h2>Interrupts and their types</h2>
-  <p class="lead-p">The processor can detect an event in two ways: it often <b>by asking</b> (polling) or event <b>stops and calls</b> (interrupt) The second one is fast, it's efficient and it doesn't miss anything.</p>
-  <div class="callout def"><span class="ct">Definition</span><p><strong>Disconnect</strong> When a hardware or software event causes the processor to pause execution of the current program, switch to an ISR (Initialized Service Role) and resume where it left off.</p></div>
-  <h3>How does the breakup happen?</h3>
+  <p class="lead-p">A processor can learn about an event in two ways: it keeps <b>asking</b> often itself (polling), or the event <b>interrupts and calls</b> it (interrupt). The second is fast, economical and “misses” nothing.</p>
+  <div class="callout def"><span class="ct">Definition</span><p>An <strong>interrupt</strong> is when, as a result of a hardware or software event, the processor temporarily suspends the current program, jumps to a predefined service function (ISR) and, when it finishes, continues from where it stopped.</p></div>
+  <h3>How is an interrupt executed?</h3>
   <ol class="steps">
-    <li><div class="st-title">Event and Flag</div><p>For example, a descending front INTF0 flag is set on D2. continues if this disconnect and global permission (I-bit in SREG) are enabled.</p></li>
-    <li><div class="st-title">Exit the current command</div><p>The processor completes a running command and displays the location of the next (PC) <b>one piece</b> It's going to save you.</p></li>
-    <li><div class="st-title">Vector chart</div><p>Global interrupts are automatically switched off, the processor moves to ISR at the location on the interrupt vector table. In AVR, a response takes at least 4 cycles; with Arduino's attachInterrupt shell, it is several microseconds.</p></li>
-    <li><div class="st-title">ISR and return</div><p>ISR is performed, <code>RETI</code> The command resets the PC from a stack and restarts global outages. The main program continues as if nothing happened.</p></li>
+    <li><div class="st-title">Event and flag</div><p>For example, a falling edge on D2 sets the INTF0 flag. If this interrupt and the global enable (the I bit in SREG) are on, it proceeds.</p></li>
+    <li><div class="st-title">The current instruction finishes</div><p>The processor completes the instruction it is executing and saves the address of the next one (PC) on the <b>stack</b>.</p></li>
+    <li><div class="st-title">Vector table</div><p>Global interrupts are disabled automatically and the processor jumps to the address in the interrupt vector table, that is, to the ISR. On AVR the response takes at least 4 cycles; with Arduino’s attachInterrupt wrapper it is several microseconds.</p></li>
+    <li><div class="st-title">ISR and return</div><p>The ISR runs, then the <code>RETI</code> instruction restores PC from the stack and re-enables global interrupts. The main program continues as if nothing had happened.</p></li>
   </ol>
-  <div class="table-wrap"><div class="cap">Table 6.4 Types of breaks in the ATmega328P</div>
+  <div class="table-wrap"><div class="cap">Table 6.4. Interrupt types on the ATmega328P</div>
   <table><thead><tr><th>Type</th><th>Source</th><th>Example</th></tr></thead><tbody>
-    <tr><td><b>Externally</b></td><td>INT0 (D2), INT1 (D3); modes include LOW, CHANGE, RISING, FALLING</td><td>button, PIR key, encoder</td></tr>
-    <tr><td><b>Change the pin</b></td><td>PCINT023 almost any pin, 3 groups (by port); only the event of changed</td><td>multi-keyboard</td></tr>
-    <tr><td><b>The timer</b></td><td>overflow, compare match A/B, input capture (Timer1)</td><td>milliseconds ((), periodic measure, PWM</td></tr>
-    <tr><td><b>Periphery</b></td><td>UART (byte accepted), SPI, I2C (TWI), ADC (conversion finished), EEPROM is ready, analog comparator</td><td>Serial buffer, sensor reading</td></tr>
-    <tr><td><b>Watchdog</b></td><td>the observer timer has expired</td><td>Restore a suspended program</td></tr>
+    <tr><td><b>External</b></td><td>INT0 (D2), INT1 (D3); modes: LOW, CHANGE, RISING, FALLING</td><td>button, PIR sensor, encoder</td></tr>
+    <tr><td><b>Pin Change</b></td><td>PCINT0–23: almost any pin, 3 groups (by port); only the “changed” event</td><td>multi-button keypad</td></tr>
+    <tr><td><b>Timer</b></td><td>overflow, compare match A/B, input capture (Timer1)</td><td>millis(), periodic measurement, PWM</td></tr>
+    <tr><td><b>Peripherals</b></td><td>UART (byte received), SPI, I2C (TWI), ADC (conversion complete), EEPROM ready, analogue comparator</td><td>Serial buffer, sensor reading</td></tr>
+    <tr><td><b>Watchdog</b></td><td>the watchdog timer has expired</td><td>recovering a hung program</td></tr>
   </tbody></table></div>
-  <div class="callout info"><span class="ct">Priority is</span><p>If there are multiple interrupts waiting in the AVR, <b>higher in a vector table</b> (sub-addressed) interrupt is served first: RESET, then INT0, INT1, and so on. Other interrupts within the ISR are silently waiting. In ESP32, any GPIO can be the source of an interrupt, and the ISR typically <code>IRAM_ATTR</code> is determined by</p></div>
+  <div class="callout info"><span class="ct">Priority</span><p>If several interrupts are pending on AVR at once, the one <b>higher in the vector table</b> (lower address) is served first: RESET, then INT0, INT1 and so on. By default other interrupts wait while an ISR runs. On the ESP32 any GPIO can be an interrupt source and the ISR is usually marked with <code>IRAM_ATTR</code>.</p></div>
 
-  <h3>Lab: polling and disconnection</h3>
-  <p>The main program is busy with 400 ms of "heavy work" every cycle (e.g., refreshing the display). Polling mode only checks for a button between jobs, and disconnection occurs at any time. Give short pulses of 50 ms using either Random clicks or Stop and compare how many both modes detected.</p>
+  <h3>Lab: a race between polling and interrupts</h3>
+  <p>The main program is busy with 400 ms of “heavy work” in every cycle (for example, refreshing a display). Polling checks the button only between jobs, while the interrupt catches it at any moment. Give short 50 ms pulses with the “Random presses” or “Press” button and compare how many each method noticed.</p>
   <div class="card" id="m06-pol">
     <style>
       #m06-pol canvas{width:100%;height:190px;display:block;background:#05080F;border-radius:10px;border:1px solid var(--line);margin-top:10px}
@@ -888,8 +888,8 @@ if not topildi:
       #m06-pol .m06p-o div{padding:6px 12px;border-radius:10px;background:var(--surface-2);font-family:var(--f-mono);font-size:.9rem}
     </style>
     <h4 style="margin-top:0">:ik-tez: Polling vs Interrupt (last 4 s)</h4>
-    <div class="row"><button type="button" class="btn sm primary m06p-b">Printed (50 ms)</button> <button type="button" class="btn sm m06p-r">10 clicks at random</button> <button type="button" class="btn sm m06p-c">Cleaning</button></div>
-    <canvas aria-label="Polling and outage time diagram"></canvas>
+    <div class="row"><button type="button" class="btn sm primary m06p-b">Press (50 ms)</button> <button type="button" class="btn sm m06p-r">10 random presses</button> <button type="button" class="btn sm m06p-c">Cleaning</button></div>
+    <canvas aria-label="Timing diagram of polling and interrupts"></canvas>
     <div class="m06p-o"></div>
   </div>
   <script>
@@ -916,19 +916,19 @@ if not topildi:
     requestAnimationFrame(upd);
   })();
   </script>
-  <h3>Writing rules of ISR</h3>
+  <h3>Rules for writing an ISR</h3>
   <div class="grid c2">
-    <div class="card"><h4 style="margin-top:0;color:var(--ok)">✓ Do it</h4><ul>
-      <li>the ISR <b>short</b> do: set a flag or raise the counter, do the heavy lifting <code>loop()</code> Leave it there.</li>
-      <li>Change the common variable to IR and loop (()) <code>volatile</code> " is the name of Jehovah's Witnesses.</li>
-      <li>Multi-byte (int, long) common variable in a loop <code>noInterrupts()</code> … <code>interrupts()</code> copy and read between (re-read).</li>
-      <li>For external disconnection in memory <code>digitalPinToInterrupt(2)</code> Write it down.</li>
+    <div class="card"><h4 style="margin-top:0;color:var(--ok)">✓ Do</h4><ul>
+      <li>Keep the ISR <b>short</b>: set a flag or increment a counter, leave the heavy work to <code>loop()</code>.</li>
+      <li>Declare a variable shared by the ISR and loop() as <code>volatile</code>.</li>
+      <li>Copy a shared multi-byte variable (int, long) in loop() between <code>noInterrupts()</code> … <code>interrupts()</code> (atomic read).</li>
+      <li>For an external interrupt on the Uno write <code>digitalPinToInterrupt(2)</code>.</li>
     </ul></div>
-    <div class="card"><h4 style="margin-top:0;color:var(--bad)">Do not</h4><ul>
-      <li>Within the ISR <code>delay()</code> does not work; <code>millis()</code> It's not going to increase in the RDI.</li>
-      <li>Within the ISR <code>Serial.print()</code> A slow and full buffer can cause a program to crash.</li>
-      <li>Long cycles, complicated calculations other disruptions.</li>
-      <li><code>attachInterrupt(2, …)</code> is not a pin, but the number of the disconnect (there is no such disconnect).</li>
+    <div class="card"><h4 style="margin-top:0;color:var(--bad)">✕ Don’t</h4><ul>
+      <li><code>delay()</code> inside an ISR does not work; <code>millis()</code> does not advance inside an ISR.</li>
+      <li><code>Serial.print()</code> inside an ISR is slow, and if the buffer fills up the program may hang.</li>
+      <li>Long loops and complex calculations: other interrupts are kept waiting.</li>
+      <li><code>attachInterrupt(2, …)</code>: on the Uno “2” is not a pin but an interrupt number (there is no such interrupt).</li>
     </ul></div>
   </div>
   <pre class="code"><span class="code-cap">a properly built interrupt: short ISR, data volatile, atomic read</span><span class="tk">volatile unsigned long</span> impuls = <span class="tn">0</span>;
@@ -957,9 +957,9 @@ if not topildi:
 
 <section class="sec" data-toc="Practical programming" data-sub="Topic 6.4">
   <h2>Using timers and interrupts in practical programming</h2>
-  <p class="lead-p">In practice , the Arduino programmer works with two tools: <b>millis()</b> Timer0 is a programmatic clock (for non-blocking multitasking) that calculates the timeout , and <b>attachInterrupt()</b> for immediate response to external events.</p>
-  <h3>multitasking with millis (())</h3>
-  <p>Each task remembers the last time it was performed and <code>loop()</code> "Is it time?" No one. <code>delay()</code> It doesn't have to wait for a loop, so the loop rotates hundreds of thousands of times per second and all tasks are executed simultaneously.</p>
+  <p class="lead-p">In practice an Arduino programmer works with two tools: <b>millis()</b>, a software clock counted by the Timer0 interrupt (for non-blocking multitasking), and <b>attachInterrupt()</b>, for an immediate response to external events.</p>
+  <h3>Multitasking with millis()</h3>
+  <p>Each task remembers its own “last time it ran”, and on every pass <code>loop()</code> asks “is it time?”. Nobody waits with <code>delay()</code>, so loop() spins hundreds of thousands of times a second and all the tasks run “simultaneously”.</p>
   <pre class="code"><span class="code-cap">template: non-blocking periodic task</span><span class="tk">unsigned long</span> oxirgi = <span class="tn">0</span>;
 <span class="tk">const unsigned long</span> ORALIQ = <span class="tn">500</span>;
 
@@ -970,10 +970,10 @@ if not topildi:
   }
   <span class="tc">// … boshqa vazifalar …</span>
 }</pre>
-  <div class="callout tip"><span class="ct">Did you know?</span><p><code>millis()</code> <code>unsigned long</code> It's going to take about 49.7 days for it to return to zero. <code>millis() - oxirgi &gt;= ORALIQ</code> It's just that the way we write is still valid because of sign-less arithmetic. <code>millis() &gt;= oxirgi + ORALIQ</code> And then it breaks down. <code>micros()</code> The accuracy is 4 μS on 16 MHz plates.</p></div>
+  <div class="callout tip"><span class="ct">Did you know?</span><p><code>millis()</code> returns <code>unsigned long</code> and wraps back to 0 after about 49.7 days. The expression <code>millis() - oxirgi &gt;= ORALIQ</code> works correctly even at that moment thanks to unsigned arithmetic, while <code>millis() &gt;= oxirgi + ORALIQ</code> breaks. The resolution of <code>micros()</code> on 16 MHz boards is 4 µs.</p></div>
 
-  <h3>Virtual Arduino: a workshop for timers and disconnects</h3>
-  <p>Model plate: LED on D13 and D8, buzzer on D9, button connected to GND on D2 (withdrawal INT0), motion sensor model of PIR on D3 (HIGH if movement, otherwise LOW by pull-down; withdrawal INT1). <code>attachInterrupt</code>, <code>detachInterrupt</code>, <code>digitalPinToInterrupt</code>, <code>noInterrupts/interrupts</code>, <code>volatile</code>, <code>millis/micros</code> ✓ Evaluate each task with a check Automatically controls the check button and the cursor.</p>
+  <h3>Virtual Arduino: timer and interrupt workshop</h3>
+  <p>On the breadboard: LEDs on D13 and D8, a buzzer on D9, a button to GND on D2 (interrupt INT0), a model PIR motion sensor on D3 (HIGH on motion, otherwise LOW through a pull-down; interrupt INT1). The simulator supports <code>attachInterrupt</code>, <code>detachInterrupt</code>, <code>digitalPinToInterrupt</code>, <code>noInterrupts/interrupts</code>, <code>volatile</code>, <code>millis/micros</code>. Grade each task with ✓ Check: the check operates the button and sensor itself.</p>
   <div id="m06-sim"></div>
   <script>
 (function(){
@@ -1482,14 +1482,14 @@ window[P+'_mcu'].core={translate:translate,Runtime:Runtime,mkLog:mkLog};
 
   <h3>In real projects</h3>
   <div class="grid c3">
-    <div class="feature"><div class="ic">:ik-qongiroq:</div><h4>School bell</h4><p>millis ((() (or RTC module) class schedule; button with the call of duty interrupted.</p></div>
-    <div class="feature"><div class="ic">:ik-daraxt:</div><h4>The greenhouse</h4><p>The water meter counts the pulses with a break; the pump runs on the timer for 10 minutes.</p></div>
-    <div class="feature"><div class="ic">:ik-mashina:</div><h4>The Velocomputer</h4><p>The magnet in the wheel closes the geron lock with each rotation disconnection; velocity = revolutions/time.</p></div>
-    <div class="feature"><div class="ic">:ik-koz:</div><h4>Protecting system</h4><p>The PIR sensor is triggered by the RISING interrupt; a timer measures the duration of the signal.</p></div>
-    <div class="feature"><div class="ic">:ik-sozlama:</div><h4>Rotary encoder</h4><p>The two channels (A, B) are read off with no loss of step when rotated quickly.</p></div>
-    <div class="feature"><div class="ic">:ik-qalqon:</div><h4>Watchdog</h4><p>If the application hangs (e.g., waiting for Wi-Fi), a tracking timer restarts the board.</p></div>
+    <div class="feature"><div class="ic">:ik-qongiroq:</div><h4>School bell</h4><p>Lesson timetable by millis() (or an RTC module); the duty bell button via an interrupt.</p></div>
+    <div class="feature"><div class="ic">:ik-daraxt:</div><h4>Greenhouse</h4><p>Water meter pulses are counted with an interrupt; the pump runs for 10 minutes on a timer.</p></div>
+    <div class="feature"><div class="ic">:ik-mashina:</div><h4>Bike computer</h4><p>A magnet on the wheel closes a reed switch on every revolution, giving an interrupt; speed = revolutions / time.</p></div>
+    <div class="feature"><div class="ic">:ik-koz:</div><h4>Security system</h4><p>A PIR sensor wakes it with a RISING interrupt; a timer measures the alarm duration.</p></div>
+    <div class="feature"><div class="ic">:ik-sozlama:</div><h4>Rotary encoder</h4><p>Two channels (A, B) are read with interrupts, so no step is lost even when turned fast.</p></div>
+    <div class="feature"><div class="ic">:ik-qalqon:</div><h4>Watchdog</h4><p>If the program hangs (for example, waiting for Wi-Fi), the watchdog timer restarts the board.</p></div>
   </div>
-  <div class="w-trials" data-title="Test in the simulator: predict first"><script type="application/json">
+  <div class="w-trials" data-title="Try it in the simulator: predict first"><script type="application/json">
   [{"t":"Polling bilan hisoblagich","task":"<p>2-topshiriqda uzilish o‘rniga loop() boshida <code>if (digitalRead(2) == LOW) soni++;</code> yozing (delay(2000) qolsin).</p>","predict":{"q":"Nechta bosish sanaladi?","o":["Hammasi (5 ta)","Deyarli hech biri","Ikki baravar ko‘p","Faqat birinchisi"],"a":1},"result":"Bosishlar deyarli sanalmaydi.","why":"Tugma 2 s da bir marta, atigi bir lahzaga tekshiriladi; 40 ms lik bosish bu lahzaga to‘g‘ri kelmaydi.","more":"Aynan shu muammo uchun uzilishlar o‘ylab topilgan."},
    {"t":"attachInterrupt(2, …)","task":"<p>2-topshiriq yechimida <code>digitalPinToInterrupt(2)</code> o‘rniga shunchaki <code>2</code> yozing.</p>","predict":{"q":"Nima bo‘ladi?","o":["Hammasi ishlaydi","Uzilish umuman ishlamaydi","D3 dagi uzilish ishlaydi","Kompilyatsiya xatosi"],"a":1},"result":"Hisoblagich 0 da qoladi; simulyator ogohlantiradi.","why":"Uno’da attachInterrupt ning 1-argumenti — pin emas, uzilish raqami (0 → D2, 1 → D3). «2» raqamli uzilish Uno’da yo‘q.","more":"digitalPinToInterrupt() har qanday platada to‘g‘ri raqamni beradi — kod ko‘chiriluvchan bo‘ladi."},
    {"t":"ISR ichida delay","task":"<p>3-topshiriqdagi ISR ga debounce uchun <code>delay(50);</code> yozib ko‘ring.</p>","predict":{"q":"Natija?","o":["Ajoyib debounce","delay ishlamaydi — sakrash filtrlanmaydi","Plata qayta yuklanadi","Faqat ogohlantirish, natija to‘g‘ri"],"a":1},"result":"Simulyator «ISR ichida delay() ishlamaydi» deydi; hisob noto‘g‘ri.","why":"Arduino hujjatiga ko‘ra ISR ichida delay() ishlamaydi va millis() oshmaydi.","more":"Debounce ISR da vaqtni solishtirish yo‘li bilan qilinadi (3-topshiriq yechimi)."},
@@ -1500,27 +1500,27 @@ window[P+'_mcu'].core={translate:translate,Runtime:Runtime,mkLog:mkLog};
 <section class="sec" data-toc="Common mistakes" data-sub="Warning">
   <h2>Common mistakes</h2>
   <div class="table-wrap"><table><thead><tr><th>Error</th><th>Consequence</th><th>Correct answer</th></tr></thead><tbody>
-    <tr><td><code>int oxirgi = millis();</code></td><td>The comparison is broken after ~ 32 s</td><td><code>unsigned long</code></td></tr>
-    <tr><td><code>if (millis() &gt;= oxirgi + 1000)</code></td><td>Error during 49.7 day overflow</td><td><code>millis() - oxirgi &gt;= 1000</code></td></tr>
-    <tr><td>ISR and the common variable loop (()) are not volatile</td><td>loop () may not see the change</td><td><code>volatile</code></td></tr>
-    <tr><td>ISR is delayed (), Serial.print (), long count</td><td>hanging, missing connections</td><td>Only flag/account in ISR, the rest is looped</td></tr>
-    <tr><td><code>attachInterrupt(2, isr, FALLING)</code> (Unknown)</td><td>disconnection not connected</td><td><code>digitalPinToInterrupt(2)</code></td></tr>
-    <tr><td>A simple pin like D4 to disconnect (Uno)</td><td>external disconnect not working</td><td>D2, D3 or Pin Change breaks</td></tr>
-    <tr><td>Change the timer0 registers</td><td>millis() and delay ((() are broken</td><td>Use Timer1 or Timer2</td></tr>
-    <tr><td>Button jumps not accounted for in the IRR</td><td>one click multiple events</td><td>CHANGE delay + milliseconds: LOW actual click after 50 ms of silence</td></tr>
+    <tr><td><code>int oxirgi = millis();</code></td><td>the comparison breaks after ~32 s</td><td><code>unsigned long</code></td></tr>
+    <tr><td><code>if (millis() &gt;= oxirgi + 1000)</code></td><td>an error at the 49.7-day overflow</td><td><code>millis() - oxirgi &gt;= 1000</code></td></tr>
+    <tr><td>The variable shared by the ISR and loop() is not volatile</td><td>loop() may not “see” the change</td><td><code>volatile</code></td></tr>
+    <tr><td>delay(), Serial.print() or long calculations in an ISR</td><td>hangs, lost interrupts</td><td>Only a flag/count in the ISR, the rest in loop()</td></tr>
+    <tr><td><code>attachInterrupt(2, isr, FALLING)</code> (Unknown)</td><td>the interrupt is not attached</td><td><code>digitalPinToInterrupt(2)</code></td></tr>
+    <tr><td>An ordinary pin such as D4 for an interrupt (Uno)</td><td>the external interrupt does not work</td><td>D2, D3 or Pin Change interrupts</td></tr>
+    <tr><td>Changing the Timer0 registers</td><td>millis() and delay() break</td><td>Use Timer1 or Timer2</td></tr>
+    <tr><td>Button bounce not taken into account in the ISR</td><td>one press gives several events</td><td>CHANGE interrupt + millis(): a LOW after 50 ms of quiet is a real press</td></tr>
   </tbody></table></div>
 </section>
 
 <section class="sec" data-toc="Reinforcement" data-sub="Exercises">
   <h2>Reinforcement</h2>
   <div class="minut"><h4>// REMEMBER IN 1 MINUTE</h4><ol>
-    <li>A timer is a device that counts the pulses of a beat; an external pulse counting register is a counter.</li>
-    <li>Uno: Timer0 (8 bits, milliseconds), Timer1 (16 bits, servo), and Timer2 (8 bits, tone).</li>
-    <li>Thick = N / F<sub>CPU</sub>; CTC: f = F<sub>CPU</sub> / (N·(OCR+1)) is used .</li>
-    <li>Disconnect: event → current command is terminated → PC on the shelf → ISR → RETI → continue.</li>
-    <li>Types include external (INT0/INT1), pin changing, timer, peripheral (UART, ADC...), and watchdog.</li>
-    <li>ISR is short; the common variable is volatile; there is no delay in ISR.</li>
-    <li>Multi-tasking is enabled: <code>millis() - oxirgi &gt;= oraliq</code>.</li>
+    <li>A timer is a hardware register counting clock pulses; counting external pulses, it is a counter.</li>
+    <li>Uno: Timer0 (8 bit, millis), Timer1 (16 bit, Servo), Timer2 (8 bit, tone).</li>
+    <li>Tick = N / F<sub>CPU</sub>; CTC: f = F<sub>CPU</sub> / (N·(OCR+1)).</li>
+    <li>Interrupt: event → current instruction finishes → PC to the stack → ISR → RETI → resume.</li>
+    <li>Types: external (INT0/INT1), pin change, timer, peripherals (UART, ADC…), watchdog.</li>
+    <li>An ISR is short; a shared variable is volatile; no delay() in an ISR.</li>
+    <li>Multitasking: <code>millis() - oxirgi &gt;= oraliq</code>.</li>
   </ol></div>
   <div class="hayot">
     <div><span class="e">:ik-telefon:</span><b>Phone notifications</b>A push message is an interrupt; opening the app every minute to check is polling. The former saves battery.</div>
@@ -1555,26 +1555,26 @@ window[P+'_mcu'].core={translate:translate,Runtime:Runtime,mkLog:mkLog};
 <section class="sec" data-toc="Review questions" data-sub="Q&A">
   <h2>Review questions</h2>
   <div class="qa-list">
-    <details class="qa"><summary>What is a timer and how is it configured?</summary><p>An N-bit register that increases by 1 with each pulse; chain: clock source → prescaler → TCNT → comparison (OCR) and overflow blocks → flags/breaks/pins.</p></details>
-    <details class="qa"><summary>Describe the ATmega328P timers and their functions on an Arduino.</summary><p>Timer0 (8 bits) millis/micros/delay, PWM D5/D6; Timer1 (16 bits) Servo, PWM D9/D10; Timer2 (8 bits) tone(), PWM D3/D11.  time series.</p></details>
-    <details class="qa"><summary>What's a prescaler for, and give an example.</summary><p>Dividing the clock frequency slows down the timer and allows for longer measurement times: 16 MHz / 256 = 62,500 Hz, or exactly 16 μs.</p></details>
-    <details class="qa"><summary>What's the difference between normal and CTC modes?</summary><p>Normally, the timer counts to MAX and gives an overflow; at CTC it returns 0 when OCR is reached The cycle is fine-tuned with OCR.</p></details>
-    <details class="qa"><summary>How do we calculate OCR for the required frequency?</summary><p>OCR = F<sub>CPU</sub> / (N · f) − 1; the result should not exceed the timer maximum (255 or 65 535), otherwise a larger prescaler is obtained.</p></details>
-    <details class="qa"><summary>Explain the sequence of execution.</summary><p>Set the event flag → Exit current command → PC on hold → turn off global outages → Restore PC with ISR → RETI by vector and switch on outages.</p></details>
-    <details class="qa"><summary>What types of breaks are there in the ATmega328P?</summary><p>External (INT0, INT1), pin change (PCINT), timer (overflow, compare, capture), peripheral (UART, SPI, TWI, ADC, EEPROM, comparator), and watchdog are also included.</p></details>
-    <details class="qa"><summary>What are the basic rules of writing ISR?</summary><p>Keep it short; do not use delay and serial; common variables are volatile; read the multi-byte value atomically (noInterrupts/interrupts) in a loop.</p></details>
-    <details class="qa"><summary>When should you choose Polling and Disconnect?</summary><p>Polling is sufficient for slow, low-value events; disconnection for short, fast or unavoidable events (pulses, encoder, wake).</p></details>
-    <details class="qa"><summary>How is multitasking organized with millis ((()?</summary><p>Saves the last time for each task; in a loop <code>millis() - oxirgi &gt;= oraliq</code> then the task is completed and <code>oxirgi += oraliq</code>; there is no delay () anywhere.</p></details>
+    <details class="qa"><summary>What is a timer/counter and how is it built?</summary><p>An N-bit register that increases by 1 on each pulse; chain: clock source → prescaler → TCNT → compare (OCR) and overflow units → flags/interrupts/pin.</p></details>
+    <details class="qa"><summary>Name the ATmega328P timers and their tasks in Arduino.</summary><p>Timer0 (8 bit): millis/micros/delay, PWM D5/D6; Timer1 (16 bit): Servo, PWM D9/D10; Timer2 (8 bit): tone(), PWM D3/D11.</p></details>
+    <details class="qa"><summary>Why is a prescaler needed? Explain with an example.</summary><p>It divides the clock frequency, slowing the timer and allowing longer intervals to be measured: 16 MHz / 256 = 62,500 Hz, so one tick is 16 µs.</p></details>
+    <details class="qa"><summary>What is the difference between Normal and CTC modes?</summary><p>In Normal the timer counts to MAX and overflows; in CTC it returns to 0 on reaching OCR, so the period is set precisely by OCR.</p></details>
+    <details class="qa"><summary>How is OCR calculated for a required frequency?</summary><p>OCR = F<sub>CPU</sub> / (N · f) − 1; the result must not exceed the timer maximum (255 or 65,535), otherwise a larger prescaler is used.</p></details>
+    <details class="qa"><summary>Explain the sequence in which an interrupt is executed.</summary><p>The event sets a flag → the current instruction finishes → PC to the stack → global interrupts off → ISR via the vector → RETI restores PC and enables interrupts.</p></details>
+    <details class="qa"><summary>What types of interrupt does the ATmega328P have?</summary><p>External (INT0, INT1), pin change (PCINT), timer (overflow, compare, capture), peripherals (UART, SPI, TWI, ADC, EEPROM, comparator), watchdog.</p></details>
+    <details class="qa"><summary>What are the main rules for writing an ISR?</summary><p>Keep it short; do not use delay or Serial; shared variables are volatile; read a multi-byte value atomically in loop() (noInterrupts/interrupts).</p></details>
+    <details class="qa"><summary>When should you choose polling and when interrupts?</summary><p>Polling is enough for slow, unimportant conditions; interrupts are for short, fast events or ones that must not be missed (pulses, encoder, wake-up).</p></details>
+    <details class="qa"><summary>How is multitasking with millis() organised?</summary><p>A “last” time is stored for each task; in loop(), if <code>millis() - oxirgi &gt;= oraliq</code> the task runs and <code>oxirgi += oraliq</code>; there is no delay() anywhere.</p></details>
   </div>
 </section>
 
 <section class="sec" data-toc="Independent work" data-sub="Assignment">
   <h2>Independent work</h2>
-  <p>The subject of independent education in the science program is: <b>Building a motion detection system using the PIR sensor.</b> The PIR sensor (such as the HC-SR501) gives a high output when it detects motion this is an ideal source for disconnection.</p>
+  <p>Independent work topic from the course syllabus: <b>“Building a motion detection system using a PIR sensor.”</b> (6 hours). A PIR sensor (such as the HC-SR501) sets its output HIGH when it detects motion, which makes it an ideal interrupt source. Build the system for your variant based on interrupts and millis(), without delay.</p>
   <ol class="num-list">
-    <li>Connection: PIR VCC → 5V, GND → GND, OUT → D3 (INT1). Settle the sensitivity and holding time potentiometers of the datch according to the document; after powering it on, it will cool down for a while.</li>
-    <li>Esquire: flag only at the RISING break; all times with millis ((); event log in series (with time).</li>
-    <li>Test on a Walkwi (which has the PIR Motion Sensor part) or a real record, and attach video and journal screenshots.</li>
+    <li>Wiring: PIR VCC → 5V, GND → GND, OUT → D3 (INT1). Adjust the sensor’s sensitivity and hold-time potentiometers according to its documentation; after power-on it “warms up” for a while.</li>
+    <li>Sketch: only a flag in the RISING interrupt; all timing with millis(); an event log in Serial (with timestamps).</li>
+    <li>Test it in Wokwi (it has a PIR Motion Sensor part) or on a real board, and attach a video and a screenshot of the log.</li>
   </ol>
   <div class="w-variant" data-title="Individual assignment"><script type="application/json">
   ["Yo‘lak chirog‘i: harakat bo‘lsa LED 10 s yonadi; har yangi harakat muddatni uzaytiradi; Serial’da yonish/o‘chish vaqtlari.",
@@ -1592,24 +1592,24 @@ window[P+'_mcu'].core={translate:translate,Runtime:Runtime,mkLog:mkLog};
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (individual assignment)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
-    <tr><td>The system fully complies with the variant condition</td><td>2</td></tr>
-    <tr><td>Disconnect is used correctly: ISR short, volatile, digitalPinToInterrupt</td><td>1</td></tr>
-    <tr><td>Times in milliseconds, with no delay; overflow-resistant conditions</td><td>1</td></tr>
-    <tr><td>Connection scheme, serial log, video or walkway link</td><td>1</td></tr>
+    <tr><td>The system works fully according to the variant conditions</td><td>2</td></tr>
+    <tr><td>The interrupt is used correctly: short ISR, volatile, digitalPinToInterrupt</td><td>1</td></tr>
+    <tr><td>Timing with millis(), no delay; overflow-safe conditions</td><td>1</td></tr>
+    <tr><td>Wiring diagram, Serial log, video or Wokwi link</td><td>1</td></tr>
   </tbody></table></div>
 </section>
 
 <section class="sec" data-toc="Summary" data-sub="Wrap-up">
   <h2>Summary</h2>
   <div class="takeaways">
-    <div><b>The timer</b>A device that counts pulse timing; an external impulse counter.</div>
-    <div><b>Unity timers</b>Timer0 millis; Timer1 (16 bit) for your own disconnects; Timer2 tone.</div>
-    <div><b>Formulas are</b>Tick = N/F; CTC: f = F / (N·(OCR+1)); 1 Hz → N = 256, OCR1A = 62 499.  any of these values have been used.</div>
-    <div><b>Disconnect</b>The event stops the processor and calls the ISR; the response is microseconds.</div>
-    <div><b>Types of</b>External (D2, D3), change of pin, timer, peripheral, watch dog.</div>
-    <div><b>Rules of the ISR</b>Short, volatile, delay/No serial; atomic reading of the overall value.</div>
-    <div><b>millis()</b>Non-blocking multitasking: milliseconds ((() − the last ≥ interval.</div>
-    <div><b>Operating</b>You have a pulse count, you have a motion sensor, you have a reaction meter, you have a call table.</div>
+    <div><b>Timer</b>Hardware that counts clock pulses; for external pulses, a counter.</div>
+    <div><b>Uno timers</b>Timer0: millis; Timer1 (16 bit): for your own interrupts; Timer2: tone.</div>
+    <div><b>Formulas</b>Tick = N/F; CTC: f = F / (N·(OCR+1)); 1 Hz → N = 256, OCR1A = 62,499.</div>
+    <div><b>Interrupt</b>An event stops the processor and calls the ISR; response within microseconds.</div>
+    <div><b>Types</b>External (D2, D3), pin change, timer, peripherals, watchdog.</div>
+    <div><b>ISR rules</b>Short, volatile, no delay/Serial; read shared values atomically.</div>
+    <div><b>millis()</b>Non-blocking multitasking: millis() − oxirgi ≥ oraliq.</div>
+    <div><b>Practice</b>Pulse counting, motion sensor, reaction measurement, bell timetable.</div>
   </div>
 </section>
 <section class="final" id="natija">

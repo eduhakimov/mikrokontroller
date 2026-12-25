@@ -612,7 +612,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/mikrokontroller/1_Maruza_darslari/06_Taymerlar_hisoblagichlar_va_uzilishlar_Interrupt.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/mikrokontroller/en/1_Maruza_darslari/06_Taymerlar_hisoblagichlar_va_uzilishlar_Interrupt.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/mikrokontroller/ru/1_Maruza_darslari/06_Taymerlar_hisoblagichlar_va_uzilishlar_Interrupt.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/mikrokontroller/zh/1_Maruza_darslari/06_Taymerlar_hisoblagichlar_va_uzilishlar_Interrupt.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/mikrokontroller/1_Maruza_darslari/06_Taymerlar_hisoblagichlar_va_uzilishlar_Interrupt.html">
 </head>
 <body data-prog="mk">
-<script type="application/json" id="lesson-meta">{"id": "M06", "kind": "maruza", "num": 6, "prog": "mk", "title": "定时器、计数器与中断（Interrupt）", "lead": "要知道 Telegram 来了消息，你不会每分钟打开应用查看——手机会自己发<b>通知</b>。烧水时你也不会一直守在水壶旁——而是定个<b>定时器</b>。单片机里也是如此：<b>定时器</b>测量时间并对事件计数，<b>中断</b>（interrupt）则在重要事件发生时立即呼叫处理器。本课你将学习 ATmega328P 定时器的内部工作原理、prescaler 和 CTC 模式、中断的类型以及它们在 Arduino 中的实际应用。", "duration": "2 个学时（80 分钟）", "goals": ["能够说明定时器和计数器的概念、ATmega328P 的 Timer0、Timer1、Timer2 定时器及其在 Arduino 中的用途", "能够根据 prescaler、TCNT、OCR 寄存器以及 Normal/CTC 模式计算定时器的频率和周期", "能够比较轮询与中断，并区分中断类型（外部、引脚电平变化、定时器、外设）", "能够用 attachInterrupt() 编写 ISR，并遵守 volatile、原子读取和 ISR 的编写规则", "能够基于 millis() 编写非阻塞的多任务程序", "能够将定时器和中断应用于计数器、运动传感器、反应测试器等实际任务"], "plan": ["定时器与计数器概述", "单片机中定时器的工作原理", "中断（Interrupt）及其类型", "定时器与中断在实际编程中的应用"], "file": "06_Taymerlar_hisoblagichlar_va_uzilishlar_Interrupt.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "M06", "kind": "maruza", "num": 6, "prog": "mk", "title": "定时器、计数器与中断（Interrupt）", "lead": "要知道 Telegram 来了消息，你不会每分钟打开应用查看——手机会自己发<b>通知</b>。烧水时你也不会一直守在水壶旁——而是定个<b>定时器</b>。单片机里也是如此：<b>定时器</b>测量时间并对事件计数，<b>中断</b>（interrupt）则在重要事件发生时立即呼叫处理器。本课你将学习 ATmega328P 定时器的内部工作原理、prescaler 和 CTC 模式、中断的类型以及它们在 Arduino 中的实际应用。", "duration": "2 个学时（80 分钟）", "goals": ["说明定时器和计数器的概念、ATmega328P 的 Timer0、Timer1、Timer2 定时器及其在 Arduino 中的用途", "根据 prescaler、TCNT、OCR 寄存器以及 Normal/CTC 模式计算定时器的频率和周期", "比较轮询与中断，并区分中断类型（外部、引脚电平变化、定时器、外设）", "用 attachInterrupt() 编写 ISR，并遵守 volatile、原子读取和 ISR 的编写规则", "基于 millis() 编写非阻塞的多任务程序", "将定时器和中断应用于计数器、运动传感器、反应测试器等实际任务"], "plan": ["定时器与计数器概述", "单片机中定时器的工作原理", "中断（Interrupt）及其类型", "定时器与中断在实际编程中的应用"], "file": "06_Taymerlar_hisoblagichlar_va_uzilishlar_Interrupt.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">µC</span><span>微控制器与编程</span></a>
@@ -643,13 +643,13 @@ code{color:var(--accent)}
   </div>
   <div class="num">06</div>
 </header>
-<section class="sec" data-toc="目标与计划" data-no="★"><h2>课程目标与计划</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">学完本课后，你将…</h4><ul class="clean"><li>能够说明定时器和计数器的概念、ATmega328P 的 Timer0、Timer1、Timer2 定时器及其在 Arduino 中的用途</li><li>能够根据 prescaler、TCNT、OCR 寄存器以及 Normal/CTC 模式计算定时器的频率和周期</li><li>能够比较轮询与中断，并区分中断类型（外部、引脚电平变化、定时器、外设）</li><li>能够用 attachInterrupt() 编写 ISR，并遵守 volatile、原子读取和 ISR 的编写规则</li><li>能够基于 millis() 编写非阻塞的多任务程序</li><li>能够将定时器和中断应用于计数器、运动传感器、反应测试器等实际任务</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">计划（依据课程大纲）</h4><ol class="plan"><li>定时器与计数器概述</li><li>单片机中定时器的工作原理</li><li>中断（Interrupt）及其类型</li><li>定时器与中断在实际编程中的应用</li></ol></div></div><div class="pyto"><p>这是一个模拟器 <code>attachInterrupt()</code>, <code>volatile</code> 和第 <code>millis()</code> 在ISR中， <code>delay()</code> 模拟器会提醒你，它不会像真正的Arduino那样工作. <code>pre</code> 试着在Walkwi上使用它.</p></div></section>
-<div class="hook"><b class="q">为什么Telegram每秒不耗尽服务器的电池？</b><p>如果手机每秒钟问"有新消息吗？" 电池就用不到一天的时间. <b>断开使用</b> 微控制器也是如此：你可以在任何时刻要求按，但正确的做法是让它停止处理程序并说"按被击中了！"测量时间则是一个独立的设备. <b>时间器</b> 虽然处理器正在做其他事情，但它仍然在计算节拍.</p></div>
+<section class="sec" data-toc="目标与计划" data-no="★"><h2>课程目标与计划</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">学完本课后，你将能够…</h4><ul class="clean"><li>说明定时器和计数器的概念、ATmega328P 的 Timer0、Timer1、Timer2 定时器及其在 Arduino 中的用途</li><li>根据 prescaler、TCNT、OCR 寄存器以及 Normal/CTC 模式计算定时器的频率和周期</li><li>比较轮询与中断，并区分中断类型（外部、引脚电平变化、定时器、外设）</li><li>用 attachInterrupt() 编写 ISR，并遵守 volatile、原子读取和 ISR 的编写规则</li><li>基于 millis() 编写非阻塞的多任务程序</li><li>将定时器和中断应用于计数器、运动传感器、反应测试器等实际任务</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">计划（依据课程大纲）</h4><ol class="plan"><li>定时器与计数器概述</li><li>单片机中定时器的工作原理</li><li>中断（Interrupt）及其类型</li><li>定时器与中断在实际编程中的应用</li></ol></div></div><div class="pyto"><p>本课的模拟器支持 <code>attachInterrupt()</code>、<code>volatile</code> 和 <code>millis()</code>。如果在 ISR 里写 <code>delay()</code>，它会像在真实 Arduino 上一样不起作用，模拟器会发出警告。直接用寄存器配置定时器的代码放在 <code>pre</code> 块中：请在 Wokwi 或真实开发板上试验。</p></div></section>
+<div class="hook"><b class="q">为什么 Telegram 没有因为每秒询问服务器而耗光电池？</b><p>如果手机每秒都问一次“有新消息吗？”，电池连一天都撑不住。实际上它只是等待，消息到达时收到一个<b>中断</b>（推送通知）。微控制器也一样：可以“时时刻刻去问”按钮是否按下（轮询），但正确的做法是让硬件自己打断处理器，喊一声“按钮按下了！”。计时则由独立的硬件<b>定时器</b>负责：即使处理器在忙别的，它也照常数时钟脉冲。</p></div>
 
 <section class="sec" data-toc="关键术语" data-sub="术语表">
   <h2>关键术语</h2>
-  <p class="lead-p">首先，请记住这个词的意思，然后点击查看.</p>
-  <div class="w-flip" data-title="10个基本术语"><script type="application/json">
+  <p class="lead-p">先自己回想这个术语的含义，再点击卡片核对。</p>
+  <div class="w-flip" data-title="10个核心术语"><script type="application/json">
   [
    {"t":"Taymer (timer)","d":"Takt signalidan har tikda 1 ga oshadigan apparat hisoblagich. Vaqtni protsessorga bog‘liq bo‘lmagan holda o‘lchaydi."},
    {"t":"Hisoblagich (counter)","d":"Xuddi shu blok, lekin tashqi pindagi impulslarni sanaydi: suv o‘lchagich, g‘ildirak aylanishi."},
@@ -665,25 +665,25 @@ code{color:var(--accent)}
   </script></div>
 </section>
 
-<section class="sec" data-toc="计时器和计数器" data-sub="主题 6.1">
+<section class="sec" data-toc="定时器与计数器" data-sub="主题 6.1">
   <h2>定时器与计数器概述</h2>
-  <p class="lead-p">计时器是处理器内部的秒钟，它计算出来自节拍发生器的脉冲，不管处理器在做什么，都会继续工作.同样的块也计算出外部引脚中的脉冲. <b>计算器</b> 这里是我的家.</p>
-  <div class="callout def"><span class="ct">定义</span><p><strong>时间计时器</strong> （Timer/Counter） 一个N位的硬件注册器，每次输入时值都会增加一位. 如果脉冲源是内部电拍 （通过压缩机），那么 <b>时间器</b>， 如果是外部引脚 <b>计算器</b>. 0 到 2 的 N 位计数器<sup>N</sup> - 数到1然后返回0 （过流）.</p></div>
+  <p class="lead-p">定时器是处理器内部的“秒表”。它对时钟发生器送来的脉冲计数，无论处理器在忙什么都照常运行。同一模块对外部引脚上的脉冲计数时，就叫<b>计数器</b>。</p>
+  <div class="callout def"><span class="ct">定义</span><p><strong>定时器/计数器</strong>（Timer/Counter）是一个 N 位硬件寄存器，输入端每来一个脉冲，其值加 1。脉冲来自内部时钟（经预分频器）时是<b>定时器</b>，来自外部引脚时是<b>计数器</b>。N 位计数器从 0 数到 2<sup>N</sup> − 1，然后回到 0（溢出）。</p></div>
   <div class="grid c2">
-    <div class="card"><h4 style="margin-top:0">:ik-soat: 作为定时器</h4><p>16 MHz takt → prescaler → TCNT. 例如，如果prescaler是64，那么每一个4mcS <code>millis()</code>, <code>delay()</code>，PWM， 没有 <code>tone()</code> 都建立在时间器之上.</p></div>
-    <div class="card"><h4 style="margin-top:0">:ik-kalkulyator: 作为计数器</h4><p>在外部引脚 （T0或T1） 上的每个前线都会增加 TCNT. 计算器不干涉水或气体计数器，自行车轮旋转的冲动.</p></div>
+    <div class="card"><h4 style="margin-top:0">:ik-soat: 作为定时器</h4><p>16 MHz 时钟 → 预分频器 → TCNT。例如预分频为 64 时，每个节拍 4 µs。<code>millis()</code>、<code>delay()</code>、PWM、<code>tone()</code> 全都建立在定时器之上。</p></div>
+    <div class="card"><h4 style="margin-top:0">:ik-kalkulyator: 作为计数器</h4><p>外部引脚（T0 或 T1）上的每个边沿都使 TCNT 加 1。水表或燃气表的脉冲、自行车车轮的转数都能在处理器不参与的情况下计数。</p></div>
   </div>
-  <div class="table-wrap"><div class="cap">表 6.1 . ATmega328P （Arduino Uno） 计时器</div>
-  <table><thead><tr><th>定时器</th><th>分类</th><th>什么是Arduino</th><th>PWM 引脚</th></tr></thead><tbody>
-    <tr><td><b>时间表</b></td><td>8 位 （0255）</td><td><code>millis()</code>、<code>micros()</code>、<code>delay()</code></td><td>D5，D6 没有</td></tr>
-    <tr><td><b>时间表1</b></td><td>16 位 （065 535）</td><td>服务器库; 最适合特定的周期性故障</td><td>D9 ， D10 没有</td></tr>
-    <tr><td><b>时间表2</b></td><td>8 位 （0255）</td><td><code>tone()</code></td><td>D3，D11 没有</td></tr>
+  <div class="table-wrap"><div class="cap">表 6.1. ATmega328P（Arduino Uno）的定时器</div>
+  <table><thead><tr><th>定时器</th><th>位数</th><th>Arduino 用它做什么</th><th>PWM 引脚</th></tr></thead><tbody>
+    <tr><td><b>Timer0</b></td><td>8 位（0–255）</td><td><code>millis()</code>、<code>micros()</code>、<code>delay()</code></td><td>D5、D6</td></tr>
+    <tr><td><b>Timer1</b></td><td>16 位（0–65 535）</td><td>Servo 库；最适合精确的周期性中断</td><td>D9、D10</td></tr>
+    <tr><td><b>Timer2</b></td><td>8 位（0–255）</td><td><code>tone()</code></td><td>D3、D11</td></tr>
   </tbody></table></div>
-  <div class="callout warn"><span class="ct">注意</span><p>如果改变了 Timer0 的注册表， <code>millis()</code> 和第 <code>delay()</code> 所以，你通常会使用定时器来设置 <b>时间表1</b> 选择 （但不能与Servo库一起使用）.</p></div>
-  <div class="callout info"><span class="ct">在 ESP32 中</span><p>ESP32有四个64位的通用定时器 （两组中的两个），每个都有16位的预计.Arduino-ESP32内核包含了它们的特殊功能 （如timerBegin，timerAttachInterrupt）;根据核心版本，其参数可能会不同查看官方文件.</p></div>
+  <div class="callout warn"><span class="ct">注意</span><p>如果修改 Timer0 的寄存器，<code>millis()</code> 和 <code>delay()</code> 就会失常。因此自己做定时器中断时通常选 <b>Timer1</b>（但它不能与 Servo 库同时使用）。</p></div>
+  <div class="callout info"><span class="ct">在 ESP32 上</span><p>ESP32 有四个 64 位通用定时器（两组，每组两个），每个带 16 位预分频器。Arduino-ESP32 内核为它们提供专用函数（如 timerBegin、timerAttachInterrupt）；不同内核版本的参数可能不同，请查阅官方文档。</p></div>
 
-  <h3>实验室： 8位计数器内</h3>
-  <p>下面是一个类似于 Timer0 的 8 位计时器，在减速状态下运行.选择压缩：可以实时看到计时器的充满速度.当有过量时，TOV 标志会亮起，并增加断电计数器.</p>
+  <h3>实验室：8 位计数器内部</h3>
+  <p>下面是一个类似 Timer0 的 8 位计数器，正以慢速运行。选择预分频值，就能看到它在“真实”时间中多快溢出。溢出时 TOV 标志点亮，中断计数增加。</p>
   <div class="card" id="m06-cnt">
     <style>
       #m06-cnt .m06c-bits{display:flex;gap:6px;margin:10px 0;flex-wrap:wrap}
@@ -699,7 +699,7 @@ code{color:var(--accent)}
       #m06-cnt .m06c-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent-2));width:0}
     </style>
     <h4 style="margin-top:0">:ik-soat: TCNT0——8 位计数器</h4>
-    <div class="m06c-r"><label>在 Prescaler 中： <select class="m06c-p" aria-label="在 Prescaler"><option>1</option><option>8</option><option selected>64</option><option>256</option><option>1024</option></select></label>
+    <div class="m06c-r"><label>预分频： <select class="m06c-p" aria-label="预分频器"><option>1</option><option>8</option><option selected>64</option><option>256</option><option>1024</option></select></label>
       <label>动画速度： <select class="m06c-s" aria-label="动画速度"><option value="40">慢</option><option value="12" selected>中</option><option value="3">tez</option></select></label>
       <button type="button" class="btn sm m06c-pp">暂停</button><span class="m06c-tov">TOV0</span></div>
     <div class="m06c-bits" aria-label="TCNT0 位"></div>
@@ -729,46 +729,46 @@ code{color:var(--accent)}
   </script></div>
 </section>
 
-<section class="sec" data-toc="计时器的工作原理" data-sub="主题 6.2">
+<section class="sec" data-toc="定时器的工作原理" data-sub="主题 6.2">
   <h2>单片机中定时器的工作原理</h2>
-  <p class="lead-p">计时器链有四个节点： <b>takt 源 → prescaler → 计算器 （TCNT） → 比较区块 （OCR）</b>结果将会设置一个标志，调用切断或更换引脚，而无需处理器参与.</p>
+  <p class="lead-p">定时器链路由四个环节组成：<b>时钟源 → 预分频器 → 计数器（TCNT）→ 比较单元（OCR）</b>。比较结果可置标志、触发中断或直接翻转引脚，无需处理器参与。</p>
   <figure class="fig">
-    <svg viewBox="0 0 700 200" role="img" aria-label="计时器块图">
+    <svg viewBox="0 0 700 200" role="img" aria-label="定时器框图">
       <defs><marker id="m06ar" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#A8C7B2"/></marker></defs>
       <g font-family="Space Mono, monospace" font-size="12">
-        <rect x="10" y="70" width="100" height="50" rx="8" fill="#13324A" stroke="#60A5FA"/><text x="60" y="92" fill="#BFE3F2" text-anchor="middle">clk 16 MHz 的时间</text><text x="60" y="108" fill="#7FB8E0" text-anchor="middle" font-size="10">或pin T0/T1</text>
+        <rect x="10" y="70" width="100" height="50" rx="8" fill="#13324A" stroke="#60A5FA"/><text x="60" y="92" fill="#BFE3F2" text-anchor="middle">clk 16 MHz</text><text x="60" y="108" fill="#7FB8E0" text-anchor="middle" font-size="10">或引脚 T0/T1</text>
         <rect x="150" y="70" width="110" height="50" rx="8" fill="#2A2410" stroke="#FBBF24"/><text x="205" y="92" fill="#FBBF24" text-anchor="middle">prescaler</text><text x="205" y="108" fill="#FBBF24" text-anchor="middle" font-size="10">÷1 ÷8 ÷64 ÷256 ÷1024</text>
-        <rect x="300" y="70" width="110" height="50" rx="8" fill="#0F2A1C" stroke="#4ADE80"/><text x="355" y="92" fill="#4ADE80" text-anchor="middle">在TCNTn</text><text x="355" y="108" fill="#A8C7B2" text-anchor="middle" font-size="10">在每个直线上 +1</text>
-        <rect x="450" y="20" width="110" height="46" rx="8" fill="#2B1840" stroke="#C084FC"/><text x="505" y="40" fill="#C084FC" text-anchor="middle">OCRnA = 是不是 ？</text><text x="505" y="56" fill="#C084FC" text-anchor="middle" font-size="10">比较</text>
-        <rect x="450" y="124" width="110" height="46" rx="8" fill="#3a0d1a" stroke="#FB7185"/><text x="505" y="144" fill="#FB7185" text-anchor="middle">没有过量？</text><text x="505" y="160" fill="#FB7185" text-anchor="middle" font-size="10">TOVn 标志</text>
-        <rect x="600" y="70" width="90" height="50" rx="8" fill="#1E1E1E" stroke="#A8C7B2"/><text x="645" y="92" fill="#E8F6EC" text-anchor="middle">ISR</text><text x="645" y="108" fill="#A8C7B2" text-anchor="middle" font-size="10">或 引脚 OCnA</text>
+        <rect x="300" y="70" width="110" height="50" rx="8" fill="#0F2A1C" stroke="#4ADE80"/><text x="355" y="92" fill="#4ADE80" text-anchor="middle">TCNTn</text><text x="355" y="108" fill="#A8C7B2" text-anchor="middle" font-size="10">每个节拍 +1</text>
+        <rect x="450" y="20" width="110" height="46" rx="8" fill="#2B1840" stroke="#C084FC"/><text x="505" y="40" fill="#C084FC" text-anchor="middle">OCRnA = ?</text><text x="505" y="56" fill="#C084FC" text-anchor="middle" font-size="10">比较</text>
+        <rect x="450" y="124" width="110" height="46" rx="8" fill="#3a0d1a" stroke="#FB7185"/><text x="505" y="144" fill="#FB7185" text-anchor="middle">overflow?</text><text x="505" y="160" fill="#FB7185" text-anchor="middle" font-size="10">TOVn 标志</text>
+        <rect x="600" y="70" width="90" height="50" rx="8" fill="#1E1E1E" stroke="#A8C7B2"/><text x="645" y="92" fill="#E8F6EC" text-anchor="middle">ISR</text><text x="645" y="108" fill="#A8C7B2" text-anchor="middle" font-size="10">或引脚 OCnA</text>
         <path d="M110 95 H148" stroke="#A8C7B2" stroke-width="2" marker-end="url(#m06ar)"/><path d="M260 95 H298" stroke="#A8C7B2" stroke-width="2" marker-end="url(#m06ar)"/>
         <path d="M410 88 L448 50" stroke="#A8C7B2" stroke-width="2" marker-end="url(#m06ar)"/><path d="M410 104 L448 140" stroke="#A8C7B2" stroke-width="2" marker-end="url(#m06ar)"/>
         <path d="M560 46 L598 84" stroke="#A8C7B2" stroke-width="2" marker-end="url(#m06ar)"/><path d="M560 146 L598 108" stroke="#A8C7B2" stroke-width="2" marker-end="url(#m06ar)"/>
-        <path d="M505 20 V8 H355 V68" stroke="#C084FC" stroke-dasharray="4 3" fill="none" marker-end="url(#m06ar)"/><text x="360" y="18" fill="#C084FC" font-size="10">CTC： TCNT = 0 在</text>
+        <path d="M505 20 V8 H355 V68" stroke="#C084FC" stroke-dasharray="4 3" fill="none" marker-end="url(#m06ar)"/><text x="360" y="18" fill="#C084FC" font-size="10">CTC：TCNT = 0</text>
       </g>
     </svg>
-    <figcaption><b>图 6.1 这里</b> 简化的计时器块图</figcaption>
+    <figcaption><b>图 6.1.</b> 定时器/计数器简化框图</figcaption>
   </figure>
-  <h3>基本公式</h3>
-  <div class="table-wrap"><div class="cap">表6.2 . 计时器 （F）<sub>CPU</sub> = 16 MHz)</div>
+  <h3>主要公式</h3>
+  <div class="table-wrap"><div class="cap">表 6.2. 定时器计算（F<sub>CPU</sub> = 16 MHz）</div>
   <table><thead><tr><th>数量级</th><th>公式</th><th>示例</th></tr></thead><tbody>
-    <tr><td>一个静止时间</td><td>t = N / F<sub>CPU</sub> （N  在前）</td><td>N = 64 → 4小时</td></tr>
-    <tr><td>过流周期 （n位）</td><td>时间 = 2<sup>在</sup> · N / F 的<sub>CPU</sub></td><td>8 位，N = 64 → 1，024 ms （以百万为基础）</td></tr>
-    <tr><td>CTC 断开频率</td><td>f = F 的值<sub>CPU</sub> / (N · (OCR + 1))</td><td>N = 256 ， OCR1A = 62 499 → 1 Hz 时间</td></tr>
-    <tr><td>需要的 OCR</td><td>OCR = F 时间<sub>CPU</sub> / (N · f) - 1</td><td>f = 1000 Hz，N = 64 → OCR = 249 这样可以看到</td></tr>
+    <tr><td>一个节拍的时间</td><td>t = N / F<sub>CPU</sub>（N 为预分频值）</td><td>N = 64 → 4 µs</td></tr>
+    <tr><td>溢出周期（n 位）</td><td>T = 2<sup>n</sup> · N / F<sub>CPU</sub></td><td>8 位，N = 64 → 1.024 ms（millis 的基础）</td></tr>
+    <tr><td>CTC 中断频率</td><td>f = F<sub>CPU</sub> / (N · (OCR + 1))</td><td>N = 256，OCR1A = 62 499 → 1 Hz</td></tr>
+    <tr><td>所需 OCR</td><td>OCR = F<sub>CPU</sub> / (N · f) − 1</td><td>f = 1000 Hz，N = 64 → OCR = 249</td></tr>
   </tbody></table></div>
-  <div class="table-wrap"><div class="cap">表6.3 计时器模式</div>
-  <table><thead><tr><th>模式</th><th>如何工作</th><th>在哪里</th></tr></thead><tbody>
-    <tr><td>正常</td><td>0 → MAX → 溢出 → 0</td><td>长时间，毫米）</td></tr>
-    <tr><td>CTC</td><td>0 → OCR → 0 （TOP = OCR） 没有</td><td>确切的周期性断裂，频率发生器</td></tr>
-    <tr><td>快速 PWM</td><td>0 → TOP; 在 OCR 中更换输出引号</td><td>模拟Write （），电机，LED亮度 （第7讲）</td></tr>
-    <tr><td>阶段正确的PWM</td><td>0 → TOP → 0 （三角形，而不是面）</td><td>对称的发动机PWM</td></tr>
-    <tr><td>输入捕获 （定时器1）</td><td>在引脚上的前端时刻 ， TCNT1 复制</td><td>脉冲长度，频率测量</td></tr>
+  <div class="table-wrap"><div class="cap">表 6.3. 定时器模式</div>
+  <table><thead><tr><th>模式</th><th>工作原理</th><th>应用场合</th></tr></thead><tbody>
+    <tr><td>正常</td><td>0 → MAX → overflow → 0</td><td>测量长时间间隔、millis()</td></tr>
+    <tr><td>CTC</td><td>0 → OCR → 0（TOP = OCR）</td><td>精确的周期性中断、频率发生器</td></tr>
+    <tr><td>Fast PWM</td><td>0 → TOP；在 OCR 处翻转输出引脚</td><td>analogWrite()、电机、LED 亮度（第 7 讲）</td></tr>
+    <tr><td>Phase Correct PWM</td><td>0 → TOP → 0（三角波而非锯齿波）</td><td>用于电机的对称 PWM</td></tr>
+    <tr><td>Input Capture（Timer1）</td><td>引脚出现边沿时复制 TCNT1</td><td>测量脉冲宽度和频率</td></tr>
   </tbody></table></div>
 
-  <h3>实验室：正常和CTC模式</h3>
-  <p>在图中，TCNT值是按时间 （区间形式） 的. 调整模式，预卡和OCR：红线断路时刻 （ISR），底信号OCnA引脚 （方形信号生成器），在CTC上每次匹配都会交换.</p>
+  <h3>实验室：Normal 与 CTC 模式</h3>
+  <p>图中是 TCNT 随时间的变化（锯齿波）。改变模式、预分频值和 OCR：红线是中断（ISR）时刻，下方信号是 CTC 模式下每次匹配时翻转的 OCnA 引脚（方波发生器）。</p>
   <div class="card" id="m06-tim">
     <style>
       #m06-tim .m06t-c{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
@@ -781,10 +781,10 @@ code{color:var(--accent)}
     <h4 style="margin-top:0">:ik-grafik: Timer1（16 位）波形图</h4>
     <div class="m06t-c">
       <label>模式： <select class="m06t-m" aria-label="模式"><option value="ctc" selected>CTC</option><option value="nor">正常</option></select></label>
-      <label>在 Prescaler 中： <select class="m06t-p" aria-label="在 Prescaler"><option>1</option><option>8</option><option>64</option><option selected>256</option><option>1024</option></select></label>
-      <label>OCR1A： 没有 <input type="range" class="m06t-r" min="100" max="65535" value="15624" aria-label="OCR1A"> <b class="m06t-rv"></b></label>
+      <label>预分频： <select class="m06t-p" aria-label="预分频器"><option>1</option><option>8</option><option>64</option><option selected>256</option><option>1024</option></select></label>
+      <label>OCR1A： <input type="range" class="m06t-r" min="100" max="65535" value="15624" aria-label="OCR1A"> <b class="m06t-rv"></b></label>
     </div>
-    <canvas aria-label="TCNT1 的图形"></canvas>
+    <canvas aria-label="TCNT1 波形图"></canvas>
     <div class="m06t-o"></div>
   </div>
   <script>
@@ -809,7 +809,7 @@ code{color:var(--accent)}
     w.querySelectorAll('select,input').forEach(function(e){ e.addEventListener('input',draw); e.addEventListener('change',draw); }); window.addEventListener('resize',draw); draw();
   })();
   </script>
-  <p>例如， OCR1A = 15 624 的 prescaler 256 频率是 4 Hz （每 250 ms）.现在我们可以在真正的 Uno 中用记录器做同样的事情： D13 LED 在 1 Hz 频率下交换. <code>loop()</code> 完全空的：</p>
+  <p>例如预分频 256、OCR1A = 15 624 时，中断为 4 Hz（每 250 ms 一次）。现在用寄存器在真实 Uno 上实现同样的功能：D13 的 LED 在 1 Hz 中断中翻转，而 <code>loop()</code> 完全是空的：</p>
   <pre class="code"><span class="code-cap">Timer1、CTC、1 Hz 中断（AVR 寄存器）</span><span class="tk">void</span> <span class="tb">setup</span>() {
   <span class="tb">pinMode</span>(<span class="tn">13</span>, OUTPUT);
   <span class="tb">noInterrupts</span>();                 <span class="tc">// sozlash paytida uzilishlarni o‘chiramiz</span>
@@ -830,7 +830,7 @@ ISR(TIMER1_COMPA_vect) {              <span class="tc">// har 1 s da avtomatik c
 <span class="tk">void</span> <span class="tb">loop</span>() {
   <span class="tc">// bo‘sh — vaqtni taymer o‘lchaydi</span>
 }</pre>
-  <div class="w-py" id="py-1" data-title="CTC 计算器" data-stdin="16000000\n1\n16" data-desc="输入F_CPU （Hz），所需的切断频率f （Hz） 和定时器 （8或16）.通过测试[1， 8， 64， 256， 1024]序列中的压缩机，找到不超过最大 （2^bit − 1） 的OCR=round（F/（N·f）） - 1的第一个压缩机.以N=256 OCR=62499 f=1.000 Hz形式输出 （f 实际频率，3房间）.如果没有发现莫斯卡尔压缩机： 不可能.">
+  <div class="w-py" id="py-1" data-title="CTC 计算器" data-stdin="16000000\n1\n16" data-desc="输入 F_CPU（Hz）、所需中断频率 f（Hz）和定时器位数（8 或 16）。按 [1, 8, 64, 256, 1024] 的顺序尝试预分频值，找出第一个使 OCR = round(F/(N·f)) − 1 不超过最大值（2^bit − 1）的值。按“N=256 OCR=62499 f=1.000 Hz”的格式输出（f 为实际频率，保留 3 位小数）。若找不到合适的预分频值，输出“Mumkin emas”。">
   <script type="text/plain" class="kod">
 F = int(input())
 f = float(input())
@@ -858,29 +858,29 @@ if not topildi:
   </script></div>
 </section>
 
-<section class="sec" data-toc="断开和类型" data-sub="主题 6.3">
+<section class="sec" data-toc="中断及其类型" data-sub="主题 6.3">
   <h2>中断（Interrupt）及其类型</h2>
-  <p class="lead-p">处理器可以通过两种方式来了解事件： <b>询问</b> 调查或事件可能导致 <b>暂停调用</b> （中断） 第二种方法快速，有效且不会错过任何东西.</p>
-  <div class="callout def"><span class="ct">定义</span><p><strong>脱机时间</strong> 由于硬件或软件事件，处理器暂停了当前程序的执行，转到预设服务函数 （ISR），并从停止的地方继续.</p></div>
-  <h3>如何实现这种脱离？</h3>
+  <p class="lead-p">处理器可以通过两种方式得知事件：自己频繁地<b>询问</b>（轮询），或由事件<b>打断并呼叫</b>它（中断）。后者快速、省电，而且什么都不会“漏掉”。</p>
+  <div class="callout def"><span class="ct">定义</span><p><strong>中断</strong>是指在硬件或软件事件发生时，处理器暂时停下当前程序，转去执行预先指定的服务函数（ISR），完成后从停下的位置继续执行。</p></div>
+  <h3>中断是如何执行的？</h3>
   <ol class="steps">
-    <li><div class="st-title">事件和旗</div><p>例如，在D2上设置下降前方INTF0旗. 如果此断路和全球授权 （SREG中的I位） 已启用，则会继续.</p></li>
-    <li><div class="st-title">终止当前命令</div><p>处理器完成正在执行的命令 ，并显示下一个 （PC） <b>一个</b> 它们可以保存.</p></li>
-    <li><div class="st-title">矢量图表</div><p>全球断路将自动关闭，处理器将转移到断路向量表中的位置 ISR. 在AVR中，响应至少需要4次; 通过Arduino的attachInterrupt外，这几微秒.</p></li>
-    <li><div class="st-title">交换回收和返回</div><p>完成了ISR， <code>RETI</code> 命令将PC从磁盘上恢复，并重新启动全球断电. 主要程序会继续工作，好像什么都没有发生过一样.</p></li>
+    <li><div class="st-title">事件与标志</div><p>例如 D2 上的下降沿会置位 INTF0 标志。若该中断和全局中断允许（SREG 中的 I 位）已开启，则继续处理。</p></li>
+    <li><div class="st-title">当前指令执行完毕</div><p>处理器执行完手头的指令，把下一条指令地址（PC）保存到<b>栈</b>中。</p></li>
+    <li><div class="st-title">中断向量表</div><p>全局中断自动关闭，处理器按中断向量表中的地址跳转到 ISR。AVR 的响应至少需要 4 个时钟周期；经 Arduino 的 attachInterrupt 封装后为几微秒。</p></li>
+    <li><div class="st-title">ISR 与返回</div><p>ISR 执行完后，<code>RETI</code> 指令从栈中恢复 PC 并重新开启全局中断。主程序继续运行，仿佛什么都没发生。</p></li>
   </ol>
-  <div class="table-wrap"><div class="cap">表6.4 . ATmega328P 中断的类型</div>
+  <div class="table-wrap"><div class="cap">表 6.4. ATmega328P 的中断类型</div>
   <table><thead><tr><th>类型</th><th>来源</th><th>示例</th></tr></thead><tbody>
-    <tr><td><b>外部 （External）</b></td><td>INT0 （D2），INT1 （D3）;模式：低，变化，上升，下降</td><td>按键，PIR触控器，编码器</td></tr>
-    <tr><td><b>修改引脚</b></td><td>PCINT023 几乎任何引脚， 3 组 （按端口）;仅发生了变化</td><td>多键式键盘</td></tr>
-    <tr><td><b>时间表</b></td><td>过流，比较匹配 A/B，输入捕获 （Timer1）</td><td>毫米），周期性测量，PWM</td></tr>
-    <tr><td><b>外围设备</b></td><td>UART （已接收字节），SPI，I2C （TWI），ADC （已经完成转换），EEPROM 准备好了，模拟对比器</td><td>串行缓冲区，传感器读数</td></tr>
-    <tr><td><b>监视日期</b></td><td>观察计时器已过期</td><td>恢复已挂起的应用程序</td></tr>
+    <tr><td><b>外部中断（External）</b></td><td>INT0（D2）、INT1（D3）；模式：LOW、CHANGE、RISING、FALLING</td><td>按钮、PIR 传感器、编码器</td></tr>
+    <tr><td><b>引脚电平变化（Pin Change）</b></td><td>PCINT0–23：几乎任意引脚，按端口分 3 组；只有“发生变化”事件</td><td>多按键键盘</td></tr>
+    <tr><td><b>定时器</b></td><td>overflow、compare match A/B、input capture（Timer1）</td><td>millis()、周期测量、PWM</td></tr>
+    <tr><td><b>外设</b></td><td>UART（收到字节）、SPI、I2C（TWI）、ADC（转换完成）、EEPROM 就绪、模拟比较器</td><td>Serial 缓冲区、传感器读取</td></tr>
+    <tr><td><b>看门狗（Watchdog）</b></td><td>看门狗定时器超时</td><td>恢复死机的程序</td></tr>
   </tbody></table></div>
-  <div class="callout info"><span class="ct">优先级</span><p>如果AVR有多个切断等待， <b>在矢量表中更高</b> （小地址） 断路是第一个被服务的： RESET，接下来是 INT0，INT1，等等.在ISR中，其他断路将静待.而在ESP32中，任何GPIO断路都可作为源，并且ISR通常 <code>IRAM_ATTR</code> 标题是：</p></div>
+  <div class="callout info"><span class="ct">优先级</span><p>在 AVR 上若同时有多个中断挂起，<b>向量表中靠前</b>（地址较小）的先处理：RESET，然后 INT0、INT1 等。默认情况下 ISR 执行期间其他中断等待。在 ESP32 上任意 GPIO 都可作中断源，ISR 通常用 <code>IRAM_ATTR</code> 标记。</p></div>
 
-  <h3>实验室：民意调查和分离比赛</h3>
-  <p>主程序在每个循环中执行400毫秒的重任务 （例如，更新显示器）. 投票模式只检查按在工作之间，而关闭可以随时进行. 使用"随机点击"或"停止"按发出50毫秒的短脉冲，并比较两种方法所感知的数量.</p>
+  <h3>实验室：轮询与中断的比赛</h3>
+  <p>主程序每个循环都要忙 400 ms 的“重活”（例如刷新显示屏）。轮询只在任务间隙检查按钮，而中断随时都能捕捉。用“随机按键”或“按一下”按钮发出 50 ms 的短脉冲，比较两种方法各察觉了几次。</p>
   <div class="card" id="m06-pol">
     <style>
       #m06-pol canvas{width:100%;height:190px;display:block;background:#05080F;border-radius:10px;border:1px solid var(--line);margin-top:10px}
@@ -888,8 +888,8 @@ if not topildi:
       #m06-pol .m06p-o div{padding:6px 12px;border-radius:10px;background:var(--surface-2);font-family:var(--f-mono);font-size:.9rem}
     </style>
     <h4 style="margin-top:0">:ik-tez: 轮询与中断对比（最近 4 秒）</h4>
-    <div class="row"><button type="button" class="btn sm primary m06p-b">点击 （50 毫秒）</button> <button type="button" class="btn sm m06p-r">随机点击 10 次</button> <button type="button" class="btn sm m06p-c">清除</button></div>
-    <canvas aria-label="投票和停机时间图"></canvas>
+    <div class="row"><button type="button" class="btn sm primary m06p-b">按一下（50 ms）</button> <button type="button" class="btn sm m06p-r">随机按 10 次</button> <button type="button" class="btn sm m06p-c">清除</button></div>
+    <canvas aria-label="轮询与中断时序图"></canvas>
     <div class="m06p-o"></div>
   </div>
   <script>
@@ -916,19 +916,19 @@ if not topildi:
     requestAnimationFrame(upd);
   })();
   </script>
-  <h3>编写ISR规则</h3>
+  <h3>编写 ISR 的规则</h3>
   <div class="grid c2">
-    <div class="card"><h4 style="margin-top:0;color:var(--ok)">✓ 应该做</h4><ul>
-      <li>标签： <b>短时间</b> 举起旗或升高计数器，做一些艰巨的工作. <code>loop()</code> 让我们继续.</li>
-      <li>给 ISR 和 loop （（） 的通用变量 <code>volatile</code> 现在是时候.</li>
-      <li>在循环中使用多字节 （int，long） 的共用变量 <code>noInterrupts()</code> … <code>interrupts()</code> 阅读 （重复阅读）</li>
-      <li>在内存中使用外部连接 <code>digitalPinToInterrupt(2)</code> 写下来</li>
+    <div class="card"><h4 style="margin-top:0;color:var(--ok)">✓ 应该</h4><ul>
+      <li>让 ISR 尽量<b>短</b>：置标志或计数加 1，把繁重工作留给 <code>loop()</code>。</li>
+      <li>ISR 与 loop() 共享的变量要声明为 <code>volatile</code>。</li>
+      <li>在 loop() 中读取多字节（int、long）共享变量时，应在 <code>noInterrupts()</code> … <code>interrupts()</code> 之间复制（原子读取）。</li>
+      <li>在 Uno 上使用外部中断要写 <code>digitalPinToInterrupt(2)</code>。</li>
     </ul></div>
-    <div class="card"><h4 style="margin-top:0;color:var(--bad)">✕ 不应做</h4><ul>
-      <li>在 ISR 中 <code>delay()</code> 不工作; <code>millis()</code> 它们不会在ISR中增长.</li>
-      <li>在 ISR 中 <code>Serial.print()</code> 如果缓冲器太慢或充满了，则程序可能会挂起.</li>
-      <li>长时间的循环，复杂的计算以及其他可能发生的故障.</li>
-      <li><code>attachInterrupt(2, …)</code> 是Uno的2，而不是pin，而是断路号码 （没有这样的断路）.</li>
+    <div class="card"><h4 style="margin-top:0;color:var(--bad)">✕ 不要</h4><ul>
+      <li>ISR 中 <code>delay()</code> 不起作用；<code>millis()</code> 在 ISR 中不会增加。</li>
+      <li>ISR 中的 <code>Serial.print()</code> 很慢，缓冲区满时程序可能卡死。</li>
+      <li>长循环和复杂运算会让其他中断一直等待。</li>
+      <li><code>attachInterrupt(2, …)</code>：在 Uno 上“2”不是引脚号而是中断号（不存在该中断）。</li>
     </ul></div>
   </div>
   <pre class="code"><span class="code-cap">正确的中断写法：ISR 简短，数据声明为 volatile，原子读取</span><span class="tk">volatile unsigned long</span> impuls = <span class="tn">0</span>;
@@ -957,9 +957,9 @@ if not topildi:
 
 <section class="sec" data-toc="实用编程" data-sub="主题 6.4">
   <h2>定时器与中断在实际编程中的应用</h2>
-  <p class="lead-p">实际上 ，Arduino程序员使用两个工具： <b>millis()</b> Timer0 是一个计算中断时间的程序时钟 （用于非阻塞多功能） <b>attachInterrupt()</b> 对外界事件的迅速反应.</p>
-  <h3>多功能与 millis()</h3>
-  <p>每个任务都会记住它最近完成的时间 ， <code>loop()</code> 没有人会问："现在是时候了吗？" <code>delay()</code> 所以这个循环每秒旋转几十万次，所有任务都同时完成.</p>
+  <p class="lead-p">实践中 Arduino 程序员用两件工具：<b>millis()</b>，由 Timer0 中断维护的软件时钟（用于非阻塞多任务）；<b>attachInterrupt()</b>，用于立即响应外部事件。</p>
+  <h3>用 millis() 实现多任务</h3>
+  <p>每个任务记住自己“上次执行的时间”，<code>loop()</code> 每转一圈都问一次“到点了吗？”。谁都不用 <code>delay()</code> 干等，所以 loop() 每秒能转几十万次，所有任务看起来“同时”执行。</p>
   <pre class="code"><span class="code-cap">模板：非阻塞周期任务</span><span class="tk">unsigned long</span> oxirgi = <span class="tn">0</span>;
 <span class="tk">const unsigned long</span> ORALIQ = <span class="tn">500</span>;
 
@@ -970,10 +970,10 @@ if not topildi:
   }
   <span class="tc">// … boshqa vazifalar …</span>
 }</pre>
-  <div class="callout tip"><span class="ct">你知道吗？</span><p><code>millis()</code> <code>unsigned long</code> 在大约49.7天内，它就会回归0. <code>millis() - oxirgi &gt;= ORALIQ</code> 由于没有手势的算法， <code>millis() &gt;= oxirgi + ORALIQ</code> 这样一来，它就会崩. <code>micros()</code> 在16MHz的电路板上，其精度为4μS.</p></div>
+  <div class="callout tip"><span class="ct">你知道吗？</span><p><code>millis()</code> 返回 <code>unsigned long</code>，约 49.7 天后归零。由于无符号运算，<code>millis() - oxirgi &gt;= ORALIQ</code> 这种写法在归零瞬间也能正确工作，而 <code>millis() &gt;= oxirgi + ORALIQ</code> 则会出错。16 MHz 开发板上 <code>micros()</code> 的分辨率为 4 µs。</p></div>
 
-  <h3>虚拟Arduino：计时器和断开工作室</h3>
-  <p>模型板：D13和D8上的LED，D9的声器，D2的按键连接到GND （切断INT0），D3的PIR动作触摸机模型 （如果运动是HIGH，否则通过拉下来LOW;切断INT1）.模拟器 <code>attachInterrupt</code>, <code>detachInterrupt</code>, <code>digitalPinToInterrupt</code>, <code>noInterrupts/interrupts</code>, <code>volatile</code>, <code>millis/micros</code> ✓通过检查来评估每个任务 自动控制检查按键和触控器.</p>
+  <h3>虚拟 Arduino：定时器与中断工作坊</h3>
+  <p>面包板上：D13 和 D8 接 LED，D9 接蜂鸣器，D2 接连到 GND 的按钮（中断 INT0），D3 接 PIR 人体移动传感器模型（有移动为 HIGH，否则经下拉为 LOW；中断 INT1）。模拟器支持 <code>attachInterrupt</code>、<code>detachInterrupt</code>、<code>digitalPinToInterrupt</code>、<code>noInterrupts/interrupts</code>、<code>volatile</code>、<code>millis/micros</code>。每道题用 ✓ 检查评分，检查时会自动操作按钮和传感器。</p>
   <div id="m06-sim"></div>
   <script>
 (function(){
@@ -1480,16 +1480,16 @@ window[P+'_mcu'].core={translate:translate,Runtime:Runtime,mkLog:mkLog};
   })();
   </script>
 
-  <h3>在现实项目中</h3>
+  <h3>在实际项目中</h3>
   <div class="grid c3">
-    <div class="feature"><div class="ic">:ik-qongiroq:</div><h4>学校的电话</h4><p>millis() （或RTC模块） 的课程时间表;按 与值班电话断开.</p></div>
-    <div class="feature"><div class="ic">:ik-daraxt:</div><h4>温室使用</h4><p>计水器的冲击数会随着时间的流失而下降，可以按定时器运行10分钟.</p></div>
-    <div class="feature"><div class="ic">:ik-mashina:</div><h4>自动计算机</h4><p>轮子上的磁铁在每次旋转时关闭门;速度=旋转/时间.</p></div>
-    <div class="feature"><div class="ic">:ik-koz:</div><h4>保护系统</h4><p>在RISING中断时，PIR触觉器会被唤醒;计时器测量信号的持续时间.</p></div>
-    <div class="feature"><div class="ic">:ik-sozlama:</div><h4>旋转编码器</h4><p>两条通道 （A，B） 在断路时读取的步数在快速旋转时也没有失去了步数.</p></div>
-    <div class="feature"><div class="ic">:ik-qalqon:</div><h4>监视日期</h4><p>如果应用程序停滞不前 （比如等待Wi-Fi），监控器将重新启动计时盘.</p></div>
+    <div class="feature"><div class="ic">:ik-qongiroq:</div><h4>学校打铃器</h4><p>按 millis()（或 RTC 模块）执行课程时间表；值班打铃按钮用中断处理。</p></div>
+    <div class="feature"><div class="ic">:ik-daraxt:</div><h4>温室</h4><p>水表脉冲用中断计数；水泵按定时器运行 10 分钟。</p></div>
+    <div class="feature"><div class="ic">:ik-mashina:</div><h4>自行车码表</h4><p>车轮上的磁铁每转一圈吸合一次干簧管，产生中断；速度 = 转数 / 时间。</p></div>
+    <div class="feature"><div class="ic">:ik-koz:</div><h4>安防系统</h4><p>PIR 传感器用 RISING 中断唤醒；定时器测量报警持续时间。</p></div>
+    <div class="feature"><div class="ic">:ik-sozlama:</div><h4>旋转编码器</h4><p>两个通道（A、B）用中断读取，即使快速旋转也不丢步。</p></div>
+    <div class="feature"><div class="ic">:ik-qalqon:</div><h4>看门狗</h4><p>若程序卡死（例如等待 Wi-Fi），看门狗定时器会重启开发板。</p></div>
   </div>
-  <div class="w-trials" data-title="在模拟器中测试： 预测先"><script type="application/json">
+  <div class="w-trials" data-title="在模拟器中试一试：先预测"><script type="application/json">
   [{"t":"Polling bilan hisoblagich","task":"<p>2-topshiriqda uzilish o‘rniga loop() boshida <code>if (digitalRead(2) == LOW) soni++;</code> yozing (delay(2000) qolsin).</p>","predict":{"q":"Nechta bosish sanaladi?","o":["Hammasi (5 ta)","Deyarli hech biri","Ikki baravar ko‘p","Faqat birinchisi"],"a":1},"result":"Bosishlar deyarli sanalmaydi.","why":"Tugma 2 s da bir marta, atigi bir lahzaga tekshiriladi; 40 ms lik bosish bu lahzaga to‘g‘ri kelmaydi.","more":"Aynan shu muammo uchun uzilishlar o‘ylab topilgan."},
    {"t":"attachInterrupt(2, …)","task":"<p>2-topshiriq yechimida <code>digitalPinToInterrupt(2)</code> o‘rniga shunchaki <code>2</code> yozing.</p>","predict":{"q":"Nima bo‘ladi?","o":["Hammasi ishlaydi","Uzilish umuman ishlamaydi","D3 dagi uzilish ishlaydi","Kompilyatsiya xatosi"],"a":1},"result":"Hisoblagich 0 da qoladi; simulyator ogohlantiradi.","why":"Uno’da attachInterrupt ning 1-argumenti — pin emas, uzilish raqami (0 → D2, 1 → D3). «2» raqamli uzilish Uno’da yo‘q.","more":"digitalPinToInterrupt() har qanday platada to‘g‘ri raqamni beradi — kod ko‘chiriluvchan bo‘ladi."},
    {"t":"ISR ichida delay","task":"<p>3-topshiriqdagi ISR ga debounce uchun <code>delay(50);</code> yozib ko‘ring.</p>","predict":{"q":"Natija?","o":["Ajoyib debounce","delay ishlamaydi — sakrash filtrlanmaydi","Plata qayta yuklanadi","Faqat ogohlantirish, natija to‘g‘ri"],"a":1},"result":"Simulyator «ISR ichida delay() ishlamaydi» deydi; hisob noto‘g‘ri.","why":"Arduino hujjatiga ko‘ra ISR ichida delay() ishlamaydi va millis() oshmaydi.","more":"Debounce ISR da vaqtni solishtirish yo‘li bilan qilinadi (3-topshiriq yechimi)."},
@@ -1500,27 +1500,27 @@ window[P+'_mcu'].core={translate:translate,Runtime:Runtime,mkLog:mkLog};
 <section class="sec" data-toc="常见错误" data-sub="注意">
   <h2>常见错误</h2>
   <div class="table-wrap"><table><thead><tr><th>错误</th><th>后果</th><th>正确答案</th></tr></thead><tbody>
-    <tr><td><code>int oxirgi = millis();</code></td><td>~ 32 秒后 ， 对比失效</td><td><code>unsigned long</code></td></tr>
-    <tr><td><code>if (millis() &gt;= oxirgi + 1000)</code></td><td>在49.7天的溢出时发生错误</td><td><code>millis() - oxirgi &gt;= 1000</code></td></tr>
-    <tr><td>ISR 和 loop （（） 共同的变量是不波动的</td><td>循环 （） 可能不会看到变化</td><td><code>volatile</code></td></tr>
-    <tr><td>在 delay()， Serial.print()， 长账户中使用 ISR</td><td>悬挂，丢失的断裂</td><td>在ISR中，只有旗/帐户，其余的都在循环中</td></tr>
-    <tr><td><code>attachInterrupt(2, isr, FALLING)</code> （一个）</td><td>不能连接</td><td><code>digitalPinToInterrupt(2)</code></td></tr>
-    <tr><td>一个简单的引脚 ，例如D4 （Uno）</td><td>外部连接失效</td><td>D2 ，D3 或 Pin Change 断开</td></tr>
-    <tr><td>修改 Timer0 的注册表</td><td>millis() 和 delay() 失效</td><td>使用 Timer1 或 Timer2</td></tr>
-    <tr><td>按跳转没有在 ISR 中被计算</td><td>一次点击  多个事件</td><td>CHANGE 间隔 + 米里 （）： 50 ms 的静止后的 LOW 真实点击</td></tr>
+    <tr><td><code>int oxirgi = millis();</code></td><td>约 32 秒后比较出错</td><td><code>unsigned long</code></td></tr>
+    <tr><td><code>if (millis() &gt;= oxirgi + 1000)</code></td><td>在 49.7 天溢出时出错</td><td><code>millis() - oxirgi &gt;= 1000</code></td></tr>
+    <tr><td>ISR 与 loop() 的共享变量未声明 volatile</td><td>loop() 可能“看不到”变化</td><td><code>volatile</code></td></tr>
+    <tr><td>在 ISR 中用 delay()、Serial.print() 或做长运算</td><td>卡死、中断丢失</td><td>ISR 中只置标志/计数，其余放到 loop()</td></tr>
+    <tr><td><code>attachInterrupt(2, isr, FALLING)</code> （一个）</td><td>中断没有挂接上</td><td><code>digitalPinToInterrupt(2)</code></td></tr>
+    <tr><td>用 D4 之类的普通引脚做中断（Uno）</td><td>外部中断不工作</td><td>使用 D2、D3 或 Pin Change 中断</td></tr>
+    <tr><td>修改 Timer0 寄存器</td><td>millis() 和 delay() 失常</td><td>改用 Timer1 或 Timer2</td></tr>
+    <tr><td>ISR 中未考虑按钮抖动</td><td>按一次产生多个事件</td><td>CHANGE 中断 + millis()：静默 50 ms 后出现的 LOW 才是真正的按下</td></tr>
   </tbody></table></div>
 </section>
 
 <section class="sec" data-toc="巩固" data-sub="练习">
   <h2>巩固</h2>
   <div class="minut"><h4>// 1 分钟记住</h4><ol>
-    <li>计时器是指计时节拍的仪表，而计时器则是指计时外在节拍.</li>
-    <li>Uno： 时间0 （8位，毫秒）， 时间1 （16位，伺服器）， 时间2 （8位，音量）.</li>
-    <li>垂直 = N / F<sub>CPU</sub>; CTC: f = F<sub>CPU</sub> / （N·（OCR+1）） 的情况.</li>
-    <li>切断：事件 → 当前命令终止 → PC端 → ISR → RETI → 继续.</li>
-    <li>类型：外部 （INT0/INT1），引脚变换，定时器，外设 （UART，ADC...），监控.</li>
-    <li>ISR 短; 通用变量 波动性; 在ISR没有延迟.</li>
-    <li>多功能： <code>millis() - oxirgi &gt;= oraliq</code>.</li>
+    <li>定时器是对时钟脉冲计数的硬件寄存器；对外部脉冲计数时就是计数器。</li>
+    <li>Uno：Timer0（8 位，millis）、Timer1（16 位，Servo）、Timer2（8 位，tone）。</li>
+    <li>节拍 = N / F<sub>CPU</sub>；CTC：f = F<sub>CPU</sub> / (N·(OCR+1))。</li>
+    <li>中断：事件 → 当前指令完成 → PC 入栈 → ISR → RETI → 继续执行。</li>
+    <li>类型：外部（INT0/INT1）、引脚变化、定时器、外设（UART、ADC…）、看门狗。</li>
+    <li>ISR 要短；共享变量用 volatile；ISR 中不用 delay()。</li>
+    <li>多任务：<code>millis() - oxirgi &gt;= oraliq</code>。</li>
   </ol></div>
   <div class="hayot">
     <div><span class="e">:ik-telefon:</span><b>手机通知</b>推送消息就是中断；每分钟打开应用查看就是轮询。前者更省电。</div>
@@ -1555,26 +1555,26 @@ window[P+'_mcu'].core={translate:translate,Runtime:Runtime,mkLog:mkLog};
 <section class="sec" data-toc="复习题" data-sub="问答">
   <h2>复习题</h2>
   <div class="qa-list">
-    <details class="qa"><summary>什么是计时器，它如何构建？</summary><p>每个脉冲增加1的N位寄存器;链：节拍源 → 压缩机 → TCNT → 对比 （OCR） 和溢出块 → 旗/断裂/引脚.</p></details>
-    <details class="qa"><summary>告诉我ATmega328P的计时器以及它们在Arduino中的功能.</summary><p>时间器0 （8位）  millis/micros/delay，PWM D5/D6; 时间器1 （16位）  Servo，PWM D9/D10; 时间器2 （8位）  tone()，PWM D3/D11.</p></details>
-    <details class="qa"><summary>现在，请举一个例子来说明Prescaler是什么.</summary><p>减缓了计时器的速度，使得可以测量更长时间：16 MHz / 256 = 62，500 Hz，即 16 μS.</p></details>
-    <details class="qa"><summary>什么是正常模式和CTC模式的区别？</summary><p>通常情况下，计时器会在 MAX 上计算并给出溢流; 在 CTC 中，当 OCR 达到时，它将返回 0.</p></details>
-    <details class="qa"><summary>对于所需的频率，OCR是如何计算的？</summary><p>OCR = F 时间<sub>CPU</sub> / （N · f） − 1;结果不能超过计时器的最大值 （255或65 535），否则会得到一个更大的预测器.</p></details>
-    <details class="qa"><summary>解释一下分手的序列.</summary><p>设置事件标志 → 结束当前命令 → 关闭PC板 → 关闭全球断路 → 恢复以ISR → RETI的向量并启动断路.</p></details>
-    <details class="qa"><summary>什么是ATmega328P的切断类型？</summary><p>外部 （INT0，INT1），pin变换 （PCINT），定时器 （过流，比较，捕获），外围设备 （UART，SPI，TWI，ADC，EEPROM，对照器），监视器.</p></details>
-    <details class="qa"><summary>什么是ISR的基本规则？</summary><p>保持短暂;不要使用 delay 和 Serial;通用变量是 volatile;在循环中读取多字节值 （noInterrupts/interrupts）.</p></details>
-    <details class="qa"><summary>什么时候选择投票和退出？</summary><p>对于缓慢，微不足道的情况来说，投票是足够的;对于短暂，快速或不可错过的事件 （脉冲，编码器，唤醒） 断.</p></details>
-    <details class="qa"><summary>如何与 millis （（） 一起进行多任务？</summary><p>保存每个任务的最后时间;在循环中 <code>millis() - oxirgi &gt;= oraliq</code> 任务已经完成 ， <code>oxirgi += oraliq</code>没有任何 delay().</p></details>
+    <details class="qa"><summary>什么是定时器/计数器？它是如何构成的？</summary><p>每个脉冲加 1 的 N 位寄存器；链路：时钟源 → 预分频器 → TCNT → 比较（OCR）和溢出单元 → 标志/中断/引脚。</p></details>
+    <details class="qa"><summary>说出 ATmega328P 的定时器及其在 Arduino 中的用途。</summary><p>Timer0（8 位）：millis/micros/delay，PWM D5/D6；Timer1（16 位）：Servo，PWM D9/D10；Timer2（8 位）：tone()，PWM D3/D11。</p></details>
+    <details class="qa"><summary>预分频器有什么用？举例说明。</summary><p>它对时钟分频，使定时器变慢，从而能测量更长的时间：16 MHz / 256 = 62 500 Hz，即一个节拍 16 µs。</p></details>
+    <details class="qa"><summary>Normal 模式与 CTC 模式有何区别？</summary><p>Normal 模式下定时器数到 MAX 后溢出；CTC 模式下数到 OCR 即归零，周期由 OCR 精确设定。</p></details>
+    <details class="qa"><summary>如何根据所需频率计算 OCR？</summary><p>OCR = F<sub>CPU</sub> / (N · f) − 1；结果不得超过定时器最大值（255 或 65 535），否则要选更大的预分频值。</p></details>
+    <details class="qa"><summary>说明中断的执行顺序。</summary><p>事件置标志 → 当前指令完成 → PC 入栈 → 关闭全局中断 → 按向量进入 ISR → RETI 恢复 PC 并开启中断。</p></details>
+    <details class="qa"><summary>ATmega328P 有哪些类型的中断？</summary><p>外部（INT0、INT1）、引脚变化（PCINT）、定时器（overflow、compare、capture）、外设（UART、SPI、TWI、ADC、EEPROM、比较器）、看门狗。</p></details>
+    <details class="qa"><summary>编写 ISR 的主要规则有哪些？</summary><p>要简短；不用 delay 和 Serial；共享变量用 volatile；在 loop() 中原子地读取多字节值（noInterrupts/interrupts）。</p></details>
+    <details class="qa"><summary>何时用轮询，何时用中断？</summary><p>缓慢、不太重要的状态用轮询即可；短暂、快速或不容漏掉的事件（脉冲、编码器、唤醒）用中断。</p></details>
+    <details class="qa"><summary>如何用 millis() 组织多任务？</summary><p>为每个任务保存“上次”执行时间；在 loop() 中若 <code>millis() - oxirgi &gt;= oraliq</code> 就执行任务并令 <code>oxirgi += oraliq</code>；任何地方都不用 delay()。</p></details>
   </div>
 </section>
 
 <section class="sec" data-toc="自主学习" data-sub="任务">
   <h2>自主学习</h2>
-  <p>科目课程中的独立教育主题： <b>使用PIR传感器开发运动识别系统.</b> （6小时）. 感知动作时，PIR传感器 （如HC-SR501） 将HIGH输出，这是绝佳的断路源.根据您的选择，基于断路和 millis() 来创建系统，无延迟.</p>
+  <p>课程大纲中的自主学习课题：<b>“用 PIR 传感器制作移动检测系统。”</b>（6 学时）。PIR 传感器（如 HC-SR501）检测到移动时输出 HIGH，是理想的中断源。请按你的题目，基于中断和 millis() 制作系统，不使用 delay。</p>
   <ol class="num-list">
-    <li>连接：PIR VCC → 5V，GND → GND，OUT → D3 （INT1）.根据文件调整数据机的灵敏度和保持时间电位计;启动后它会一段时间.</li>
-    <li>标签：只有旗在RISING中断时;所有时间都以millis() 为单位;系列事件日志 （随着时间的推移）.</li>
-    <li>在walkie上测试 （包含PIR运动传感器部分） 或在实盘上，并附加视频和日志截图.</li>
+    <li>接线：PIR VCC → 5V，GND → GND，OUT → D3（INT1）。按说明文档调节传感器的灵敏度和保持时间电位器；上电后它需要“预热”一段时间。</li>
+    <li>草图：RISING 中断里只置标志；所有计时用 millis()；在串口输出带时间的事件日志。</li>
+    <li>在 Wokwi（有 PIR Motion Sensor 元件）或真实开发板上测试，并附上视频和日志截图。</li>
   </ol>
   <div class="w-variant" data-title="个人任务"><script type="application/json">
   ["Yo‘lak chirog‘i: harakat bo‘lsa LED 10 s yonadi; har yangi harakat muddatni uzaytiradi; Serial’da yonish/o‘chish vaqtlari.",
@@ -1591,25 +1591,25 @@ window[P+'_mcu'].core={translate:translate,Runtime:Runtime,mkLog:mkLog};
    "Reaksiya stendi: PIR ishga tushgandan tugma bosilgunicha vaqtni (ms) o‘lchash — ikkalasi ham uzilish bilan."]
   </script></div>
   <div class="table-wrap"><div class="cap">评分标准（个人任务）</div>
-  <table><thead><tr><th>标准</th><th>分数</th></tr></thead><tbody>
-    <tr><td>系统完全符合选项条件</td><td>2</td></tr>
-    <tr><td>正确使用的断路：ISR 短，波动性，数字PinToInterrupt</td><td>1</td></tr>
-    <tr><td>时间在毫秒内，没有延迟;耐过量条件</td><td>1</td></tr>
-    <tr><td>连接图，串行日志链接，视频链接或 Wokwi</td><td>1</td></tr>
+  <table><thead><tr><th>评分标准</th><th>分数</th></tr></thead><tbody>
+    <tr><td>系统运行完全符合题目要求</td><td>2</td></tr>
+    <tr><td>中断使用正确：ISR 简短、volatile、digitalPinToInterrupt</td><td>1</td></tr>
+    <tr><td>用 millis() 计时，无 delay；条件能经受溢出</td><td>1</td></tr>
+    <tr><td>接线图、串口日志、视频或 Wokwi 链接</td><td>1</td></tr>
   </tbody></table></div>
 </section>
 
 <section class="sec" data-toc="小结" data-sub="总结">
   <h2>小结</h2>
   <div class="takeaways">
-    <div><b>时间表</b>一个计时器;一个外部脉冲计数器.</div>
-    <div><b>在线定时器</b>时间表0  millis; 时间表1 （16位） 为您的连接中断; 时间表2  tone.</div>
-    <div><b>公式：</b>= N/F; CTC： f = F / （N·（OCR+1））; 1 Hz → N = 256， OCR1A = 62，499. 在这个例子中，我们可以看到一个比较简单的方法.</div>
-    <div><b>脱机时间</b>这一事件将停止处理器并调用ISR; 答案是微秒.</div>
-    <div><b>类型</b>外部 （D2， D3）， 引脚的变化，计时器，外围设备，监视器.</div>
-    <div><b>国际贸易规则</b>短，波动性，延迟/无序;总值的原子读数.</div>
-    <div><b>millis()</b>无阻塞多功能： millis （（（） - 最后一个 ≥间隔.</div>
-    <div><b>操作</b>一个脉冲计数器，一个运动感应器，一个反应测量仪，一张电话表.</div>
+    <div><b>定时器</b>对时钟脉冲计数的硬件；对外部脉冲计数即计数器。</div>
+    <div><b>Uno 的定时器</b>Timer0：millis；Timer1（16 位）：自定义中断；Timer2：tone。</div>
+    <div><b>公式</b>节拍 = N/F；CTC：f = F / (N·(OCR+1))；1 Hz → N = 256，OCR1A = 62 499。</div>
+    <div><b>中断</b>事件打断处理器并调用 ISR；响应时间为微秒级。</div>
+    <div><b>类型</b>外部（D2、D3）、引脚变化、定时器、外设、看门狗。</div>
+    <div><b>ISR 规则</b>简短、volatile、不用 delay/Serial；原子地读取共享值。</div>
+    <div><b>millis()</b>非阻塞多任务：millis() − oxirgi ≥ oraliq。</div>
+    <div><b>实践</b>脉冲计数、移动传感器、反应时间测量、打铃时间表。</div>
   </div>
 </section>
 <section class="final" id="natija">

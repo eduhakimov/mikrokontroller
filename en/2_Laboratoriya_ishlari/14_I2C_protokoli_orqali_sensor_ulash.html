@@ -612,7 +612,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/mikrokontroller/2_Laboratoriya_ishlari/14_I2C_protokoli_orqali_sensor_ulash.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/mikrokontroller/en/2_Laboratoriya_ishlari/14_I2C_protokoli_orqali_sensor_ulash.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/mikrokontroller/ru/2_Laboratoriya_ishlari/14_I2C_protokoli_orqali_sensor_ulash.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/mikrokontroller/zh/2_Laboratoriya_ishlari/14_I2C_protokoli_orqali_sensor_ulash.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/mikrokontroller/2_Laboratoriya_ishlari/14_I2C_protokoli_orqali_sensor_ulash.html">
 </head>
 <body data-prog="mk">
-<script type="application/json" id="lesson-meta">{"id": "A14", "kind": "laboratoriya", "num": 14, "prog": "mk", "title": "Connecting a sensor over the I2C protocol", "lead": "A temperature sensor, a light sensor, an accelerometer and an LCD on a single two-wire I2C bus — four devices! In this lab you will read sensor registers without libraries, using “bare” <b>Wire</b> functions: assemble the bytes, turn them into a signed number and calculate the physical value. You will see every step on a virtual logic analyzer and finally build a <b>smart greenhouse controller</b>.", "duration": "2 academic hours (80 minutes)", "goals": ["You can connect I2C datasheets (LM75, BH1750, MPU-6050) to an Arduino and use a scanner to locate them.", "you can read a register with the Wire.beginTransmission / write / endTransmission / requestFrom / read sequence", "you can add two bytes to a 16-bit reference number and convert it into a physical value using the datasheet formula", "You can send commands to power on, wake up", "You can take data from multiple I2C devices on the same network and control LCDs and outputs."], "plan": ["Connecting a sensor over the I2C protocol"], "file": "14_I2C_protokoli_orqali_sensor_ulash.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "A14", "kind": "laboratoriya", "num": 14, "prog": "mk", "title": "Connecting a sensor via the I2C protocol", "lead": "A temperature sensor, a light sensor, an accelerometer and an LCD on a single two-wire I2C bus — four devices! In this lab you will read sensor registers without libraries, using “bare” <b>Wire</b> functions: assemble the bytes, turn them into a signed number and calculate the physical value. You will see every step on a virtual logic analyzer and finally build a <b>smart greenhouse controller</b>.", "duration": "2 academic hours (80 minutes)", "goals": ["connect I2C sensors (LM75, BH1750, MPU-6050) to Arduino and find their addresses with a scanner", "read a register with the Wire.beginTransmission / write / endTransmission / requestFrom / read sequence", "assemble a 16-bit signed number from two bytes and convert it into a physical value using the datasheet formula", "send the sensor start-up commands (power on, wake up)", "read data from several I2C devices on one bus and control an LCD and output devices"], "plan": ["Connecting a sensor via the I2C protocol"], "file": "14_I2C_protokoli_orqali_sensor_ulash.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="Contents"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">µC</span><span>Microcontrollers and Programming</span></a>
@@ -633,7 +633,7 @@ code{color:var(--accent)}
 <main>
 <header class="hero">
   <span class="kicker">Lab work · Microcontrollers · Arduino</span>
-  <h1>Connecting a sensor over the I2C protocol</h1>
+  <h1>Connecting a sensor via the I2C protocol</h1>
   <p class="lead">A temperature sensor, a light sensor, an accelerometer and an LCD on a single two-wire I2C bus — four devices! In this lab you will read sensor registers without libraries, using “bare” <b>Wire</b> functions: assemble the bytes, turn them into a signed number and calculate the physical value. You will see every step on a virtual logic analyzer and finally build a <b>smart greenhouse controller</b>.</p>
   <div class="meta">
     <span class="chip">:ik-kitob: <b>Lab work 14</b></span>
@@ -643,8 +643,8 @@ code{color:var(--accent)}
   </div>
   <div class="num">14</div>
 </header>
-<section class="sec" data-toc="Goals and plan" data-no="★"><h2>Lesson goals and plan</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">By the end of the lesson you will…</h4><ul class="clean"><li>You can connect I2C datasheets (LM75, BH1750, MPU-6050) to an Arduino and use a scanner to locate them.</li><li>you can read a register with the Wire.beginTransmission / write / endTransmission / requestFrom / read sequence</li><li>you can add two bytes to a 16-bit reference number and convert it into a physical value using the datasheet formula</li><li>You can send commands to power on, wake up</li><li>You can take data from multiple I2C devices on the same network and control LCDs and outputs.</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">Plan (according to the syllabus)</h4><ol class="plan"><li>Connecting a sensor over the I2C protocol</li></ol></div></div><div class="pyto"><p>Answer three questions for each I2C datasheet: <b>What's the address?</b>, <b>how many bytes are read from which register?</b>, <b>What is the number of bytes?</b> The answers are in the datasheet of a computer, and they're mapped out here in this lab.</p></div></section>
-<div class="hook"><b class="q">How does your smartphone rotate the screen and adjust the brightness by itself?</b><p>Inside the phone, the accelerometer and light sensor are actually microchips that connect directly to the processor via an I2C chip. Today we're going to do something similar with a MPU-6050 accelerometer and BH1750 light sensor and LM75 thermometer from Arduino.</p></div>
+<section class="sec" data-toc="Goals and plan" data-no="★"><h2>Lesson goals and plan</h2><div class="grid c2"><div class="card"><h4 style="margin-top:0;color:var(--accent)">By the end of the lesson you will be able to…</h4><ul class="clean"><li>connect I2C sensors (LM75, BH1750, MPU-6050) to Arduino and find their addresses with a scanner</li><li>read a register with the Wire.beginTransmission / write / endTransmission / requestFrom / read sequence</li><li>assemble a 16-bit signed number from two bytes and convert it into a physical value using the datasheet formula</li><li>send the sensor start-up commands (power on, wake up)</li><li>read data from several I2C devices on one bus and control an LCD and output devices</li></ul></div><div class="card"><h4 style="margin-top:0;color:var(--accent)">Plan (according to the syllabus)</h4><ol class="plan"><li>Connecting a sensor via the I2C protocol</li></ol></div></div><div class="pyto"><p>For each I2C sensor find the answers to three questions: <b>what is its address?</b>, <b>how many bytes are read from which register?</b>, <b>how do the bytes become a number?</b> The answers are in the sensor's datasheet — in this lab we give them to you as a table.</p></div></section>
+<div class="hook"><b class="q">How does your smartphone rotate the screen and adjust the brightness by itself?</b><p>Inside the phone there is an accelerometer and a light sensor in the form of tiny chips, often connected to the processor via the I2C bus. Today we will «interrogate» the same kind of sensors from Arduino: the MPU-6050 accelerometer, the BH1750 light sensor and the LM75 thermometer.</p></div>
 <script>
 (function(){
 var NS='a14ARD'; if(window[NS]) return;
@@ -1281,32 +1281,32 @@ window[NS]={tokenize:tokenize,mount:mount,translate:translate,PARTS:PARTS,CLASSF
 <section class="sec" data-toc="Aim and equipment" data-sub="Preparation">
   <h2>Aim, equipment and procedure</h2>
   <div class="grid c2">
-    <div class="card"><h4 style="margin-top:0">:ik-maqsad: Aim of the work</h4><p>Connecting multiple processors to an I2C bus, reading data from their registers using the Wire library, converting raw bytes into physical values and controlling output devices based on results.</p></div>
+    <div class="card"><h4 style="margin-top:0">:ik-maqsad: Aim of the work</h4><p>Connect several sensors to the I2C bus, read data from their registers with the Wire library, convert raw bytes into physical values and control output devices based on the results.</p></div>
     <div class="card"><h4 style="margin-top:0">:ik-asbob: Equipment and software</h4><ul>
-      <li>The Arduino Uno, the circuit board, the wires;</li>
-      <li>The temperature sensor module LM75 (or LM75A) is 0x48;</li>
-      <li>BH1750 (GY-302) light sensor 0x23;</li>
-      <li>MPU-6050 (GY-521) accelerometer / gyroscope 0x68; or</li>
-      <li>I2C LCD 16 × 2 (0x27), with two LEDs + 220 Ω;</li>
-      <li>Arduino IDE (Wire library installed) or Wokwi; the virtual board on this page.</li></ul></div>
+      <li>Arduino Uno, breadboard, wires;</li>
+      <li>LM75 (or LM75A) temperature sensor module — 0x48;</li>
+      <li>BH1750 (GY-302) light sensor — 0x23;</li>
+      <li>MPU-6050 (GY-521) accelerometer/gyroscope — 0x68;</li>
+      <li>I2C LCD 16×2 (0x27), 2 LEDs + 220 Ω;</li>
+      <li>Arduino IDE (with the Wire library installed) or Wokwi; the virtual board on this page.</li></ul></div>
   </div>
-  <div class="table-wrap"><div class="cap">Scheme of connection: all I2C devices are parallel</div>
-  <table><thead><tr><th>Line</th><th>Arduino Uno is</th><th>LM75</th><th>BH1750</th><th>The MPU-6050</th><th>The LCD adapter</th></tr></thead><tbody>
+  <div class="table-wrap"><div class="cap">Table 14.1. Wiring diagram: all I2C devices in parallel</div>
+  <table><thead><tr><th>Line</th><th>Arduino Uno</th><th>LM75</th><th>BH1750</th><th>MPU-6050</th><th>LCD adapter</th></tr></thead><tbody>
     <tr><td>SDA</td><td>A4</td><td>SDA</td><td>SDA</td><td>SDA</td><td>SDA</td></tr>
     <tr><td>SCL</td><td>A5</td><td>SCL</td><td>SCL</td><td>SCL</td><td>SCL</td></tr>
-    <tr><td>Support</td><td>5V / GND</td><td>VCC or GND</td><td>VCC / GND (ADDR → GND) is the</td><td>VCC / GND (AD0 to GND)</td><td>VCC or GND</td></tr>
+    <tr><td>Support</td><td>5V / GND</td><td>VCC / GND</td><td>VCC / GND (ADDR → GND)</td><td>VCC / GND (AD0 → GND)</td><td>VCC / GND</td></tr>
   </tbody></table></div>
-  <div class="table-wrap"><div class="cap">Table 14.2 Passport of citizens from the datasheet</div>
-  <table><thead><tr><th>The Datch</th><th>Address</th><th>Launch</th><th>Read</th><th>Formula</th></tr></thead><tbody>
-    <tr><td>LM75A</td><td>0x48 (A0A2 = 0)</td><td>not required</td><td>the register 0x00, 2 bytes</td><td><code>T = (int16 ≫ 5) × 0,125 °C</code></td></tr>
-    <tr><td>BH1750</td><td>0x23 (ADDR = 0), and 0x5C (ADDR = 1)</td><td>0x01 (power on), 0x10 (continuous, high precision), ~120180 ms wait</td><td>without register, 2 bytes</td><td><code>lux = raw / 1,2</code></td></tr>
-    <tr><td>The MPU-6050</td><td>0x68 (AD0 = 0), and 0x69 (AD0 = 1)</td><td>0x6B ← 0 (awakened from sleep)</td><td>6 bytes from 0x3B (X, Y, Z)</td><td><code>a = int16 / 16384 g</code> (± 2g)</td></tr>
+  <div class="table-wrap"><div class="cap">Table 14.2. Sensor «passport» (from the datasheets)</div>
+  <table><thead><tr><th>Sensor</th><th>Address</th><th>Start it</th><th>Read</th><th>Formula</th></tr></thead><tbody>
+    <tr><td>LM75A</td><td>0x48 (A0–A2 = 0)</td><td>not required</td><td>register 0x00, 2 bytes</td><td><code>T = (int16 ≫ 5) × 0,125 °C</code></td></tr>
+    <tr><td>BH1750</td><td>0x23 (ADDR = 0), 0x5C (ADDR = 1)</td><td>0x01 (power on), 0x10 (continuous, high resolution), wait ~120–180 ms</td><td>no register, 2 bytes</td><td><code>lux = raw / 1,2</code></td></tr>
+    <tr><td>MPU-6050</td><td>0x68 (AD0 = 0), 0x69 (AD0 = 1)</td><td>0x6B ← 0 (wake from sleep)</td><td>6 bytes from 0x3B (Ax, Ay, Az)</td><td><code>a = int16 / 16384 g</code> (± 2g)</td></tr>
   </tbody></table></div>
 </section>
 
 <section class="sec" data-toc="Theory notes" data-sub="Review">
   <h2>Theory notes</h2>
-  <p>Reading a registry from an I2C datasheet almost always involves two transactions: first <b>write</b> We send the registration number, and then <b>to read</b> is the number of bytes we need.</p>
+  <p>Reading a register from an I2C sensor almost always consists of two transactions: first <b>write</b> — we send the register number, then <b>read</b> — we request the needed bytes.</p>
   <pre class="code"><span class="code-cap">register read template</span>Wire.beginTransmission(MANZIL);   <span class="tc">// START + manzil + W</span>
 Wire.write(REGISTR);                <span class="tc">// qaysi registrdan</span>
 Wire.endTransmission();             <span class="tc">// STOP; 0 = ACK, 2 = qurilma yo‘q</span>
@@ -1314,8 +1314,8 @@ Wire.requestFrom(MANZIL, 2);        <span class="tc">// START + manzil + R, 2 ba
 byte msb = Wire.read();
 byte lsb = Wire.read();
 int16_t raw = (msb &lt;&lt; 8) | lsb;      <span class="tc">// 16 bitli ishorali son</span></pre>
-  <div class="callout warn"><span class="ct">Attention</span><p><code>(Wire.read() &lt;&lt; 8) | Wire.read()</code> Do not write in a single expression: two C++ <code>read()</code> read the bytes to individual variables.</p></div>
-  <div class="w-py" id="py-1" data-title="Calculated in bytes to temperature (LM75A)" data-desc="Change the values of MSB and LSB (e.g., 0xFB to 0x80 negative temperature). The program calculates the additional code to find the temperature.">
+  <div class="callout warn"><span class="ct">Attention</span><p>Do not write <code>(Wire.read() &lt;&lt; 8) | Wire.read()</code> as a single expression: C++ does not guarantee the order in which the two <code>read()</code> calls are executed. Read the bytes into separate variables.</p></div>
+  <div class="w-py" id="py-1" data-title="Calculation: from bytes to temperature (LM75A)" data-desc="Change the MSB and LSB values (for example, 0xFB 0x80 — a negative temperature). The program takes two's complement into account and finds the temperature.">
   <script type="text/plain" class="kod">
 msb, lsb = 0x18, 0xA0
 raw = (msb << 8) | lsb
@@ -1333,15 +1333,15 @@ print(f"T = {t} C")
   </script></div>
 </section>
 
-<section class="sec" data-toc="Connecting the sensor via I2C" data-sub="Lab 14">
-  <h2>Connecting a sensor over the I2C protocol</h2>
-  <h3>Example assignment: LM75 thermometer</h3>
+<section class="sec" data-toc="Connecting a sensor via I2C" data-sub="Lab 14">
+  <h2>Connecting a sensor via the I2C protocol</h2>
+  <h3>Sample task: the LM75 thermometer</h3>
   <ol class="steps">
-    <li><div class="st-title">Check the Shine</div><p>First, see if the 0x48 address responds with an I2C scanner (Lecture 10).</p></li>
-    <li><div class="st-title">Register pointer</div><p><code>beginTransmission(0x48)</code> → <code>write(0x00)</code> → <code>endTransmission()</code>: temperature register is selected.</p></li>
-    <li><div class="st-title">Read 2 bytes</div><p><code>requestFrom(0x48, 2)</code>, then the MSB and LSB into separate variables.</p></li>
-    <li><div class="st-title">Calculate</div><p><code>int16_t raw = (msb &lt;&lt; 8) | lsb; float t = (raw &gt;&gt; 5) * 0.125;</code> The 11-bit result of LM75A, with step 0.125 °C.</p></li>
-    <li><div class="st-title">Look at the analyzer</div><p>Two transactions every second: <code>W 0x48 [00]</code> and <code>R 0x48 [xx xx]</code>Push the Dutch slider.</p></li>
+    <li><div class="st-title">Check the bus</div><p>First make sure with the I2C scanner (Lecture 10) that address 0x48 responds.</p></li>
+    <li><div class="st-title">Register pointer</div><p><code>beginTransmission(0x48)</code> → <code>write(0x00)</code> → <code>endTransmission()</code>: the temperature register is selected.</p></li>
+    <li><div class="st-title">Read 2 bytes</div><p><code>requestFrom(0x48, 2)</code>, then MSB and LSB into separate variables.</p></li>
+    <li><div class="st-title">Calculate</div><p><code>int16_t raw = (msb &lt;&lt; 8) | lsb; float t = (raw &gt;&gt; 5) * 0.125;</code> — the 11-bit result of the LM75A, step 0.125 °C.</p></li>
+    <li><div class="st-title">Look at the analyzer</div><p>Two transactions every second: <code>W 0x48 [00]</code> and <code>R 0x48 [xx xx]</code>. Move the sensor slider.</p></li>
   </ol>
   <div id="a14-n">
   <script type="text/plain" class="ard-kod">
@@ -1378,7 +1378,7 @@ void loop() {
   </script>
 
   <h3>Test cases: predict first, then check</h3>
-  <div class="w-trials" data-title="I2C secrets"><script type="application/json">
+  <div class="w-trials" data-title="Secrets of I2C"><script type="application/json">
   [{"t":"Noto‘g‘ri manzil","task":"<p>Namunada <code>LM75 = 0x49</code> qiling.</p>","predict":{"q":"What's going to be in the series?","o":["T = 24.50 C","T = -0.13 C yoki boshqa noto‘g‘ri son","Dastur to‘xtaydi","Xato xabari"],"a":1},"result":"Wire.read() −1 (0xFF) qaytaradi → raw = 0xFFFF → T = −0,125 °C.","why":"Qurilma javob bermaganda requestFrom 0 qaytaradi, read() esa −1. Tekshiruvsiz kod buni «harorat» deb chiqaradi.","more":"Ishonchli kod: <code>if (Wire.requestFrom(LM75, 2) == 2) { … } else Serial.println(\"Datchik yo‘q\");</code>"},
    {"t":"Manfiy harorat","task":"<p>Set the date slider to −5.5 °C.</p>","predict":{"q":"Natija?","o":["T = -5.50 C","T = 2042.50 C","T = 5.50 C","T = 0.00 C"],"a":0},"result":"<code>T = -5.50 C</code>","why":"int16_t correctly interprets the additional code, while ≫ 5 preserves the gesture (arithmetic shift).","more":"Agar raw ni <code>unsigned int</code> qilsangiz, 250.50 kabi «issiq» qiymat chiqadi — sinab ko‘ring!"},
    {"t":"Register pointer","task":"<p><code>Wire.write(0x00)</code> ni <code>Wire.write(0x03)</code> ga almashtiring.</p>","predict":{"q":"Nima o‘qiladi?","o":["Harorat","Registry of tones 80 °C at rest","0","Error"],"a":1},"result":"<code>T = 80.00 C</code>","why":"0x03 The ToS register of LM75, with a factory value of 80 °C.","more":"0x02 — Thyst (75 °C), 0x01 — konfiguratsiya."}]
@@ -1387,7 +1387,7 @@ void loop() {
 
 <section class="sec" data-toc="Independent tasks" data-sub="Practice">
   <h2>Independent tasks</h2>
-  <p class="lead-p">There are 7 tasks: thermometer → lighting → automation → accelerometer → two sensors and an LCD on one board, each with a virtual analyzer that displays I2C transactions.</p>
+  <p class="lead-p">7 tasks: thermometer → light → automation → accelerometer → two sensors and an LCD on one bus. In each, a virtual analyzer shows the I2C transactions.</p>
 
   <div id="a14-t1">
   <script type="text/plain" class="ard-kod">
@@ -1914,26 +1914,26 @@ void loop() {
 <section class="sec" data-toc="Common mistakes" data-sub="Warning">
   <h2>Common mistakes</h2>
   <div class="table-wrap"><table><thead><tr><th>Error</th><th>Consequence</th><th>Correct answer</th></tr></thead><tbody>
-    <tr><td><code>Wire.begin()</code> not available</td><td>transactions are not executed</td><td>setup (() at the beginning of Wire.begin (())</td></tr>
-    <tr><td>Read without writing the register pointer</td><td>the other registry value comes</td><td>first write ((REG) + endTransmission (((</td></tr>
-    <tr><td>raw is <code>unsigned</code> type of storage (temperature, acceleration)</td><td>Negative values are converted to a large positive number</td><td><code>int16_t</code></td></tr>
-    <tr><td>Do not wake MPU-6050</td><td>all readings 0</td><td>0x6B ← 0</td></tr>
-    <tr><td>Read without waiting on BH1750</td><td>first value 0</td><td>≥ 120180 ms after the mode command</td></tr>
-    <tr><td>the address of two datches is the same</td><td>data collision</td><td>Change address with the ADDR/AD0 pin</td></tr>
-    <tr><td>3,3 V datch without pull-up on a 5 V shaft</td><td>unstable operation or damage</td><td>check the regulator/sath changer in the module</td></tr>
+    <tr><td>no <code>Wire.begin()</code></td><td>transactions are not executed</td><td>Wire.begin() at the start of setup()</td></tr>
+    <tr><td>reading without writing the register pointer</td><td>you get the value of a different register</td><td>first write(REG) + endTransmission()</td></tr>
+    <tr><td>storing raw as <code>unsigned</code> (temperature, acceleration)</td><td>negative values turn into huge positive numbers</td><td><code>int16_t</code></td></tr>
+    <tr><td>not waking up the MPU-6050</td><td>all readings are 0</td><td>0x6B ← 0</td></tr>
+    <tr><td>reading the BH1750 without waiting</td><td>the first value is 0</td><td>≥ 120–180 ms after the mode command</td></tr>
+    <tr><td>two sensors have the same address</td><td>data collision</td><td>change the address with the ADDR/AD0 pin</td></tr>
+    <tr><td>a 3.3 V sensor on a 5 V bus without pull-ups</td><td>unstable operation or damage</td><td>check the module's on-board regulator/level shifter</td></tr>
   </tbody></table></div>
 </section>
 
 <section class="sec" data-toc="Boss level" data-sub="Project">
   <h2>Boss level</h2>
   <div class="boss">
-    <h3>Boss level: smart greenhouse controller</h3>
-    <p>For a tomato greenhouse in Andijan: LM75 (air temperature), BH1750 (lighting), LCD , fan (D9) and secondary lighting lamp (D8). Every 500 ms: <span class="xp">+ 50 of XP</span></p>
+    <h3>Boss level: a smart greenhouse controller</h3>
+    <p>For a tomato greenhouse in Andijan: LM75 (air temperature), BH1750 (light), LCD, fan (D9) and a supplementary grow lamp (D8). Every 500 ms: <span class="xp">+50 XP</span></p>
     <ul>
-      <li>T by &gt; 30 °C → the fan is turned on, otherwise it turns off;</li>
-      <li>lighting &lt; 200 lx → the lamp is turned on, otherwise it turns off;</li>
-      <li>Line 1 of the LCD: <code>T=24.5 L=350</code> (T is a fraction, L is an integer), the remainder is empty space;</li>
-      <li>Line 2 of the LCD: <code>FAN:OFF LAMP:ON</code> It's not like that.</li>
+      <li>T &gt; 30 °C → the fan turns on, otherwise it turns off;</li>
+      <li>light &lt; 200 lx → the lamp turns on, otherwise it turns off;</li>
+      <li>LCD line 1: <code>T=24.5 L=350</code> (T with one decimal, L an integer), the rest spaces;</li>
+      <li>LCD line 2: states such as <code>FAN:OFF LAMP:ON</code>.</li>
     </ul>
     <div id="a14-boss">
     <script type="text/plain" class="ard-kod">
@@ -2050,50 +2050,50 @@ void loop() {
 <section class="sec" data-toc="Review questions" data-sub="Q&A">
   <h2>Review questions</h2>
   <div class="qa-list">
-    <details class="qa"><summary>How do multiple I2C sensors connect, and how are they different?</summary><p>All of their SDA/SCL lines are connected in parallel; each has a unique 7-bit address.</p></details>
-    <details class="qa"><summary>Write a sequence of 2 bytes read from the register.</summary><p>beginTransmission(M), write(REG), endTransmission(), requestFrom(M, 2), msb = read(), lsb = read().</p></details>
-    <details class="qa"><summary>Why is int16_t used?</summary><p>Datch values are referenced in the additional code; int16_t correctly interprets negative values.</p></details>
-    <details class="qa"><summary>What is the temperature formula for LM75A?</summary><p>T = (int16 ≫ 5) × 0.125 °C (11 bit result, the step is 0.125 °C).</p></details>
-    <details class="qa"><summary>How does the BH1750 start and read?</summary><p>0x01 (power on), 0x10 (continuous high definition), ~120180 ms wait, then read 2 bytes; lux = raw / 1.2.</p></details>
-    <details class="qa"><summary>How do you read the acceleration from an MPU-6050?</summary><p>0x6B ← wake up with 0, 6 bytes from 0x3B (Ax, Ay, Az, each int16); a = raw / 16384 g (±2g).</p></details>
-    <details class="qa"><summary>How can an application tell if a datch is not connected?</summary><p>output if endTransmission() ≠ 0 or requestFrom() does not return the number of bytes requested.</p></details>
-    <details class="qa"><summary>How do you calculate the angle of inclination with an accelerometer?</summary><p>θ = atan2 ((Ax, Az) × 180 / π along the direction of the gravitational vector at rest.</p></details>
+    <details class="qa"><summary>How are several I2C sensors connected and how are they told apart?</summary><p>The SDA/SCL lines of all of them are connected in parallel; each has a unique 7-bit address.</p></details>
+    <details class="qa"><summary>Write the sequence for reading 2 bytes from a register.</summary><p>beginTransmission(M), write(REG), endTransmission(), requestFrom(M, 2), msb = read(), lsb = read().</p></details>
+    <details class="qa"><summary>Why is int16_t used?</summary><p>Sensor values are signed, in two's complement; int16_t interprets negative values correctly.</p></details>
+    <details class="qa"><summary>What is the LM75A temperature formula?</summary><p>T = (int16 ≫ 5) × 0.125 °C (11-bit result, step 0.125 °C).</p></details>
+    <details class="qa"><summary>How do you start and read the BH1750?</summary><p>0x01 (power on), 0x10 (continuous high resolution), wait ~120–180 ms, then read 2 bytes; lux = raw / 1.2.</p></details>
+    <details class="qa"><summary>How do you read acceleration from the MPU-6050?</summary><p>Wake it up with 0x6B ← 0; 6 bytes from 0x3B (Ax, Ay, Az, each int16); a = raw / 16384 g (±2g).</p></details>
+    <details class="qa"><summary>How can a program detect that a sensor is not connected?</summary><p>If endTransmission() ≠ 0 or requestFrom() does not return the requested number of bytes, print a message.</p></details>
+    <details class="qa"><summary>How do you calculate a tilt angle with an accelerometer?</summary><p>θ = atan2(Ax, Az) × 180 / π — at rest, from the direction of the gravity vector.</p></details>
   </div>
 </section>
 
 <section class="sec" data-toc="Independent work" data-sub="Assignment">
   <h2>Independent work</h2>
-  <p>The subject of independent education in the science program is: <b>Building a temperature and humidity meter monitoring system.</b> (6 hours). Build a monitoring system based on I2C datches in the Walkwi or on a real board (if Walkwi has an I2C temperature/humidity datch, such as BME280 or AHT/SHT type, you can use their library).</p>
+  <p>Independent study topic from the course syllabus: <b>«Building a system for monitoring temperature and humidity.»</b> (6 hours). Build a monitoring system based on I2C sensor(s) in Wokwi or on a real board (if Wokwi has I2C temperature/humidity sensors, for example of the BME280 or AHT/SHT type, you may use their libraries).</p>
   <div class="w-variant" data-title="Individual assignment"><script type="application/json">
   ["A greenhouse: temperature + humidity, with an LCD warning and LED if it exceeds the limit.","Server room: temperature every 10 s to the serial CSV (time,temperature), buzzer if it is above 28 °C.","Storage: min/max maintaining temperature and humidity, displayed with a button.","Incubator: maintaining a range of 37.5 ± 0.5 °C On/off heater (LED).","Library: SHAMOLLING and ventilator (LED) when humidity is above 60% .","Classroom: temperature, humidity and light (BH1750) on LCD in turn for 3 seconds.","Pharmacy refrigerator: OLED flashing warning if it is above 28 °C.","Houseplant: soil moisture (analog) + air temperature (I2C), which is the irrigation signal.","Aquarium: water temperature is 2428 °C, heater and LCD mode.","A weather station: temperature, humidity, with the formula sensed temperature.","Breadcrumbs: the temperature and humidity of a bakery, 30 minute averages.","Student dormitory: each floor has 2 beds (addresses) Serial table."]
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (individual assignment)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
-    <tr><td>I2C schema, addresses (scanner result) and connection table</td><td>1</td></tr>
-    <tr><td>Correct values from the datch (s), negative/borderline conditions checked</td><td>2</td></tr>
-    <tr><td>Monitoring: display/serial output and control logic</td><td>1</td></tr>
-    <tr><td>Code annotation, reference to the walkway, images</td><td>1</td></tr>
+    <tr><td>I2C circuit, addresses (scanner result) and connection table</td><td>1</td></tr>
+    <tr><td>Correct values from the sensor(s), negative/limit cases checked</td><td>2</td></tr>
+    <tr><td>Monitoring: display/Serial output and control logic</td><td>1</td></tr>
+    <tr><td>Commented code, Wokwi link, images</td><td>1</td></tr>
   </tbody></table></div>
   <h3>Report format</h3>
   <ul class="checklist">
-    <li data-pts="1">Purpose, equipment, connection table and I2C scan result</li>
-    <li data-pts="1">Sample and 13 assignments: code, serial output, analyzer image</li>
-    <li data-pts="1">46 tasks (MPU-6050): code and results</li>
+    <li data-pts="1">Purpose of the work, equipment, connection table and I2C scanner result</li>
+    <li data-pts="1">Sample and tasks 1–3: code, Serial output, analyzer image</li>
+    <li data-pts="1">Tasks 4–6 (MPU-6050): code and results</li>
     <li data-pts="1">Task 7 and boss level: LCD images in different states</li>
-    <li data-pts="1">Conclusion: Registry is about the reading sequence and int16_t</li>
+    <li data-pts="1">Conclusions: about the register reading sequence and int16_t</li>
   </ul>
 </section>
 
 <section class="sec" data-toc="Summary" data-sub="Wrap-up">
   <h2>Summary</h2>
   <div class="takeaways">
-    <div><b>Line</b>All I2C devices are parallel to the SDA/SCL, each with a unique address.</div>
-    <div><b>Template to read</b>Begin → write (REG) → end → requestFrom → read.</div>
-    <div><b>Bytes → number</b>(for example ≪ 8) lsb, int16_t for negative values.</div>
-    <div><b>LM75A</b>0x48, the register is 0, T = (raw ≫ 5) × 0.125.</div>
-    <div><b>BH1750</b>0x23, 0x01 + 0x10, wait, lux is equal to raw / 1.2.</div>
-    <div><b>The MPU-6050</b>0x68, wake up 0x6B ← 0, 6 bytes from 0x3B, 16384 KB/s.</div>
-    <div><b>Reliability</b>Check the result of endTransmission () and requestFrom ()</div>
+    <div><b>Bus</b>All I2C devices are in parallel on SDA/SCL, each with a unique address.</div>
+    <div><b>Read template</b>begin → write(REG) → end → requestFrom → read.</div>
+    <div><b>Bytes → number</b>(msb ≪ 8) | lsb, int16_t — for negative values.</div>
+    <div><b>LM75A</b>0x48, register 0, T = (raw ≫ 5) × 0.125.</div>
+    <div><b>BH1750</b>0x23, 0x01 + 0x10, wait, lux = raw / 1.2.</div>
+    <div><b>MPU-6050</b>0x68, wake up with 0x6B ← 0, 6 bytes from 0x3B, 16384 LSB/g.</div>
+    <div><b>Reliability</b>Check the results of endTransmission() and requestFrom().</div>
   </div>
 </section>
 <section class="final" id="natija">
