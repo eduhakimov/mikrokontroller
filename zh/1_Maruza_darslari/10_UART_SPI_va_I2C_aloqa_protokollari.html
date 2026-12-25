@@ -612,7 +612,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/mikrokontroller/1_Maruza_darslari/10_UART_SPI_va_I2C_aloqa_protokollari.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/mikrokontroller/en/1_Maruza_darslari/10_UART_SPI_va_I2C_aloqa_protokollari.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/mikrokontroller/ru/1_Maruza_darslari/10_UART_SPI_va_I2C_aloqa_protokollari.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/mikrokontroller/zh/1_Maruza_darslari/10_UART_SPI_va_I2C_aloqa_protokollari.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/mikrokontroller/1_Maruza_darslari/10_UART_SPI_va_I2C_aloqa_protokollari.html">
 </head>
 <body data-prog="mk">
-<script type="application/json" id="lesson-meta">{"id": "M10", "kind": "maruza", "num": 10, "prog": "mk", "title": "UART、SPI和I2C通信协议", "lead": "Arduino向电脑发送文本、给LCD下指令、从温度传感器读取数值、向SD卡写入数据。这一切都是通过几根导线依次传输比特完成的。本讲座中你将认识单片机的三大“语言”——<b>UART</b>、<b>SPI</b>和<b>I2C</b>：你将在逻辑分析仪屏幕上逐位观察它们各自的信号，并在虚拟开发板上编程。", "duration": "2 个学时（80 分钟）", "goals": ["区分串行与并行传输、同步与异步通信", "画出UART数据帧（起始位、数据位、校验位、停止位），并按波特率计算传输时间", "用Serial对象编写计算机与单片机之间交换命令的程序", "解释SPI的4条线（SCLK、MOSI、MISO、CS）和CPOL/CPHA模式", "解释I2C寻址、START/STOP和ACK/NACK，并用I2C扫描程序查找设备", "根据项目需求有依据地选择UART、SPI或I2C"], "plan": ["串行通信协议概述", "UART协议与Serial通信", "SPI和I2C协议的工作原理", "UART、SPI与I2C协议比较"], "file": "10_UART_SPI_va_I2C_aloqa_protokollari.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "M10", "kind": "maruza", "num": 10, "prog": "mk", "title": "UART、SPI和I2C通信协议", "lead": "Arduino向电脑发送文本、给LCD下指令、从温度传感器读取数值、向SD卡写入数据。这一切都是通过几根导线依次传输比特完成的。本讲座中你将认识单片机的三大“语言”——<b>UART</b>、<b>SPI</b>和<b>I2C</b>：你将在逻辑分析仪屏幕上逐位观察它们各自的信号，并在虚拟开发板上编程。", "duration": "2课时（80分钟）", "goals": ["区分串行与并行传输、同步与异步通信", "画出UART数据帧（起始位、数据位、校验位、停止位），并按波特率计算传输时间", "用Serial对象编写计算机与单片机之间交换命令的程序", "解释SPI的4条线（SCLK、MOSI、MISO、CS）和CPOL/CPHA模式", "解释I2C寻址、START/STOP和ACK/NACK，并用I2C扫描程序查找设备", "根据项目需求有依据地选择UART、SPI或I2C"], "plan": ["串行通信协议概述", "UART协议与Serial通信", "SPI和I2C协议的工作原理", "UART、SPI与I2C协议比较"], "file": "10_UART_SPI_va_I2C_aloqa_protokollari.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">µC</span><span>微控制器与编程</span></a>
@@ -664,7 +664,7 @@ var out=[],m,line=1,pre=''; TOKRE.lastIndex=0;
 while((m=TOKRE.exec(src))){
 var v=m[0],k=m[1]!=null?'ws':m[2]!=null?'cm':m[3]!=null?'str':m[4]!=null?'chr':m[5]!=null?'num':m[6]!=null?'id':'p';
 if(k==='ws'||k==='cm'){ pre+=v; }
-else { if(k==='str'&&/\n/.test(v)) throw new CErr('行 （括号） 没有关闭.',line); out.push({k:k,v:v,l:line,pre:pre}); pre=''; }
+else { if(k==='str'&&/\n/.test(v)) throw new CErr('字符串（引号）未闭合。',line); out.push({k:k,v:v,l:line,pre:pre}); pre=''; }
 line+=(v.match(/\n/g)||[]).length;
 }
 return {S:out,tail:pre};
@@ -675,13 +675,13 @@ var lines=src.replace(/\r/g,'').split('\n').map(function(L,i){
 var s=L.trim(); if(s.charAt(0)!=='#') return L; var m;
 if((m=s.match(/^#\s*include\s*[<"]([^>"]+)[>"]/))){ inc[m[1]]=1; return ''; }
 if((m=s.match(/^#\s*define\s+([A-Za-z_]\w*)(\()?\s*(.*)$/))){
-if(m[2]) throw new CErr('在这个模拟器中不能使用参数#define宏. 写一个简单的函数',i+1);
+if(m[2]) throw new CErr('本模拟器不支持带参数的#define宏——请编写普通函数。',i+1);
 var val=m[3].replace(/\/\/.*$/,'').replace(/;\s*$/,'').trim(); if(!val) return '';
 var ty=/^"/.test(val)?'String':(/\d\.\d|\d[eE][-+]?\d|^\.\d/.test(val)&&!/^0[xX]/.test(val)?'float':'long');
 return 'const '+ty+' '+m[1]+' = '+val+';';
 }
 if(/^#\s*(if|ifdef|ifndef|endif|else|elif|pragma|undef|error|warning)\b/.test(s)) return '';
-throw new CErr('不知道的前处理器命令： '+s,i+1);
+throw new CErr('未知的预处理指令： '+s,i+1);
 });
 return {src:lines.join('\n'),inc:inc};
 }
@@ -692,11 +692,11 @@ S.forEach(function(t){
 if(t.k!=='p') return;
 if(OPN[t.v]) st.push(t);
 else if(CLS[t.v]){
-if(!st.length) throw new CErr('Ortiqcha yopuvchi «'+t.v+'没有相应的打开括号.',t.l);
-var o=st.pop(); if(OPN[o.v]!==t.v) throw new CErr('«'+OPN[o.v]+'是预期的，但是'+t.v+'» uchradi ('+o.l+'-qatorda ochilgan «'+o.v+'» yopilmagan).',t.l);
+if(!st.length) throw new CErr('多余的右括号“'+t.v+'”——没有与之匹配的左括号。',t.l);
+var o=st.pop(); if(OPN[o.v]!==t.v) throw new CErr('«'+OPN[o.v]+'”是预期内容，但遇到“'+t.v+'”（'+o.l+'行打开的“'+o.v+'”未闭合）。',t.l);
 }
 });
-if(st.length){ var o=st.pop(); throw new CErr(o.l+'-qatorda ochilgan «'+o.v+'» yopilmagan.',o.l); }
+if(st.length){ var o=st.pop(); throw new CErr(o.l+'行打开的“'+o.v+'”未闭合。',o.l); }
 var byL={},depth=0,endDepth={},bst=[],idp=0,pv=null;
 S.forEach(function(t){ (byL[t.l]=byL[t.l]||[]).push(t); if(t.v==='('||t.v==='[') depth++; if(t.v===')'||t.v===']') depth--;
 if(t.v==='{'){ var ini=pv&&(pv.v==='='||(idp>0&&(pv.v===','||pv.v==='{'))); bst.push(ini?1:0); if(ini) idp++; } if(t.v==='}'){ if(bst.pop()) idp--; }
@@ -710,7 +710,7 @@ if(last.k==='p'&&last.v!==')'&&last.v!==']'&&!(last.v==='++'||last.v==='--')) co
 if(/^(if|for|while|else|switch|do)$/.test(first.v)&&first.k==='id') continue;
 if(last.v==='else'||last.v==='do') continue;
 if(nxt&&nxt.k==='p'&&CONT[nxt.v]) continue;
-throw new CErr('Qator oxirida «;» tushib qolgan (yoki qavs yopilmagan).',ls[n]);
+throw new CErr('行尾缺少“;”（或括号未闭合）。',ls[n]);
 }
 }
 function translate(src){
@@ -721,9 +721,9 @@ var fns={},floatV={},charV={},strV={},arrE={},varE={};
 // check includes for classes / Wire / SPI
 S.forEach(function(t,i){
 if(t.k!=='id') return;
-if(CLASSES[t.v]&&S[i+1]&&S[i+1].k==='id'&&!P.inc[CLASSES[t.v]]) throw new CErr(t.v+' ishlatilgan, lekin «#include <'+CLASSES[t.v]+'>» yozilmagan.',t.l);
-if(NEEDINC[t.v]&&S[i+1]&&S[i+1].v==='.'&&!P.inc[NEEDINC[t.v]]&&!P.inc['LiquidCrystal_I2C.h']&&!P.inc['Adafruit_SSD1306.h']) throw new CErr(t.v+' ishlatilgan, lekin «#include <'+NEEDINC[t.v]+'>» yozilmagan.',t.l);
-if(t.v==='->') throw new CErr('Ko‘rsatkich (->) bu simulyatorda qo‘llanmaydi.',t.l);
+if(CLASSES[t.v]&&S[i+1]&&S[i+1].k==='id'&&!P.inc[CLASSES[t.v]]) throw new CErr(t.v+' 已被使用，但“#include <'+CLASSES[t.v]+'>» yozilmagan.',t.l);
+if(NEEDINC[t.v]&&S[i+1]&&S[i+1].v==='.'&&!P.inc[NEEDINC[t.v]]&&!P.inc['LiquidCrystal_I2C.h']&&!P.inc['Adafruit_SSD1306.h']) throw new CErr(t.v+' 已被使用，但“#include <'+NEEDINC[t.v]+'>» yozilmagan.',t.l);
+if(t.v==='->') throw new CErr('本模拟器不支持指针操作符（->）。',t.l);
 });
 // prescan: functions + typed names
 var bd=0;
@@ -733,7 +733,7 @@ if(t.v==='{') bd++; if(t.v==='}') bd--;
 if(isT(t)&&!isT(S[i-1])){
 var j=i,base='i',cls=false; while(isT(S[j])){ if(TYPES[S[j].v]&&S[j].v!=='unsigned'&&S[j].v!=='signed') base=TYPES[S[j].v]; if(CLASSES[S[j].v]) cls=true; j++; }
 if(S[i].v==='unsigned'&&!TYPES[S[i+1]&&S[i+1].v]) base='i';
-if(S[j]&&S[j].v==='*'&&!cls) throw new CErr('在这个模拟器中不能使用指标 （*）.  使用大规模或简单的变量.',S[j].l);
+if(S[j]&&S[j].v==='*'&&!cls) throw new CErr('本模拟器不支持指针（*）——请使用数组或普通变量。',S[j].l);
 if(!S[j]||S[j].k!=='id') continue;
 if(bd===0&&S[j+1]&&S[j+1].v==='('&&!cls){ fns[S[j].v]=base; var q=j+2,pb2=null; while(q<S.length&&S[q].v!==')'){ if(TYPES[S[q].v]&&S[q].v!=='unsigned') pb2=TYPES[S[q].v]; else if(S[q].k==='id'&&!isT(S[q])){ if(pb2==='f') floatV[S[q].v]=1; if(pb2==='c') charV[S[q].v]=1; if(pb2==='s') strV[S[q].v]=1; varE[S[q].v]=ESZ[pb2]||2; } if(S[q].v===',') pb2=null; q++; } continue; }
 if(cls) continue;
@@ -800,22 +800,22 @@ else out+=tr(a,e);
 out+=tr(e,k)+S[k].pre+')';
 return {s:out,n:k+1};
 }
-function chrStr(t){ var s=t.v.slice(1,-1); var m={'n':'\n','t':'\t','r':'\r','0':'\0','\\':'\\','\'':'\'','"':'"'}; if(s.charAt(0)==='\\'){ if(m[s.charAt(1)]==null) throw new CErr('Noma’lum belgi: '+t.v,t.l); s=m[s.charAt(1)]; } if(s.length!==1) throw new CErr('每个副本只能包含一个字符： '+t.v+' (matn uchun "…" ishlating).',t.l); return s; }
+function chrStr(t){ var s=t.v.slice(1,-1); var m={'n':'\n','t':'\t','r':'\r','0':'\0','\\':'\\','\'':'\'','"':'"'}; if(s.charAt(0)==='\\'){ if(m[s.charAt(1)]==null) throw new CErr('未知字符： '+t.v,t.l); s=m[s.charAt(1)]; } if(s.length!==1) throw new CErr('单引号内只能有一个字符： '+t.v+' （文本请用"…"）。',t.l); return s; }
 function decl(i,constant){
 // i: first type token
 var j=i,base='i',cls=null,stat=false,w16=false; while(isT(S[j])){ if(S[j].v==='int16_t'||S[j].v==='short') w16=true; if(TYPES[S[j].v]&&S[j].v!=='unsigned'&&S[j].v!=='signed') base=TYPES[S[j].v]; if(CLASSES[S[j].v]) cls=S[j].v; if(S[j].v==='static') stat=true; if(S[j].v==='const') constant=true; j++; }
-if(stat&&bdep>0) throw new CErr('在这个模拟器中不支持函数内静态变量 声明它为全局 （功能之外）.',S[i].l);
+if(stat&&bdep>0) throw new CErr('本模拟器不支持函数内的static变量——请在函数外部全局声明。',S[i].l);
 var out=S[i].pre;
 var nm=S[j];
-if(!nm||nm.k!=='id') throw new CErr('在巡回演出之后，人们期待着一个更名的节目.',S[i].l);
+if(!nm||nm.k!=='id') throw new CErr('类型之后应为变量名。',S[i].l);
 if(S[j+1]&&S[j+1].v==='('&&bdep===0&&!cls){
 var k=matchF(j+1), aft=S[k+1];
 if(aft&&aft.v===';') return {s:out,n:k+2};
-if(!aft||aft.v!=='{') throw new CErr('Funksiya sarlavhasidan keyin «{» kutilgan edi.',nm.l);
+if(!aft||aft.v!=='{') throw new CErr('函数头之后应为“{”。',nm.l);
 var ps=[],a=j+2; var chunks=[],cur=[];
 for(var q=a;q<k;q++){ if(S[q].v===','){ chunks.push(cur); cur=[]; } else cur.push(q); }
 chunks.push(cur);
-chunks.forEach(function(c){ if(!c.length) return; if(c.length===1&&S[c[0]].v==='void') return; var eq=-1; c.forEach(function(q,ix){ if(S[q].v==='='&&eq<0) eq=ix; }); var body=eq>=0?c.slice(0,eq):c; var nmq=null,pb='i'; body.forEach(function(q){ if(S[q].k==='id'&&!isT(S[q])) nmq=S[q].v; else if(TYPES[S[q].v]&&S[q].v!=='unsigned') pb=TYPES[S[q].v]; }); if(!nmq) throw new CErr('没有找到参数名称',nm.l); if(pb==='f') floatV[nmq]=1; if(pb==='c') charV[nmq]=1; if(pb==='s') strV[nmq]=1; ps.push(nmq+(eq>=0?' = '+tr(c[eq]+1,c[c.length-1]+1):'')); });
+chunks.forEach(function(c){ if(!c.length) return; if(c.length===1&&S[c[0]].v==='void') return; var eq=-1; c.forEach(function(q,ix){ if(S[q].v==='='&&eq<0) eq=ix; }); var body=eq>=0?c.slice(0,eq):c; var nmq=null,pb='i'; body.forEach(function(q){ if(S[q].k==='id'&&!isT(S[q])) nmq=S[q].v; else if(TYPES[S[q].v]&&S[q].v!=='unsigned') pb=TYPES[S[q].v]; }); if(!nmq) throw new CErr('未找到参数名。',nm.l); if(pb==='f') floatV[nmq]=1; if(pb==='c') charV[nmq]=1; if(pb==='s') strV[nmq]=1; ps.push(nmq+(eq>=0?' = '+tr(c[eq]+1,c[c.length-1]+1):'')); });
 return {s:out+'async function '+nm.v+'('+ps.join(', ')+')',n:k+1};
 }
 if(cls){
@@ -834,7 +834,7 @@ if(S[k]&&S[k].v==='='){
 if(dims.length&&S[k+1]&&S[k+1].v==='{'){ var m=matchF(k+1); out+=S[k].pre+'= '+initList(k+1,m); k=m+1; }
 else { var e=exprEnd(k+1); out+=S[k].pre+'='+(w16?' __i16(':'')+tr(k+1,e)+(w16?')':''); k=e; }
 } else if(S[k]&&S[k].v==='('&&!dims.length){ var m=matchF(k); out+=' = '+tr(k+1,m); k=m+1; }
-else if(dims.length){ if(dims.some(function(d){return !d.trim();})) throw new CErr('没有指定大小，也没有初始值.',nmt.l); out+=' = __arr(['+dims.join(',')+'], '+(base==='s'?'""':'0')+')'; }
+else if(dims.length){ if(dims.some(function(d){return !d.trim();})) throw new CErr('未指定数组大小，也没有初始值。',nmt.l); out+=' = __arr(['+dims.join(',')+'], '+(base==='s'?'""':'0')+')'; }
 else out+=' = '+(base==='s'?'""':'0');
 if(S[k]&&S[k].v===','&&S[k+1]&&S[k+1].k==='id'&&!isT(S[k+1])){ out+=S[k].pre+','; k++; continue; }
 break;
@@ -856,7 +856,7 @@ if(t.v==='while'&&closedDo){ closedDo=false; o+=t.pre+t.v; i++; continue; }
 var k=matchF(i+1); o+=t.pre+t.v+tr(i+1,k+1); var n=S[k+1];
 if(n&&n.v==='{'){ o+=n.pre+'{ await __g();'; bdep++; i=k+2; continue; }
 if(n&&n.v===';'){ o+=n.pre+'{ await __g(); }'; i=k+2; continue; }
-var e=k+1; if(S[e]&&(S[e].v==='if'||S[e].v==='for'||S[e].v==='while')) throw new CErr('Sikl tanasini { } ichiga oling.',S[e].l);
+var e=k+1; if(S[e]&&(S[e].v==='if'||S[e].v==='for'||S[e].v==='while')) throw new CErr('请把循环体放在 { } 中。',S[e].l);
 e=exprEnd(k+1); o+=' { await __g();'+tr(k+1,e+1)+' }'; i=e+1; continue;
 }
 if(t.v==='do'&&nx&&nx.v==='{'){ o+=t.pre+'do'+nx.pre+'{ await __g();'; doStack.push(bdep); bdep++; i+=2; continue; }
@@ -878,7 +878,7 @@ if(t.v==='&'&&prev&&(prev.v==='('||prev.v===',')&&nx&&nx.k==='id'){ o+=t.pre; i+
 if(t.v==='+='&&prev&&prev.k==='id'&&strV[prev.v]){ var e=exprEnd(i+1); if(e===i+2&&nx.k==='chr'){ o+=t.pre+'+='+nx.pre+JSON.stringify(chrStr(nx)); i=e; continue; } if(e===i+2&&nx.k==='id'&&charV[nx.v]){ o+=t.pre+'+='+nx.pre+'__chr('+nx.v+')'; i=e; continue; } }
 if(t.v==='{') bdep++;
 if(t.v==='}'){ bdep--; if(doStack.length&&doStack[doStack.length-1]===bdep){ doStack.pop(); o+=t.pre+'}'; i++; closedDo=true; continue; } }
-if(t.v==='::') throw new CErr('：： 在模拟器中不支持.',t.l);
+if(t.v==='::') throw new CErr('本模拟器不支持“::”。',t.l);
 o+=t.pre+t.v; i++;
 }
 return o;
@@ -922,7 +922,7 @@ if(rt.scen) rt.scen(rt.io,rt.t);
 if(rt.fast){
 if(rt.t>=rt.tEnd) return Promise.reject(DONE);
 rt.ops++;
-if((rt.ops&1023)===0){ if(performance.now()-rt.wall0>6000) return Promise.reject(new RtErr('检查时间过长 （可能是无限循环）.')); return new Promise(function(r){ setTimeout(r,0); }); }
+if((rt.ops&1023)===0){ if(performance.now()-rt.wall0>6000) return Promise.reject(new RtErr('检查耗时过长（可能存在死循环）。')); return new Promise(function(r){ setTimeout(r,0); }); }
 return Promise.resolve();
 }
 var target=rt.t/rt.speed, now=performance.now()-rt.real0;
@@ -938,18 +938,18 @@ A.HIGH=1;A.LOW=0;A.INPUT=0;A.OUTPUT=1;A.INPUT_PULLUP=2;A.LED_BUILTIN=isEsp?2:13;
 for(var k=0;k<8;k++) A['A'+k]=isEsp?[36,39,34,35,32,33,25,26][k]:14+k;
 A.HEX=16;A.DEC=10;A.BIN=2;A.OCT=8;A.MSBFIRST=1;A.LSBFIRST=0;A.PI=Math.PI;A.SPI_MODE0=0;A.SPI_MODE1=1;A.SPI_MODE2=2;A.SPI_MODE3=3;
 A.SSD1306_SWITCHCAPVCC=2;A.SSD1306_EXTERNALVCC=1;A.SSD1306_WHITE=1;A.SSD1306_BLACK=0;A.SSD1306_INVERSE=2;A.WHITE=1;A.BLACK=0;A.INVERSE=2;A.LCD_5x8DOTS=0;A.LOWER=0;A.UPPER=1;
-function chkPin(p,fn){ if(typeof p!=='number'||isNaN(p)) throw new RtErr(fn+'(): pin raqami noto‘g‘ri ('+p+').'); }
+function chkPin(p,fn){ if(typeof p!=='number'||isNaN(p)) throw new RtErr(fn+'()：引脚编号错误（'+p+').'); }
 A.pinMode=function(p,m){ chkPin(p,'pinMode'); rt.pre(); rt.P(p).mode=m; if(m===1) rt.pinChange(p,rt.P(p).out); };
-A.digitalWrite=function(p,v){ chkPin(p,'digitalWrite'); var o=rt.P(p); v=v?1:0; rt.pre(); if(o.mode!==1){ if(o.mode===-1||o.mode===0||o.mode===2){ rt.note('D'+p+' pini OUTPUT qilinmagan: pinMode('+p+', OUTPUT) yozing.'); o.pull=v; return; } } o.pwm=-1; if(o.out!==v){ o.out=v; rt.pinChange(p,v); } };
-A.digitalRead=function(p){ chkPin(p,'digitalRead'); var o=rt.P(p); if(o.mode===1) return o.out; if(o.inp!=null) return o.inp; if(o.mode===2) return 1; if(o.idle!=null) return o.idle; if(o.mode===-1) rt.note('D'+p+' uchun pinMode() yozilmagan.'); return 0; };
+A.digitalWrite=function(p,v){ chkPin(p,'digitalWrite'); var o=rt.P(p); v=v?1:0; rt.pre(); if(o.mode!==1){ if(o.mode===-1||o.mode===0||o.mode===2){ rt.note('D'+p+' 引脚未设为 OUTPUT：pinMode('+p+', OUTPUT)——请写上。'); o.pull=v; return; } } o.pwm=-1; if(o.out!==v){ o.out=v; rt.pinChange(p,v); } };
+A.digitalRead=function(p){ chkPin(p,'digitalRead'); var o=rt.P(p); if(o.mode===1) return o.out; if(o.inp!=null) return o.inp; if(o.mode===2) return 1; if(o.idle!=null) return o.idle; if(o.mode===-1) rt.note('D'+p+' ：没有为它写pinMode()。'); return 0; };
 A.analogReadResolution=function(b){ rt.ares=b; };
 A.analogRead=function(p){ chkPin(p,'analogRead'); if(!isEsp&&p>=0&&p<=5) p+=14; var o=rt.P(p); var v=o.ain!=null?o.ain:0; var max=isEsp?4095:1023; if(rt.ares) max=(1<<rt.ares)-1; return Math.max(0,Math.min(max,Math.round(v*max))); };
-A.analogWrite=function(p,v){ chkPin(p,'analogWrite'); var o=rt.P(p); v=Math.max(0,Math.min(255,Math.round(v))); if(o.mode!==1) rt.note('analogWrite('+p+'): pinMode('+p+'， OUTPUT） 建议使用.'); o.mode=1; if(!isEsp&&[3,5,6,9,10,11].indexOf(p)<0){ rt.note('Arduino Uno’da D'+p+' 不是PWM引脚 （PWM： 3， 5， 6， 9， 10， 11）  analogWrite只能提供0/1.'); A.digitalWrite(p,v>=128?1:0); return; } o.pwm=v; o.out=v>0?1:0; rt.pinChange(p,v>0?1:0); };
+A.analogWrite=function(p,v){ chkPin(p,'analogWrite'); var o=rt.P(p); v=Math.max(0,Math.min(255,Math.round(v))); if(o.mode!==1) rt.note('analogWrite('+p+'): pinMode('+p+', OUTPUT)建议写上。'); o.mode=1; if(!isEsp&&[3,5,6,9,10,11].indexOf(p)<0){ rt.note('在Arduino Uno上，D'+p+' 不是PWM引脚（PWM：3、5、6、9、10、11）——analogWrite只能给出0/1。'); A.digitalWrite(p,v>=128?1:0); return; } o.pwm=v; o.out=v>0?1:0; rt.pinChange(p,v>0?1:0); };
 A.delay=function(ms){ ms=+ms||0; if(ms<0) ms=0; rt.t+=ms; return rt.sync(); };
 A.delayMicroseconds=function(us){ rt.t+=(+us||0)/1000; return rt.sync(); };
 A.millis=function(){ return Math.floor(rt.t); };
 A.micros=function(){ return Math.floor(rt.t*1000); };
-A.map=function(x,a,b,c,d){ if(b===a) throw new RtErr('map(): diapazon nolga teng.'); return Math.trunc((x-a)*(d-c)/(b-a))+c; };
+A.map=function(x,a,b,c,d){ if(b===a) throw new RtErr('map()：范围为零。'); return Math.trunc((x-a)*(d-c)/(b-a))+c; };
 A.constrain=function(x,a,b){ return x<a?a:x>b?b:x; };
 A.min=function(a,b){return a<b?a:b;}; A.max=function(a,b){return a>b?a:b;}; A.abs=function(a){return a<0?-a:a;}; A.sq=function(a){return a*a;};
 ['sqrt','pow','sin','cos','tan','atan','atan2','log','log10','exp','round','floor','ceil'].forEach(function(n){ A[n]=Math[n]; }); A.fabs=Math.abs;
@@ -963,7 +963,7 @@ A.shiftIn=function(){ return 0; };
 A.bitRead=function(x,n){ return (x>>n)&1; }; A.bitSet=function(x,n){ return x|(1<<n); }; A.bitClear=function(x,n){ return x&~(1<<n); }; A.bitWrite=function(x,n,b){ return b?(x|(1<<n)):(x&~(1<<n)); }; A.bit=function(n){ return 1<<n; };
 A.lowByte=function(x){ return x&255; }; A.highByte=function(x){ return (x>>8)&255; };
 A.isDigit=function(c){ return c>=48&&c<=57; }; A.isAlpha=function(c){ return (c>=65&&c<=90)||(c>=97&&c<=122); }; A.isSpace=function(c){ return c===32||(c>=9&&c<=13); };
-A.__g=function(){ rt.t+=0.004; rt.gn++; if(rt.fast&&rt.gn>4e6) return Promise.reject(new RtErr('无限循环：没有结束的while/for循环')); if((rt.gn&1023)===0) return rt.sync(); return Promise.resolve(); };
+A.__g=function(){ rt.t+=0.004; rt.gn++; if(rt.fast&&rt.gn>4e6) return Promise.reject(new RtErr('死循环：while/for循环无法结束。')); if((rt.gn&1023)===0) return rt.sync(); return Promise.resolve(); };
 A.__int=function(x){ if(typeof x==='string') return parseInt(x,10)||0; return Math.trunc(Number(x))||0; };
 A.__i16=function(x){ x=(Math.trunc(Number(x))||0)&0xFFFF; return x>32767?x-65536:x; };
 A.__byte=function(x){ return (Math.trunc(Number(x))||0)&255; };
@@ -972,15 +972,15 @@ A.__chr=function(x){ return typeof x==='string'?x:String.fromCharCode(x&255); };
 A.__bool=function(x){ return !!x; };
 A.__fp=function(x){ return (typeof x==='number')?{__f:x,valueOf:function(){return x;},toString:function(){return x.toFixed(2);}}:x; };
 A.__S=function(x,d){ if(x&&x.__f!=null) return d!=null?fmtNum(x.__f,d,true):x.__f.toFixed(2); if(typeof x==='number') return d!=null?fmtNum(x,d):fmtNum(x); if(typeof x==='boolean') return x?'1':'0'; return x==null?'':String(x); };
-A.__idiv=function(a,b){ if(a&&a.__f!=null) a=a.__f; if(b&&b.__f!=null) b=b.__f; if(b===0||b===false) throw new RtErr('由零除法'); var q=a/b; return (Number.isInteger(a)&&Number.isInteger(b))?Math.trunc(q):q; };
-A.__arr=function(d,f){ function mk(k){ var n=d[k]|0; if(n<=0||n>10000) throw new RtErr('错误的数组大小： '+d[k]); var a=new Array(n); for(var i=0;i<n;i++) a[i]=k+1<d.length?mk(k+1):f; return a; } return mk(0); };
+A.__idiv=function(a,b){ if(a&&a.__f!=null) a=a.__f; if(b&&b.__f!=null) b=b.__f; if(b===0||b===false) throw new RtErr('除以零（division by zero）。'); var q=a/b; return (Number.isInteger(a)&&Number.isInteger(b))?Math.trunc(q):q; };
+A.__arr=function(d,f){ function mk(k){ var n=d[k]|0; if(n<=0||n>10000) throw new RtErr('数组大小错误： '+d[k]); var a=new Array(n); for(var i=0;i<n;i++) a[i]=k+1<d.length?mk(k+1):f; return a; } return mk(0); };
 A.__sizeof=function(x,es){ function cnt(a){ return Array.isArray(a)?a.length*(a.length?cnt(a[0]):0):1; } if(typeof x==='string') return x.length+1; return Array.isArray(x)?cnt(x)*es:es; };
 // Serial
 function sp(v,a){ return fmtNum(v,a); }
 A.Serial={
 begin:function(b){ rt.baud=b; }, end:function(){},
-print:function(v,a){ if(!rt.baud) rt.note('Serial.begin() chaqirilmagan — Serial Monitor’da hech narsa ko‘rinmaydi.'); else rt.out(sp(v,a)); return 1; },
-println:function(v,a){ if(!rt.baud){ rt.note('Serial.begin() chaqirilmagan — Serial Monitor’da hech narsa ko‘rinmaydi.'); return 1; } rt.out((v===undefined?'':sp(v,a))+'\n'); return 1; },
+print:function(v,a){ if(!rt.baud) rt.note('未调用Serial.begin()——Serial Monitor中不会显示任何内容。'); else rt.out(sp(v,a)); return 1; },
+println:function(v,a){ if(!rt.baud){ rt.note('未调用Serial.begin()——Serial Monitor中不会显示任何内容。'); return 1; } rt.out((v===undefined?'':sp(v,a))+'\n'); return 1; },
 write:function(v){ if(!rt.baud) return 0; rt.out(typeof v==='string'?v:String.fromCharCode(v&255)); return 1; },
 available:function(){ return rt.sin.length; },
 read:function(){ if(!rt.sin.length) return -1; var c=rt.sin.charCodeAt(0); rt.sin=rt.sin.slice(1); return c; },
@@ -995,8 +995,8 @@ flush:function(){}, setTimeout:function(){}
 var tx=null, rxb=[];
 A.Wire={
 begin:function(){ rt.wireOn=true; }, setClock:function(f){ rt.i2cClk=f; },
-beginTransmission:function(a){ if(!rt.wireOn) rt.note('Wire.begin() chaqirilmagan.'); tx={addr:a,data:[]}; },
-write:function(b){ if(!tx){ rt.note('Wire.write() — avval Wire.beginTransmission(manzil) chaqiring.'); return 0; } if(typeof b==='string'){ for(var i=0;i<b.length;i++) tx.data.push(b.charCodeAt(i)&255); return b.length; } if(Array.isArray(b)){ var n=arguments[1]!=null?arguments[1]:b.length; for(var i=0;i<n;i++) tx.data.push(b[i]&255); return n; } tx.data.push(b&255); return 1; },
+beginTransmission:function(a){ if(!rt.wireOn) rt.note('未调用 Wire.begin()。'); tx={addr:a,data:[]}; },
+write:function(b){ if(!tx){ rt.note('Wire.write()——请先调用 Wire.beginTransmission(地址)。'); return 0; } if(typeof b==='string'){ for(var i=0;i<b.length;i++) tx.data.push(b.charCodeAt(i)&255); return b.length; } if(Array.isArray(b)){ var n=arguments[1]!=null?arguments[1]:b.length; for(var i=0;i<n;i++) tx.data.push(b[i]&255); return n; } tx.data.push(b&255); return 1; },
 endTransmission:function(){ if(!tx) return 4; var d=rt.i2c[tx.addr]; var ack=!!d; rt.i2cLog.push({t:rt.t,addr:tx.addr,rw:0,data:tx.data.slice(),ack:ack}); if(rt.i2cLog.length>500) rt.i2cLog.shift(); rt.t+=(tx.data.length+1)*0.09; if(d&&d.write&&tx.data.length) d.write(tx.data,rt); tx=null; return ack?0:2; },
 requestFrom:function(a,n){ n=n|0; var d=rt.i2c[a]; rxb=[]; if(d&&d.read){ rxb=d.read(n,rt).slice(0,n); } rt.i2cLog.push({t:rt.t,addr:a,rw:1,data:rxb.slice(),ack:!!d}); if(rt.i2cLog.length>500) rt.i2cLog.shift(); rt.t+=(n+1)*0.09; return rxb.length; },
 available:function(){ return rxb.length; },
@@ -1009,10 +1009,10 @@ A.SPI={
 begin:function(){ rt.spiOn=true; var ss=isEsp?5:10; if(rt.P(ss).mode!==1) rt.P(ss).mode=1; },
 end:function(){}, beginTransaction:function(s){ if(s) spiSet=s; }, endTransaction:function(){},
 setBitOrder:function(o){ spiSet.order=o; }, setDataMode:function(m){ spiSet.mode=m; }, setClockDivider:function(){},
-transfer:function(b){ if(!rt.spiOn) rt.note('SPI.begin() chaqirilmagan.'); b&=255; var miso=0xFF; for(var i=0;i<rt.parts.length;i++){ var pt=rt.parts[i]; if(pt.onSpi){ var r=pt.onSpi(b,rt,spiSet); if(r!=null) miso=r; } } rt.spiLog.push({t:rt.t,mosi:b,miso:miso,mode:spiSet.mode,order:spiSet.order}); if(rt.spiLog.length>2000) rt.spiLog.shift(); rt.t+=8/(spiSet.clk||4e6)*1000; return miso; },
+transfer:function(b){ if(!rt.spiOn) rt.note('未调用 SPI.begin()。'); b&=255; var miso=0xFF; for(var i=0;i<rt.parts.length;i++){ var pt=rt.parts[i]; if(pt.onSpi){ var r=pt.onSpi(b,rt,spiSet); if(r!=null) miso=r; } } rt.spiLog.push({t:rt.t,mosi:b,miso:miso,mode:spiSet.mode,order:spiSet.order}); if(rt.spiLog.length>2000) rt.spiLog.shift(); rt.t+=8/(spiSet.clk||4e6)*1000; return miso; },
 transfer16:function(w){ var h=A.SPI.transfer((w>>8)&255), l=A.SPI.transfer(w&255); return (h<<8)|l; }
 };
-A.__new=function(cls){ var args=Array.prototype.slice.call(arguments,1); var f=rt.classes[cls]||CLASSF[cls]; if(!f) throw new RtErr(cls+' 在这个模拟器中没有.'); return f(rt,args,A); };
+A.__new=function(cls){ var args=Array.prototype.slice.call(arguments,1); var f=rt.classes[cls]||CLASSF[cls]; if(!f) throw new RtErr(cls+' 类在本模拟器中不存在。'); return f(rt,args,A); };
 return A;
 };
 function rev8(v){ var r=0; for(var i=0;i<8;i++) if(v&(1<<i)) r|=1<<(7-i); return r; }
@@ -1020,21 +1020,21 @@ var CLASSF={};
 CLASSF.SPISettings=function(rt,a){ return {clk:a[0],order:a[1],mode:a[2]}; };
 CLASSF.TwoWire=function(){ return {}; };
 function findPart(rt,type,f){ for(var i=0;i<rt.parts.length;i++){ var p=rt.parts[i]; if(p.type===type&&(!f||f(p))) return p; } return null; }
-CLASSF.LiquidCrystal_I2C=function(rt,a){ var p=findPart(rt,'lcd',function(p){return p.cfg.i2c===a[0];}); if(!p){ var q=findPart(rt,'lcd'); rt.note('LCD: '+hex2(a[0])+' 地址没有设备'+(q&&q.cfg.i2c!=null?' (sxemadagi LCD manzili '+hex2(q.cfg.i2c)+')':'')+' 屏幕将会变得空白'); } return lcdApi(rt,p,a[1]||16,a[2]||2,true); };
-CLASSF.LiquidCrystal=function(rt,a){ var p=findPart(rt,'lcd',function(p){ return p.cfg.pins&&p.cfg.pins.join(',')===a.join(','); }); if(!p){ var q=findPart(rt,'lcd'); rt.note('液晶引脚不符合图表'+(q&&q.cfg.pins?' (sxemada: LiquidCrystal lcd('+q.cfg.pins.join(', ')+'))':'')+' 屏幕将会变得空白'); } return lcdApi(rt,p,16,2,false); };
+CLASSF.LiquidCrystal_I2C=function(rt,a){ var p=findPart(rt,'lcd',function(p){return p.cfg.i2c===a[0];}); if(!p){ var q=findPart(rt,'lcd'); rt.note('LCD: '+hex2(a[0])+' 地址处没有设备'+(q&&q.cfg.i2c!=null?' （电路图中 LCD 的地址 '+hex2(q.cfg.i2c)+')':'')+' ——屏幕将保持空白。'); } return lcdApi(rt,p,a[1]||16,a[2]||2,true); };
+CLASSF.LiquidCrystal=function(rt,a){ var p=findPart(rt,'lcd',function(p){ return p.cfg.pins&&p.cfg.pins.join(',')===a.join(','); }); if(!p){ var q=findPart(rt,'lcd'); rt.note('LCD引脚与电路不符'+(q&&q.cfg.pins?' (sxemada: LiquidCrystal lcd('+q.cfg.pins.join(', ')+'))':'')+' ——屏幕将保持空白。'); } return lcdApi(rt,p,16,2,false); };
 function hex2(n){ return '0x'+(n<16?'0':'')+Number(n).toString(16).toUpperCase(); }
 function lcdApi(rt,p,cols,rows,i2c){
 var S=p?p.st:{dd:[[],[]],cg:[],addr:0,bl:1,on:1,shift:0,cur:0,blink:0,init:0}; var dummy=!p;
 function put(c){ var row=S.addr>=0x40?1:0, col=S.addr&0x3F; if(col<40){ S.dd[row][col]=c; } S.addr++; if(row===0&&S.addr>0x27&&S.addr<0x40) S.addr=0x40; if(row===1&&S.addr>0x67) S.addr=0; if(p) p.dirty=1; }
 function str(v,a){ var s=fmtNum(v,a); for(var i=0;i<s.length;i++){ var c=s.charCodeAt(i); put(c>255?63:c); } return s.length; }
-function need(){ if(!S.init) rt.note(i2c?'lcd.init() (yoki lcd.begin()) chaqirilmagan.':'lcd.begin(16, 2) chaqirilmagan.'); }
+function need(){ if(!S.init) rt.note(i2c?'未调用lcd.init()（或lcd.begin()）。':'未调用 lcd.begin(16, 2)。'); }
 rt.t+=0;
 return {
 begin:function(c,r){ S.init=1; S.cols=c||cols; if(p) p.dirty=1; }, init:function(){ S.init=1; if(p) p.dirty=1; },
 backlight:function(){ S.bl=1; if(p) p.dirty=1; }, noBacklight:function(){ S.bl=0; if(p) p.dirty=1; }, setBacklight:function(v){ S.bl=v?1:0; if(p) p.dirty=1; },
 clear:function(){ need(); S.dd=[[],[]]; S.addr=0; S.shift=0; rt.t+=1.6; if(p) p.dirty=1; }, home:function(){ S.addr=0; S.shift=0; rt.t+=1.6; if(p) p.dirty=1; },
-setCursor:function(c,r){ need(); if(r>=rows||r<0) rt.note('setCursor(): qator raqami 0 yoki '+(rows-1)+' 必须是 （从0开始计数）.'); S.addr=(r?0x40:0)+Math.max(0,Math.min(39,c|0)); },
-print:function(v,a){ need(); return str(v,a); }, println:function(v,a){ need(); var n=str(v===undefined?'':v,a); put(13); put(10); rt.note('LCD’da println() ishlatmang: \\r\\n belgilari «axlat» belgi bo‘lib chiqadi — print() va setCursor() ishlating.'); return n+2; },
+setCursor:function(c,r){ need(); if(r>=rows||r<0) rt.note('setCursor()：行号应为0或 '+(rows-1)+' （从0开始计数）。'); S.addr=(r?0x40:0)+Math.max(0,Math.min(39,c|0)); },
+print:function(v,a){ need(); return str(v,a); }, println:function(v,a){ need(); var n=str(v===undefined?'':v,a); put(13); put(10); rt.note('不要在LCD上使用println()：\\r\\n字符会显示为乱码——请用print()和setCursor()。'); return n+2; },
 write:function(c){ need(); put(typeof c==='string'?c.charCodeAt(0):c&255); return 1; },
 createChar:function(n,arr){ S.cg[n&7]=(arr||[]).slice(0,8).map(function(x){return x&31;}); if(p) p.dirty=1; },
 cursor:function(){ S.cur=1; }, noCursor:function(){ S.cur=0; }, blink:function(){ S.blink=1; }, noBlink:function(){ S.blink=0; },
@@ -1051,7 +1051,7 @@ me.render=function(rt){ var o=rt.pins[cfg.pin], v=0; if(o&&o.mode===1){ v=o.pwm>
 me.val=function(rt){ var o=rt.pins[cfg.pin]; return o&&o.mode===1?(o.pwm>=0?o.pwm/255:o.out):0; };
 return me; };
 PARTS.btn=function(cfg){ var me={type:'btn',cfg:cfg}; var pull=cfg.pull||'up';
-me.el=svgEl('<div class="ap-part ap-btn"><button type="button" class="ap-push" aria-label="'+esc(cfg.label||'Tugma')+'"><i></i></button><span>'+esc(cfg.label||('Tugma D'+cfg.pin))+'</span></div>');
+me.el=svgEl('<div class="ap-part ap-btn"><button type="button" class="ap-push" aria-label="'+esc(cfg.label||'按钮')+'"><i></i></button><span>'+esc(cfg.label||('按钮 D'+cfg.pin))+'</span></div>');
 var b=me.el.querySelector('button'); me.rt=null;
 function set(d){ if(!me.rt) return; var o=me.rt.P(cfg.pin); o.inp=d?(pull==='up'?0:1):null; o.idle=pull==='down'?0:null; b.classList.toggle('on',!!d); me.rt.pinChange(cfg.pin,'in'); }
 b.addEventListener('pointerdown',function(e){ e.preventDefault(); set(true); }); ['pointerup','pointerleave','pointercancel'].forEach(function(ev){ b.addEventListener(ev,function(){ if(b.classList.contains('on')) set(false); }); });
@@ -1088,7 +1088,7 @@ me.byte=function(k){ var v=0; for(var i=0;i<8;i++) if(me.q[(k||0)*8+i]) v|=1<<i;
 me.render=function(){ if(!me.dirty) return; me.dirty=0; for(var i=0;i<8*n;i++) me.el.querySelector('.q'+i).classList.toggle('on',!!me.q[i]); };
 return me; };
 PARTS.i2c=function(cfg){ var me={type:'i2c',cfg:cfg}; var K=cfg.dev;
-var info={lm75:{n:'LM75A 温度测量器',u:'°C',min:-20,max:60,v:24.5,st:0.5},bh1750:{n:'BH1750 光感应器',u:'lx',min:0,max:5000,v:350,st:1},mpu6050:{n:'MPU-6050加速计/陀螺仪',u:'° og‘ish',min:-90,max:90,v:0,st:1}}[K];
+var info={lm75:{n:'LM75A温度传感器',u:'°C',min:-20,max:60,v:24.5,st:0.5},bh1750:{n:'BH1750光照传感器',u:'lx',min:0,max:5000,v:350,st:1},mpu6050:{n:'MPU-6050加速度计/陀螺仪',u:'° 倾角',min:-90,max:90,v:0,st:1}}[K];
 var val=cfg.val!=null?cfg.val:info.v;
 me.el=svgEl('<div class="ap-part ap-i2c"><label><span>'+esc(info.n)+' · '+hex2(cfg.addr)+'</span><input type="range" min="'+info.min+'" max="'+info.max+'" step="'+info.st+'" value="'+val+'"><b></b></label></div>');
 var r=me.el.querySelector('input'), o=me.el.querySelector('b');
@@ -1101,19 +1101,19 @@ if(K==='mpu6050'){ reg[0x6B]=0x40; reg[0x75]=0x68; }
 function i16(v){ v=Math.round(v); if(v>32767) v=32767; if(v<-32768) v=-32768; return [(v>>8)&255,v&255]; }
 rt.i2c[cfg.addr]={name:info.n,
 write:function(d,rt){ if(K==='lm75'){ ptr=d[0]&3; if(d.length>1&&ptr===1) cfgReg=d[1]; }
-else if(K==='bh1750'){ var c=d[0]; if(c===0x00) mode=0; else if(c===0x01){ if(!mode) mode=1; } else if(c===0x07){} else if(c===0x10||c===0x11||c===0x13||c===0x20||c===0x21||c===0x23){ if(mode===0) rt.note('BH1750： 建议在测量之前将电源打开 （0x01）.'); mode=c; mt=rt.t; } }
+else if(K==='bh1750'){ var c=d[0]; if(c===0x00) mode=0; else if(c===0x01){ if(!mode) mode=1; } else if(c===0x07){} else if(c===0x10||c===0x11||c===0x13||c===0x20||c===0x21||c===0x23){ if(mode===0) rt.note('BH1750：建议测量前先发送power on（0x01）。'); mode=c; mt=rt.t; } }
 else if(K==='mpu6050'){ ptr=d[0]&127; for(var i=1;i<d.length;i++){ reg[(ptr+i-1)&127]=d[i]; } } },
 read:function(n,rt){ var out=[],i;
 if(K==='lm75'){ var raw; if(ptr===0){ raw=Math.round(val/0.125)<<5; } else if(ptr===2) raw=75<<8; else if(ptr===3) raw=80<<8; else { return [cfgReg]; } raw&=0xFFFF; out=[(raw>>8)&255,raw&255]; while(out.length<n) out.push(out[out.length%2]); return out; }
-if(K==='bh1750'){ var raw=0; if(mode>=0x10&&mt>=0&&rt.t-mt>=(mode===0x13||mode===0x23?24:180)) raw=Math.min(65535,Math.round(val*1.2)); else if(mode>=0x10) rt.note('BH1750： 等待测量结束 （高精度模式下 ~ 120180 ms）.'); out=[(raw>>8)&255,raw&255]; return out.slice(0,n); }
+if(K==='bh1750'){ var raw=0; if(mode>=0x10&&mt>=0&&rt.t-mt>=(mode===0x13||mode===0x23?24:180)) raw=Math.min(65535,Math.round(val*1.2)); else if(mode>=0x10) rt.note('BH1750：请等待测量完成（高分辨率模式约120–180 ms）。'); out=[(raw>>8)&255,raw&255]; return out.slice(0,n); }
 if(K==='mpu6050'){ var asleep=reg[0x6B]&0x40; var th=val*Math.PI/180; var ax=asleep?0:Math.sin(th)*16384, az=asleep?0:Math.cos(th)*16384; var tr=asleep?0:(25-36.53)*340; var b=[].concat(i16(ax),i16(0),i16(az),i16(tr),i16(0),i16(0),i16(0)); for(i=0;i<14;i++) reg[0x3B+i]=b[i]; for(i=0;i<n;i++){ out.push(reg[(ptr+i)&127]); } ptr=(ptr+n)&127; return out; }
 return out; } };
 };
 return me; };
 PARTS.la=function(cfg){ var me={type:'la',cfg:cfg}; var n=-1;
-me.el=svgEl('<div class="ap-part ap-la" style="width:100%;align-items:stretch"><span>'+esc(cfg.label||('Mantiqiy analizator · '+cfg.bus.toUpperCase()+' · oxirgi tranzaksiya'))+'</span><canvas class="wv" style="height:120px"></canvas><code class="la-t" style="font-size:.72rem;white-space:pre-wrap;color:var(--text-2)"></code></div>');
+me.el=svgEl('<div class="ap-part ap-la" style="width:100%;align-items:stretch"><span>'+esc(cfg.label||('逻辑分析仪 · '+cfg.bus.toUpperCase()+' · 最近一次事务'))+'</span><canvas class="wv" style="height:120px"></canvas><code class="la-t" style="font-size:.72rem;white-space:pre-wrap;color:var(--text-2)"></code></div>');
 var cv=me.el.querySelector('canvas'), tx=me.el.querySelector('.la-t');
-me.attach=function(){ n=-1; tx.textContent='(hali tranzaksiya yo‘q)'; var c=cv.getContext('2d'); c.clearRect(0,0,cv.width,cv.height); };
+me.attach=function(){ n=-1; tx.textContent='（尚无传输事务）'; var c=cv.getContext('2d'); c.clearRect(0,0,cv.width,cv.height); };
 me.render=function(rt){ var L=cfg.bus==='i2c'?rt.i2cLog:rt.spiLog; if(L.length===n) return; n=L.length; if(!n) return;
 if(cfg.bus==='i2c'){ var e=L[n-1]; var acks=e.data.map(function(){ return true; }); var all=[e.ack].concat(acks); if(e.rw) all[all.length-1]=false; var w=i2cLanes(e.addr,e.rw,e.data.slice(0,4),e.ack?all:[false]); if(!e.ack) w=i2cLanes(e.addr,e.rw,[],[false]); waveCanvas(cv,w.lanes,{t0:0,t1:w.end,lh:44}); tx.textContent=L.slice(-4).map(function(x){ return (x.rw?'R ':'W ')+hex2(x.addr)+(x.ack?' ACK':' NACK')+(x.data.length?' ['+x.data.map(hex2).join(' ')+']':''); }).join('\n'); }
 else { var k=Math.max(0,n-2), b=L.slice(k).map(function(x){return x.mosi;}), m=L.slice(k).map(function(x){return x.miso;}); var w=spiLanes(b,m,L[n-1].mode||0,L[n-1].order==null?1:L[n-1].order); waveCanvas(cv,w.lanes,{t0:0,t1:w.end,lh:30}); tx.textContent='MOSI: '+L.slice(-8).map(function(x){return hex2(x.mosi);}).join(' ')+'\nMISO: '+L.slice(-8).map(function(x){return hex2(x.miso);}).join(' '); } };
@@ -1124,13 +1124,13 @@ cv.width=W*dpr; cv.height=H*dpr; cv.style.height=H+'px'; var c=cv.getContext('2d
 var bgc=getComputedStyle(cv).getPropertyValue('--wave-bg')||'#08100b'; c.fillStyle='#08100b'; c.fillRect(0,0,W,H);
 var L=opts.left||58, R=W-8, T0=opts.t0||0, T1=opts.t1||1; function X(t){ return L+(t-T0)/(T1-T0)*(R-L); }
 c.strokeStyle='rgba(74,222,128,.08)'; c.lineWidth=1; for(var gx=L;gx<R;gx+=Math.max(20,(R-L)/24)){ c.beginPath(); c.moveTo(gx,top); c.lineTo(gx,H-(opts.foot||18)); c.stroke(); }
-lanes.forEach(function(ln,i){ var y0=top+i*LH, hi=y0+6, lo=y0+LH-8; c.fillStyle='#9fd7b0'; c.font='11px "Space Mono"，一个空间'; c.fillText(ln.name,4,y0+LH/2+4);
+lanes.forEach(function(ln,i){ var y0=top+i*LH, hi=y0+6, lo=y0+LH-8; c.fillStyle='#9fd7b0'; c.font='11px "Space Mono",monospace'; c.fillText(ln.name,4,y0+LH/2+4);
 c.strokeStyle=ln.color||'#4ADE80'; c.lineWidth=2; c.beginPath(); var pts=ln.pts; var v=pts.length?pts[0][1]:1; c.moveTo(X(T0),v?hi:lo);
 for(var k=0;k<pts.length;k++){ var x=X(pts[k][0]), nv=pts[k][1]; c.lineTo(x,v?hi:lo); c.lineTo(x,nv?hi:lo); v=nv; } c.lineTo(X(T1),v?hi:lo); c.stroke();
-(ln.labels||[]).forEach(function(lb){ var x0=X(lb[0]),x1=X(lb[1]); if(lb[3]){ c.fillStyle=lb[3]; c.globalAlpha=.16; c.fillRect(x0,y0+2,x1-x0,LH-6); c.globalAlpha=1; } c.fillStyle=lb[4]||'#FBBF24'; c.font=(opts.lf||'10px')+' "Space Mono"，一个空间'; var tw=c.measureText(lb[2]).width; if(tw<x1-x0+6) c.fillText(lb[2],(x0+x1)/2-tw/2,y0+LH/2+4); });
+(ln.labels||[]).forEach(function(lb){ var x0=X(lb[0]),x1=X(lb[1]); if(lb[3]){ c.fillStyle=lb[3]; c.globalAlpha=.16; c.fillRect(x0,y0+2,x1-x0,LH-6); c.globalAlpha=1; } c.fillStyle=lb[4]||'#FBBF24'; c.font=(opts.lf||'10px')+' "Space Mono",monospace'; var tw=c.measureText(lb[2]).width; if(tw<x1-x0+6) c.fillText(lb[2],(x0+x1)/2-tw/2,y0+LH/2+4); });
 (ln.marks||[]).forEach(function(m){ c.fillStyle=m[2]||'#60A5FA'; c.beginPath(); c.arc(X(m[0]),m[1]?hi:lo,3,0,7); c.fill(); });
 });
-if(opts.foot!==0&&opts.unit){ c.fillStyle='#6E8F78'; c.font='10px "Space Mono"，一个空间'; c.fillText(opts.unit,L,H-4); }
+if(opts.foot!==0&&opts.unit){ c.fillStyle='#6E8F78'; c.font='10px "Space Mono",monospace'; c.fillText(opts.unit,L,H-4); }
 return {X:X};
 }
 function uartPts(bytes,o){ o=o||{}; var bt=o.bit||1, t=0, pts=[[0,1]], labels=[]; t+=bt*(o.idle||1);
@@ -1171,10 +1171,10 @@ function boardSvg(board,used){
 if(board==='esp32'){ var pins=used&&used.length?used:[2,4,5,13,14,18,19,21,22,23,25,26,27,32,33]; var w=40+pins.length*30; var h='<svg viewBox="0 0 '+w+' 96"><rect x="1" y="1" width="'+(w-2)+'" height="94" rx="8" fill="#1c1c22" stroke="#3a3a48"/><rect x="'+(w/2-40)+'" y="30" width="80" height="40" rx="3" fill="#b8bcc4"/><text x="'+(w/2)+'" y="54" font-size="10" text-anchor="middle" fill="#222" font-family="monospace">ESP32-WROOM</text>';
 pins.forEach(function(p,i){ h+='<rect class="pn" data-p="'+p+'" x="'+(24+i*30)+'" y="8" width="16" height="12" rx="2"/><text x="'+(32+i*30)+'" y="30" font-size="8" text-anchor="middle" fill="#c9d2dc" font-family="monospace">'+p+'</text>'; });
 return h+'<circle class="ld" cx="16" cy="80" r="4"/><text x="24" y="84" font-size="8" fill="#9aa" font-family="monospace">GPIO2</text><text x="'+(w-10)+'" y="88" font-size="9" fill="#9aa" text-anchor="end" font-family="monospace">ESP32 DevKit</text></svg>'; }
-var h='<svg viewBox="0 0 520 120"><rect x="1" y="1" width="518" height="118" rx="10" fill="#0e5a6b" stroke="#2b8ca0"/><rect x="0" y="44" width="34" height="34" fill="#9aa3ad"/><rect x="0" y="86" width="26" height="24" fill="#222"/><text x="300" y="70" font-size="18" fill="#cfeff5" font-family="Space Grotesk,sans-serif" font-weight="700">一个是Arduino</text><text x="300" y="86" font-size="9" fill="#9fd6e0" font-family="monospace">ATmega328P · 16 MHz 的时间</text><rect x="190" y="56" width="90" height="26" rx="2" fill="#1a1a1a"/>';
+var h='<svg viewBox="0 0 520 120"><rect x="1" y="1" width="518" height="118" rx="10" fill="#0e5a6b" stroke="#2b8ca0"/><rect x="0" y="44" width="34" height="34" fill="#9aa3ad"/><rect x="0" y="86" width="26" height="24" fill="#222"/><text x="300" y="70" font-size="18" fill="#cfeff5" font-family="Space Grotesk,sans-serif" font-weight="700">ARDUINO UNO</text><text x="300" y="86" font-size="9" fill="#9fd6e0" font-family="monospace">ATmega328P · 16 MHz</text><rect x="190" y="56" width="90" height="26" rx="2" fill="#1a1a1a"/>';
 for(var d=13;d>=0;d--){ var x=150+(13-d)*25; h+='<rect class="pn" data-p="'+d+'" x="'+x+'" y="8" width="14" height="12" rx="2"/><text x="'+(x+7)+'" y="31" font-size="8.5" text-anchor="middle" fill="#cfeff5" font-family="monospace">'+([3,5,6,9,10,11].indexOf(d)>=0?'~':'')+d+'</text>'; }
 for(var a=0;a<6;a++){ var x=360+a*25; h+='<rect class="pn" data-p="'+(14+a)+'" x="'+x+'" y="100" width="14" height="12" rx="2"/><text x="'+(x+7)+'" y="96" font-size="8.5" text-anchor="middle" fill="#cfeff5" font-family="monospace">A'+a+'</text>'; }
-h+='<text x="200" y="108" font-size="8.5" fill="#cfeff5" font-family="monospace">5V GND 的</text><circle class="ld" cx="120" cy="40" r="4"/><text x="104" y="43" font-size="8" fill="#cfeff5" font-family="monospace">标签：</text><circle class="tx" cx="120" cy="54" r="4"/><text x="98" y="57" font-size="8" fill="#cfeff5" font-family="monospace">TX</text><circle cx="120" cy="68" r="4" fill="#4ADE80"/><text x="98" y="71" font-size="8" fill="#cfeff5" font-family="monospace">ON</text>';
+h+='<text x="200" y="108" font-size="8.5" fill="#cfeff5" font-family="monospace">5V GND</text><circle class="ld" cx="120" cy="40" r="4"/><text x="104" y="43" font-size="8" fill="#cfeff5" font-family="monospace">L</text><circle class="tx" cx="120" cy="54" r="4"/><text x="98" y="57" font-size="8" fill="#cfeff5" font-family="monospace">TX</text><circle cx="120" cy="68" r="4" fill="#4ADE80"/><text x="98" y="71" font-size="8" fill="#cfeff5" font-family="monospace">ON</text>';
 return h+'</svg>'; }
 function mount(id,cfg){
 css(); var root=typeof id==='string'?document.getElementById(id):id; if(!root) return;
@@ -1183,9 +1183,9 @@ var code0=(kodS?kodS.textContent:'').replace(/^\s*\n/,'').replace(/\s+$/,'')+'\n
 var key='mk26:'+(root.id||'ard'); var saved=null; try{ saved=localStorage.getItem(key); }catch(e){}
 var rt=new Runtime(cfg.board); if(cfg.classes) for(var k in cfg.classes) rt.classes[k]=cfg.classes[k];
 root.classList.add('ard');
-var html='<div class="a-head"><span class="a-badge">'+(cfg.badge||(cfg.board==='esp32'?'ESP32 simulyatori':'Arduino simulyatori'))+'</span><span class="a-title">'+(cfg.title||'')+'</span></div>'+(cfg.desc?'<p class="a-desc">'+cfg.desc+'</p>':'')+
-'<div class="a-grid"><div><textarea spellcheck="false" aria-label="Arduino kodi" rows="'+(cfg.rows||16)+'"></textarea></div><div class="a-hw">'+(cfg.noBoard?'':'<div class="a-board">'+boardSvg(cfg.board,cfg.espPins)+'</div>')+'<div class="a-parts"></div>'+(cfg.serial===false?'':'<div class="a-ser"><div class="a-sh">:ik-terminal: Serial Monitor <span class="a-baud"></span><button type="button" class="btn sm a-clr" style="margin-left:auto;padding:2px 8px">Tozalash</button></div><pre></pre>'+(cfg.serialIn?'<div class="a-sin"><input type="text" placeholder="Plataga yuboriladigan matn…" aria-label="Serial kiritish"><button type="button" class="btn sm a-send">Yuborish</button></div>':'')+'</div>')+'</div></div>'+
-'<div class="a-bar"><button type="button" class="btn sm primary a-run">:ik-ijro: Ishga tushirish</button><button type="button" class="btn sm a-stop" disabled>:ik-toxta: To‘xtatish</button>'+(cfg.tests?'<button type="button" class="btn sm a-chk">:ik-tekshir: Tekshirish</button>':'')+(yS?'<button type="button" class="btn sm a-sol">:ik-yechim: Yechim</button>':'')+'<button type="button" class="btn sm a-rst">:ik-takror: Asl kod</button><span class="a-time"></span></div><div class="a-notes"></div><div class="a-st">Kodni o‘zgartiring va «Ishga tushirish» tugmasini bosing.</div><div class="a-tests"></div>';
+var html='<div class="a-head"><span class="a-badge">'+(cfg.badge||(cfg.board==='esp32'?'ESP32 模拟器':'Arduino 模拟器'))+'</span><span class="a-title">'+(cfg.title||'')+'</span></div>'+(cfg.desc?'<p class="a-desc">'+cfg.desc+'</p>':'')+
+'<div class="a-grid"><div><textarea spellcheck="false" aria-label="Arduino kodi" rows="'+(cfg.rows||16)+'"></textarea></div><div class="a-hw">'+(cfg.noBoard?'':'<div class="a-board">'+boardSvg(cfg.board,cfg.espPins)+'</div>')+'<div class="a-parts"></div>'+(cfg.serial===false?'':'<div class="a-ser"><div class="a-sh">:ik-terminal: Serial Monitor <span class="a-baud"></span><button type="button" class="btn sm a-clr" style="margin-left:auto;padding:2px 8px">清空</button></div><pre></pre>'+(cfg.serialIn?'<div class="a-sin"><input type="text" placeholder="Plataga yuboriladigan matn…" aria-label="Serial kiritish"><button type="button" class="btn sm a-send">发送</button></div>':'')+'</div>')+'</div></div>'+
+'<div class="a-bar"><button type="button" class="btn sm primary a-run">:ik-ijro: 运行</button><button type="button" class="btn sm a-stop" disabled>:ik-toxta: 停止</button>'+(cfg.tests?'<button type="button" class="btn sm a-chk">:ik-tekshir: 检查</button>':'')+(yS?'<button type="button" class="btn sm a-sol">:ik-yechim: 答案</button>':'')+'<button type="button" class="btn sm a-rst">:ik-takror: 原始代码</button><span class="a-time"></span></div><div class="a-notes"></div><div class="a-st">修改代码后按“运行”。</div><div class="a-tests"></div>';
 var kods=Array.prototype.slice.call(root.querySelectorAll('script'));
 root.innerHTML=html; kods.forEach(function(s){ root.appendChild(s); });
 var ta=root.querySelector('textarea'); ta.value=saved||code0;
@@ -1202,18 +1202,18 @@ if(pre){ var s=rt.ser; if(pre.textContent.length!==s.length){ pre.textContent=s.
 tm.textContent='millis() = '+Math.floor(rt.t); if(cfg.onRender) cfg.onRender(rt,api); }
 function loopRender(){ render(); if(running) raf=requestAnimationFrame(loopRender); }
 function errMsg(e,js){
-if(e instanceof CErr) return ':ik-xato: <b>Kompilyatsiya xatosi'+(e.line?' ('+e.line+'-qator)':'')+':</b> '+esc(e.msg);
+if(e instanceof CErr) return ':ik-xato: <b>编译错误'+(e.line?' ('+e.line+'号行）':'')+':</b> '+esc(e.msg);
 var m=String(e&&e.message||e), ln='';
-var mm=/<anonymous>:(\d+):/.exec(e&&e.stack||''); if(mm&&LINEOFF!=null){ var L=+mm[1]-LINEOFF-USER_OFF; if(L>0) ln=' ('+L+'-qator)'; }
-if(e instanceof RtErr) return ':ik-xato: <b>Ishlash vaqtidagi xato'+ln+':</b> '+esc(e.msg);
+var mm=/<anonymous>:(\d+):/.exec(e&&e.stack||''); if(mm&&LINEOFF!=null){ var L=+mm[1]-LINEOFF-USER_OFF; if(L>0) ln=' ('+L+'号行）'; }
+if(e instanceof RtErr) return ':ik-xato: <b>运行时错误'+ln+':</b> '+esc(e.msg);
 var r;
-if((r=/^(\w+) is not defined/.exec(m))) return ':ik-xato: <b>Xato'+ln+':</b> «'+esc(r[1])+'未公布. 请检查名称 （大小写不同） 或声明变量. 这个模拟器支持 Arduino 的基本功能和课堂图书馆.';
-if((r=/(\S+) is not a function/.exec(m))) return ':ik-xato: <b>Xato'+ln+':</b> «'+esc(r[1])+'不是函数/方法，或者它不在模拟器中.';
-if(/Cannot read prop|undefined \(reading/.test(m)) return ':ik-xato: <b>Xato'+ln+':</b> mavjud bo‘lmagan qiymatga murojaat (massiv chegarasidan chiqish yoki obyekt yaratilmagan bo‘lishi mumkin).';
-if(/already been declared/.test(m)) return ':ik-xato: <b>Kompilyatsiya xatosi:</b> bitta nom ikki marta e’lon qilingan: '+esc(m.replace(/^Identifier /,'').replace(/ has already been declared/,''));
-if(e instanceof SyntaxError) return ':ik-xato: <b>Sintaksis xatosi:</b> kod tuzilishini tekshiring (qavslar, «;», operatorlar, funksiya sarlavhasi). Tafsilot: '+esc(m);
-if(/Assignment to constant/.test(m)) return ':ik-xato: <b>Xato'+ln+':</b> const o‘zgaruvchi qiymatini o‘zgartirib bo‘lmaydi.';
-return ':ik-xato: <b>Xato'+ln+':</b> '+esc(m);
+if((r=/^(\w+) is not defined/.exec(m))) return ':ik-xato: <b>错误'+ln+':</b> «'+esc(r[1])+'”未声明。请检查名称（区分大小写）或声明该变量。本模拟器支持Arduino的基本函数和本课用到的库。';
+if((r=/(\S+) is not a function/.exec(m))) return ':ik-xato: <b>错误'+ln+':</b> «'+esc(r[1])+'”不是函数/方法，或本模拟器中不存在。';
+if(/Cannot read prop|undefined \(reading/.test(m)) return ':ik-xato: <b>错误'+ln+'：</b>访问了不存在的值（可能数组越界，或对象尚未创建）。';
+if(/already been declared/.test(m)) return ':ik-xato: <b>编译错误：</b>同一名称声明了两次： '+esc(m.replace(/^Identifier /,'').replace(/ has already been declared/,''));
+if(e instanceof SyntaxError) return ':ik-xato: <b>语法错误：</b>请检查代码结构（括号、“;”、运算符、函数头）。详情： '+esc(m);
+if(/Assignment to constant/.test(m)) return ':ik-xato: <b>错误'+ln+'：</b>const变量的值不能修改。';
+return ':ik-xato: <b>错误'+ln+':</b> '+esc(m);
 }
 var USER_OFF=3;
 async function exec(fast,tEnd,scen){
@@ -1231,28 +1231,28 @@ while(true){ rt.gn=0; await fns.loop(); rt.t+=0.01; n++; if(fast&&rt.t>=rt.tEnd)
 async function run(){
 if(running) stop(); var myRt=rt;
 running=true; root.querySelector('.a-run').disabled=true; root.querySelector('.a-stop').disabled=false; tests.innerHTML='';
-status(':ik-ijro: Ishlamoqda… (kod real vaqtda bajariladi; tugma, slayderlar bilan o‘zaro ta’sir qiling)');
+status(':ik-ijro: 运行中……（代码实时执行，可用按钮和滑块交互）');
 raf=requestAnimationFrame(loopRender);
-try{ await exec(false); status(':ik-ok: Dastur tugadi.','ok'); }
-catch(e){ if(e===STOP) status('To‘xtatildi. millis() = '+Math.floor(rt.t)+' ms.'); else { status(errMsg(e),'err'); if(!(e instanceof CErr||e instanceof RtErr||e instanceof SyntaxError||e instanceof ReferenceError||e instanceof TypeError)) console.error(e); } }
+try{ await exec(false); status(':ik-ok: 程序结束。','ok'); }
+catch(e){ if(e===STOP) status('已停止。millis() = '+Math.floor(rt.t)+' ms.'); else { status(errMsg(e),'err'); if(!(e instanceof CErr||e instanceof RtErr||e instanceof SyntaxError||e instanceof ReferenceError||e instanceof TypeError)) console.error(e); } }
 running=false; root.querySelector('.a-run').disabled=false; root.querySelector('.a-stop').disabled=true; cancelAnimationFrame(raf); render();
 }
 function stop(){ rt.stopped=true; }
 async function check(){
 if(running){ stop(); await new Promise(function(r){ setTimeout(r,60); }); }
-var T=cfg.tests||[], ok=0, h=''; root.querySelector('.a-chk').disabled=true; status(':ik-kutish: Tekshirilmoqda (virtual vaqtda tez ishga tushiriladi)…'); tests.innerHTML='';
+var T=cfg.tests||[], ok=0, h=''; root.querySelector('.a-chk').disabled=true; status(':ik-kutish: 正在检查（在虚拟时间中快速运行）……'); tests.innerHTML='';
 for(var i=0;i<T.length;i++){
 var t=T[i], res;
 try{ if(t.pre) t.pre(api); await exec(true,t.ms||3000,t.scen); res=t.check(api); }
-catch(e){ if(e===DONE){ try{ res=t.check(api); }catch(e2){ res='Tekshiruvda xato: '+e2.message; } } else { res=errMsg(e).replace(/:ik-xato: /,''); } }
+catch(e){ if(e===DONE){ try{ res=t.check(api); }catch(e2){ res='检查出错： '+e2.message; } } else { res=errMsg(e).replace(/:ik-xato: /,''); } }
 render();
 if(typeof res!=="string"&&res){ ok++; h+='<div class="p">✓ '+esc(t.nom)+'</div>'; } else h+='<div class="f">✗ '+esc(t.nom)+(typeof res==='string'?' — '+res:'')+'</div>';
 tests.innerHTML=h;
 }
 root.querySelector('.a-chk').disabled=false;
-if(ok===T.length){ status(':ik-tabrik: Barcha talablar bajarildi! '+(cfg.xp?'<span class="xp">+'+cfg.xp+' XP</span>':''),'ok'); }
-else status(':ik-ogoh: '+ok+'/'+T.length+' 已完成.请阅读邮件，修复代码并重新检查.','err');
-try{ if(window.KG&&window.KG.setScore) window.KG.setScore('ard-'+(root.id||''),ok,T.length,cfg.title?String(cfg.title).replace(/<[^>]+>/g,''):'Arduino topshiriq'); }catch(e){}
+if(ok===T.length){ status(':ik-tabrik: 所有要求均已满足！ '+(cfg.xp?'<span class="xp">+'+cfg.xp+' XP</span>':''),'ok'); }
+else status(':ik-ogoh: '+ok+'/'+T.length+' 项要求已满足。请阅读提示信息，修改代码后重新检查。','err');
+try{ if(window.KG&&window.KG.setScore) window.KG.setScore('ard-'+(root.id||''),ok,T.length,cfg.title?String(cfg.title).replace(/<[^>]+>/g,''):'Arduino 任务'); }catch(e){}
 }
 var api={ rt:rt, get t(){ return rt.t; }, get ser(){ return rt.ser; }, part:function(type,i){ var c=0; for(var k=0;k<rt.parts.length;k++){ if(rt.parts[k].type===type){ if(c===(i||0)) return rt.parts[k]; c++; } } return null; },
 lcd:function(r){ var p=api.part('lcd'); return p?p.text(r):''; }, pin:function(p){ var o=rt.pins[p]; return o?o.out:0; }, mode:function(p){ var o=rt.pins[p]; return o?o.mode:-1; }, pwm:function(p){ var o=rt.pins[p]; return o?o.pwm:-1; },
@@ -1261,9 +1261,9 @@ press:function(p,d){ var o=rt.P(p); var bt=null; rt.parts.forEach(function(q){ i
 analog:function(p,v){ rt.P(p).ain=v/1023; }, send:function(x){ rt.sin+=x; }, i2cLog:function(){ return rt.i2cLog; }, spiLog:function(){ return rt.spiLog; }, notes:function(){ return rt.notes; } };
 root.querySelector('.a-run').addEventListener('click',function(){ run(); });
 root.querySelector('.a-stop').addEventListener('click',stop);
-root.querySelector('.a-rst').addEventListener('click',function(){ if(confirm('将代码恢复到原始状态吗？ 您的更改将会被删除.')){ ta.value=code0; try{ localStorage.removeItem(key); }catch(e){} } });
+root.querySelector('.a-rst').addEventListener('click',function(){ if(confirm('恢复原始代码吗？你的修改将丢失。')){ ta.value=code0; try{ localStorage.removeItem(key); }catch(e){} } });
 var cb=root.querySelector('.a-chk'); if(cb) cb.addEventListener('click',check);
-var sb=root.querySelector('.a-sol'); if(sb) sb.addEventListener('click',function(){ if(confirm('试一下你自己！ 你还想看这个解决方案吗？ （代码会被更换）')){ ta.value=yS.textContent.replace(/^\s*\n/,'').replace(/\s+$/,'')+'\n'; try{ localStorage.setItem(key,ta.value); }catch(e){} } });
+var sb=root.querySelector('.a-sol'); if(sb) sb.addEventListener('click',function(){ if(confirm('请先自己尝试！仍要显示答案吗？（你的代码将被替换。）')){ ta.value=yS.textContent.replace(/^\s*\n/,'').replace(/\s+$/,'')+'\n'; try{ localStorage.setItem(key,ta.value); }catch(e){} } });
 var cl=root.querySelector('.a-clr'); if(cl) cl.addEventListener('click',function(){ rt.ser=''; if(pre) pre.textContent=''; });
 var snd=root.querySelector('.a-send'); if(snd){ var inp=root.querySelector('.a-sin input'); function send(){ rt.sin+=inp.value+'\n'; rt.out(''); inp.value=''; } snd.addEventListener('click',send); inp.addEventListener('keydown',function(e){ if(e.key==='Enter') send(); }); }
 attach(); render();
@@ -1278,16 +1278,16 @@ window[NS]={tokenize:tokenize,mount:mount,translate:translate,PARTS:PARTS,CLASSF
   <p class="lead-p">先自己回想这个术语的含义，再点击卡片核对。</p>
   <div class="w-flip" data-title="10个核心术语"><script type="application/json">
   [
-   {"t":"连续连接 （串行）","d":"Bitlar bitta liniya orqali birin-ketin uzatiladi. Sim kam, masofa uzoqroq; mikrokontrollerlarda asosiy usul."},
-   {"t":"Sinxron / asinxron","d":"同步通信有单独的时钟线 （SPI， I2C）. 在非同步中没有时钟 双方预约了速度 （UART）."},
-   {"t":"baud 的速度 （baud rate）","d":"Bir soniyada uzatiladigan signal birliklari soni. UART’da 1 baud = 1 bit/s. Masalan, 9600 baud — bir bit ≈104 µs."},
-   {"t":"UART","d":"全局异步接收-发送器：TX和RX线，开始位+59数据位+对数+停止位."},
-   {"t":"SPI","d":"串行外围接口：SCLK，MOSI，MISO，CS. 快速，全双重，一个主和多个奴隶."},
-   {"t":"I2C (TWI)","d":"交互集成电路：SDA和SCL是双线，每个设备都有7位的地址，每台有几十个."},
-   {"t":"Master / Slave","d":"控制器和响应设备. 在新文档中，称为控制器/外围 （target）."},
-   {"t":"ACK / NACK","d":"在I2C中，每一个字节后面的验证位是：如果接收者将SDA拉向下ACK （接受），否则NACK."},
-   {"t":"Pull-up rezistor","d":"阻抗保持线路静态 HIGH . 在I2C中 ，它是强制性的 （通常为4.7kΩ），因为输出是开放式的."},
-   {"t":"Mantiqiy analizator","d":"一个测量仪器，可以同时记录多条数字线并显示协议位和字节."}
+   {"t":"串行通信（serial）","d":"各位依次通过一条线路传输。导线少、距离远；是微控制器的主要方式。"},
+   {"t":"同步 / 异步","d":"同步通信有单独的时钟（clock）线（SPI、I2C）。异步通信没有时钟——双方事先约定速率（UART）。"},
+   {"t":"波特率（baud rate）","d":"每秒传输的信号单元数。在UART中1波特＝1 bit/s。例如9600波特时一位约104 µs。"},
+   {"t":"UART","d":"Universal Asynchronous Receiver-Transmitter：TX和RX线，起始位＋5–9个数据位＋校验位＋停止位。"},
+   {"t":"SPI","d":"Serial Peripheral Interface：SCLK、MOSI、MISO、CS。速度快、全双工，一个主机（master）和多个从机（slave）。"},
+   {"t":"I2C (TWI)","d":"Inter-Integrated Circuit：SDA和SCL两根线。每个设备有7位地址，一条总线上可挂几十个设备。"},
+   {"t":"主机 / 从机（Master / Slave）","d":"控制通信（提供时钟）的设备和响应它的设备。新版文档称为controller / peripheral（target）。"},
+   {"t":"ACK / NACK","d":"I2C中每个字节后的应答位：接收方把SDA拉低表示ACK（已接收），不拉低为NACK。"},
+   {"t":"上拉电阻","d":"默认把线路保持在HIGH的电阻。I2C中必不可少（通常4.7 kΩ），因为输出为开漏（open-drain）。"},
+   {"t":"逻辑分析仪","d":"同时记录多路数字信号并显示协议位和字节的测量仪器。"}
   ]
   </script></div>
 </section>
@@ -1330,9 +1330,9 @@ window[NS]={tokenize:tokenize,mount:mount,translate:translate,PARTS:PARTS,CLASSF
   </tbody></table></div>
 
   <div class="w-tf" data-title="快速检测：主题 10.1"><script type="application/json">
-  [{"s":"UART 是一个同步的协议，因为它有一个独立的节拍线.","a":false,"e":"UART是异步的：没有节拍线，各方预先约定了 baud速度."},
-   {"s":"在I2C中，设备是通过地址选择的，而在SPI中则是通过单独的CS线.","a":true,"e":"这就是为什么I2C不需要额外的线路来连接多个设备，而SPI则需要每个 Slave 的 CS."},
-   {"s":"在Arduino Uno上，D0和D1可以通过USB连接到Serial Monitor.","a":true,"e":"因此，如果其他设备连接到它们，则可能会导致代码加载和串行监视器的干扰."}]
+  [{"s":"UART有单独的时钟线，所以是同步协议。","a":false,"e":"UART是异步的：没有时钟线，双方事先约定波特率。"},
+   {"s":"I2C中用地址选择设备，SPI中用单独的CS线选择。","a":true,"e":"因此I2C接多个设备无需增加导线，而SPI每个从机都需要一条CS线。"},
+   {"s":"Arduino Uno的D0和D1引脚同时用于经USB的Serial Monitor。","a":true,"e":"因此在它们上接其他设备，可能干扰代码上传和Serial Monitor。"}]
   </script></div>
 </section>
 
@@ -1378,12 +1378,12 @@ window[NS]={tokenize:tokenize,mount:mount,translate:translate,PARTS:PARTS,CLASSF
       var step=bitT/8; while(tt<end){ if(lv(tt)===0){ var c=0; for(var i=0;i<8;i++){ if(lv(tt+bitT*(1.5+i))) c|=1<<i; } var stopAt=tt+bitT*(9.5+(o.parity?1:0)); var fe=lv(stopAt)!==1; out.push({c:c,fe:fe}); tt=stopAt+bitT*0.5; if(fe){ while(tt<end&&lv(tt)===0) tt+=step; } } else tt+=step; } return out; }
     function upd(){
       var txt=t.value||'A', bytes=[].map.call(txt,function(ch){ return ch.charCodeAt(0)&255; }), baud=+b.value, o={bit:1,parity:p.value,stop:+s.value,idle:1};
-      var U=A.wave.uart(bytes,o); A.wave.canvas(cv,[{name:'TX',pts:U.pts,labels:U.labels}],{t0:0,t1:U.end,lh:56,unit:'1 bo‘lak = 1 bit = '+(1e6/baud).toFixed(2)+' µs'});
+      var U=A.wave.uart(bytes,o); A.wave.canvas(cv,[{name:'TX',pts:U.pts,labels:U.labels}],{t0:0,t1:U.end,lh:56,unit:'1格＝1位＝ '+(1e6/baud).toFixed(2)+' µs'});
       var nb=1+8+(o.parity?1:0)+o.stop, us=1e6/baud;
-      info.innerHTML=bytes.map(function(c){ var bn=c.toString(2); while(bn.length<8) bn='0'+bn; return '«'+String.fromCharCode(c)+'» = '+h2(c)+' = 0b'+bn+' → 在线 （LSB第一）： '+bn.split('').reverse().join(''); }).join('<br>')+'<br>Kadr: '+nb+' 位 · 比特时间 '+us.toFixed(2)+' µs · bayt vaqti '+(nb*us/1000).toFixed(3)+' ms · 最大速度 ≈ '+Math.floor(baud/nb)+' bayt/s';
+      info.innerHTML=bytes.map(function(c){ var bn=c.toString(2); while(bn.length<8) bn='0'+bn; return '«'+String.fromCharCode(c)+'» = '+h2(c)+' = 0b'+bn+' → 线路上（LSB先传）： '+bn.split('').reverse().join(''); }).join('<br>')+'<br>帧： '+nb+' 位 · 每位时间 '+us.toFixed(2)+' µs · 字节时间 '+(nb*us/1000).toFixed(3)+' ms · 最高速度≈ '+Math.floor(baud/nb)+' 字节/秒';
       var ratio=baud/(+r.value); var D=decode(U.pts,U.end,ratio,o);
-      if(ratio===1) rx.innerHTML=':ik-ok: Qabul qilindi: «'+D.map(function(d){ return String.fromCharCode(d.c); }).join('')+'» — tezliklar mos.';
-      else rx.innerHTML=':ik-xato: Qabul qiluvchi '+r.value+' 在 baud 中听 → 获取的字节： '+(D.length?D.map(function(d){ return h2(d.c)+(d.fe?'(kadr xatosi)':''); }).join(' '):'hech narsa')+' — «'+D.map(function(d){ var c=d.c; return c>=32&&c<127?String.fromCharCode(c):'?'; }).join('')+'.这是一个奇怪的标志！';
+      if(ratio===1) rx.innerHTML=':ik-ok: 已接收：“'+D.map(function(d){ return String.fromCharCode(d.c); }).join('')+'”——速率匹配。';
+      else rx.innerHTML=':ik-xato: 接收端 '+r.value+' 波特接收中 → 收到的字节： '+(D.length?D.map(function(d){ return h2(d.c)+(d.fe?'（帧错误）':''); }).join(' '):'什么都没改')+' — «'+D.map(function(d){ var c=d.c; return c>=32&&c<127?String.fromCharCode(c):'?'; }).join('')+'”。这就是所谓的“乱码”！';
     }
     [t,b,p,s,r].forEach(function(e){ e.addEventListener('input',upd); e.addEventListener('change',upd); });
     upd(); window.addEventListener('resize',upd);
@@ -1486,14 +1486,14 @@ void loop() {
   <script>
   (function(){ var A=window.m10ARD; if(!A) return;
     function seq(list){ var k=0; return function(io,t){ while(k<list.length&&t>=list[k][0]){ io.send(list[k][1]); k++; } }; }
-    A.mount('m10-ser',{title:'序列命令： ON / OFF / HOLD',serialIn:true,xp:20,rows:24,
-      parts:[{t:'led',pin:13,color:'#FBBF24',label:'Chiroq (D13)'}],
+    A.mount('m10-ser',{title:'Serial命令：ON / OFF / HOLAT',serialIn:true,xp:20,rows:24,
+      parts:[{t:'led',pin:13,color:'#FBBF24',label:'灯（D13）'}],
       tests:[
-        {nom:'使用 ON 命令启动光源',ms:800,pre:function(){ this.scen=seq([[200,'ON\n']]); },scen:null,check:function(io){ return io.pin(13)===1||'D13 LOW qoldi'; }},
-        {nom:'关闭命令将灯光关闭',ms:800,pre:function(){ this.scen=seq([[100,'ON\n'],[300,'OFF\n']]); },check:function(io){ return io.pin(13)===0||'D13 HIGH qoldi'; }},
-        {nom:'HOLAT → LED： ON （如果打开）',ms:800,pre:function(){ this.scen=seq([[100,'ON\n'],[300,'HOLAT\n']]); },check:function(io){ return io.ser.indexOf('LED: ON')>=0||'没有回复LED： ON'; }},
-        {nom:'HOLAT → LED： OFF （开放）',ms:800,pre:function(){ this.scen=seq([[300,'HOLAT\n']]); },check:function(io){ return io.ser.indexOf('LED: OFF')>=0||'没有回复时的LED： OFF'; }},
-        {nom:'回复未知命令',ms:800,pre:function(){ this.scen=seq([[300,'SALOM\n']]); },check:function(io){ return io.ser.indexOf('Noma')>=0||'不知命令没有响应'; }}
+        {nom:'ON命令打开灯',ms:800,pre:function(){ this.scen=seq([[200,'ON\n']]); },scen:null,check:function(io){ return io.pin(13)===1||'D13 保持 LOW'; }},
+        {nom:'OFF命令关闭灯',ms:800,pre:function(){ this.scen=seq([[100,'ON\n'],[300,'OFF\n']]); },check:function(io){ return io.pin(13)===0||'D13 保持 HIGH'; }},
+        {nom:'HOLAT → “LED: ON”（点亮时）',ms:800,pre:function(){ this.scen=seq([[100,'ON\n'],[300,'HOLAT\n']]); },check:function(io){ return io.ser.indexOf('LED: ON')>=0||'回复中没有“LED: ON”'; }},
+        {nom:'HOLAT → “LED: OFF”（熄灭时）',ms:800,pre:function(){ this.scen=seq([[300,'HOLAT\n']]); },check:function(io){ return io.ser.indexOf('LED: OFF')>=0||'回复中没有“LED: OFF”'; }},
+        {nom:'对未知命令作出回复',ms:800,pre:function(){ this.scen=seq([[300,'SALOM\n']]); },check:function(io){ return io.ser.indexOf('Noma')>=0||'对未知命令没有回复'; }}
       ]});
   })();
   </script>
@@ -1554,7 +1554,7 @@ print(f"Maksimal tezlik: {baud // bitlar} bayt/s")
     var mo=w.querySelector('.sp-mo'), mi=w.querySelector('.sp-mi'), md=w.querySelector('.sp-md'), or=w.querySelector('.sp-or'), cv=w.querySelector('.sp-cv'), inf=w.querySelector('.sp-i');
     function num(s){ s=String(s).trim(); var v=/^0x/i.test(s)?parseInt(s,16):/^0b/i.test(s)?parseInt(s.slice(2),2):parseInt(s,10); return isNaN(v)?0:v&255; }
     function upd(){ var a=num(mo.value), b=num(mi.value), m=+md.value, o=+or.value; var W=A.wave.spi([a],[b],m,o); A.wave.canvas(cv,W.lanes,{t0:0,t1:W.end,lh:34});
-      inf.innerHTML='黄色的点是采样线. <b>'+A.hex2(a)+'</b>，同时接受了： <b>'+A.hex2(b)+'</b> → <code>byte javob = SPI.transfer('+A.hex2(a)+');</code> javob = '+A.hex2(b)+'.'; }
+      inf.innerHTML='黄点为采样沿。主机发送了：<b>'+A.hex2(a)+'</b>，同时接收到：<b>'+A.hex2(b)+'</b> → <code>byte javob = SPI.transfer('+A.hex2(a)+');</code> javob = '+A.hex2(b)+'.'; }
     [mo,mi,md,or].forEach(function(e){ e.addEventListener('input',upd); e.addEventListener('change',upd); });
     upd(); window.addEventListener('resize',upd);
   })();
@@ -1618,10 +1618,10 @@ void loop() {
   (function(){ var A=window.m10ARD; if(!A) return;
     var lg=[]; function rec(io,t){ lg.push([t,io.part('sr595').byte(0)]); }
     function at(x){ for(var i=0;i<lg.length;i++) if(lg[i][0]>=x) return lg[i][1]; return -1; }
-    A.mount('m10-sr',{title:'SPI 移动注册表： 二进制计数器',xp:20,rows:20,serial:false,
+    A.mount('m10-sr',{title:'SPI移位寄存器：二进制计数器',xp:20,rows:20,serial:false,
       parts:[{t:'sr595',data:11,clock:13,latch:10},{t:'la',bus:'spi'}],
-      tests:[{nom:'值为 0， 1， 2， 3 ... （每 100 ms）',ms:1250,pre:function(){ lg=[]; },scen:rec,check:function(){ for(var k=0;k<12;k++){ var v=at(k*100+50); if(v!==k) return (k*100)+'–'+(k*100+100)+' ms oralig‘ida '+v+' (kutilgan '+k+')'; } return true; }},
-             {nom:'在 255 之后返回 0',ms:25800,pre:function(){ lg=[]; },scen:rec,check:function(){ var a=at(25550), b=at(25650); return (a===255&&b===0)||('25,5 s da '+a+', keyin '+b+' (255 → 0 kutilgan)'); }}]});
+      tests:[{nom:'数值0、1、2、3……（每100 ms）',ms:1250,pre:function(){ lg=[]; },scen:rec,check:function(){ for(var k=0;k<12;k++){ var v=at(k*100+50); if(v!==k) return (k*100)+'–'+(k*100+100)+' ms区间： '+v+' （应为 '+k+')'; } return true; }},
+             {nom:'255之后回到0',ms:25800,pre:function(){ lg=[]; },scen:rec,check:function(){ var a=at(25550), b=at(25650); return (a===255&&b===0)||('25,5 s da '+a+'，然后 '+b+' （应为255 → 0）'); }}]});
   })();
   </script>
 
@@ -1650,13 +1650,13 @@ void loop() {
   <script>
   (function(){
     var w=document.getElementById('m10-i2c'), A=window.m10ARD; if(!w||!A) return;
-    var DEV={0x27:'液晶适配器 （PCF8574）',0x3C:'OLED SSD1306',0x48:'LM75 温度测量器',0x68:'MPU-6050'};
+    var DEV={0x27:'LCD转接板（PCF8574）',0x3C:'OLED SSD1306',0x48:'LM75温度传感器',0x68:'MPU-6050'};
     var a=w.querySelector('.ic-a'), rw=w.querySelector('.ic-rw'), d=w.querySelector('.ic-d'), cv=w.querySelector('.ic-cv'), inf=w.querySelector('.ic-i');
     function num(s){ s=String(s).trim(); var v=/^0x/i.test(s)?parseInt(s,16):parseInt(s,10); return isNaN(v)?0:v; }
     function upd(){ var ad=num(a.value)&127, r=+rw.value, bytes=d.value.split(/[\s,]+/).filter(Boolean).slice(0,3).map(function(x){ return num(x)&255; });
       if(r) bytes=ad===0x48?[0x18,0xA0]:[0x00]; var ok=!!DEV[ad]; var acks=[ok].concat(bytes.map(function(_,i){ return r?(i<bytes.length-1):true; }));
       var W=A.wave.i2c(ad,r,ok?bytes:[],ok?acks:[false]); A.wave.canvas(cv,W.lanes,{t0:0,t1:W.end,lh:46,lf:'9px'});
-      var first=(ad<<1)|r; inf.innerHTML='第一个字节： 地址 '+A.hex2(ad)+' ≪ 1 | R/W('+r+') = <b>'+A.hex2(first)+'</b><br>'+(ok?':ik-ok: '+A.hex2(ad)+' — '+DEV[ad]+' ACK berdi.'+(r?(ad===0x48?' LM75 javobi 0x18 0xA0 → (0x18A0 ≫ 5) × 0,125 = <b>'+(((0x18A0)>>5)*0.125)+' 在°C</b>. 在最后一个字节之后，主给出了NACK  足够.':' 主提供了最后一个字节之后的 NACK.'):' Arduino’da: Wire.beginTransmission('+A.hex2(ad)+'); Wire.write(…); Wire.endTransmission(); → 0'):':ik-xato: '+A.hex2(ad)+' manzilda qurilma yo‘q — NACK. Wire.endTransmission() 2 qaytaradi.'); }
+      var first=(ad<<1)|r; inf.innerHTML='第一个字节：地址 '+A.hex2(ad)+' ≪ 1 | R/W('+r+') = <b>'+A.hex2(first)+'</b><br>'+(ok?':ik-ok: '+A.hex2(ad)+' — '+DEV[ad]+' 返回了 ACK。'+(r?(ad===0x48?' LM75 javobi 0x18 0xA0 → (0x18A0 ≫ 5) × 0,125 = <b>'+(((0x18A0)>>5)*0.125)+' °C</b>。最后一个字节后主机发送NACK——表示“够了”。':' 主机在最后一个字节后发送NACK。'):' 在Arduino中：Wire.beginTransmission('+A.hex2(ad)+'); Wire.write(…); Wire.endTransmission(); → 0'):':ik-xato: '+A.hex2(ad)+' 地址上没有设备——NACK。Wire.endTransmission()返回2。'); }
     [a,rw,d].forEach(function(e){ e.addEventListener('input',upd); e.addEventListener('change',upd); });
     upd(); window.addEventListener('resize',upd);
   })();
@@ -1722,10 +1722,10 @@ void loop() {
   </div>
   <script>
   (function(){ var A=window.m10ARD; if(!A) return;
-    A.mount('m10-scan',{title:'I2C skaner',xp:15,rows:24,
+    A.mount('m10-scan',{title:'I2C 扫描器',xp:15,rows:24,
       parts:[{t:'lcd',i2c:0x27},{t:'i2c',dev:'lm75',addr:0x48},{t:'i2c',dev:'mpu6050',addr:0x68},{t:'la',bus:'i2c'}],
-      tests:[{nom:'发现了3个装置',ms:400,check:function(io){ return /Jami: 3/.test(io.ser)||'«Jami: 3» chiqmadi'; }},
-             {nom:'地址和名称：0x27 LCD，0x48 LM75，0x68 MPU6050',ms:400,check:function(io){ var s=io.ser; var m=['0x27 LCD','0x48 LM75','0x68 MPU6050'].filter(function(x){ return s.indexOf(x)<0; }); return !m.length||('topilmadi: '+m.join(', ')); }}]});
+      tests:[{nom:'找到3个设备',ms:400,check:function(io){ return /Jami: 3/.test(io.ser)||'没有输出“Jami: 3”'; }},
+             {nom:'地址与名称：0x27 LCD、0x48 LM75、0x68 MPU6050',ms:400,check:function(io){ var s=io.ser; var m=['0x27 LCD','0x48 LM75','0x68 MPU6050'].filter(function(x){ return s.indexOf(x)<0; }); return !m.length||('未找到： '+m.join(', ')); }}]});
   })();
   </script>
 
@@ -1756,17 +1756,17 @@ print("Odatiy tanlov 4.7 kOm (100 kHz) yoki 2.2 kOm (400 kHz)")
     <tr><td>典型设备</td><td>计算机（USB-Serial）、GPS、GSM、蓝牙HC-05</td><td>SD卡、TFT显示屏、MAX7219、RFID RC522、LoRa</td><td>LCD转接板、OLED、BME280、MPU-6050、DS3231时钟</td></tr>
   </tbody></table></div>
   <div class="grid c3">
-    <div class="feature"><div class="ic">它是</div><h4>下列情况选UART……</h4><p>两个设备（计算机、GPS、另一块板）相互通信，且没有时钟线。</p></div>
-    <div class="feature"><div class="ic">时间：</div><h4>下列情况选SPI……</h4><p>速度很重要：向显示屏传图像、向SD卡写日志、无线模块。</p></div>
-    <div class="feature"><div class="ic">第一个</div><h4>下列情况选I2C……</h4><p>引脚少而低速传感器多：温度、湿度、光照、时钟、显示屏。</p></div>
+    <div class="feature"><div class="ic">U</div><h4>下列情况选UART……</h4><p>两个设备（计算机、GPS、另一块板）相互通信，且没有时钟线。</p></div>
+    <div class="feature"><div class="ic">S</div><h4>下列情况选SPI……</h4><p>速度很重要：向显示屏传图像、向SD卡写日志、无线模块。</p></div>
+    <div class="feature"><div class="ic">I</div><h4>下列情况选I2C……</h4><p>引脚少而低速传感器多：温度、湿度、光照、时钟、显示屏。</p></div>
   </div>
   <div class="w-match" data-title="该设备使用哪种协议？"><script type="application/json">
-  [["连续显示器与计算机","UART"],["microSD 卡模块","SPI"],["DS3231 实时钟","I2C"],["MAX7219 LED 矩阵","SPI"],["NEO-6M GPS 模块","UART"],["BH1750 光感应器","I2C"]]
+  [["与电脑连接的Serial Monitor","UART"],["microSD卡模块","SPI"],["DS3231实时时钟","I2C"],["MAX7219 LED点阵","SPI"],["NEO-6M GPS模块","UART"],["BH1750光照传感器","I2C"]]
   </script></div>
   <div class="w-trials" data-title="预测：协议常见问题"><script type="application/json">
-  [{"t":"两个I2C设备有相同的地址","task":"<p>两个相同的BH1750 （两者都是0x23） 被连接到车架上.</p>","predict":{"q":"Nima bo‘ladi?","o":["两者都可以","两者同时响应，数据被破坏.","Arduino 提供一个新的地址","机器人关闭并重新启动Arduino"],"a":1},"result":"Ma’lumotlar to‘qnashadi.","why":"在I2C中，设备的唯一区别在于位置.许多数据库都有一个可转换地址的引脚：BH1750上的ADDR → 0x5C.","more":"如果地址不变，则使用 I2C多重传感器 （例如 TCA9548A）."},
-   {"t":"将 TX 连接到","task":"<p>接下来，我们将继续使用 Arduino TX → GPS TX.</p>","predict":{"q":"Natija?","o":["Ishlaydi","没有任何内容","数据传输速度加倍","只有Arduino可以发送"],"a":1},"result":"Aloqa yo‘q.","why":"两个发射器对面，两个接收机对面. 这就是：TX → RX，RX ← TX.","more":"此外，GND必须是通用的，并且电压水平 （5 V / 3.3 V） 应该一致."},
-   {"t":"在 SPI 中忘记 CS","task":"<p>Kodda <code>digitalWrite(CS, LOW)</code> yo‘q, faqat <code>SPI.transfer(0x55)</code>.</p>","predict":{"q":"斯莱夫会做什么？","o":["接受字节","E’tibor bermaydi","将回复发送两次","Qayta yuklanadi"],"a":1},"result":"没有选择的slave将忽略字节，而 MISO 将处于高阻抗状态.","why":"只有当CS LOW时，SPI中的slave才会声.","more":"对于许多模块来说，CS的可升级前端也很重要：例如74HC595和MAX7219可以使用当下接收到的数据."}]
+  [{"t":"两个I2C设备地址相同","task":"<p>总线上接了两个相同的BH1750（地址都是0x23）。</p>","predict":{"q":"会发生什么？","o":["两者都可以","两者同时响应，数据被破坏","Arduino自动分配一个新地址","总线关闭且Arduino重新启动"],"a":1},"result":"数据发生冲突。","why":"I2C中只能靠地址区分设备。许多传感器有改地址的引脚：BH1750的ADDR → 0x5C。","more":"若地址无法更改，就使用I2C多路复用器（如TCA9548A）。"},
+   {"t":"把TX接到TX","task":"<p>Arduino TX → GPS TX，Arduino RX → GPS RX。</p>","predict":{"q":"结果是什么？","o":["可以运行","什么也收不到","数据以两倍速度到达","只有Arduino在发送"],"a":1},"result":"无法通信。","why":"两个发送端对接在一起，两个接收端也对接在一起。正确接法：TX → RX，RX ← TX。","more":"此外GND必须共地，电压电平（5 V / 3.3 V）要匹配。"},
+   {"t":"在SPI中忘记CS","task":"<p>代码中没有<code>digitalWrite(CS, LOW)</code>，只有<code>SPI.transfer(0x55)</code>。</p>","predict":{"q":"从机会怎么做？","o":["接收这个字节","不予理睬","把回复发送两次","重新启动"],"a":1},"result":"从机未被选中——它忽略该字节，MISO保持高阻态。","why":"在SPI中，从机只在CS为LOW时“监听”。","more":"对许多模块来说CS的上升沿也很重要：例如74HC595和MAX7219正是在此刻锁存接收到的数据。"}]
   </script></div>
 </section>
 
@@ -1799,27 +1799,27 @@ print("Odatiy tanlov 4.7 kOm (100 kHz) yoki 2.2 kOm (400 kHz)")
     <div><span class="e">:ik-mashina:</span><b>汽车</b>传感器和控制单元通过 CAN、LIN 等串行总线通信——思想完全相同。</div>
   </div>
   <div class="w-tf" data-title="对还是错？"><script type="application/json">
-  [{"s":"在 UART 中，数据位从最大位 （MSB） 开始.","a":false,"e":"在 UART， LSB 排在第一位. I2C 和 （通常） SPI 的 MSB 排在第一名."},
-   {"s":"在SPI中，当主机发送字节时，它也会同时接收从slave中的字节.","a":true,"e":"完全的重复：每一个节拍都会通过MOSI和MISO交换一位."},
-   {"s":"I2C 线路在没有拉电阻的情况下也可靠运行.","a":false,"e":"Open-drain chiqishlar liniyani faqat pastga tortadi; HIGH holatni pull-up ta’minlaydi. Ko‘p modullarda pull-up plataning o‘zida bor."},
-   {"s":"在0x27的设备上，第一个字节是0x4E.","a":true,"e":"0x27 ≪ 1 = 0x4E, oxirgi bit W = 0. O‘qishda 0x4F."},
-   {"s":"在115200 baud的8N1模式下，大约可以传输11520字节/秒.","a":true,"e":"115200 / 10 = 11520 bayt/s."}]
+  [{"s":"UART中数据位从最高位（MSB）开始发送。","a":false,"e":"UART中LSB先发。I2C和（通常）SPI中MSB先发。"},
+   {"s":"在SPI中，主机发送字节的同时也从从机接收一个字节。","a":true,"e":"全双工：每个时钟周期MOSI和MISO各交换一位。"},
+   {"s":"I2C线路不接上拉电阻也能可靠工作。","a":false,"e":"开漏输出只能把线路拉低；高电平由上拉电阻提供。很多模块板上自带上拉电阻。"},
+   {"s":"向地址0x27的设备写数据时，第一个字节是0x4E。","a":true,"e":"0x27 ≪ 1 = 0x4E，最后一位W = 0。读时为0x4F。"},
+   {"s":"115200波特、8N1模式下每秒约可传输11 520字节。","a":true,"e":"115200 / 10 = 11520 字节/s。"}]
   </script></div>
 </section>
 
 <section class="sec" data-toc="总测验" data-sub="考核">
   <h2>总测验</h2>
   <div class="w-quiz" data-title="讲座 10 结业测试"><script type="application/json">
-  [{"q":"哪个协议是非同步的 ？","o":["UART","SPI","I2C","Barchasi sinxron"],"a":0,"e":"在UART中，各方都同意波特的速度，没有节拍线."},
-   {"q":"在 8N1 格式中，一个字节可以传输多少位？","o":["10","8","9","11"],"a":0,"e":"Start 1 + ma’lumot 8 + stop 1 = 10."},
-   {"q":"9600 baud 的一个位长度大约为：","o":["104 µs","9,6 ms","1 µs","960 µs"],"a":0,"e":"1 / 9600 ≈ 104,17 µs."},
-   {"q":"正确连接 UART 设备：","o":["TX → RX，RX ← TX，GND 总数","时间 → 时间，时间 → 时间","只有 TX → RX","时间：TX → SCL，RX → SDA"],"a":0,"e":"发送器和接收器，GND当然是通用的."},
-   {"q":"在SPI中，什么时候slave被视为已选？","o":["当 CS 行是 LOW 时","当 CS 行是 HIGH 的时候","当地址匹配时","当 MISO 是 HIGH 的时候"],"a":0,"e":"CS （SS） 活动低 ."},
-   {"q":"在Arduino Uno上使用SPI的MOSI引脚：","o":["D11","D13","D12","A4"],"a":0,"e":"D11 MOSI，D12 MISO，D13 SCK，D10 SS. 这就是我们所说的"},
-   {"q":"在I2C中，START状态是如何生成的？","o":["在SCL HIGH状态下SDA 1 → 0","在SCL LOW状态下SDA 0 → 1","在 SDA HIGH 状态下 ， SCL 1 → 0","在CS LOW时"],"a":0,"e":"STOP 则是 SCL HIGH ，而SDA 是 0 → 1 ."},
-   {"q":"如果您不知道 I2C 设备的位置，最快的方式是：","o":["运行 I2C 扫描程序","手动记录所有 256 个地址","删除拉起电阻","调整字节速度"],"a":0,"e":"扫描仪会检查每个地址，并从中获取 ACK."},
-   {"q":"Wire.endTransmission() 2 qaytardi. Bu nimani bildiradi?","o":["NACK 已到达此地址 ，设备没有响应","Hammasi yaxshi","Bufer to‘ldi","数据字节接收了NACK"],"a":0,"e":"0是成功， 2是对目标的感兴趣，3是信息的感兴趣."},
-   {"q":"对于TFT显示器和SD卡来说，通常选择哪个协议？","o":["SPI","I2C","UART","Hech qaysi"],"a":0,"e":"它可以在MHz的速度下工作，并且是完全双重的."}]
+  [{"q":"哪种协议是异步的（没有时钟线）？","o":["UART","SPI","I2C","全部同步"],"a":0,"e":"UART双方约定波特率，没有时钟线。"},
+   {"q":"8N1格式下一个字节要传几位？","o":["10","8","9","11"],"a":0,"e":"起始1＋数据8＋停止1＝10。"},
+   {"q":"9600波特时一位的时长约为：","o":["104 µs","9,6 ms","1 µs","960 µs"],"a":0,"e":"1 / 9600 ≈ 104,17 µs."},
+   {"q":"UART设备的正确接法是：","o":["TX → RX，RX ← TX，GND共地","TX → TX, RX → RX","只接TX → RX","TX → SCL，RX → SDA"],"a":0,"e":"发送端接接收端，GND必须共地。"},
+   {"q":"在SPI中，从机何时算被选中？","o":["当CS线为LOW时","当CS线为HIGH时","当地址匹配时","当MISO为HIGH时"],"a":0,"e":"CS（SS）为低电平有效（active low）。"},
+   {"q":"Arduino Uno上SPI的MOSI引脚是：","o":["D11","D13","D12","A4"],"a":0,"e":"D11为MOSI，D12为MISO，D13为SCK，D10为SS。"},
+   {"q":"I2C中的START条件如何产生？","o":["SCL为HIGH时SDA 1 → 0","SCL为LOW时SDA 0 → 1","SDA为HIGH时SCL 1 → 0","当CS为LOW时"],"a":0,"e":"而STOP是SCL为HIGH时SDA 0 → 1。"},
+   {"q":"不知道I2C设备地址时，最快的办法是：","o":["运行I2C扫描程序","手动逐个尝试全部256个地址","拆掉上拉电阻","改变波特率"],"a":0,"e":"扫描程序访问每个地址，列出返回ACK的地址。"},
+   {"q":"Wire.endTransmission()返回2。这表示什么？","o":["地址收到NACK——设备没有响应","一切正常","缓冲区已满","数据字节收到NACK"],"a":0,"e":"0表示成功，2表示地址NACK，3表示数据NACK。"},
+   {"q":"对速度要求高的TFT显示屏和SD卡通常选用哪种协议？","o":["SPI","I2C","UART","都不是"],"a":0,"e":"SPI以MHz级时钟工作，且为全双工。"}]
   </script></div>
 </section>
 
@@ -1849,7 +1849,7 @@ print("Odatiy tanlov 4.7 kOm (100 kHz) yoki 2.2 kOm (400 kHz)")
     <li>用Wokwi中的“Logic Analyzer”元件记录一次UART或I2C事务，并对波形图作出说明。</li>
   </ol>
   <div class="w-variant" data-title="个人任务"><script type="application/json">
-  ["Issiqxona: I2C LCD + harorat datchigi; Serial’dan «LIMIT 30» buyrug‘i bilan ogohlantirish chegarasini o‘zgartirish.","Aqlli uy: I2C OLED’da xonalar holati; Serial buyruqlari «XONA1 ON», «XONA2 OFF» bilan 2 ta LED.","Avtoturargoh: 74HC595 (SPI) orqali 8 ta joy LED’i; Serial’dan «BAND 3» / «BOSH 3» buyruqlari.","Maktab qo‘ng‘irog‘i: I2C LCD’da dars raqami; Serial’dan «VAQT 08:30» kiritiladi, buzzer jiringlaydi.","葡萄邮箱：通过OLED （I2C） 和Serial进行代码检查 KOD 4827 → OCHILDI.","Fermer nasosi: tuproq namligi (analog) + I2C LCD; Serial’dan «AVTO» / «QO‘LDA» rejimlar.","地铁道：从序列输入卡 ID，通过74HC595输入绿色/红色箭头.","Svetofor: 74HC595 (SPI) orqali 6 ta LED (ikki yo‘nalish); Serial’dan «TUNGI» rejim (sariq miltillash).","实验室温度计：从LM75 （I2C） 的读数，以每秒的CSV串时间，温度.","体育计数器： +1 / -1，结果显示在4位指标上 （MAX7219，SPI）.","图书馆：I2C OLED的空位数，从系列入/出.","药房冷藏器：如果温度超过I2C，则将OGOH标记在LCD上."]
+  ["温室：I2C LCD＋温度传感器；用Serial命令“LIMIT 30”修改报警阈值。","智能家居：I2C OLED显示各房间状态；用Serial命令“XONA1 ON”、“XONA2 OFF”控制2个LED。","停车场：经74HC595（SPI）驱动8个车位LED；Serial命令“BAND 3”/“BOSH 3”。","学校铃声：I2C LCD显示课节号；从Serial输入“VAQT 08:30”，蜂鸣器响铃。","葡萄自提柜：OLED（I2C）并经Serial校验码“KOD 4827” → “OCHILDI”。","农场水泵：土壤湿度（模拟量）＋I2C LCD；用Serial切换“AVTO”/“QO‘LDA”模式。","地铁闸机：从Serial输入卡号，经74HC595点亮绿/红箭头。","交通灯：经74HC595（SPI）控制6个LED（两个方向）；用Serial进入“TUNGI”模式（黄灯闪烁）。","实验室温度计：从LM75（I2C）读取，每秒向Serial输出一行CSV“vaqt,harorat”。","体育计分器：从Serial输入“+1”/“-1”，结果显示在4位数码管上（MAX7219，SPI）。","图书馆：I2C OLED显示空座数，从Serial输入“KIRDI”/“CHIQDI”。","药房冷藏柜：温度（I2C）超出范围时向Serial输出“OGOH”，并在LCD上闪烁提示。"]
   </script></div>
   <div class="table-wrap"><div class="cap">评分标准（个人任务）</div>
   <table><thead><tr><th>评分标准</th><th>分数</th></tr></thead><tbody>
@@ -2046,7 +2046,7 @@ $$('.w-match').forEach(function(w){
 
 /* ---- ORDER ---- */
 $$('.w-order').forEach(function(w){
-  var data=readJSON(w); if(!data) return; var id=shell(w,'排序','排成正确顺序');
+  var data=readJSON(w); if(!data) return; var id=shell(w,'序列','排成正确顺序');
   if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','拖动各项或使用 ↑ ↓ 按钮将其排成正确顺序，然后点击“检查”。'));
   var ul=el('ul','ord-list'); w.appendChild(ul);
   var row=el('div','row'); row.style.marginTop='14px'; var chk=el('button','btn primary sm','检查'), rs=el('button','btn sm','↻ 打乱'); chk.type=rs.type='button'; row.appendChild(chk); row.appendChild(rs); w.appendChild(row);
@@ -2060,7 +2060,7 @@ $$('.w-order').forEach(function(w){
   function clr(){ $$('li',ul).forEach(function(l){l.classList.remove('ok','no');}); fb.className='fb'; }
   chk.addEventListener('click',function(){ var got=0; $$('li',ul).forEach(function(l,i){ var ok=+l.dataset.i===i; if(ok)got++; l.classList.toggle('ok',ok); l.classList.toggle('no',!ok); });
     fb.className='fb show '+(got===data.length?'ok':'no'); fb.innerHTML=got===data.length?'<b>顺序正确！</b> 太棒了。':'<b>'+got+' / '+data.length+'</b> 项位置正确。请重新排列标红的项。';
-    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'排序'); });
+    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'序列'); });
   rs.addEventListener('click',build); build();
 });
 
@@ -2069,7 +2069,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'关键术语','点击卡片查看定义');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>点击查看定义</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' 已打开';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','全部展开'), b=el('button','btn sm','全部收起'), s=el('button','btn sm','↻ 打乱'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};
@@ -2192,7 +2192,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">实验</span><span class="w-title">'+esc(w.dataset.title||'动手试试并解释')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下你自己的结论。所有标记都保存在此浏览器中。';
+  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下自己的结论。所有标记都保存在本浏览器中。';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">全部展开</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

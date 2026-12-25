@@ -664,7 +664,7 @@ var out=[],m,line=1,pre=''; TOKRE.lastIndex=0;
 while((m=TOKRE.exec(src))){
 var v=m[0],k=m[1]!=null?'ws':m[2]!=null?'cm':m[3]!=null?'str':m[4]!=null?'chr':m[5]!=null?'num':m[6]!=null?'id':'p';
 if(k==='ws'||k==='cm'){ pre+=v; }
-else { if(k==='str'&&/\n/.test(v)) throw new CErr('The row (s) is not closed.',line); out.push({k:k,v:v,l:line,pre:pre}); pre=''; }
+else { if(k==='str'&&/\n/.test(v)) throw new CErr('A string (quotation mark) is not closed.',line); out.push({k:k,v:v,l:line,pre:pre}); pre=''; }
 line+=(v.match(/\n/g)||[]).length;
 }
 return {S:out,tail:pre};
@@ -675,13 +675,13 @@ var lines=src.replace(/\r/g,'').split('\n').map(function(L,i){
 var s=L.trim(); if(s.charAt(0)!=='#') return L; var m;
 if((m=s.match(/^#\s*include\s*[<"]([^>"]+)[>"]/))){ inc[m[1]]=1; return ''; }
 if((m=s.match(/^#\s*define\s+([A-Za-z_]\w*)(\()?\s*(.*)$/))){
-if(m[2]) throw new CErr('The #define macro with parameters is not supported in this simulator Write a simple function.',i+1);
+if(m[2]) throw new CErr('A parameterised #define macro is not supported in this simulator: write an ordinary function.',i+1);
 var val=m[3].replace(/\/\/.*$/,'').replace(/;\s*$/,'').trim(); if(!val) return '';
 var ty=/^"/.test(val)?'String':(/\d\.\d|\d[eE][-+]?\d|^\.\d/.test(val)&&!/^0[xX]/.test(val)?'float':'long');
 return 'const '+ty+' '+m[1]+' = '+val+';';
 }
 if(/^#\s*(if|ifdef|ifndef|endif|else|elif|pragma|undef|error|warning)\b/.test(s)) return '';
-throw new CErr('Unknown preprocessor command: '+s,i+1);
+throw new CErr('Unknown preprocessor directive: '+s,i+1);
 });
 return {src:lines.join('\n'),inc:inc};
 }
@@ -692,11 +692,11 @@ S.forEach(function(t){
 if(t.k!=='p') return;
 if(OPN[t.v]) st.push(t);
 else if(CLS[t.v]){
-if(!st.length) throw new CErr('Ortiqcha yopuvchi «'+t.v+'has no corresponding opening parentheses.',t.l);
-var o=st.pop(); if(OPN[o.v]!==t.v) throw new CErr('«'+OPN[o.v]+'was expected, but'+t.v+'» uchradi ('+o.l+'-qatorda ochilgan «'+o.v+'» yopilmagan).',t.l);
+if(!st.length) throw new CErr('Extra closing “'+t.v+'” has no matching opening bracket.',t.l);
+var o=st.pop(); if(OPN[o.v]!==t.v) throw new CErr('«'+OPN[o.v]+'” was expected, but “'+t.v+'” was found ('+o.l+'(line): opened here “'+o.v+'” is not closed).',t.l);
 }
 });
-if(st.length){ var o=st.pop(); throw new CErr(o.l+'-qatorda ochilgan «'+o.v+'» yopilmagan.',o.l); }
+if(st.length){ var o=st.pop(); throw new CErr(o.l+'(line): opened here “'+o.v+'” is not closed.',o.l); }
 var byL={},depth=0,endDepth={},bst=[],idp=0,pv=null;
 S.forEach(function(t){ (byL[t.l]=byL[t.l]||[]).push(t); if(t.v==='('||t.v==='[') depth++; if(t.v===')'||t.v===']') depth--;
 if(t.v==='{'){ var ini=pv&&(pv.v==='='||(idp>0&&(pv.v===','||pv.v==='{'))); bst.push(ini?1:0); if(ini) idp++; } if(t.v==='}'){ if(bst.pop()) idp--; }
@@ -710,7 +710,7 @@ if(last.k==='p'&&last.v!==')'&&last.v!==']'&&!(last.v==='++'||last.v==='--')) co
 if(/^(if|for|while|else|switch|do)$/.test(first.v)&&first.k==='id') continue;
 if(last.v==='else'||last.v==='do') continue;
 if(nxt&&nxt.k==='p'&&CONT[nxt.v]) continue;
-throw new CErr('Qator oxirida «;» tushib qolgan (yoki qavs yopilmagan).',ls[n]);
+throw new CErr('A “;” is missing at the end of the line (or a bracket is not closed).',ls[n]);
 }
 }
 function translate(src){
@@ -721,9 +721,9 @@ var fns={},floatV={},charV={},strV={},arrE={},varE={};
 // check includes for classes / Wire / SPI
 S.forEach(function(t,i){
 if(t.k!=='id') return;
-if(CLASSES[t.v]&&S[i+1]&&S[i+1].k==='id'&&!P.inc[CLASSES[t.v]]) throw new CErr(t.v+' ishlatilgan, lekin «#include <'+CLASSES[t.v]+'>» yozilmagan.',t.l);
-if(NEEDINC[t.v]&&S[i+1]&&S[i+1].v==='.'&&!P.inc[NEEDINC[t.v]]&&!P.inc['LiquidCrystal_I2C.h']&&!P.inc['Adafruit_SSD1306.h']) throw new CErr(t.v+' ishlatilgan, lekin «#include <'+NEEDINC[t.v]+'>» yozilmagan.',t.l);
-if(t.v==='->') throw new CErr('Ko‘rsatkich (->) bu simulyatorda qo‘llanmaydi.',t.l);
+if(CLASSES[t.v]&&S[i+1]&&S[i+1].k==='id'&&!P.inc[CLASSES[t.v]]) throw new CErr(t.v+' is used, but “#include <'+CLASSES[t.v]+'>» yozilmagan.',t.l);
+if(NEEDINC[t.v]&&S[i+1]&&S[i+1].v==='.'&&!P.inc[NEEDINC[t.v]]&&!P.inc['LiquidCrystal_I2C.h']&&!P.inc['Adafruit_SSD1306.h']) throw new CErr(t.v+' is used, but “#include <'+NEEDINC[t.v]+'>» yozilmagan.',t.l);
+if(t.v==='->') throw new CErr('The pointer operator (->) is not supported in this simulator.',t.l);
 });
 // prescan: functions + typed names
 var bd=0;
@@ -733,7 +733,7 @@ if(t.v==='{') bd++; if(t.v==='}') bd--;
 if(isT(t)&&!isT(S[i-1])){
 var j=i,base='i',cls=false; while(isT(S[j])){ if(TYPES[S[j].v]&&S[j].v!=='unsigned'&&S[j].v!=='signed') base=TYPES[S[j].v]; if(CLASSES[S[j].v]) cls=true; j++; }
 if(S[i].v==='unsigned'&&!TYPES[S[i+1]&&S[i+1].v]) base='i';
-if(S[j]&&S[j].v==='*'&&!cls) throw new CErr('Indicators (*) are not supported in this simulator Use a massive or simple variable.',S[j].l);
+if(S[j]&&S[j].v==='*'&&!cls) throw new CErr('Pointers (*) are not supported in this simulator: use an array or an ordinary variable.',S[j].l);
 if(!S[j]||S[j].k!=='id') continue;
 if(bd===0&&S[j+1]&&S[j+1].v==='('&&!cls){ fns[S[j].v]=base; var q=j+2,pb2=null; while(q<S.length&&S[q].v!==')'){ if(TYPES[S[q].v]&&S[q].v!=='unsigned') pb2=TYPES[S[q].v]; else if(S[q].k==='id'&&!isT(S[q])){ if(pb2==='f') floatV[S[q].v]=1; if(pb2==='c') charV[S[q].v]=1; if(pb2==='s') strV[S[q].v]=1; varE[S[q].v]=ESZ[pb2]||2; } if(S[q].v===',') pb2=null; q++; } continue; }
 if(cls) continue;
@@ -800,22 +800,22 @@ else out+=tr(a,e);
 out+=tr(e,k)+S[k].pre+')';
 return {s:out,n:k+1};
 }
-function chrStr(t){ var s=t.v.slice(1,-1); var m={'n':'\n','t':'\t','r':'\r','0':'\0','\\':'\\','\'':'\'','"':'"'}; if(s.charAt(0)==='\\'){ if(m[s.charAt(1)]==null) throw new CErr('Noma’lum belgi: '+t.v,t.l); s=m[s.charAt(1)]; } if(s.length!==1) throw new CErr('Each appendage can have only one character: '+t.v+' (matn uchun "…" ishlating).',t.l); return s; }
+function chrStr(t){ var s=t.v.slice(1,-1); var m={'n':'\n','t':'\t','r':'\r','0':'\0','\\':'\\','\'':'\'','"':'"'}; if(s.charAt(0)==='\\'){ if(m[s.charAt(1)]==null) throw new CErr('Unknown character: '+t.v,t.l); s=m[s.charAt(1)]; } if(s.length!==1) throw new CErr('Single quotes may hold only one character: '+t.v+' (use "…" for text).',t.l); return s; }
 function decl(i,constant){
 // i: first type token
 var j=i,base='i',cls=null,stat=false,w16=false; while(isT(S[j])){ if(S[j].v==='int16_t'||S[j].v==='short') w16=true; if(TYPES[S[j].v]&&S[j].v!=='unsigned'&&S[j].v!=='signed') base=TYPES[S[j].v]; if(CLASSES[S[j].v]) cls=S[j].v; if(S[j].v==='static') stat=true; if(S[j].v==='const') constant=true; j++; }
-if(stat&&bdep>0) throw new CErr('A static variable inside a function is not supported in this simulator Declare it global (outside the function).',S[i].l);
+if(stat&&bdep>0) throw new CErr('A static variable inside a function is not supported in this simulator: declare it globally (outside the function).',S[i].l);
 var out=S[i].pre;
 var nm=S[j];
-if(!nm||nm.k!=='id') throw new CErr('A name change was expected after the tour.',S[i].l);
+if(!nm||nm.k!=='id') throw new CErr('A variable name was expected after the type.',S[i].l);
 if(S[j+1]&&S[j+1].v==='('&&bdep===0&&!cls){
 var k=matchF(j+1), aft=S[k+1];
 if(aft&&aft.v===';') return {s:out,n:k+2};
-if(!aft||aft.v!=='{') throw new CErr('Funksiya sarlavhasidan keyin «{» kutilgan edi.',nm.l);
+if(!aft||aft.v!=='{') throw new CErr('“{” was expected after the function header.',nm.l);
 var ps=[],a=j+2; var chunks=[],cur=[];
 for(var q=a;q<k;q++){ if(S[q].v===','){ chunks.push(cur); cur=[]; } else cur.push(q); }
 chunks.push(cur);
-chunks.forEach(function(c){ if(!c.length) return; if(c.length===1&&S[c[0]].v==='void') return; var eq=-1; c.forEach(function(q,ix){ if(S[q].v==='='&&eq<0) eq=ix; }); var body=eq>=0?c.slice(0,eq):c; var nmq=null,pb='i'; body.forEach(function(q){ if(S[q].k==='id'&&!isT(S[q])) nmq=S[q].v; else if(TYPES[S[q].v]&&S[q].v!=='unsigned') pb=TYPES[S[q].v]; }); if(!nmq) throw new CErr('Parameter name not found.',nm.l); if(pb==='f') floatV[nmq]=1; if(pb==='c') charV[nmq]=1; if(pb==='s') strV[nmq]=1; ps.push(nmq+(eq>=0?' = '+tr(c[eq]+1,c[c.length-1]+1):'')); });
+chunks.forEach(function(c){ if(!c.length) return; if(c.length===1&&S[c[0]].v==='void') return; var eq=-1; c.forEach(function(q,ix){ if(S[q].v==='='&&eq<0) eq=ix; }); var body=eq>=0?c.slice(0,eq):c; var nmq=null,pb='i'; body.forEach(function(q){ if(S[q].k==='id'&&!isT(S[q])) nmq=S[q].v; else if(TYPES[S[q].v]&&S[q].v!=='unsigned') pb=TYPES[S[q].v]; }); if(!nmq) throw new CErr('No parameter name was found.',nm.l); if(pb==='f') floatV[nmq]=1; if(pb==='c') charV[nmq]=1; if(pb==='s') strV[nmq]=1; ps.push(nmq+(eq>=0?' = '+tr(c[eq]+1,c[c.length-1]+1):'')); });
 return {s:out+'async function '+nm.v+'('+ps.join(', ')+')',n:k+1};
 }
 if(cls){
@@ -834,7 +834,7 @@ if(S[k]&&S[k].v==='='){
 if(dims.length&&S[k+1]&&S[k+1].v==='{'){ var m=matchF(k+1); out+=S[k].pre+'= '+initList(k+1,m); k=m+1; }
 else { var e=exprEnd(k+1); out+=S[k].pre+'='+(w16?' __i16(':'')+tr(k+1,e)+(w16?')':''); k=e; }
 } else if(S[k]&&S[k].v==='('&&!dims.length){ var m=matchF(k); out+=' = '+tr(k+1,m); k=m+1; }
-else if(dims.length){ if(dims.some(function(d){return !d.trim();})) throw new CErr('The array size is unspecified and the initial value is missing.',nmt.l); out+=' = __arr(['+dims.join(',')+'], '+(base==='s'?'""':'0')+')'; }
+else if(dims.length){ if(dims.some(function(d){return !d.trim();})) throw new CErr('The array size is not given and there is no initial value.',nmt.l); out+=' = __arr(['+dims.join(',')+'], '+(base==='s'?'""':'0')+')'; }
 else out+=' = '+(base==='s'?'""':'0');
 if(S[k]&&S[k].v===','&&S[k+1]&&S[k+1].k==='id'&&!isT(S[k+1])){ out+=S[k].pre+','; k++; continue; }
 break;
@@ -856,7 +856,7 @@ if(t.v==='while'&&closedDo){ closedDo=false; o+=t.pre+t.v; i++; continue; }
 var k=matchF(i+1); o+=t.pre+t.v+tr(i+1,k+1); var n=S[k+1];
 if(n&&n.v==='{'){ o+=n.pre+'{ await __g();'; bdep++; i=k+2; continue; }
 if(n&&n.v===';'){ o+=n.pre+'{ await __g(); }'; i=k+2; continue; }
-var e=k+1; if(S[e]&&(S[e].v==='if'||S[e].v==='for'||S[e].v==='while')) throw new CErr('Sikl tanasini { } ichiga oling.',S[e].l);
+var e=k+1; if(S[e]&&(S[e].v==='if'||S[e].v==='for'||S[e].v==='while')) throw new CErr('Put the loop body inside { }.',S[e].l);
 e=exprEnd(k+1); o+=' { await __g();'+tr(k+1,e+1)+' }'; i=e+1; continue;
 }
 if(t.v==='do'&&nx&&nx.v==='{'){ o+=t.pre+'do'+nx.pre+'{ await __g();'; doStack.push(bdep); bdep++; i+=2; continue; }
@@ -878,7 +878,7 @@ if(t.v==='&'&&prev&&(prev.v==='('||prev.v===',')&&nx&&nx.k==='id'){ o+=t.pre; i+
 if(t.v==='+='&&prev&&prev.k==='id'&&strV[prev.v]){ var e=exprEnd(i+1); if(e===i+2&&nx.k==='chr'){ o+=t.pre+'+='+nx.pre+JSON.stringify(chrStr(nx)); i=e; continue; } if(e===i+2&&nx.k==='id'&&charV[nx.v]){ o+=t.pre+'+='+nx.pre+'__chr('+nx.v+')'; i=e; continue; } }
 if(t.v==='{') bdep++;
 if(t.v==='}'){ bdep--; if(doStack.length&&doStack[doStack.length-1]===bdep){ doStack.pop(); o+=t.pre+'}'; i++; closedDo=true; continue; } }
-if(t.v==='::') throw new CErr(':: is not supported in this simulator.',t.l);
+if(t.v==='::') throw new CErr('“::” is not supported in this simulator.',t.l);
 o+=t.pre+t.v; i++;
 }
 return o;
@@ -922,7 +922,7 @@ if(rt.scen) rt.scen(rt.io,rt.t);
 if(rt.fast){
 if(rt.t>=rt.tEnd) return Promise.reject(DONE);
 rt.ops++;
-if((rt.ops&1023)===0){ if(performance.now()-rt.wall0>6000) return Promise.reject(new RtErr('Checking took too long (possibly infinite cycles).')); return new Promise(function(r){ setTimeout(r,0); }); }
+if((rt.ops&1023)===0){ if(performance.now()-rt.wall0>6000) return Promise.reject(new RtErr('The check took too long (there may be an endless loop).')); return new Promise(function(r){ setTimeout(r,0); }); }
 return Promise.resolve();
 }
 var target=rt.t/rt.speed, now=performance.now()-rt.real0;
@@ -938,18 +938,18 @@ A.HIGH=1;A.LOW=0;A.INPUT=0;A.OUTPUT=1;A.INPUT_PULLUP=2;A.LED_BUILTIN=isEsp?2:13;
 for(var k=0;k<8;k++) A['A'+k]=isEsp?[36,39,34,35,32,33,25,26][k]:14+k;
 A.HEX=16;A.DEC=10;A.BIN=2;A.OCT=8;A.MSBFIRST=1;A.LSBFIRST=0;A.PI=Math.PI;A.SPI_MODE0=0;A.SPI_MODE1=1;A.SPI_MODE2=2;A.SPI_MODE3=3;
 A.SSD1306_SWITCHCAPVCC=2;A.SSD1306_EXTERNALVCC=1;A.SSD1306_WHITE=1;A.SSD1306_BLACK=0;A.SSD1306_INVERSE=2;A.WHITE=1;A.BLACK=0;A.INVERSE=2;A.LCD_5x8DOTS=0;A.LOWER=0;A.UPPER=1;
-function chkPin(p,fn){ if(typeof p!=='number'||isNaN(p)) throw new RtErr(fn+'(): pin raqami noto‘g‘ri ('+p+').'); }
+function chkPin(p,fn){ if(typeof p!=='number'||isNaN(p)) throw new RtErr(fn+'(): the pin number is wrong ('+p+').'); }
 A.pinMode=function(p,m){ chkPin(p,'pinMode'); rt.pre(); rt.P(p).mode=m; if(m===1) rt.pinChange(p,rt.P(p).out); };
-A.digitalWrite=function(p,v){ chkPin(p,'digitalWrite'); var o=rt.P(p); v=v?1:0; rt.pre(); if(o.mode!==1){ if(o.mode===-1||o.mode===0||o.mode===2){ rt.note('D'+p+' pini OUTPUT qilinmagan: pinMode('+p+', OUTPUT) yozing.'); o.pull=v; return; } } o.pwm=-1; if(o.out!==v){ o.out=v; rt.pinChange(p,v); } };
-A.digitalRead=function(p){ chkPin(p,'digitalRead'); var o=rt.P(p); if(o.mode===1) return o.out; if(o.inp!=null) return o.inp; if(o.mode===2) return 1; if(o.idle!=null) return o.idle; if(o.mode===-1) rt.note('D'+p+' uchun pinMode() yozilmagan.'); return 0; };
+A.digitalWrite=function(p,v){ chkPin(p,'digitalWrite'); var o=rt.P(p); v=v?1:0; rt.pre(); if(o.mode!==1){ if(o.mode===-1||o.mode===0||o.mode===2){ rt.note('D'+p+' pin is not set to OUTPUT: pinMode('+p+', OUTPUT) — add this.'); o.pull=v; return; } } o.pwm=-1; if(o.out!==v){ o.out=v; rt.pinChange(p,v); } };
+A.digitalRead=function(p){ chkPin(p,'digitalRead'); var o=rt.P(p); if(o.mode===1) return o.out; if(o.inp!=null) return o.inp; if(o.mode===2) return 1; if(o.idle!=null) return o.idle; if(o.mode===-1) rt.note('D'+p+' : no pinMode() is written for it.'); return 0; };
 A.analogReadResolution=function(b){ rt.ares=b; };
 A.analogRead=function(p){ chkPin(p,'analogRead'); if(!isEsp&&p>=0&&p<=5) p+=14; var o=rt.P(p); var v=o.ain!=null?o.ain:0; var max=isEsp?4095:1023; if(rt.ares) max=(1<<rt.ares)-1; return Math.max(0,Math.min(max,Math.round(v*max))); };
-A.analogWrite=function(p,v){ chkPin(p,'analogWrite'); var o=rt.P(p); v=Math.max(0,Math.min(255,Math.round(v))); if(o.mode!==1) rt.note('analogWrite('+p+'): pinMode('+p+', OUTPUT) is recommended.'); o.mode=1; if(!isEsp&&[3,5,6,9,10,11].indexOf(p)<0){ rt.note('Arduino Uno’da D'+p+' PWM is not a pin (PWM: 3, 5, 6, 9, 10, 11) analogWrite only returns 0/1.'); A.digitalWrite(p,v>=128?1:0); return; } o.pwm=v; o.out=v>0?1:0; rt.pinChange(p,v>0?1:0); };
+A.analogWrite=function(p,v){ chkPin(p,'analogWrite'); var o=rt.P(p); v=Math.max(0,Math.min(255,Math.round(v))); if(o.mode!==1) rt.note('analogWrite('+p+'): pinMode('+p+', OUTPUT) is recommended.'); o.mode=1; if(!isEsp&&[3,5,6,9,10,11].indexOf(p)<0){ rt.note('On the Arduino Uno D'+p+' is not a PWM pin (PWM: 3, 5, 6, 9, 10, 11): analogWrite gives only 0/1.'); A.digitalWrite(p,v>=128?1:0); return; } o.pwm=v; o.out=v>0?1:0; rt.pinChange(p,v>0?1:0); };
 A.delay=function(ms){ ms=+ms||0; if(ms<0) ms=0; rt.t+=ms; return rt.sync(); };
 A.delayMicroseconds=function(us){ rt.t+=(+us||0)/1000; return rt.sync(); };
 A.millis=function(){ return Math.floor(rt.t); };
 A.micros=function(){ return Math.floor(rt.t*1000); };
-A.map=function(x,a,b,c,d){ if(b===a) throw new RtErr('map(): diapazon nolga teng.'); return Math.trunc((x-a)*(d-c)/(b-a))+c; };
+A.map=function(x,a,b,c,d){ if(b===a) throw new RtErr('map(): the range is zero.'); return Math.trunc((x-a)*(d-c)/(b-a))+c; };
 A.constrain=function(x,a,b){ return x<a?a:x>b?b:x; };
 A.min=function(a,b){return a<b?a:b;}; A.max=function(a,b){return a>b?a:b;}; A.abs=function(a){return a<0?-a:a;}; A.sq=function(a){return a*a;};
 ['sqrt','pow','sin','cos','tan','atan','atan2','log','log10','exp','round','floor','ceil'].forEach(function(n){ A[n]=Math[n]; }); A.fabs=Math.abs;
@@ -963,7 +963,7 @@ A.shiftIn=function(){ return 0; };
 A.bitRead=function(x,n){ return (x>>n)&1; }; A.bitSet=function(x,n){ return x|(1<<n); }; A.bitClear=function(x,n){ return x&~(1<<n); }; A.bitWrite=function(x,n,b){ return b?(x|(1<<n)):(x&~(1<<n)); }; A.bit=function(n){ return 1<<n; };
 A.lowByte=function(x){ return x&255; }; A.highByte=function(x){ return (x>>8)&255; };
 A.isDigit=function(c){ return c>=48&&c<=57; }; A.isAlpha=function(c){ return (c>=65&&c<=90)||(c>=97&&c<=122); }; A.isSpace=function(c){ return c===32||(c>=9&&c<=13); };
-A.__g=function(){ rt.t+=0.004; rt.gn++; if(rt.fast&&rt.gn>4e6) return Promise.reject(new RtErr('Infinite loop: the while/for loop is not ending.')); if((rt.gn&1023)===0) return rt.sync(); return Promise.resolve(); };
+A.__g=function(){ rt.t+=0.004; rt.gn++; if(rt.fast&&rt.gn>4e6) return Promise.reject(new RtErr('Endless loop: the while/for loop does not end.')); if((rt.gn&1023)===0) return rt.sync(); return Promise.resolve(); };
 A.__int=function(x){ if(typeof x==='string') return parseInt(x,10)||0; return Math.trunc(Number(x))||0; };
 A.__i16=function(x){ x=(Math.trunc(Number(x))||0)&0xFFFF; return x>32767?x-65536:x; };
 A.__byte=function(x){ return (Math.trunc(Number(x))||0)&255; };
@@ -972,15 +972,15 @@ A.__chr=function(x){ return typeof x==='string'?x:String.fromCharCode(x&255); };
 A.__bool=function(x){ return !!x; };
 A.__fp=function(x){ return (typeof x==='number')?{__f:x,valueOf:function(){return x;},toString:function(){return x.toFixed(2);}}:x; };
 A.__S=function(x,d){ if(x&&x.__f!=null) return d!=null?fmtNum(x.__f,d,true):x.__f.toFixed(2); if(typeof x==='number') return d!=null?fmtNum(x,d):fmtNum(x); if(typeof x==='boolean') return x?'1':'0'; return x==null?'':String(x); };
-A.__idiv=function(a,b){ if(a&&a.__f!=null) a=a.__f; if(b&&b.__f!=null) b=b.__f; if(b===0||b===false) throw new RtErr('Division by zero .'); var q=a/b; return (Number.isInteger(a)&&Number.isInteger(b))?Math.trunc(q):q; };
-A.__arr=function(d,f){ function mk(k){ var n=d[k]|0; if(n<=0||n>10000) throw new RtErr('The array size is incorrect: '+d[k]); var a=new Array(n); for(var i=0;i<n;i++) a[i]=k+1<d.length?mk(k+1):f; return a; } return mk(0); };
+A.__idiv=function(a,b){ if(a&&a.__f!=null) a=a.__f; if(b&&b.__f!=null) b=b.__f; if(b===0||b===false) throw new RtErr('Division by zero.'); var q=a/b; return (Number.isInteger(a)&&Number.isInteger(b))?Math.trunc(q):q; };
+A.__arr=function(d,f){ function mk(k){ var n=d[k]|0; if(n<=0||n>10000) throw new RtErr('Wrong array size: '+d[k]); var a=new Array(n); for(var i=0;i<n;i++) a[i]=k+1<d.length?mk(k+1):f; return a; } return mk(0); };
 A.__sizeof=function(x,es){ function cnt(a){ return Array.isArray(a)?a.length*(a.length?cnt(a[0]):0):1; } if(typeof x==='string') return x.length+1; return Array.isArray(x)?cnt(x)*es:es; };
 // Serial
 function sp(v,a){ return fmtNum(v,a); }
 A.Serial={
 begin:function(b){ rt.baud=b; }, end:function(){},
-print:function(v,a){ if(!rt.baud) rt.note('Serial.begin() chaqirilmagan — Serial Monitor’da hech narsa ko‘rinmaydi.'); else rt.out(sp(v,a)); return 1; },
-println:function(v,a){ if(!rt.baud){ rt.note('Serial.begin() chaqirilmagan — Serial Monitor’da hech narsa ko‘rinmaydi.'); return 1; } rt.out((v===undefined?'':sp(v,a))+'\n'); return 1; },
+print:function(v,a){ if(!rt.baud) rt.note('Serial.begin() has not been called: nothing is visible in Serial Monitor.'); else rt.out(sp(v,a)); return 1; },
+println:function(v,a){ if(!rt.baud){ rt.note('Serial.begin() has not been called: nothing is visible in Serial Monitor.'); return 1; } rt.out((v===undefined?'':sp(v,a))+'\n'); return 1; },
 write:function(v){ if(!rt.baud) return 0; rt.out(typeof v==='string'?v:String.fromCharCode(v&255)); return 1; },
 available:function(){ return rt.sin.length; },
 read:function(){ if(!rt.sin.length) return -1; var c=rt.sin.charCodeAt(0); rt.sin=rt.sin.slice(1); return c; },
@@ -995,8 +995,8 @@ flush:function(){}, setTimeout:function(){}
 var tx=null, rxb=[];
 A.Wire={
 begin:function(){ rt.wireOn=true; }, setClock:function(f){ rt.i2cClk=f; },
-beginTransmission:function(a){ if(!rt.wireOn) rt.note('Wire.begin() chaqirilmagan.'); tx={addr:a,data:[]}; },
-write:function(b){ if(!tx){ rt.note('Wire.write() — avval Wire.beginTransmission(manzil) chaqiring.'); return 0; } if(typeof b==='string'){ for(var i=0;i<b.length;i++) tx.data.push(b.charCodeAt(i)&255); return b.length; } if(Array.isArray(b)){ var n=arguments[1]!=null?arguments[1]:b.length; for(var i=0;i<n;i++) tx.data.push(b[i]&255); return n; } tx.data.push(b&255); return 1; },
+beginTransmission:function(a){ if(!rt.wireOn) rt.note('Wire.begin() was not called.'); tx={addr:a,data:[]}; },
+write:function(b){ if(!tx){ rt.note('Wire.write() — call Wire.beginTransmission(address) first.'); return 0; } if(typeof b==='string'){ for(var i=0;i<b.length;i++) tx.data.push(b.charCodeAt(i)&255); return b.length; } if(Array.isArray(b)){ var n=arguments[1]!=null?arguments[1]:b.length; for(var i=0;i<n;i++) tx.data.push(b[i]&255); return n; } tx.data.push(b&255); return 1; },
 endTransmission:function(){ if(!tx) return 4; var d=rt.i2c[tx.addr]; var ack=!!d; rt.i2cLog.push({t:rt.t,addr:tx.addr,rw:0,data:tx.data.slice(),ack:ack}); if(rt.i2cLog.length>500) rt.i2cLog.shift(); rt.t+=(tx.data.length+1)*0.09; if(d&&d.write&&tx.data.length) d.write(tx.data,rt); tx=null; return ack?0:2; },
 requestFrom:function(a,n){ n=n|0; var d=rt.i2c[a]; rxb=[]; if(d&&d.read){ rxb=d.read(n,rt).slice(0,n); } rt.i2cLog.push({t:rt.t,addr:a,rw:1,data:rxb.slice(),ack:!!d}); if(rt.i2cLog.length>500) rt.i2cLog.shift(); rt.t+=(n+1)*0.09; return rxb.length; },
 available:function(){ return rxb.length; },
@@ -1009,10 +1009,10 @@ A.SPI={
 begin:function(){ rt.spiOn=true; var ss=isEsp?5:10; if(rt.P(ss).mode!==1) rt.P(ss).mode=1; },
 end:function(){}, beginTransaction:function(s){ if(s) spiSet=s; }, endTransaction:function(){},
 setBitOrder:function(o){ spiSet.order=o; }, setDataMode:function(m){ spiSet.mode=m; }, setClockDivider:function(){},
-transfer:function(b){ if(!rt.spiOn) rt.note('SPI.begin() chaqirilmagan.'); b&=255; var miso=0xFF; for(var i=0;i<rt.parts.length;i++){ var pt=rt.parts[i]; if(pt.onSpi){ var r=pt.onSpi(b,rt,spiSet); if(r!=null) miso=r; } } rt.spiLog.push({t:rt.t,mosi:b,miso:miso,mode:spiSet.mode,order:spiSet.order}); if(rt.spiLog.length>2000) rt.spiLog.shift(); rt.t+=8/(spiSet.clk||4e6)*1000; return miso; },
+transfer:function(b){ if(!rt.spiOn) rt.note('SPI.begin() was not called.'); b&=255; var miso=0xFF; for(var i=0;i<rt.parts.length;i++){ var pt=rt.parts[i]; if(pt.onSpi){ var r=pt.onSpi(b,rt,spiSet); if(r!=null) miso=r; } } rt.spiLog.push({t:rt.t,mosi:b,miso:miso,mode:spiSet.mode,order:spiSet.order}); if(rt.spiLog.length>2000) rt.spiLog.shift(); rt.t+=8/(spiSet.clk||4e6)*1000; return miso; },
 transfer16:function(w){ var h=A.SPI.transfer((w>>8)&255), l=A.SPI.transfer(w&255); return (h<<8)|l; }
 };
-A.__new=function(cls){ var args=Array.prototype.slice.call(arguments,1); var f=rt.classes[cls]||CLASSF[cls]; if(!f) throw new RtErr(cls+' There is no class in this simulator.'); return f(rt,args,A); };
+A.__new=function(cls){ var args=Array.prototype.slice.call(arguments,1); var f=rt.classes[cls]||CLASSF[cls]; if(!f) throw new RtErr(cls+' class is not available in this simulator.'); return f(rt,args,A); };
 return A;
 };
 function rev8(v){ var r=0; for(var i=0;i<8;i++) if(v&(1<<i)) r|=1<<(7-i); return r; }
@@ -1024,7 +1024,7 @@ function hex2(n){ return '0x'+(n<16?'0':'')+Number(n).toString(16).toUpperCase()
 CLASSF.LedControl=function(rt,a){
 var din=a[0],clk=a[1],cs=a[2],n=a[3]||1;
 function send(reg,val){ var w=((reg&15)<<8)|(val&255); for(var i=0;i<rt.parts.length;i++) if(rt.parts[i].type==='max7219'&&rt.parts[i].cfg.din===din&&rt.parts[i].cfg.clk===clk&&rt.parts[i].cfg.cs===cs) rt.parts[i].reg(reg&15,val&255); rt.spiLog.push({t:rt.t,mosi:reg&15,miso:0,sw:1}); rt.spiLog.push({t:rt.t,mosi:val&255,miso:0,sw:1}); rt.t+=0.05; }
-if(!findPart(rt,'max7219',function(q){return q.cfg.din===din&&q.cfg.clk===clk&&q.cfg.cs===cs;})) rt.note('The LedControl pins are not compatible with the MAX7219 in the diagram.');
+if(!findPart(rt,'max7219',function(q){return q.cfg.din===din&&q.cfg.clk===clk&&q.cfg.cs===cs;})) rt.note('The LedControl pins do not match the MAX7219 in the circuit.');
 var rows=[0,0,0,0,0,0,0,0];
 send(0x0F,0); send(0x0B,7); send(0x09,0); send(0x0C,0);
 return {
@@ -1044,7 +1044,7 @@ me.render=function(rt){ var o=rt.pins[cfg.pin], v=0; if(o&&o.mode===1){ v=o.pwm>
 me.val=function(rt){ var o=rt.pins[cfg.pin]; return o&&o.mode===1?(o.pwm>=0?o.pwm/255:o.out):0; };
 return me; };
 PARTS.btn=function(cfg){ var me={type:'btn',cfg:cfg}; var pull=cfg.pull||'up';
-me.el=svgEl('<div class="ap-part ap-btn"><button type="button" class="ap-push" aria-label="'+esc(cfg.label||'Tugma')+'"><i></i></button><span>'+esc(cfg.label||('Tugma D'+cfg.pin))+'</span></div>');
+me.el=svgEl('<div class="ap-part ap-btn"><button type="button" class="ap-push" aria-label="'+esc(cfg.label||'Button')+'"><i></i></button><span>'+esc(cfg.label||('Button D'+cfg.pin))+'</span></div>');
 var b=me.el.querySelector('button'); me.rt=null;
 function set(d){ if(!me.rt) return; var o=me.rt.P(cfg.pin); o.inp=d?(pull==='up'?0:1):null; o.idle=pull==='down'?0:null; b.classList.toggle('on',!!d); me.rt.pinChange(cfg.pin,'in'); }
 b.addEventListener('pointerdown',function(e){ e.preventDefault(); set(true); }); ['pointerup','pointerleave','pointercancel'].forEach(function(ev){ b.addEventListener(ev,function(){ if(b.classList.contains('on')) set(false); }); });
@@ -1064,7 +1064,7 @@ me.attach=function(rt){ me.R=[0,0,0,0,0,0,0,0]; me.dec=0; me.inten=7; me.scan=7;
 me.reg=function(a,d){ if(a>=1&&a<=8) me.R[a-1]=d; else if(a===9) me.dec=d; else if(a===10) me.inten=d&15; else if(a===11) me.scan=d&7; else if(a===12) me.shut=d&1?0:1; else if(a===15) me.test=d&1; me.dirty=1; };
 me.onSpi=function(b,rt){ var o=rt.pins[cfg.cs]; if(cfg.din!==11||cfg.clk!==13) return null; if(o&&o.mode===1&&o.out===0){ bits.push(b); } return null; };
 me.onShift=function(dp,cp,order,val,rt){ if(dp!==cfg.din||cp!==cfg.clk) return; var o=rt.pins[cfg.cs]; if(o&&o.out===0) bits.push(order?val:rev8(val)); };
-me.onPin=function(p,v,rt){ if(p!==cfg.cs) return; if(v===1&&me.lastCs===0){ if(bits.length>=2){ me.reg(bits[bits.length-2]&15,bits[bits.length-1]); } else if(bits.length===1) rt.note('MAX7219: 2 bytes (register + value) must be sent in the CS interval.'); bits=[]; } if(v===0) bits=[]; me.lastCs=v; };
+me.onPin=function(p,v,rt){ if(p!==cfg.cs) return; if(v===1&&me.lastCs===0){ if(bits.length>=2){ me.reg(bits[bits.length-2]&15,bits[bits.length-1]); } else if(bits.length===1) rt.note('MAX7219: 2 bytes (register + value) must be sent within one CS window.'); bits=[]; } if(v===0) bits=[]; me.lastCs=v; };
 me.on=function(r,c){ if(me.test) return 1; if(me.shut) return 0; if(r>me.scan) return 0; return (me.R[r]>>(7-c))&1; };
 me.render=function(){ if(!me.dirty) return; me.dirty=0; var a=(0.35+0.65*(me.inten+1)/16).toFixed(2); for(var r=0;r<8;r++) for(var c=0;c<8;c++){ var e=me.el.querySelector('.m'+r+c), on=me.on(r,c); e.setAttribute('fill',on?'rgba(255,50,50,'+a+')':'#2a1416'); e.style.filter=on?'drop-shadow(0 0 3px rgba(255,40,40,.9))':'none'; } };
 return me; };
@@ -1080,9 +1080,9 @@ me.byte=function(k){ var v=0; for(var i=0;i<8;i++) if(me.q[(k||0)*8+i]) v|=1<<i;
 me.render=function(){ if(!me.dirty) return; me.dirty=0; for(var i=0;i<8*n;i++) me.el.querySelector('.q'+i).classList.toggle('on',!!me.q[i]); };
 return me; };
 PARTS.la=function(cfg){ var me={type:'la',cfg:cfg}; var n=-1;
-me.el=svgEl('<div class="ap-part ap-la" style="width:100%;align-items:stretch"><span>'+esc(cfg.label||('Mantiqiy analizator · '+cfg.bus.toUpperCase()+' · oxirgi tranzaksiya'))+'</span><canvas class="wv" style="height:120px"></canvas><code class="la-t" style="font-size:.72rem;white-space:pre-wrap;color:var(--text-2)"></code></div>');
+me.el=svgEl('<div class="ap-part ap-la" style="width:100%;align-items:stretch"><span>'+esc(cfg.label||('Logic analyzer · '+cfg.bus.toUpperCase()+' · last transaction'))+'</span><canvas class="wv" style="height:120px"></canvas><code class="la-t" style="font-size:.72rem;white-space:pre-wrap;color:var(--text-2)"></code></div>');
 var cv=me.el.querySelector('canvas'), tx=me.el.querySelector('.la-t');
-me.attach=function(){ n=-1; tx.textContent='(hali tranzaksiya yo‘q)'; var c=cv.getContext('2d'); c.clearRect(0,0,cv.width,cv.height); };
+me.attach=function(){ n=-1; tx.textContent='(no transaction yet)'; var c=cv.getContext('2d'); c.clearRect(0,0,cv.width,cv.height); };
 me.render=function(rt){ var L=cfg.bus==='i2c'?rt.i2cLog:rt.spiLog; if(L.length===n) return; n=L.length; if(!n) return;
 if(cfg.bus==='i2c'){ var e=L[n-1]; var acks=e.data.map(function(){ return true; }); var all=[e.ack].concat(acks); if(e.rw) all[all.length-1]=false; var w=i2cLanes(e.addr,e.rw,e.data.slice(0,4),e.ack?all:[false]); if(!e.ack) w=i2cLanes(e.addr,e.rw,[],[false]); waveCanvas(cv,w.lanes,{t0:0,t1:w.end,lh:44}); tx.textContent=L.slice(-4).map(function(x){ return (x.rw?'R ':'W ')+hex2(x.addr)+(x.ack?' ACK':' NACK')+(x.data.length?' ['+x.data.map(hex2).join(' ')+']':''); }).join('\n'); }
 else { var k=Math.max(0,n-2), b=L.slice(k).map(function(x){return x.mosi;}), m=L.slice(k).map(function(x){return x.miso;}); var w=spiLanes(b,m,L[n-1].mode||0,L[n-1].order==null?1:L[n-1].order); waveCanvas(cv,w.lanes,{t0:0,t1:w.end,lh:30}); tx.textContent='MOSI: '+L.slice(-8).map(function(x){return hex2(x.mosi);}).join(' ')+'\nMISO: '+L.slice(-8).map(function(x){return hex2(x.miso);}).join(' '); } };
@@ -1093,13 +1093,13 @@ cv.width=W*dpr; cv.height=H*dpr; cv.style.height=H+'px'; var c=cv.getContext('2d
 var bgc=getComputedStyle(cv).getPropertyValue('--wave-bg')||'#08100b'; c.fillStyle='#08100b'; c.fillRect(0,0,W,H);
 var L=opts.left||58, R=W-8, T0=opts.t0||0, T1=opts.t1||1; function X(t){ return L+(t-T0)/(T1-T0)*(R-L); }
 c.strokeStyle='rgba(74,222,128,.08)'; c.lineWidth=1; for(var gx=L;gx<R;gx+=Math.max(20,(R-L)/24)){ c.beginPath(); c.moveTo(gx,top); c.lineTo(gx,H-(opts.foot||18)); c.stroke(); }
-lanes.forEach(function(ln,i){ var y0=top+i*LH, hi=y0+6, lo=y0+LH-8; c.fillStyle='#9fd7b0'; c.font='11px "Space Mono",monospace This is a list of users'; c.fillText(ln.name,4,y0+LH/2+4);
+lanes.forEach(function(ln,i){ var y0=top+i*LH, hi=y0+6, lo=y0+LH-8; c.fillStyle='#9fd7b0'; c.font='11px "Space Mono",monospace'; c.fillText(ln.name,4,y0+LH/2+4);
 c.strokeStyle=ln.color||'#4ADE80'; c.lineWidth=2; c.beginPath(); var pts=ln.pts; var v=pts.length?pts[0][1]:1; c.moveTo(X(T0),v?hi:lo);
 for(var k=0;k<pts.length;k++){ var x=X(pts[k][0]), nv=pts[k][1]; c.lineTo(x,v?hi:lo); c.lineTo(x,nv?hi:lo); v=nv; } c.lineTo(X(T1),v?hi:lo); c.stroke();
-(ln.labels||[]).forEach(function(lb){ var x0=X(lb[0]),x1=X(lb[1]); if(lb[3]){ c.fillStyle=lb[3]; c.globalAlpha=.16; c.fillRect(x0,y0+2,x1-x0,LH-6); c.globalAlpha=1; } c.fillStyle=lb[4]||'#FBBF24'; c.font=(opts.lf||'10px')+' This is the "Space Mono", monospace.'; var tw=c.measureText(lb[2]).width; if(tw<x1-x0+6) c.fillText(lb[2],(x0+x1)/2-tw/2,y0+LH/2+4); });
+(ln.labels||[]).forEach(function(lb){ var x0=X(lb[0]),x1=X(lb[1]); if(lb[3]){ c.fillStyle=lb[3]; c.globalAlpha=.16; c.fillRect(x0,y0+2,x1-x0,LH-6); c.globalAlpha=1; } c.fillStyle=lb[4]||'#FBBF24'; c.font=(opts.lf||'10px')+' "Space Mono",monospace'; var tw=c.measureText(lb[2]).width; if(tw<x1-x0+6) c.fillText(lb[2],(x0+x1)/2-tw/2,y0+LH/2+4); });
 (ln.marks||[]).forEach(function(m){ c.fillStyle=m[2]||'#60A5FA'; c.beginPath(); c.arc(X(m[0]),m[1]?hi:lo,3,0,7); c.fill(); });
 });
-if(opts.foot!==0&&opts.unit){ c.fillStyle='#6E8F78'; c.font='10px "Space Mono",monospace This is a list of files in the .'; c.fillText(opts.unit,L,H-4); }
+if(opts.foot!==0&&opts.unit){ c.fillStyle='#6E8F78'; c.font='10px "Space Mono",monospace'; c.fillText(opts.unit,L,H-4); }
 return {X:X};
 }
 function uartPts(bytes,o){ o=o||{}; var bt=o.bit||1, t=0, pts=[[0,1]], labels=[]; t+=bt*(o.idle||1);
@@ -1140,10 +1140,10 @@ function boardSvg(board,used){
 if(board==='esp32'){ var pins=used&&used.length?used:[2,4,5,13,14,18,19,21,22,23,25,26,27,32,33]; var w=40+pins.length*30; var h='<svg viewBox="0 0 '+w+' 96"><rect x="1" y="1" width="'+(w-2)+'" height="94" rx="8" fill="#1c1c22" stroke="#3a3a48"/><rect x="'+(w/2-40)+'" y="30" width="80" height="40" rx="3" fill="#b8bcc4"/><text x="'+(w/2)+'" y="54" font-size="10" text-anchor="middle" fill="#222" font-family="monospace">ESP32-WROOM</text>';
 pins.forEach(function(p,i){ h+='<rect class="pn" data-p="'+p+'" x="'+(24+i*30)+'" y="8" width="16" height="12" rx="2"/><text x="'+(32+i*30)+'" y="30" font-size="8" text-anchor="middle" fill="#c9d2dc" font-family="monospace">'+p+'</text>'; });
 return h+'<circle class="ld" cx="16" cy="80" r="4"/><text x="24" y="84" font-size="8" fill="#9aa" font-family="monospace">GPIO2</text><text x="'+(w-10)+'" y="88" font-size="9" fill="#9aa" text-anchor="end" font-family="monospace">ESP32 DevKit</text></svg>'; }
-var h='<svg viewBox="0 0 520 120"><rect x="1" y="1" width="518" height="118" rx="10" fill="#0e5a6b" stroke="#2b8ca0"/><rect x="0" y="44" width="34" height="34" fill="#9aa3ad"/><rect x="0" y="86" width="26" height="24" fill="#222"/><text x="300" y="70" font-size="18" fill="#cfeff5" font-family="Space Grotesk,sans-serif" font-weight="700">Arduino UNO is</text><text x="300" y="86" font-size="9" fill="#9fd6e0" font-family="monospace">This is ATmega328P · 16 MHz</text><rect x="190" y="56" width="90" height="26" rx="2" fill="#1a1a1a"/>';
+var h='<svg viewBox="0 0 520 120"><rect x="1" y="1" width="518" height="118" rx="10" fill="#0e5a6b" stroke="#2b8ca0"/><rect x="0" y="44" width="34" height="34" fill="#9aa3ad"/><rect x="0" y="86" width="26" height="24" fill="#222"/><text x="300" y="70" font-size="18" fill="#cfeff5" font-family="Space Grotesk,sans-serif" font-weight="700">ARDUINO UNO</text><text x="300" y="86" font-size="9" fill="#9fd6e0" font-family="monospace">ATmega328P · 16 MHz</text><rect x="190" y="56" width="90" height="26" rx="2" fill="#1a1a1a"/>';
 for(var d=13;d>=0;d--){ var x=150+(13-d)*25; h+='<rect class="pn" data-p="'+d+'" x="'+x+'" y="8" width="14" height="12" rx="2"/><text x="'+(x+7)+'" y="31" font-size="8.5" text-anchor="middle" fill="#cfeff5" font-family="monospace">'+([3,5,6,9,10,11].indexOf(d)>=0?'~':'')+d+'</text>'; }
 for(var a=0;a<6;a++){ var x=360+a*25; h+='<rect class="pn" data-p="'+(14+a)+'" x="'+x+'" y="100" width="14" height="12" rx="2"/><text x="'+(x+7)+'" y="96" font-size="8.5" text-anchor="middle" fill="#cfeff5" font-family="monospace">A'+a+'</text>'; }
-h+='<text x="200" y="108" font-size="8.5" fill="#cfeff5" font-family="monospace">GND of 5V</text><circle class="ld" cx="120" cy="40" r="4"/><text x="104" y="43" font-size="8" fill="#cfeff5" font-family="monospace">L is</text><circle class="tx" cx="120" cy="54" r="4"/><text x="98" y="57" font-size="8" fill="#cfeff5" font-family="monospace">TX</text><circle cx="120" cy="68" r="4" fill="#4ADE80"/><text x="98" y="71" font-size="8" fill="#cfeff5" font-family="monospace">ON</text>';
+h+='<text x="200" y="108" font-size="8.5" fill="#cfeff5" font-family="monospace">5V GND</text><circle class="ld" cx="120" cy="40" r="4"/><text x="104" y="43" font-size="8" fill="#cfeff5" font-family="monospace">L</text><circle class="tx" cx="120" cy="54" r="4"/><text x="98" y="57" font-size="8" fill="#cfeff5" font-family="monospace">TX</text><circle cx="120" cy="68" r="4" fill="#4ADE80"/><text x="98" y="71" font-size="8" fill="#cfeff5" font-family="monospace">ON</text>';
 return h+'</svg>'; }
 function mount(id,cfg){
 css(); var root=typeof id==='string'?document.getElementById(id):id; if(!root) return;
@@ -1152,9 +1152,9 @@ var code0=(kodS?kodS.textContent:'').replace(/^\s*\n/,'').replace(/\s+$/,'')+'\n
 var key='mk26:'+(root.id||'ard'); var saved=null; try{ saved=localStorage.getItem(key); }catch(e){}
 var rt=new Runtime(cfg.board); if(cfg.classes) for(var k in cfg.classes) rt.classes[k]=cfg.classes[k];
 root.classList.add('ard');
-var html='<div class="a-head"><span class="a-badge">'+(cfg.badge||(cfg.board==='esp32'?'ESP32 simulyatori':'Arduino simulyatori'))+'</span><span class="a-title">'+(cfg.title||'')+'</span></div>'+(cfg.desc?'<p class="a-desc">'+cfg.desc+'</p>':'')+
-'<div class="a-grid"><div><textarea spellcheck="false" aria-label="Arduino kodi" rows="'+(cfg.rows||16)+'"></textarea></div><div class="a-hw">'+(cfg.noBoard?'':'<div class="a-board">'+boardSvg(cfg.board,cfg.espPins)+'</div>')+'<div class="a-parts"></div>'+(cfg.serial===false?'':'<div class="a-ser"><div class="a-sh">:ik-terminal: Serial Monitor <span class="a-baud"></span><button type="button" class="btn sm a-clr" style="margin-left:auto;padding:2px 8px">Tozalash</button></div><pre></pre>'+(cfg.serialIn?'<div class="a-sin"><input type="text" placeholder="Plataga yuboriladigan matn…" aria-label="Serial kiritish"><button type="button" class="btn sm a-send">Yuborish</button></div>':'')+'</div>')+'</div></div>'+
-'<div class="a-bar"><button type="button" class="btn sm primary a-run">:ik-ijro: Ishga tushirish</button><button type="button" class="btn sm a-stop" disabled>:ik-toxta: To‘xtatish</button>'+(cfg.tests?'<button type="button" class="btn sm a-chk">:ik-tekshir: Tekshirish</button>':'')+(yS?'<button type="button" class="btn sm a-sol">:ik-yechim: Yechim</button>':'')+'<button type="button" class="btn sm a-rst">:ik-takror: Asl kod</button><span class="a-time"></span></div><div class="a-notes"></div><div class="a-st">Kodni o‘zgartiring va «Ishga tushirish» tugmasini bosing.</div><div class="a-tests"></div>';
+var html='<div class="a-head"><span class="a-badge">'+(cfg.badge||(cfg.board==='esp32'?'ESP32 simulator':'Arduino simulator'))+'</span><span class="a-title">'+(cfg.title||'')+'</span></div>'+(cfg.desc?'<p class="a-desc">'+cfg.desc+'</p>':'')+
+'<div class="a-grid"><div><textarea spellcheck="false" aria-label="Arduino kodi" rows="'+(cfg.rows||16)+'"></textarea></div><div class="a-hw">'+(cfg.noBoard?'':'<div class="a-board">'+boardSvg(cfg.board,cfg.espPins)+'</div>')+'<div class="a-parts"></div>'+(cfg.serial===false?'':'<div class="a-ser"><div class="a-sh">:ik-terminal: Serial Monitor <span class="a-baud"></span><button type="button" class="btn sm a-clr" style="margin-left:auto;padding:2px 8px">Clear</button></div><pre></pre>'+(cfg.serialIn?'<div class="a-sin"><input type="text" placeholder="Plataga yuboriladigan matn…" aria-label="Serial kiritish"><button type="button" class="btn sm a-send">Send</button></div>':'')+'</div>')+'</div></div>'+
+'<div class="a-bar"><button type="button" class="btn sm primary a-run">:ik-ijro: Run</button><button type="button" class="btn sm a-stop" disabled>:ik-toxta: Stop</button>'+(cfg.tests?'<button type="button" class="btn sm a-chk">:ik-tekshir: Check</button>':'')+(yS?'<button type="button" class="btn sm a-sol">:ik-yechim: Solution</button>':'')+'<button type="button" class="btn sm a-rst">:ik-takror: Original code</button><span class="a-time"></span></div><div class="a-notes"></div><div class="a-st">Change the code and press “Run”.</div><div class="a-tests"></div>';
 var kods=Array.prototype.slice.call(root.querySelectorAll('script'));
 root.innerHTML=html; kods.forEach(function(s){ root.appendChild(s); });
 var ta=root.querySelector('textarea'); ta.value=saved||code0;
@@ -1171,18 +1171,18 @@ if(pre){ var s=rt.ser; if(pre.textContent.length!==s.length){ pre.textContent=s.
 tm.textContent='millis() = '+Math.floor(rt.t); if(cfg.onRender) cfg.onRender(rt,api); }
 function loopRender(){ render(); if(running) raf=requestAnimationFrame(loopRender); }
 function errMsg(e,js){
-if(e instanceof CErr) return ':ik-xato: <b>Kompilyatsiya xatosi'+(e.line?' ('+e.line+'-qator)':'')+':</b> '+esc(e.msg);
+if(e instanceof CErr) return ':ik-xato: <b>Compilation error'+(e.line?' ('+e.line+'row)':'')+':</b> '+esc(e.msg);
 var m=String(e&&e.message||e), ln='';
-var mm=/<anonymous>:(\d+):/.exec(e&&e.stack||''); if(mm&&LINEOFF!=null){ var L=+mm[1]-LINEOFF-USER_OFF; if(L>0) ln=' ('+L+'-qator)'; }
-if(e instanceof RtErr) return ':ik-xato: <b>Ishlash vaqtidagi xato'+ln+':</b> '+esc(e.msg);
+var mm=/<anonymous>:(\d+):/.exec(e&&e.stack||''); if(mm&&LINEOFF!=null){ var L=+mm[1]-LINEOFF-USER_OFF; if(L>0) ln=' ('+L+'row)'; }
+if(e instanceof RtErr) return ':ik-xato: <b>Runtime error'+ln+':</b> '+esc(e.msg);
 var r;
-if((r=/^(\w+) is not defined/.exec(m))) return ':ik-xato: <b>Xato'+ln+':</b> «'+esc(r[1])+'not announced. Check the name (case and lower case are different) or declare a variable. This simulator supports basic Arduino functions and classroom libraries.';
-if((r=/(\S+) is not a function/.exec(m))) return ':ik-xato: <b>Xato'+ln+':</b> «'+esc(r[1])+'is not a function/method or it doesn\'t exist in the simulator.';
-if(/Cannot read prop|undefined \(reading/.test(m)) return ':ik-xato: <b>Xato'+ln+':</b> mavjud bo‘lmagan qiymatga murojaat (massiv chegarasidan chiqish yoki obyekt yaratilmagan bo‘lishi mumkin).';
-if(/already been declared/.test(m)) return ':ik-xato: <b>Kompilyatsiya xatosi:</b> bitta nom ikki marta e’lon qilingan: '+esc(m.replace(/^Identifier /,'').replace(/ has already been declared/,''));
-if(e instanceof SyntaxError) return ':ik-xato: <b>Sintaksis xatosi:</b> kod tuzilishini tekshiring (qavslar, «;», operatorlar, funksiya sarlavhasi). Tafsilot: '+esc(m);
-if(/Assignment to constant/.test(m)) return ':ik-xato: <b>Xato'+ln+':</b> const o‘zgaruvchi qiymatini o‘zgartirib bo‘lmaydi.';
-return ':ik-xato: <b>Xato'+ln+':</b> '+esc(m);
+if((r=/^(\w+) is not defined/.exec(m))) return ':ik-xato: <b>Wrong'+ln+':</b> «'+esc(r[1])+'” is not declared. Check the name (it is case-sensitive) or declare the variable. This simulator supports the main Arduino functions and the libraries of the lesson.';
+if((r=/(\S+) is not a function/.exec(m))) return ':ik-xato: <b>Wrong'+ln+':</b> «'+esc(r[1])+'” is not a function/method or does not exist in this simulator.';
+if(/Cannot read prop|undefined \(reading/.test(m)) return ':ik-xato: <b>Wrong'+ln+':</b> access to a value that does not exist (possibly out of array bounds or an object not created).';
+if(/already been declared/.test(m)) return ':ik-xato: <b>Compilation error:</b> one name is declared twice: '+esc(m.replace(/^Identifier /,'').replace(/ has already been declared/,''));
+if(e instanceof SyntaxError) return ':ik-xato: <b>Syntax error:</b> check the code structure (brackets, “;”, operators, function header). Details: '+esc(m);
+if(/Assignment to constant/.test(m)) return ':ik-xato: <b>Wrong'+ln+':</b> the value of a const variable cannot be changed.';
+return ':ik-xato: <b>Wrong'+ln+':</b> '+esc(m);
 }
 var USER_OFF=3;
 async function exec(fast,tEnd,scen){
@@ -1200,28 +1200,28 @@ while(true){ rt.gn=0; await fns.loop(); rt.t+=0.01; n++; if(fast&&rt.t>=rt.tEnd)
 async function run(){
 if(running) stop(); var myRt=rt;
 running=true; root.querySelector('.a-run').disabled=true; root.querySelector('.a-stop').disabled=false; tests.innerHTML='';
-status(':ik-ijro: Ishlamoqda… (kod real vaqtda bajariladi; tugma, slayderlar bilan o‘zaro ta’sir qiling)');
+status(':ik-ijro: Running… (the code executes in real time; interact with the buttons and sliders)');
 raf=requestAnimationFrame(loopRender);
-try{ await exec(false); status(':ik-ok: Dastur tugadi.','ok'); }
-catch(e){ if(e===STOP) status('To‘xtatildi. millis() = '+Math.floor(rt.t)+' ms.'); else { status(errMsg(e),'err'); if(!(e instanceof CErr||e instanceof RtErr||e instanceof SyntaxError||e instanceof ReferenceError||e instanceof TypeError)) console.error(e); } }
+try{ await exec(false); status(':ik-ok: The program has finished.','ok'); }
+catch(e){ if(e===STOP) status('Stopped. millis() = '+Math.floor(rt.t)+' ms.'); else { status(errMsg(e),'err'); if(!(e instanceof CErr||e instanceof RtErr||e instanceof SyntaxError||e instanceof ReferenceError||e instanceof TypeError)) console.error(e); } }
 running=false; root.querySelector('.a-run').disabled=false; root.querySelector('.a-stop').disabled=true; cancelAnimationFrame(raf); render();
 }
 function stop(){ rt.stopped=true; }
 async function check(){
 if(running){ stop(); await new Promise(function(r){ setTimeout(r,60); }); }
-var T=cfg.tests||[], ok=0, h=''; root.querySelector('.a-chk').disabled=true; status(':ik-kutish: Tekshirilmoqda (virtual vaqtda tez ishga tushiriladi)…'); tests.innerHTML='';
+var T=cfg.tests||[], ok=0, h=''; root.querySelector('.a-chk').disabled=true; status(':ik-kutish: Checking (run quickly in virtual time)…'); tests.innerHTML='';
 for(var i=0;i<T.length;i++){
 var t=T[i], res;
 try{ if(t.pre) t.pre(api); await exec(true,t.ms||3000,t.scen); res=t.check(api); }
-catch(e){ if(e===DONE){ try{ res=t.check(api); }catch(e2){ res='Tekshiruvda xato: '+e2.message; } } else { res=errMsg(e).replace(/:ik-xato: /,''); } }
+catch(e){ if(e===DONE){ try{ res=t.check(api); }catch(e2){ res='Check error: '+e2.message; } } else { res=errMsg(e).replace(/:ik-xato: /,''); } }
 render();
 if(typeof res!=="string"&&res){ ok++; h+='<div class="p">✓ '+esc(t.nom)+'</div>'; } else h+='<div class="f">✗ '+esc(t.nom)+(typeof res==='string'?' — '+res:'')+'</div>';
 tests.innerHTML=h;
 }
 root.querySelector('.a-chk').disabled=false;
-if(ok===T.length){ status(':ik-tabrik: Barcha talablar bajarildi! '+(cfg.xp?'<span class="xp">+'+cfg.xp+' XP</span>':''),'ok'); }
-else status(':ik-ogoh: '+ok+'/'+T.length+' Read the messages, fix the code and check again.','err');
-try{ if(window.KG&&window.KG.setScore) window.KG.setScore('ard-'+(root.id||''),ok,T.length,cfg.title?String(cfg.title).replace(/<[^>]+>/g,''):'Arduino topshiriq'); }catch(e){}
+if(ok===T.length){ status(':ik-tabrik: All requirements are met! '+(cfg.xp?'<span class="xp">+'+cfg.xp+' XP</span>':''),'ok'); }
+else status(':ik-ogoh: '+ok+'/'+T.length+' requirements met. Read the messages, fix the code and check again.','err');
+try{ if(window.KG&&window.KG.setScore) window.KG.setScore('ard-'+(root.id||''),ok,T.length,cfg.title?String(cfg.title).replace(/<[^>]+>/g,''):'Arduino task'); }catch(e){}
 }
 var api={ rt:rt, get t(){ return rt.t; }, get ser(){ return rt.ser; }, part:function(type,i){ var c=0; for(var k=0;k<rt.parts.length;k++){ if(rt.parts[k].type===type){ if(c===(i||0)) return rt.parts[k]; c++; } } return null; },
 lcd:function(r){ var p=api.part('lcd'); return p?p.text(r):''; }, pin:function(p){ var o=rt.pins[p]; return o?o.out:0; }, mode:function(p){ var o=rt.pins[p]; return o?o.mode:-1; }, pwm:function(p){ var o=rt.pins[p]; return o?o.pwm:-1; },
@@ -1230,9 +1230,9 @@ press:function(p,d){ var o=rt.P(p); var bt=null; rt.parts.forEach(function(q){ i
 analog:function(p,v){ rt.P(p).ain=v/1023; }, send:function(x){ rt.sin+=x; }, i2cLog:function(){ return rt.i2cLog; }, spiLog:function(){ return rt.spiLog; }, notes:function(){ return rt.notes; } };
 root.querySelector('.a-run').addEventListener('click',function(){ run(); });
 root.querySelector('.a-stop').addEventListener('click',stop);
-root.querySelector('.a-rst').addEventListener('click',function(){ if(confirm('Do you want to revert the code back to its original state? Your changes will be deleted.')){ ta.value=code0; try{ localStorage.removeItem(key); }catch(e){} } });
+root.querySelector('.a-rst').addEventListener('click',function(){ if(confirm('Restore the original code? Your changes will be lost.')){ ta.value=code0; try{ localStorage.removeItem(key); }catch(e){} } });
 var cb=root.querySelector('.a-chk'); if(cb) cb.addEventListener('click',check);
-var sb=root.querySelector('.a-sol'); if(sb) sb.addEventListener('click',function(){ if(confirm('Try it yourself first! Do you want to see the solution anyway? (Your code will be replaced.)')){ ta.value=yS.textContent.replace(/^\s*\n/,'').replace(/\s+$/,'')+'\n'; try{ localStorage.setItem(key,ta.value); }catch(e){} } });
+var sb=root.querySelector('.a-sol'); if(sb) sb.addEventListener('click',function(){ if(confirm('Try it yourself first! Show the solution anyway? (Your code will be replaced.)')){ ta.value=yS.textContent.replace(/^\s*\n/,'').replace(/\s+$/,'')+'\n'; try{ localStorage.setItem(key,ta.value); }catch(e){} } });
 var cl=root.querySelector('.a-clr'); if(cl) cl.addEventListener('click',function(){ rt.ser=''; if(pre) pre.textContent=''; });
 var snd=root.querySelector('.a-send'); if(snd){ var inp=root.querySelector('.a-sin input'); function send(){ rt.sin+=inp.value+'\n'; rt.out(''); inp.value=''; } snd.addEventListener('click',send); inp.addEventListener('keydown',function(e){ if(e.key==='Enter') send(); }); }
 attach(); render();
@@ -1246,14 +1246,14 @@ window[NS]={tokenize:tokenize,mount:mount,translate:translate,PARTS:PARTS,CLASSF
   <h2>Key terms</h2>
   <div class="w-flip" data-title="8 terms"><script type="application/json">
   [
-   {"t":"MAX7219","d":"A driver for up to 8 7-segment rooms or 64 LEDs (8×8). The interface is similar to SPI, performing the multiplexing by itself, with a single resistor providing the segment."},
-   {"t":"LOAD / CS","d":"On MAX7219, a 16-bit packet is received when the CS (LOAD) line is raised and written to the register."},
-   {"t":"16 bitli paket","d":"The upper byte is the registry address (D11D8), the lower byte is a value (D7D0)."},
-   {"t":"Shutdown registri (0x0C)","d":"0 off (power saving), 1 normal operation. MAX7219 is in shutdown mode when powered on."},
-   {"t":"Scan limit (0x0B)","d":"How many rows (rooms) scanned: 7 all 8."},
-   {"t":"74HC595","d":"An 8-bit shift register: outputs consecutive input bits to 8 parallel outputs along the latch front, which can be chained."},
-   {"t":"shiftOut()","d":"The Arduino function sends a byte through any two pins (data, clock) of the software hardware without SPI."},
-   {"t":"LedControl","d":"MAX7219 uchun mashhur kutubxona: shutdown(), setIntensity(), setRow(), setLed() funksiyalari."}
+   {"t":"MAX7219","d":"A driver for up to 8 seven-segment digits or 64 LEDs (8×8). SPI-like interface, does multiplexing itself, segment current is set with a single resistor."},
+   {"t":"LOAD / CS","d":"In the MAX7219 a 16-bit packet is accepted and written to the register when the CS (LOAD) line goes high."},
+   {"t":"16-bit packet","d":"High byte: register address (D11–D8); low byte: value (D7–D0). MSB is sent first."},
+   {"t":"Shutdown register (0x0C)","d":"0: off (power saving), 1: normal operation. At power-on the MAX7219 is in shutdown."},
+   {"t":"Scan limit (0x0B)","d":"How many rows (digits) are scanned: 7 means all 8."},
+   {"t":"74HC595","d":"An 8-bit shift register: puts serially received bits onto 8 parallel outputs on the latch edge. Can be daisy-chained."},
+   {"t":"shiftOut()","d":"An Arduino function: sends a byte in software over any two pins (data, clock), without hardware SPI."},
+   {"t":"LedControl","d":"A popular library for the MAX7219: shutdown(), setIntensity(), setRow(), setLed()."}
   ]
   </script></div>
 </section>
@@ -1278,7 +1278,7 @@ window[NS]={tokenize:tokenize,mount:mount,translate:translate,PARTS:PARTS,CLASSF
     <tr><td>Potentiometer</td><td>middle pin</td><td>A0</td><td>brightness</td></tr>
   </tbody></table></div>
   <div class="w-order" data-title="MAX7219 start-up sequence" data-desc="Restore the commonly used order."><script type="application/json">
-  ["CS pinini OUTPUT va HIGH qilish, SPI.begin()","Display test off: 0x0F ← 0","Scan limit: 0x0B ← 7 (8 rows)","Decode mode: 0x09 ← 0 (without decoding for the matrix)","Yorqinlik: 0x0A ← 0…15","Clear all rows: 0x01...0x08 ← 0","Shutdown’dan chiqarish: 0x0C ← 1"]
+  ["Set the CS pin to OUTPUT and HIGH, SPI.begin()","Display test off: 0x0F ← 0","Scan limit: 0x0B ← 7 (8 rows)","Decode mode: 0x09 ← 0 (no decoding for a matrix)","Brightness: 0x0A ← 0…15","Clear all rows: 0x01…0x08 ← 0","Leave shutdown: 0x0C ← 1"]
   </script></div>
 </section>
 
@@ -1321,7 +1321,7 @@ window[NS]={tokenize:tokenize,mount:mount,translate:translate,PARTS:PARTS,CLASSF
     var d=P[0].slice(), g=w.querySelector('.ed-g'), pre=w.querySelector('pre'), bb=w.querySelector('.ed-b');
     function h2(n){ return '0x'+(n<16?'0':'')+n.toString(16).toUpperCase(); }
     function b8(n){ var s=n.toString(2); while(s.length<8) s='0'+s; return s; }
-    function draw(){ g.innerHTML=''; for(var r=0;r<8;r++) for(var c=0;c<8;c++){ var b=document.createElement('button'); b.type='button'; b.setAttribute('aria-label','qator '+r+' ustun '+c); if(d[r]&(0x80>>c)) b.className='on'; (function(r,c){ b.addEventListener('click',function(){ d[r]^=(0x80>>c); draw(); }); })(r,c); g.appendChild(b); }
+    function draw(){ g.innerHTML=''; for(var r=0;r<8;r++) for(var c=0;c<8;c++){ var b=document.createElement('button'); b.type='button'; b.setAttribute('aria-label','row '+r+' column '+c); if(d[r]&(0x80>>c)) b.className='on'; (function(r,c){ b.addEventListener('click',function(){ d[r]^=(0x80>>c); draw(); }); })(r,c); g.appendChild(b); }
       bb.innerHTML=d.map(function(x,i){ return (i+1)+': '+b8(x)+' = '+h2(x); }).join('<br>');
       pre.textContent='const byte naqsh[8] = {\n  '+d.map(h2).join(', ')+'\n};\n\n// chiqarish:\nfor (int r = 0; r < 8; r++) {\n  yoz(r + 1, naqsh[r]);   // registr 1..8\n}'; }
     [].forEach.call(w.querySelectorAll('[data-p]'),function(b){ b.addEventListener('click',function(){ d=P[+b.getAttribute('data-p')].slice(); draw(); }); });
@@ -1329,10 +1329,10 @@ window[NS]={tokenize:tokenize,mount:mount,translate:translate,PARTS:PARTS,CLASSF
   })();
   </script>
   <div class="w-tf" data-title="Warm-up: 4 ideas"><script type="application/json">
-  [{"s":"The data to MAX7219 is written as the CS line descends.","a":false,"e":"CS LOW starts receiving, the packet is written to the register on the upward front of CS (LOW → HIGH)."},
-   {"s":"Byte 0x80 to turn on the left LED in a row.","a":true,"e":"In our module , bit 7 is the leftmost column (depending on the direction of the module it can be reversed)."},
-   {"s":"You can write 20 in the luminosity register.","a":false,"e":"Intensity 0–15 (4 bit)."},
-   {"s":"The outputs don't change until the latch is raised on 74HC595.","a":true,"e":"The internal shift register and the output register are separate: the ST_CP front copies them."}]
+  [{"s":"Data is written to the MAX7219 when the CS line goes low.","a":false,"e":"CS LOW starts reception; on the rising edge of CS (LOW → HIGH) the packet is written to the register."},
+   {"s":"To light the leftmost LED in a row the byte is 0x80.","a":true,"e":"On our module bit 7 is the left column (it may be reversed depending on the module's orientation)."},
+   {"s":"The value 20 can be written to the brightness register.","a":false,"e":"Intensity 0–15 (4 bit)."},
+   {"s":"In the 74HC595 the outputs do not change until the latch goes high.","a":true,"e":"The internal shift register and the output register are separate: the ST_CP edge copies one to the other."}]
   </script></div>
 </section>
 
@@ -1382,16 +1382,16 @@ void loop() {
   <script>
   (function(){ var A=window.a15ARD; if(!A) return;
     var SM=[0x3C,0x42,0xA5,0x81,0xA5,0x99,0x42,0x3C];
-    A.mount('a15-n',{title:'Sample: MAX7219 smile',rows:28,serial:false,parts:[{t:'max7219',din:11,clk:13,cs:10},{t:'la',bus:'spi'}],
-      tests:[{nom:'The matrix is in normal mode and has a smile',ms:300,check:function(io){ var m=io.part('max7219'); if(m.shut) return 'shutdown rejimida'; return m.R.join(',')===SM.join(',')||'qatorlar: '+m.R.join(','); }}]});
+    A.mount('a15-n',{title:'Sample: MAX7219 smiley',rows:28,serial:false,parts:[{t:'max7219',din:11,clk:13,cs:10},{t:'la',bus:'spi'}],
+      tests:[{nom:'The matrix is in normal mode and a smiley is drawn',ms:300,check:function(io){ var m=io.part('max7219'); if(m.shut) return 'in shutdown mode'; return m.R.join(',')===SM.join(',')||'rows: '+m.R.join(','); }}]});
   })();
   </script>
 
   <h3>Test cases: predict first, then check</h3>
   <div class="w-trials" data-title="Secrets of SPI"><script type="application/json">
-  [{"t":"Shutdown unutildi","task":"<p>Namunadan <code>yoz(0x0C, 0x01);</code> ni o‘chiring.</p>","predict":{"q":"Matritsa?","o":["Tabassum ko‘rinadi","Qorong‘i","All LEDs are lit","Miltillaydi"],"a":1},"result":"It's dark, even though the row register is spelled correctly.","why":"Yoqilganda MAX7219 shutdown rejimida; ma’lumot saqlanadi, lekin ko‘rsatilmaydi.","more":"This is to save power: there's very little power during shutdown."},
-   {"t":"Scan limit = 3","task":"<p><code>yoz(0x0B, 0x07)</code> ni <code>yoz(0x0B, 0x03)</code> ga almashtiring.</p>","predict":{"q":"Nima ko‘rinadi?","o":["To‘liq tabassum","Top 4 rows only","Only the bottom 4 rows","Hech narsa"],"a":1},"result":"Faqat 1–4-qatorlar.","why":"The scan limit specifies how many rows to scan: 3 → 0...3.","more":"If fewer rows are scanned, each one will be brighter The data sheet selects the current and resistor accordingly."},
-   {"t":"Load CS byte by byte","task":"<pre class=\"code\">digitalWrite(CS, LOW); SPI.transfer(reg); digitalWrite(CS, HIGH);\ndigitalWrite(CS, LOW); SPI.transfer(qiymat); digitalWrite(CS, HIGH);</pre>","predict":{"q":"Natija?","o":["Ishlayveradi","Registers written incorrectly","The matrix is burned","SPI to‘xtaydi"],"a":1},"result":"In each CS window, one byte 16-bit packet is incomplete.","why":"MAX7219 CS ko‘tarilgan paytda oxirgi 16 bitni qabul qiladi; manzil va qiymat bitta CS oynasida bo‘lishi kerak.","more":"In the simulator, this error will return MAX7219: CS with a 2 byte... warning."}]
+  [{"t":"Shutdown was forgotten","task":"<p>Delete <code>yoz(0x0C, 0x01);</code> from the sample.</p>","predict":{"q":"The matrix?","o":["The smiley is visible","Dark","All LEDs are lit","Blinks"],"a":1},"result":"Dark, even though the row registers were written correctly.","why":"At power-on the MAX7219 is in shutdown mode; data is stored but not displayed.","more":"This feature is for power saving: current in shutdown is very low."},
+   {"t":"Scan limit = 3","task":"Replace <p><code>yoz(0x0B, 0x07)</code> with <code>yoz(0x0B, 0x03)</code>.</p>","predict":{"q":"What is visible?","o":["The full smiley","Only the top 4 rows","Only the bottom 4 rows","Nothing"],"a":1},"result":"Only rows 1–4.","why":"Scan limit sets how many rows are scanned: 3 → 0…3.","more":"With fewer rows scanned each one is brighter, so the datasheet picks current and resistor accordingly."},
+   {"t":"Raising CS after every byte","task":"<pre class=\"code\">digitalWrite(CS, LOW); SPI.transfer(reg); digitalWrite(CS, HIGH);\ndigitalWrite(CS, LOW); SPI.transfer(qiymat); digitalWrite(CS, HIGH);</pre>","predict":{"q":"Result?","o":["Keeps working","Registers get written incorrectly","The matrix burns out","SPI stops"],"a":1},"result":"One byte per CS window: the 16-bit packet is incomplete.","why":"The MAX7219 takes the last 16 bits when CS rises; address and value must be in one CS window.","more":"In the simulator the same error also gives the warning “MAX7219: CS oralig‘ida 2 bayt…”."}]
   </script></div>
 </section>
 
@@ -1455,9 +1455,9 @@ void loop() {
   </div>
   <script>
   (function(){ var A=window.a15ARD; if(!A) return;
-    A.mount('a15-t1',{title:'1 . Start-up and diagonal',desc:'Launch MAX7219 yourself (brightness 5) and draw the diagonal from top left to bottom right: byte in r-row <code>0x80 &gt;&gt; r</code>.',xp:10,rows:24,serial:false,parts:[{t:'max7219',din:11,clk:13,cs:10},{t:'la',bus:'spi'}],
-      tests:[{nom:'Normal mode, 8 rows, no decoding, brightness 5',ms:300,check:function(io){ var m=io.part('max7219'); if(m.shut) return 'remained in shutdown mode'; if(m.test) return 'display test is enabled'; if(m.scan!==7) return 'scan limit '+m.scan; if(m.dec!==0) return 'decode '+m.dec; return m.inten===5||('yorqinlik '+m.inten); }},
-             {nom:'Diagonal: 0x80, 0x40, … 0x01',ms:300,check:function(io){ var R=io.part('max7219').R; for(var r=0;r<8;r++) if(R[r]!==(0x80>>r)) return (r+1)+'-qator: 0x'+R[r].toString(16); return true; }}]});
+    A.mount('a15-t1',{title:'1. Initialisation and diagonal',desc:'Initialise the MAX7219 yourself (brightness 5) and draw a diagonal from top left to bottom right: in row r the byte is <code>0x80 &gt;&gt; r</code>.',xp:10,rows:24,serial:false,parts:[{t:'max7219',din:11,clk:13,cs:10},{t:'la',bus:'spi'}],
+      tests:[{nom:'Normal mode, 8 rows, no decoding, brightness 5',ms:300,check:function(io){ var m=io.part('max7219'); if(m.shut) return 'still in shutdown mode'; if(m.test) return 'display test is on'; if(m.scan!==7) return 'scan limit '+m.scan; if(m.dec!==0) return 'decode '+m.dec; return m.inten===5||('brightness '+m.inten); }},
+             {nom:'Diagonal: 0x80, 0x40, … 0x01',ms:300,check:function(io){ var R=io.part('max7219').R; for(var r=0;r<8;r++) if(R[r]!==(0x80>>r)) return (r+1)+'(line): 0x'+R[r].toString(16); return true; }}]});
   })();
   </script>
 
@@ -1525,8 +1525,8 @@ void loop() {
   </div>
   <script>
   (function(){ var A=window.a15ARD; if(!A) return;
-    function T(v,e){ return {nom:'A0 = '+v+' → yorqinlik '+e,ms:500,scen:function(io){ io.analog(14,v); },check:function(io){ var m=io.part('max7219'); return m.inten===e||('yorqinlik '+m.inten); }}; }
-    A.mount('a15-t2',{title:'2. Yorqinlik regulyatori',desc:'The table should not be blinding at night: map the value of the potentiometer (or light meter) in A0 to 015 and write it down on the intensity register (0x0A).',xp:10,rows:26,serial:false,parts:[{t:'max7219',din:11,clk:13,cs:10},{t:'pot',pin:14,label:'Yorqinlik (A0)',val:512}],
+    function T(v,e){ return {nom:'A0 = '+v+' → brightness '+e,ms:500,scen:function(io){ io.analog(14,v); },check:function(io){ var m=io.part('max7219'); return m.inten===e||('brightness '+m.inten); }}; }
+    A.mount('a15-t2',{title:'2. Brightness control',desc:'The display must not dazzle at night: map the value of the potentiometer (or light sensor) on A0 to 0–15 and write it to the intensity register (0x0A).',xp:10,rows:26,serial:false,parts:[{t:'max7219',din:11,clk:13,cs:10},{t:'pot',pin:14,label:'Brightness (A0)',val:512}],
       tests:[T(0,0),T(1023,15),T(512,7)]});
   })();
   </script>
@@ -1607,8 +1607,8 @@ void loop() {
     var H=[[0x18,0x24,0x42,0x42,0x7E,0x42,0x42,0x00],[0x7C,0x42,0x42,0x42,0x42,0x42,0x7C,0x00],[0x42,0x42,0x42,0x42,0x42,0x42,0x3C,0x00]], N=['A','D','U'];
     var lg=[]; function rec(io,t){ lg.push([t,io.part('max7219').R.join(',')]); }
     function at(x){ for(var i=0;i<lg.length;i++) if(lg[i][0]>=x) return lg[i][1]; return ''; }
-    A.mount('a15-t3',{title:'3. Letters A-D-U in order',desc:'Show the characters in a two-dimensional array with 1 second interval: A → D → U → A ...',xp:15,rows:30,serial:false,parts:[{t:'max7219',din:11,clk:13,cs:10}],
-      tests:[{nom:'0–4 s: A, D, U, A',ms:4200,pre:function(){ lg=[]; },scen:rec,check:function(){ for(var k=0;k<4;k++){ if(at(k*1000+500)!==H[k%3].join(',')) return k+'–'+(k+1)+'-soniyada «'+N[k%3]+'» ko‘rinmadi'; } return true; }}]});
+    A.mount('a15-t3',{title:'3. The letters “A-D-U” in turn',desc:'Show the letters from a two-dimensional array in turn, 1 second each: A → D → U → A …',xp:15,rows:30,serial:false,parts:[{t:'max7219',din:11,clk:13,cs:10}],
+      tests:[{nom:'0–4 s: A, D, U, A',ms:4200,pre:function(){ lg=[]; },scen:rec,check:function(){ for(var k=0;k<4;k++){ if(at(k*1000+500)!==H[k%3].join(',')) return k+'–'+(k+1)+'-second mark: “'+N[k%3]+'” did not appear'; } return true; }}]});
   })();
   </script>
 
@@ -1683,9 +1683,9 @@ void loop() {
     var lg=[]; function cnt(R){ var n=0,p=-1; for(var r=0;r<8;r++) for(var c=0;c<8;c++) if((R[r]>>(7-c))&1){ n++; p=r*8+c; } return [n,p]; }
     function rec(io,t){ lg.push([t,cnt(io.part('max7219').R)]); }
     function at(x){ for(var i=0;i<lg.length;i++) if(lg[i][0]>=x) return lg[i][1]; return [0,-1]; }
-    A.mount('a15-t4',{title:'4. Yuguruvchi nuqta',desc:'One dot runs in a row-by-row pattern across 64 LEDs (one step every 50 ms), back and forth from one end to the other, with only one LED on at a time.',xp:15,rows:28,serial:false,parts:[{t:'max7219',din:11,clk:13,cs:10}],
-      tests:[{nom:'Always only one LED',ms:4000,pre:function(){ lg=[]; },scen:rec,check:function(){ for(var x=200;x<4000;x+=275){ var a=at(x); if(a[0]!==1) return x+' ms da '+a[0]+' the LED is on'; } return true; }},
-             {nom:'20 steps forward in 1 s (and 64 steps backwards after that)',ms:4000,pre:function(){ lg=[]; },scen:rec,check:function(){ var a=at(1025)[1], b=at(2025)[1], c=at(3525)[1]; return (((b-a+64)%64)===20&&((c-b+64)%64)===30)||('pozitsiyalar: '+a+', '+b+', '+c); }}]});
+    A.mount('a15-t4',{title:'4. Running dot',desc:'A single dot “runs” row by row across 64 LEDs (one step every 50 ms) and starts again from the beginning. Only one LED may be lit at a time.',xp:15,rows:28,serial:false,parts:[{t:'max7219',din:11,clk:13,cs:10}],
+      tests:[{nom:'Always only one LED',ms:4000,pre:function(){ lg=[]; },scen:rec,check:function(){ for(var x=200;x<4000;x+=275){ var a=at(x); if(a[0]!==1) return x+' ms da '+a[0]+' LEDs are lit'; } return true; }},
+             {nom:'20 steps forward in 1 s (and back to the start after 64)',ms:4000,pre:function(){ lg=[]; },scen:rec,check:function(){ var a=at(1025)[1], b=at(2025)[1], c=at(3525)[1]; return (((b-a+64)%64)===20&&((c-b+64)%64)===30)||('positions: '+a+', '+b+', '+c); }}]});
   })();
   </script>
 
@@ -1748,10 +1748,10 @@ void loop() {
     var lg=[]; function rec(io,t){ lg.push([t,io.part('sr595').byte(0)]); }
     function at(x){ for(var i=0;i<lg.length;i++) if(lg[i][0]>=x) return lg[i][1]; return -1; }
     function b8(n){ var s=(n<0?0:n).toString(2); while(s.length<8) s='0'+s; return s; }
-    A.mount('a15-t5',{title:'5. 74HC595: traffic lights at intersection',desc:'shiftOut() bilan 74HC595 ga holat baytini yuboring. Q0 — avto qizil, Q1 — avto sariq, Q2 — avto yashil, Q3 — piyoda qizil, Q4 — piyoda yashil. Sikl: 3 s (avto qizil + piyoda yashil) → 3 s (avto yashil + piyoda qizil) → 1 s (avto sariq + piyoda qizil).',xp:20,rows:28,serial:false,parts:[{t:'sr595',data:4,clock:5,latch:6,label:'74HC595 → Q0…Q7 (Q0 chapda)'}],
+    A.mount('a15-t5',{title:'5. 74HC595: traffic lights at a crossroads',desc:'Send the state byte to the 74HC595 with shiftOut(). Q0: car red, Q1: car yellow, Q2: car green, Q3: pedestrian red, Q4: pedestrian green. Cycle: 3 s (car red + pedestrian green) → 3 s (car green + pedestrian red) → 1 s (car yellow + pedestrian red).',xp:20,rows:28,serial:false,parts:[{t:'sr595',data:4,clock:5,latch:6,label:'74HC595 → Q0…Q7 (Q0 on the left)'}],
       tests:[{nom:'0–3 s: Q0 + Q4 (0b00010001)',ms:7500,pre:function(){ lg=[]; },scen:rec,check:function(){ var v=at(1500); return v===0x11||('1,5 s da 0b'+b8(v)); }},
              {nom:'3–6 s: Q2 + Q3 (0b00001100)',ms:7500,pre:function(){ lg=[]; },scen:rec,check:function(){ var v=at(4500); return v===0x0C||('4,5 s da 0b'+b8(v)); }},
-             {nom:'6–7 s: Q1 + Q3 (0b00001010), keyin takror',ms:7500,pre:function(){ lg=[]; },scen:rec,check:function(){ var v=at(6500), w=at(7300); return (v===0x0A&&w===0x11)||('6,5 s da 0b'+b8(v)+', 7,3 s da 0b'+b8(w)); }}]});
+             {nom:'6–7 s: Q1 + Q3 (0b00001010), then repeat',ms:7500,pre:function(){ lg=[]; },scen:rec,check:function(){ var v=at(6500), w=at(7300); return (v===0x0A&&w===0x11)||('6,5 s da 0b'+b8(v)+', 7,3 s da 0b'+b8(w)); }}]});
   })();
   </script>
 
@@ -1795,9 +1795,9 @@ void loop() {
   <script>
   (function(){ var A=window.a15ARD; if(!A) return;
     var HR=[0x00,0x66,0xFF,0xFF,0xFF,0x7E,0x3C,0x18];
-    A.mount('a15-t6',{title:'6 . LedControl library: the heart',desc:'Kutubxona registrlarni o‘zi yozadi. Matritsani uyg‘oting, yorqinlikni 8 qiling, tozalang va yurakni <code>setRow()</code> bilan chizing.',xp:10,rows:22,serial:false,parts:[{t:'max7219',din:12,clk:11,cs:10,label:'8×8 · MAX7219 · LedControl (D12, D11, D10)'}],
-      tests:[{nom:'Released from shutdown, brightness 8',ms:300,check:function(io){ var m=io.part('max7219'); return (!m.shut&&m.inten===8)||(m.shut?'shutdown rejimida':'yorqinlik '+m.inten); }},
-             {nom:'Yurak chizilgan',ms:300,check:function(io){ return io.part('max7219').R.join(',')===HR.join(',')||'rows do not match'; }}]});
+    A.mount('a15-t6',{title:'6. LedControl library: a heart',desc:'The library writes the registers itself. Wake the matrix, set brightness to 8, clear it and draw a heart with <code>setRow()</code>.',xp:10,rows:22,serial:false,parts:[{t:'max7219',din:12,clk:11,cs:10,label:'8×8 · MAX7219 · LedControl (D12, D11, D10)'}],
+      tests:[{nom:'Taken out of shutdown, brightness 8',ms:300,check:function(io){ var m=io.part('max7219'); return (!m.shut&&m.inten===8)||(m.shut?'in shutdown mode':'brightness '+m.inten); }},
+             {nom:'The heart is drawn',ms:300,check:function(io){ return io.part('max7219').R.join(',')===HR.join(',')||'rows do not match'; }}]});
   })();
   </script>
 
@@ -1871,9 +1871,9 @@ void loop() {
     var lg=[]; function rec(io,t){ lg.push([t,io.part('max7219').R.slice()]); }
     function at(x){ for(var i=0;i<lg.length;i++) if(lg[i][0]>=x) return lg[i][1]; return null; }
     function rotl(v,k){ for(var i=0;i<k;i++) v=((v<<1)|(v>>7))&255; return v; }
-    A.mount('a15-t7',{title:'7 . Metro tourniquet: the running arrow',desc:'The arrow moves one column to the left every 100 ms (the leftmost part of it goes back in from the right). Note that a byte must not exceed 255 <code>&amp; 0xFF</code>.',xp:20,rows:30,serial:false,parts:[{t:'max7219',din:11,clk:13,cs:10}],
-      tests:[{nom:'1 column rotates every 100 ms',ms:1200,pre:function(){ lg=[]; },scen:rec,check:function(){ var a=at(250), b=at(550); if(!a||!b) return 'ma’lumot yo‘q'; for(var r=0;r<8;r++) if(rotl(a[r],3)!==b[r]) return (r+1)+'-row: 3 columns fixed in 300 ms'; return a.join(',')!==b.join(',')||'tasvir o‘zgarmayapti'; }},
-             {nom:'After 0.8 s , the arrow returns to its original position',ms:1500,pre:function(){ lg=[]; },scen:rec,check:function(){ var a=at(150), b=at(950); return (a&&b&&a.join(',')===b.join(','))||'Failed to perform full rotation in step 8'; }}]});
+    A.mount('a15-t7',{title:'7. Metro turnstile: running arrow',desc:'The arrow should “rotate” one column left every 100 ms (what leaves the left edge comes back on the right). Note: so the byte does not exceed 255, use <code>&amp; 0xFF</code>.',xp:20,rows:30,serial:false,parts:[{t:'max7219',din:11,clk:13,cs:10}],
+      tests:[{nom:'Rotates 1 column every 100 ms',ms:1200,pre:function(){ lg=[]; },scen:rec,check:function(){ var a=at(250), b=at(550); if(!a||!b) return 'no data'; for(var r=0;r<8;r++) if(rotl(a[r],3)!==b[r]) return (r+1)+'-row: did not shift 3 columns in 300 ms'; return a.join(',')!==b.join(',')||'the image is not changing'; }},
+             {nom:'After 0.8 s the arrow returns to its original position',ms:1500,pre:function(){ lg=[]; },scen:rec,check:function(){ var a=at(150), b=at(950); return (a&&b&&a.join(',')===b.join(','))||'no full rotation in 8 steps'; }}]});
   })();
   </script>
 </section>
@@ -2005,12 +2005,12 @@ void loop() {
       function first(io,n){ var R=io.part('max7219').R; for(var i=0;i<n;i++){ if(!((R[i>>3]>>(7-(i&7)))&1)) return false; } return true; }
       function P(kir,chiq){ return function(io,t){ var a=false,b=false; kir.forEach(function(x){ if(t>=x&&t<x+120) a=true; }); chiq.forEach(function(x){ if(t>=x&&t<x+120) b=true; }); io.press(2,a); io.press(3,b); }; }
       function seqT(n){ var a=[]; for(var i=0;i<n;i++) a.push(200+i*250); return a; }
-      A.mount('a15-boss',{title:'Avtoturargoh hisoblagichi',xp:50,rows:34,parts:[{t:'max7219',din:11,clk:13,cs:10},{t:'btn',pin:2,label:'Kirish (D2)'},{t:'btn',pin:3,label:'Chiqish (D3)'}],
-        tests:[{nom:'3 inputs → 3 LEDs, Band: 3/10',ms:1300,scen:P(seqT(3),[]),check:function(io){ if(lit(io)!==3||!first(io,3)) return 'LED is on: '+lit(io); return io.ser.indexOf('Band: 3/10')>=0||'Not in the series Band: 3/10'; }},
-               {nom:'A long click is only counted once',ms:1500,scen:function(io,t){ io.press(2,t>=200&&t<1200); io.press(3,false); },check:function(io){ return lit(io)===1||('LED: '+lit(io)); }},
-               {nom:'3 kirish + 1 chiqish → 2',ms:1700,scen:P(seqT(3),[1100]),check:function(io){ return (lit(io)===2&&io.ser.indexOf('Band: 2/10')>=0)||('LED: '+lit(io)); }},
-               {nom:'Full JOY NO, not more than 10',ms:3500,scen:P(seqT(12),[]),check:function(io){ return (lit(io)===10&&io.ser.indexOf('JOY YOQ')>=0)||('LED: '+lit(io)+(io.ser.indexOf('JOY YOQ')<0?', JOY NO not':'')); }},
-               {nom:'Departure at empty stop → not negative',ms:900,scen:P([300],[100]),check:function(io){ return lit(io)===1||('LED: '+lit(io)+' (1 kutilgan)'); }}]});
+      A.mount('a15-boss',{title:'Parking lot counter',xp:50,rows:34,parts:[{t:'max7219',din:11,clk:13,cs:10},{t:'btn',pin:2,label:'Entrance (D2)'},{t:'btn',pin:3,label:'Exit (D3)'}],
+        tests:[{nom:'3 entries → 3 LEDs, “Band: 3/10”',ms:1300,scen:P(seqT(3),[]),check:function(io){ if(lit(io)!==3||!first(io,3)) return 'lit LEDs: '+lit(io); return io.ser.indexOf('Band: 3/10')>=0||'no “Band: 3/10” in Serial'; }},
+               {nom:'A long press counts only once',ms:1500,scen:function(io,t){ io.press(2,t>=200&&t<1200); io.press(3,false); },check:function(io){ return lit(io)===1||('LED: '+lit(io)); }},
+               {nom:'3 in + 1 out → 2',ms:1700,scen:P(seqT(3),[1100]),check:function(io){ return (lit(io)===2&&io.ser.indexOf('Band: 2/10')>=0)||('LED: '+lit(io)); }},
+               {nom:'When full “JOY YOQ”, never above 10',ms:3500,scen:P(seqT(12),[]),check:function(io){ return (lit(io)===10&&io.ser.indexOf('JOY YOQ')>=0)||('LED: '+lit(io)+(io.ser.indexOf('JOY YOQ')<0?', no “JOY YOQ”':'')); }},
+               {nom:'Exit from an empty car park → not negative',ms:900,scen:P([300],[100]),check:function(io){ return lit(io)===1||('LED: '+lit(io)+' (1 expected)'); }}]});
     })();
     </script>
   </div>
@@ -2019,11 +2019,11 @@ void loop() {
 <section class="sec" data-toc="Reinforcement" data-sub="Exercises">
   <h2>Reinforcement</h2>
   <div class="w-quiz" data-title="5 questions"><script type="application/json">
-  [{"q":"2 bytes to be sent for writing 0x81 in block 3 of MAX7219:","o":["0x03, 0x81","0x81, 0x03","0x02, 0x81","0x0C, 0x81"],"a":0,"e":"First the register address (row 3 → 0x03), then the value."},
-   {"q":"The matrix is not burning, the bytes in the analyzer are correct.","o":["Whether the shutdown register (0x0C) is written to 1","Baud tezligi","I2C manzili","Pull-up rezistorlar"],"a":0,"e":"The MAX7219 is in shutdown mode when it crashes."},
-   {"q":"74HC595 da shiftOut(…, MSBFIRST, 0b00000101) dan keyin qaysi chiqishlar yonadi?","o":["Q0 va Q2","Q5 va Q7","Q1 va Q3","Hammasi"],"a":0,"e":"MSBFIRST: bit i → Qi; bit 0 va bit 2 yoqilgan."},
-   {"q":"The hardware SPI pins (MOSI, SCK) of the unit:","o":["D11, D13","D12, D11","A4, A5","D0, D1"],"a":0,"e":"MOSI = D11, MISO = D12, SCK = D13, SS = D10."},
-   {"q":"Rotate byte value to the left:","o":["((v << 1) | (v >> 7)) & 0xFF","v << 1","v >> 1","(v << 7) | (v >> 1)"],"a":0,"e":"The leftmost bit (bit 7) returns to the rightmost bit (bit 0)."}]
+  [{"q":"The 2 bytes sent to write 0x81 to row 3 of the MAX7219:","o":["0x03, 0x81","0x81, 0x03","0x02, 0x81","0x0C, 0x81"],"a":0,"e":"First the register address (row 3 → 0x03), then the value."},
+   {"q":"The matrix does not light, the bytes on the analyzer are correct. The first thing to check:","o":["Whether 1 was written to the shutdown register (0x0C)","Baud rate","I2C address","Pull-up resistors"],"a":0,"e":"At power-on the MAX7219 is in shutdown."},
+   {"q":"Which outputs light on a 74HC595 after shiftOut(…, MSBFIRST, 0b00000101)?","o":["Q0 and Q2","Q5 and Q7","Q1 and Q3","All of them"],"a":0,"e":"MSBFIRST: bit i → Qi; bits 0 and 2 are set."},
+   {"q":"The Uno's hardware SPI pins (MOSI, SCK):","o":["D11, D13","D12, D11","A4, A5","D0, D1"],"a":0,"e":"MOSI = D11, MISO = D12, SCK = D13, SS = D10."},
+   {"q":"An expression that rotates a byte value to the left:","o":["((v << 1) | (v >> 7)) & 0xFF","v << 1","v >> 1","(v << 7) | (v >> 1)"],"a":0,"e":"The bit leaving the left edge (bit 7) returns at the right edge (bit 0)."}]
   </script></div>
 </section>
 
@@ -2045,7 +2045,7 @@ void loop() {
   <h2>Independent work</h2>
   <p>Independent study topic from the course syllabus: <b>«Making a virtual device of a sensor, display and actuators in the Wokwi environment.»</b> (6 hours). In your device, an SPI module (MAX7219 matrix or 74HC595) must be the main display/actuator.</p>
   <div class="w-variant" data-title="Individual assignment"><script type="application/json">
-  ["Stop sign: The bus number on the MAX7219 (2 digits in a row) and running arrow.","Parking: 2 buttons and the number of spaces in the matrix, with a symbol X when full.","Light switch: 2-way light (6 LEDs) through 74HC595 and pedal.","Game cube: 16 point cube side in a matrix when the button is pressed (random).","The volume: the potentiometer value is an 8-column matrix equalizer.","Metro turnstile: OK/NO from the series green arrow or red X.","Facial quality: There are 3 faces by temperature (analog): cold/mild/hot.","The name of the runner: three letters of your name in a matrix, one after another, with velocity from potentiometer.","LED scale: the water level at a 2-chain 74HC595 (16 LEDs).","Calculator: the number of keystrokes in a 064 matrix as points are filled.","Secondomer: 8 LEDs on 74HC595 in binary code, the button is zero.","Snake game (simplified): control the dot in a matrix with 4 buttons."]
+  ["Bus stop display: bus number (2 digits in turn) and a running arrow on the MAX7219.","Car park: 2 sensors (buttons) and the number of free spaces on the matrix, an “X” when full.","Traffic lights: a 2-way traffic light (6 LEDs) via 74HC595 with a pedestrian button.","Dice: on a button press show a face with 1–6 dots on the matrix (random).","Sound level: an 8-column equaliser on the matrix driven by the potentiometer value.","Metro turnstile: “OK”/“NO” from Serial gives a green arrow or a red “X”.","Smiley mood: 3 faces depending on temperature (analog): cold/normal/hot.","Running name: 3 letters of your name on the matrix in turn, speed set by a potentiometer.","LED scale: water level on 2 chained 74HC595s (16 LEDs).","Counter: button press count 0–64 shown as dots filling up the matrix.","Stopwatch: seconds in binary on 8 LEDs of a 74HC595, a button resets.","Snake game (simplified): move a dot on the matrix with 4 buttons."]
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (individual assignment)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
@@ -2273,7 +2273,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Key terms','Click a card to see its definition');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>click — definition</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' opened';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Expand all'), b=el('button','btn sm','Collapse all'), s=el('button','btn sm','↻ Shuffle'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};
@@ -2285,7 +2285,7 @@ $$('.w-kbd').forEach(function(w){
   var data=readJSON(w); if(!data||data.length<2) return; var id=shell(w,'Trenajyor','Memorize the keyboard shortcuts');
   var box=el('div'); w.appendChild(box); var right=0, total=0, streak=0, best=0, pool=[];
   var stats=el('div','kt-stats'); w.appendChild(stats);
-  var tbl=el('details','acc','<summary>All keyboard shortcuts</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Action</th><th>Key</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' yoki ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
+  var tbl=el('details','acc','<summary>All keyboard shortcuts</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Action</th><th>Key</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' or ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
   w.appendChild(tbl);
   function next(){ if(!pool.length) pool=shuffle(data.map(function(d,i){return i;})); var i=pool.pop(); var d=data[i];
     var others=shuffle(data.filter(function(x,j){return j!==i && x.k!==d.k;})).slice(0,3).map(function(x){return x.k;}); var opts=shuffle([d.k].concat(others));
@@ -2396,7 +2396,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Experiments</span><span class="w-title">'+esc(w.dataset.title||'Try it and explain')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Run each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All your marks are saved in this browser.';
+  desc.innerHTML=w.dataset.desc||'Carry out each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All marks are saved in this browser.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Expand all</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

@@ -651,16 +651,16 @@ code{color:var(--accent)}
   <p class="lead-p">Сначала попробуйте сами вспомнить значение термина, а затем нажмите на карточку и проверьте себя.</p>
   <div class="w-flip" data-title="10 основных терминов"><script type="application/json">
   [
-   {"t":"GPIO (General Purpose Input/Output)","d":"Umumiy maqsadli kirish-chiqish pini: dastur uni yoki <b>chiqish</b> (LED, rele), yoki <b>kirish</b> (tugma, datchik) qilib sozlaydi."},
-   {"t":"Pin (oyoqcha, вывод)","d":"Mikrosxemaning tashqi kontakti. Arduino Uno’da raqamli pinlar D0–D13, analog pinlar A0–A5 deb belgilanadi."},
-   {"t":"Port (порт)","d":"Bitta 8 bitli registrlar to‘plami bilan boshqariladigan pinlar guruhi. ATmega328P’da B, C va D portlari bor."},
-   {"t":"DDRx registri","d":"Data Direction Register — yo‘nalish registri. Bit = 1 bo‘lsa pin chiqish, 0 bo‘lsa kirish."},
-   {"t":"PORTx registri","d":"Chiqish pinida — chiqish darajasi (1 = 5 V, 0 = 0 V). Kirish pinida — 1 yozilsa ichki pull-up rezistor yoqiladi."},
-   {"t":"PINx registri","d":"Kirish registri: pinlardagi haqiqiy mantiqiy darajani o‘qish uchun. digitalRead() aynan shuni o‘qiydi."},
-   {"t":"HIGH / LOW","d":"Mantiqiy 1 va 0. Uno’da HIGH ≈ 5 V, LOW ≈ 0 V; ESP32’da HIGH ≈ 3,3 V."},
-   {"t":"Pull-up / pull-down rezistor","d":"Kirishni bo‘sh paytda aniq darajada (5 V yoki 0 V) ushlab turuvchi rezistor. ATmega328P ichida 20–50 kΩ li pull-up bor."},
-   {"t":"Suzuvchi kirish (floating input)","d":"Hech qayerga ulanmagan kirish. U antenna kabi shovqin tutadi va digitalRead() tasodifiy 0/1 qaytaradi."},
-   {"t":"Kontakt sakrashi (bounce)","d":"Mexanik tugma bosilganda kontaktlar bir necha millisekund davomida tez-tez ulanib-uzilishi. Dasturda «debounce» bilan yo‘qotiladi."}
+   {"t":"Ввод-вывод общего назначения (GPIO, General Purpose Input/Output)","d":"Вывод ввода-вывода общего назначения: программа настраивает его либо как <b>выход</b> (светодиод, реле), либо как <b>вход</b> (кнопка, датчик)."},
+   {"t":"Вывод (Pin)","d":"Внешний контакт микросхемы. На Arduino Uno цифровые выводы обозначены D0–D13, аналоговые — A0–A5."},
+   {"t":"Порт (Port)","d":"Группа выводов, управляемая одним набором 8-битных регистров. В ATmega328P есть порты B, C и D."},
+   {"t":"Регистр DDRx","d":"Data Direction Register — регистр направления. Если бит = 1, вывод — выход, если 0 — вход."},
+   {"t":"Регистр PORTx","d":"На выходе — уровень выхода (1 = 5 В, 0 = 0 В). На входе запись 1 включает внутренний подтягивающий резистор."},
+   {"t":"Регистр PINx","d":"Входной регистр: для чтения фактического логического уровня на выводах. Именно его читает digitalRead()."},
+   {"t":"HIGH / LOW","d":"Логические 1 и 0. На Uno HIGH ≈ 5 В, LOW ≈ 0 В; на ESP32 HIGH ≈ 3,3 В."},
+   {"t":"Подтягивающий резистор (Pull-up / pull-down)","d":"Резистор, удерживающий свободный вход на определенном уровне (5 В или 0 В). Внутри ATmega328P есть подтяжка 20–50 кОм."},
+   {"t":"Плавающий вход (floating input)","d":"Вход, ни к чему не подключенный. Он ловит помехи, как антенна, и digitalRead() возвращает случайные 0/1."},
+   {"t":"Дребезг контактов (bounce)","d":"Быстрое многократное замыкание и размыкание контактов в течение нескольких миллисекунд при нажатии механической кнопки. Устраняется программно («debounce»)."}
   ]
   </script></div>
 </section>
@@ -751,7 +751,7 @@ PINB   =  (<span class="tn">1</span> &lt;&lt; <span class="tn">5</span>);   <spa
     <div class="m05r-g m05r-ddr"><span class="m05r-l">DDRB</span></div>
     <div class="m05r-g m05r-port"><span class="m05r-l">PORTB</span></div>
     <div class="m05r-g m05r-pinr"><span class="m05r-l">PINB</span></div>
-    <div class="m05r-g m05r-pins"><span class="m05r-l">пин-код</span></div>
+    <div class="m05r-g m05r-pins"><span class="m05r-l">pin</span></div>
     <div class="m05r-code"></div>
     <div class="m05r-goals"></div>
   </div>
@@ -759,9 +759,9 @@ PINB   =  (<span class="tn">1</span> &lt;&lt; <span class="tn">5</span>);   <spa
   (function(){
     var w=document.getElementById('m05-reg'); if(!w) return;
     var ddr=0,port=0,gnd=[0,0,0,0,0,0,0,0],noise=[1,0,1,1,0,1,0,0],done={};
-    var G=[{t:'1-maqsad: D13 (PB5) ni chiqish qilib, LED ni yoqing.',f:function(){return (ddr>>5&1)&&(port>>5&1);}},
-           {t:'2-maqsad: D8 va D9 — chiqish; faqat D9 yonsin, D8 o‘chiq.',f:function(){return (ddr&3)===3&&(port&3)===2;}},
-           {t:'3-maqsad: D12 (PB4) ni ichki pull-up yoqilgan kirish qiling va «GND» bilan PINB ning 4-biti 0 bo‘lishini kuzating.',f:function(){return !(ddr>>4&1)&&(port>>4&1)&&gnd[4];}}];
+    var G=[{t:'Цель 1: сделайте D13 (PB5) выходом и зажгите светодиод.',f:function(){return (ddr>>5&1)&&(port>>5&1);}},
+           {t:'Цель 2: D8 и D9 — выходы; горит только D9, D8 выключен.',f:function(){return (ddr&3)===3&&(port&3)===2;}},
+           {t:'Цель 3: сделайте D12 (PB4) входом с включенной внутренней подтяжкой и с помощью «GND» наблюдайте, как бит 4 регистра PINB становится 0.',f:function(){return !(ddr>>4&1)&&(port>>4&1)&&gnd[4];}}];
     function bin(v){ var s=v.toString(2); while(s.length<8) s='0'+s; return '0b'+s; }
     function pinv(i){ if(i>5) return 0; if(ddr>>i&1) return port>>i&1; if(gnd[i]) return 0; if(port>>i&1) return 1; return noise[i]; }
     function cell(row,i,val,cls){ var b=document.createElement(row==='pinr'?'span':'button'); b.className='m05r-b'+(val?' on':'')+(cls||''); b.textContent=val; if(row!=='pinr'){ b.type='button'; b.setAttribute('aria-label',row.toUpperCase()+'B bit '+i); } return b; }
@@ -771,15 +771,15 @@ PINB   =  (<span class="tn">1</span> &lt;&lt; <span class="tn">5</span>);   <spa
           (function(i,r){ if(r!=='pinr'&&i<=5) b.addEventListener('click',function(){ if(r==='ddr') ddr^=1<<i; else port^=1<<i; draw(); }); })(i,r); el.appendChild(b); } });
       var pe=w.querySelector('.m05r-pins'); while(pe.children.length>1) pe.removeChild(pe.lastChild);
       for(var i=7;i>=0;i--){ var d=document.createElement('div'); d.className='m05r-pin';
-        if(i>5){ d.innerHTML='<div class="m05r-dot"></div>kvars'; }
-        else if(ddr>>i&1){ var on=port>>i&1; d.innerHTML='<div class="m05r-dot" style="'+(on?'background:#FF3B3B;box-shadow:0 0 14px #FF3B3B':'')+'"></div>'+(on?'HIGH 5V':'LOW 0V')+'<br>chiqish'; }
-        else { var pu=port>>i&1; d.innerHTML='<div class="m05r-dot" style="background:'+(pu?'#1F4E8C':'#2a2a2a')+'"></div>'+(pu?'pull-up':'suzuvchi')+'<br>kirish'; var bt=document.createElement('button'); bt.type='button'; bt.textContent='GND'; bt.className=gnd[i]?'on':''; (function(i){ bt.addEventListener('click',function(){ gnd[i]^=1; draw(); }); })(i); d.appendChild(bt); }
+        if(i>5){ d.innerHTML='<div class="m05r-dot"></div>кварц'; }
+        else if(ddr>>i&1){ var on=port>>i&1; d.innerHTML='<div class="m05r-dot" style="'+(on?'background:#FF3B3B;box-shadow:0 0 14px #FF3B3B':'')+'"></div>'+(on?'HIGH 5V':'LOW 0V')+'<br>выход'; }
+        else { var pu=port>>i&1; d.innerHTML='<div class="m05r-dot" style="background:'+(pu?'#1F4E8C':'#2a2a2a')+'"></div>'+(pu?'pull-up':'suzuvchi')+'<br>вход'; var bt=document.createElement('button'); bt.type='button'; bt.textContent='GND'; bt.className=gnd[i]?'on':''; (function(i){ bt.addEventListener('click',function(){ gnd[i]^=1; draw(); }); })(i); d.appendChild(bt); }
         pe.appendChild(d); }
       var L=[]; for(i=5;i>=0;i--){ var p=8+i; if(ddr>>i&1){ L.push('pinMode('+p+', OUTPUT); digitalWrite('+p+', '+((port>>i&1)?'HIGH':'LOW')+');'); } else if(port>>i&1) L.push('pinMode('+p+', INPUT_PULLUP);  // digitalRead('+p+') = '+pinv(i)); }
-      w.querySelector('.m05r-code').textContent='DDRB  = '+bin(ddr)+';\nPORTB = '+bin(port)+';\n// PINB o‘qilsa: '+bin((function(){var v=0;for(var k=0;k<8;k++) v|=pinv(k)<<k; return v;})())+'\n\n// Arduino tilida xuddi shu:\n'+(L.join('\n')||'// barcha pinlar — suzuvchi kirish (sukut bo‘yicha)');
+      w.querySelector('.m05r-code').textContent='DDRB  = '+bin(ddr)+';\nPORTB = '+bin(port)+';\n// PINB o‘qilsa: '+bin((function(){var v=0;for(var k=0;k<8;k++) v|=pinv(k)<<k; return v;})())+'\n\n// То же самое на языке Arduino:\n'+(L.join('\n')||'// все выводы — плавающие входы (по умолчанию)');
       var gl=w.querySelector('.m05r-goals'); gl.innerHTML='';
       G.forEach(function(g,k){ if(g.f()) done[k]=1; var d=document.createElement('div'); d.className=done[k]?'ok':''; d.textContent=(done[k]?'✓ ':'○ ')+g.t; gl.appendChild(d); });
-      var n=Object.keys(done).length; if(n&&window.KG&&KG.setScore) KG.setScore('m05-reg',n,G.length,'PORTB registr paneli');
+      var n=Object.keys(done).length; if(n&&window.KG&&KG.setScore) KG.setScore('m05-reg',n,G.length,'Панель регистра PORTB');
     }
     setInterval(function(){ for(var k=0;k<8;k++) if(Math.random()<.3) noise[k]^=1; if(~port&~ddr&63) draw(); },900);
     draw();
@@ -799,10 +799,10 @@ PINB   =  (<span class="tn">1</span> &lt;&lt; <span class="tn">5</span>);   <spa
   <div class="callout warn"><span class="ct">Осторожно с ESP32</span><p>GPIO у ESP32 работают в логике <b>3,3 В</b> и не рассчитаны на 5 В — прямое подключение 5-вольтового датчика может сжечь пин. Кроме того, пины GPIO34–GPIO39 у ESP32 могут быть <b>только входами</b>, и внутреннего pull-up у них нет.</p></div>
 
   <div class="w-tf" data-title="Быстрая проверка: тема 5.1"><script type="application/json">
-  [{"s":"Arduino Uno’dagi D13 pini ATmega328P ning PB5 biti bilan bir xil.","a":true,"e":"D8–D13 → PB0–PB5, demak D13 = PB5. Platadagi «L» LED ham shu pinga ulangan."},
-   {"s":"DDRx registrida bit 1 bo‘lsa, pin kirish bo‘ladi.","a":false,"e":"Aksincha: DDRx bit = 1 → chiqish, 0 → kirish."},
-   {"s":"Kirish pinida PORTx bitiga 1 yozilsa, ichki pull-up rezistor yoqiladi.","a":true,"e":"Bu INPUT_PULLUP rejimining registr darajasidagi ma’nosi."},
-   {"s":"Bitta GPIO pinidan 100 mA tok olib, kichik motorni to‘g‘ridan-to‘g‘ri aylantirish mumkin.","a":false,"e":"Absolyut maksimum — 40 mA. Motor, rele kabi yuklamalar tranzistor yoki drayver orqali ulanadi."}]
+  [{"s":"Вывод D13 на Arduino Uno — это то же самое, что бит PB5 ATmega328P.","a":true,"e":"D8–D13 → PB0–PB5, значит D13 = PB5. Светодиод «L» на плате тоже подключен к этому выводу."},
+   {"s":"Если бит в регистре DDRx равен 1, вывод является входом.","a":false,"e":"Наоборот: бит DDRx = 1 → выход, 0 → вход."},
+   {"s":"Запись 1 в бит PORTx у входного вывода включает внутренний подтягивающий резистор.","a":true,"e":"Это и есть смысл режима INPUT_PULLUP на уровне регистров."},
+   {"s":"С одного вывода GPIO можно взять 100 мА и напрямую вращать маленький двигатель.","a":false,"e":"Абсолютный максимум — 40 мА. Нагрузки вроде двигателя и реле подключают через транзистор или драйвер."}]
   </script></div>
 </section>
 
@@ -822,7 +822,7 @@ PINB   =  (<span class="tn">1</span> &lt;&lt; <span class="tn">5</span>);   <spa
         <path d="M240 80 H280 V150" stroke="#888" stroke-width="2"/><path d="M265 150 H295 M270 157 H290 M276 164 H284" stroke="#888" stroke-width="2"/><text x="300" y="160" font-size="10">GND</text>
         <path d="M120 40 C150 30 200 30 230 50" stroke="#4ADE80" stroke-dasharray="4 3" fill="none"/><text x="140" y="34" font-size="10" fill="#4ADE80">ток →</text>
         <text x="370" y="22" fill="#FBBF24">b) сток (sink): LOW → горит</text>
-        <text x="390" y="64" font-size="10">+ 5 В</text><path d="M405 70 V80 H440" stroke="#F87171" stroke-width="2"/><polygon points="440,66 440,94 465,80" fill="#FF3B3B"/><path d="M465 66 V94" stroke="#FF3B3B" stroke-width="3"/>
+        <text x="390" y="64" font-size="10">+5В</text><path d="M405 70 V80 H440" stroke="#F87171" stroke-width="2"/><polygon points="440,66 440,94 465,80" fill="#FF3B3B"/><path d="M465 66 V94" stroke="#FF3B3B" stroke-width="3"/>
         <path d="M465 80 H500" stroke="#FBBF24" stroke-width="2"/><rect x="500" y="72" width="50" height="16" rx="4" fill="#D8C49A"/><text x="525" y="112" text-anchor="middle" font-size="10">220 Ω</text>
         <path d="M550 80 H585" stroke="#FBBF24" stroke-width="2"/><rect x="585" y="60" width="70" height="40" rx="6" fill="#11698E"/><text x="620" y="85" text-anchor="middle">D8</text>
         <path d="M440 40 C480 30 540 30 600 50" stroke="#FBBF24" stroke-dasharray="4 3" fill="none"/><text x="490" y="34" font-size="10" fill="#FBBF24">ток → в пин</text>
@@ -846,7 +846,7 @@ E12 = [10, 12, 15, 18, 22, 27, 33, 39, 47, 56, 68, 82]
 # E12 qatori: 10, 12, ... 82, keyin 100, 120, ... 820, 1000, ...
 # r dan kichik bo'lmagan eng kichik standart qiymatni toping
   </script>
-  <script type="application/json" class="testlar">[{"in":"5\n2.0\n15","out":"Hisob: 200.0 Om\nStandart: 220 Om","nom":"qizil LED, 15 mA"},{"in":"3.3\n2.0\n10","out":"Hisob: 130.0 Om\nStandart: 150 Om","nom":"ESP32 3,3 V"},{"in":"5\n3.0\n20","out":"Hisob: 100.0 Om\nStandart: 100 Om","nom":"ko‘k LED — aniq 100"},{"in":"5\n1.8\n2","out":"Hisob: 1600.0 Om\nStandart: 1800 Om","nom":"kam tokli indikator"}]</script>
+  <script type="application/json" class="testlar">[{"in":"5\n2.0\n15","out":"Hisob: 200.0 Om\nStandart: 220 Om","nom":"красный LED, 15 мА"},{"in":"3.3\n2.0\n10","out":"Hisob: 130.0 Om\nStandart: 150 Om","nom":"ESP32 3,3 V"},{"in":"5\n3.0\n20","out":"Hisob: 100.0 Om\nStandart: 100 Om","nom":"синий LED — ровно 100"},{"in":"5\n1.8\n2","out":"Hisob: 1600.0 Om\nStandart: 1800 Om","nom":"слаботочный индикатор"}]</script>
   <script type="text/plain" class="yechim">
 vcc = float(input())
 vf = float(input())
@@ -911,14 +911,14 @@ print(f"Standart: {topildi} Om")
       for(var i=0;i<n;i++){ var y=buf[i]?30:120,xx=40+i*dx; if(i===0) x.moveTo(xx,y); else { x.lineTo(xx,buf[i-1]?30:120); x.lineTo(xx,y); } } x.stroke(); }
     setInterval(function(){ var v=read(); buf.push(v); if(buf.length>150) buf.shift(); led.classList.toggle('on',!!v);
       var rel=0,hi=0; for(var i=0;i<buf.length;i++){ hi+=buf[i]; }
-      st.textContent='Oxirgi 3 s: '+Math.round(hi/buf.length*100)+'% HIGH. '+(sel.value==='f'&&!pr?'Tugma bosilmagan, lekin qiymat «sakrayapti» — kirish suzuvchi!':(sel.value==='pu'?'INPUT_PULLUP: bosilmagan = HIGH, bosilgan = LOW (teskari mantiq).':(sel.value==='pd'?'Pull-down: bosilmagan = LOW, bosilgan = HIGH.':'Tugma bosilgan: pin 5V ga ulandi — HIGH.')));
+      st.textContent='Последние 3 с: '+Math.round(hi/buf.length*100)+'% HIGH. '+(sel.value==='f'&&!pr?'Кнопка не нажата, а значение «прыгает» — вход плавающий!':(sel.value==='pu'?'INPUT_PULLUP: не нажата = HIGH, нажата = LOW (обратная логика).':(sel.value==='pd'?'Pull-down: не нажата = LOW, нажата = HIGH.':'Кнопка нажата: вывод соединен с 5V — HIGH.')));
       draw(); },20);
   })();
   </script>
   <div class="callout note"><span class="ct">Практическое правило</span><p>Свободное состояние каждого входного пина должно быть <b>определённым</b>. Для кнопки самый простой путь — <code>INPUT_PULLUP</code> и подключение кнопки к GND. Только помните: теперь <b>нажато = LOW</b>.</p></div>
 
   <div class="w-match" data-title="Подключение и результат"><script type="application/json">
-  [["INPUT_PULLUP, tugma GND ga, bosilmagan","digitalRead() = HIGH"],["INPUT_PULLUP, tugma GND ga, bosilgan","digitalRead() = LOW"],["INPUT, hech narsa ulanmagan","tasodifiy 0 yoki 1"],["INPUT + 10 kΩ pull-down, bosilgan (tugma 5V ga)","digitalRead() = HIGH"],["LED 5V va pin orasida (sink), pin = LOW","LED yonadi"]]
+  [["INPUT_PULLUP, кнопка на GND, не нажата","digitalRead() = HIGH"],["INPUT_PULLUP, кнопка на GND, нажата","digitalRead() = LOW"],["INPUT, ничего не подключено","случайно 0 или 1"],["INPUT + подтяжка вниз 10 кОм, нажата (кнопка на 5V)","digitalRead() = HIGH"],["Светодиод между 5V и выводом (sink), вывод = LOW","светодиод горит"]]
   </script></div>
 </section>
 
@@ -964,7 +964,7 @@ var TY='(?:unsigned\\s+long\\s+long|unsigned\\s+long\\s+int|unsigned\\s+long|uns
 var INTY=/^(unsigned|signed|long|int|short|byte|word|size_t|u?int\d+_t)/;
 var FLTY=/^(float|double)/;
 var BUILTIN=['pinMode','digitalWrite','digitalRead','analogRead','analogWrite','millis','micros','delay','delayMicroseconds','map','constrain','abs','min','max','random','randomSeed','pow','sqrt','sq','tone','noTone','attachInterrupt','detachInterrupt','digitalPinToInterrupt','interrupts','noInterrupts','bitRead','bitWrite','bitSet','bitClear','lowByte','highByte','round','floor','ceil','sin','cos','Serial','setup','loop'];
-var NOSUP={Wire:'I2C (Wire)',LiquidCrystal:'LCD kutubxonasi',LiquidCrystal_I2C:'LCD kutubxonasi',Servo:'Servo kutubxonasi',WiFi:'Wi-Fi',EEPROM:'EEPROM',pulseIn:'pulseIn()',SPI:'SPI',Adafruit_SSD1306:'OLED kutubxonasi',DHT:'DHT kutubxonasi',SoftwareSerial:'SoftwareSerial'};
+var NOSUP={Wire:'I2C (Wire)',LiquidCrystal:'LCD kutubxonasi',LiquidCrystal_I2C:'LCD kutubxonasi',Servo:'Библиотека Servo',WiFi:'Wi-Fi',EEPROM:'EEPROM',pulseIn:'pulseIn()',SPI:'SPI',Adafruit_SSD1306:'OLED kutubxonasi',DHT:'DHT kutubxonasi',SoftwareSerial:'SoftwareSerial'};
 
 function stripComments(src){
   var out='',i=0,n=src.length,q=null;
@@ -985,14 +985,14 @@ function syntaxCheck(code){
       if(c==='"'||c==="'"){q=c;continue;}
       if(c==='('||c==='['||c==='{'){st.push({c:c,l:li,init:(c==='{'&&(prevSig==='='||prevSig===','||(prevSig==='{'&&init>0)))}); if(st[st.length-1].init)init++;}
       else if(c===')'||c===']'||c==='}'){var o=st.pop(),need={')':'(',']':'[','}':'{'}[c];
-        if(!o) return (li+1)+'-qator: ortiqcha «'+c+'» — unga mos ochuvchi qavs yo‘q.';
-        if(o.c!==need) return (li+1)+'-qator: «'+c+'» kutilmagan joyda ('+(o.l+1)+'-qatordagi «'+o.c+'» yopilmagan).';
+        if(!o) return (li+1)+'-я строка: лишний символ «'+c+'» — нет соответствующей открывающей скобки.';
+        if(o.c!==need) return (li+1)+'-я строка: «'+c+'» в неожиданном месте ('+(o.l+1)+'-я строка, «'+o.c+'» не закрыта).';
         if(c==='}'&&!o.init&&';{}:'.indexOf(prevSig)<0) return (li+1)+'-qator: «}» dan oldin «;» (nuqtali vergul) yetishmayapti shekilli.';
         if(o.init)init--;}
       if(!/\s/.test(c))prevSig=c;}
-    if(q){return (li+1)+'-qator: qo‘shtirnoq yopilmagan.';}
+    if(q){return (li+1)+'-я строка: не закрыта кавычка.';}
     lineInit[li]=init>0;}
-  if(st.length){var u=st[st.length-1];return (u.l+1)+'-qatordagi «'+u.c+'» yopilmagan.';}
+  if(st.length){var u=st[st.length-1];return (u.l+1)+'-я строка, «'+u.c+'» не закрыта.';}
   for(li=0;li<lines.length;li++){var t=lines[li].trim(); if(!t||t[0]==='#'||lineInit[li])continue;
     var ch=t.slice(-1); if(';{},:([&|+-*/?=<>!\\%^'.indexOf(ch)>=0)continue;
     if(/^(if|else|for|while|switch|do|case|default)\b/.test(t))continue;
@@ -1027,10 +1027,10 @@ function needWrap(rhs){return /\//.test(rhs)||/\d\.\d|\.\d|\d\./.test(rhs);}
 function translate(src){
   var code=stripComments(src.replace(/\r/g,''));
   var err=syntaxCheck(code); if(err) return {err:err};
-  if(!/\bvoid\s+setup\s*\(/.test(code)) return {err:'void setup() funksiyasi topilmadi. Har bir Arduino eskizida setup() va loop() bo‘lishi shart.'};
-  if(!/\bvoid\s+loop\s*\(/.test(code)) return {err:'void loop() funksiyasi topilmadi. Har bir Arduino eskizida setup() va loop() bo‘lishi shart.'};
-  for(var k in NOSUP){ if(new RegExp('\\b'+k+'\\b').test(code)) return {err:'Bu simulyator '+NOSUP[k]+' ni qo‘llab-quvvatlamaydi. Bunday eskizni Wokwi’da yoki haqiqiy platada sinang.'}; }
-  if(/\bstatic\s+(?!void)/.test(code)) return {err:'«static» o‘zgaruvchilar bu simulyatorda qo‘llab-quvvatlanmaydi — o‘zgaruvchini funksiyalardan tashqarida (global) e’lon qiling.'};
+  if(!/\bvoid\s+setup\s*\(/.test(code)) return {err:'Функция void setup() не найдена. В каждом скетче Arduino должны быть setup() и loop().'};
+  if(!/\bvoid\s+loop\s*\(/.test(code)) return {err:'Функция void loop() не найдена. В каждом скетче Arduino должны быть setup() и loop().'};
+  for(var k in NOSUP){ if(new RegExp('\\b'+k+'\\b').test(code)) return {err:'Этот симулятор '+NOSUP[k]+' не поддерживается. Проверьте такой скетч в Wokwi или на настоящей плате.'}; }
+  if(/\bstatic\s+(?!void)/.test(code)) return {err:'Переменные «static» этот симулятор не поддерживает — объявите переменную вне функций (глобально).'};
   code=code.replace(/^[ \t]*#include[^\n]*/gm,'');
   code=code.replace(/^[ \t]*#define[ \t]+([A-Za-z_]\w*)[ \t]+([^\n]+)/gm,function(m,a,b){return 'const '+a+' = '+b.trim()+';';});
   code=code.replace(/^[ \t]*#[^\n]*/gm,'');
@@ -1131,12 +1131,12 @@ Runtime.prototype.runISR=async function(){ var R=this; if(R.inISR||!R.irqOn) ret
 Runtime.prototype.toneUpd=function(){ var R=this; if(R.tone&&R.tone.end<=R.vt){ R.tone.e=R.tone.end; R.tone=null; if(R.opt.onTone) R.opt.onTone(null); } };
 Runtime.prototype.tick=async function(){ var R=this; if(R.stopped) throw new STOP();
   R.ticks++;
-  if(R.fast){ R.vt+=0.02; if(R.ticks>4e6) throw new Error('Sikl juda uzoq aylanmoqda (4 mln qadam). Cheksiz sikl yoki juda katta takrorlash bormi?'); if(R.vt>=R.T) throw new DONE(); R.applyEvents(); R.toneUpd(); if(R.pend.length) await R.runISR(); return; }
+  if(R.fast){ R.vt+=0.02; if(R.ticks>4e6) throw new Error('Цикл выполняется слишком долго (4 млн шагов). Нет ли бесконечного цикла или слишком большого числа повторов?'); if(R.vt>=R.T) throw new DONE(); R.applyEvents(); R.toneUpd(); if(R.pend.length) await R.runISR(); return; }
   var rn=R.realNow(); if(rn>R.vt) R.vt=rn; R.toneUpd();
   if(R.pend.length) await R.runISR();
   if(performance.now()-R.lastYield>12){ R.lastYield=performance.now(); await new Promise(function(r){setTimeout(r,0);}); if(R.stopped) throw new STOP(); if(R.pend.length) await R.runISR(); } };
 Runtime.prototype.delay=async function(ms){ var R=this; ms=Number(ms)||0; if(ms<0) ms=0;
-  if(R.inISR){ R.w('isrdelay','Ogohlantirish: ISR ichida delay() ishlamaydi (uzilish paytida taymer to‘xtaydi). ISR qisqa bo‘lsin!'); return; }
+  if(R.inISR){ R.w('isrdelay','Предупреждение: внутри ISR delay() не работает (во время прерывания таймер останавливается). ISR должен быть коротким!'); return; }
   if(R.stopped) throw new STOP();
   var target=R.vt+ms;
   if(R.fast){ while(true){ var nx=R.evi<R.ev.length?R.ev[R.evi][0]:Infinity; if(R.tone&&R.tone.end<nx) nx=R.tone.end;
@@ -1150,14 +1150,14 @@ Runtime.prototype.delay=async function(ms){ var R=this; ms=Number(ms)||0; if(ms<
   R.vt=Math.max(R.vt,target); R.toneUpd(); };
 Runtime.prototype.api=function(){
   var R=this,o={};
-  function pin(p,fn){ p=Number(p); if(!(p>=0&&p<=19)||p!==Math.floor(p)){ throw new Error(fn+'(): «'+p+'» — Arduino Uno’da bunday pin yo‘q (0–13 raqamli, A0–A5 analog).'); } return p; }
+  function pin(p,fn){ p=Number(p); if(!(p>=0&&p<=19)||p!==Math.floor(p)){ throw new Error(fn+'(): «'+p+'» — на Arduino Uno такого вывода нет (цифровые 0–13, аналоговые A0–A5).'); } return p; }
   o.pinMode=function(p,m){ p=pin(p,'pinMode'); R.mode[p]=m; if(m===2) R.out[p]=0; R.rec(p); };
-  o.digitalWrite=function(p,v){ p=pin(p,'digitalWrite'); v=v?1:0; if(R.mode[p]!==1){ if(v) R.w('nopm'+p,'Ogohlantirish: '+p+'-pin uchun pinMode('+p+', OUTPUT) chaqirilmagan. Arduino’da bu holda digitalWrite(HIGH) faqat ichki pull-up rezistorni yoqadi — LED juda xira yonadi.'); }
+  o.digitalWrite=function(p,v){ p=pin(p,'digitalWrite'); v=v?1:0; if(R.mode[p]!==1){ if(v) R.w('nopm'+p,'Предупреждение: '+p+'-й вывод: pinMode('+p+', OUTPUT) не вызван. В этом случае digitalWrite(HIGH) на Arduino лишь включает внутреннюю подтяжку — светодиод светит очень тускло.'); }
     R.pwm[p]=null; R.out[p]=v; R.rec(p); };
-  o.digitalRead=function(p){ p=pin(p,'digitalRead'); if(R.mode[p]===undefined&&!R.comps[p]) R.w('nrd'+p,'Ogohlantirish: '+p+'-pinga hech narsa ulanmagan — «suzuvchi» kirish tasodifiy qiymat beradi.'); var l=R.level(p); return l>=0.5?1:0; };
-  o.analogRead=function(p){ p=Number(p); if(p>=0&&p<=5) p+=14; if(!(p>=14&&p<=19)) throw new Error('analogRead(): faqat A0–A5 pinlari analog kirish bo‘la oladi.'); R.vt+=R.fast?0.11:0; var c=R.comps[p]; var v=c&&c.analog?c.analog():(R.ana[p]!=null?R.ana[p]:Math.floor(Math.random()*40)); return Math.max(0,Math.min(1023,Math.round(v))); };
+  o.digitalRead=function(p){ p=pin(p,'digitalRead'); if(R.mode[p]===undefined&&!R.comps[p]) R.w('nrd'+p,'Предупреждение: '+p+'-й вывод ни к чему не подключен — «плавающий» вход дает случайное значение.'); var l=R.level(p); return l>=0.5?1:0; };
+  o.analogRead=function(p){ p=Number(p); if(p>=0&&p<=5) p+=14; if(!(p>=14&&p<=19)) throw new Error('analogRead(): аналоговыми входами могут быть только выводы A0–A5.'); R.vt+=R.fast?0.11:0; var c=R.comps[p]; var v=c&&c.analog?c.analog():(R.ana[p]!=null?R.ana[p]:Math.floor(Math.random()*40)); return Math.max(0,Math.min(1023,Math.round(v))); };
   o.analogWrite=function(p,v){ p=pin(p,'analogWrite'); v=Math.max(0,Math.min(255,Math.round(Number(v)||0))); R.mode[p]=1;
-    if(PWM.indexOf(p)<0){ R.w('npwm'+p,'Ogohlantirish: '+p+'-pin PWM emas (Uno’da PWM: 3, 5, 6, 9, 10, 11). analogWrite() bu pinda faqat 0 yoki 1 beradi.'); R.pwm[p]=null; R.out[p]=v>=128?1:0; }
+    if(PWM.indexOf(p)<0){ R.w('npwm'+p,'Предупреждение: '+p+'-й вывод не PWM (на Uno PWM: 3, 5, 6, 9, 10, 11). analogWrite() на нем дает только 0 или 1.'); R.pwm[p]=null; R.out[p]=v>=128?1:0; }
     else { if(v===0){R.pwm[p]=null;R.out[p]=0;} else if(v===255){R.pwm[p]=null;R.out[p]=1;} else R.pwm[p]=v; } R.rec(p); };
   o.millis=function(){ return Math.floor(R.vt); }; o.micros=function(){ return Math.floor(R.vt*1000); };
   o.__delay=function(ms){ return R.delay(ms); }; o.__delayUs=function(us){ return R.delay((Number(us)||0)/1000); }; o.__tick=function(){ return R.tick(); };
@@ -1168,17 +1168,17 @@ Runtime.prototype.api=function(){
   o.random=function(a,b){ if(b===undefined){b=a;a=0;} R.seed=(R.seed*1103515245+12345)&0x7fffffff; return a+Math.floor((R.seed/0x7fffffff)*(b-a)); };
   o.randomSeed=function(s){ R.seed=(Number(s)|0)&0x7fffffff||1; };
   o.bitRead=function(x,n){return (x>>n)&1;}; o.bitSet=function(x,n){return x|(1<<n);}; o.bitClear=function(x,n){return x&~(1<<n);}; o.bitWrite=function(x,n,b){return b?(x|(1<<n)):(x&~(1<<n));}; o.lowByte=function(x){return x&255;}; o.highByte=function(x){return (x>>8)&255;};
-  o.tone=function(p,f,d){ p=pin(p,'tone'); f=Number(f)||0; if(f<31){ R.w('tlow','Ogohlantirish: tone() 31 Hz dan past chastota hosil qila olmaydi.'); }
-    if(R.tone&&R.tone.p!==p){ R.w('t2','Ogohlantirish: Uno bir vaqtda faqat bitta tone() chiqaradi — boshqa pindagi yangi tone e’tiborsiz qoldirildi.'); return; }
+  o.tone=function(p,f,d){ p=pin(p,'tone'); f=Number(f)||0; if(f<31){ R.w('tlow','Предупреждение: tone() не может создать частоту ниже 31 Гц.'); }
+    if(R.tone&&R.tone.p!==p){ R.w('t2','Предупреждение: Uno выдает только один tone() одновременно — новый tone на другом выводе проигнорирован.'); return; }
     if(R.tone){ R.tone.e=R.vt; }
     R.tone={p:p,f:f,s:R.vt,end:d?R.vt+Number(d):Infinity,e:null}; R.tones.push(R.tone); if(R.opt.onTone) R.opt.onTone(R.tone); };
   o.noTone=function(p){ if(R.tone&&R.tone.p===Number(p)){ R.tone.e=R.vt; R.tone=null; if(R.opt.onTone) R.opt.onTone(null);} };
   o.digitalPinToInterrupt=function(p){ p=Number(p); return p===2?0:(p===3?1:-1); };
-  o.attachInterrupt=function(n,f,m){ var p={0:2,1:3}[n]; if(p===undefined){ R.w('irq'+n,'Ogohlantirish: Uno’da «'+n+'» raqamli uzilish yo‘q. attachInterrupt(digitalPinToInterrupt(2), …) shaklida yozing (faqat 2 va 3-pinlar).'); return; } if(typeof f!=='function') throw new Error('attachInterrupt(): ikkinchi argument funksiya nomi bo‘lishi kerak (qavslarsiz).'); R.isr[p]={f:f,m:m}; };
+  o.attachInterrupt=function(n,f,m){ var p={0:2,1:3}[n]; if(p===undefined){ R.w('irq'+n,'Предупреждение: на Uno нет прерывания номер «'+n+'». Пишите в виде attachInterrupt(digitalPinToInterrupt(2), …) (только выводы 2 и 3).'); return; } if(typeof f!=='function') throw new Error('attachInterrupt(): второй аргумент должен быть именем функции (без скобок).'); R.isr[p]={f:f,m:m}; };
   o.detachInterrupt=function(n){ var p={0:2,1:3}[n]; if(p!==undefined) delete R.isr[p]; };
   o.interrupts=function(){ R.irqOn=true; }; o.noInterrupts=function(){ R.irqOn=false; };
   function fmt(v,f,flt){ if(typeof v==='boolean') v=v?1:0; if(typeof v==='number'){ if(flt||!Number.isInteger(v)) return v.toFixed(f===undefined?2:f); if(f===2||f===8||f===16) return (v<0?(v>>>0):v).toString(f).toUpperCase(); return String(v); } if(v===undefined) return ''; return String(v); }
-  function sp(t){ if(!R.baud) R.w('nobaud','Ogohlantirish: Serial.begin(9600) chaqirilmasdan Serial.print() ishlatildi — haqiqiy platada matn chiqmaydi.'); R.serial+=t; if(R.serial.length>60000) R.serial=R.serial.slice(-50000); if(R.opt.onSerial) R.opt.onSerial(); }
+  function sp(t){ if(!R.baud) R.w('nobaud','Предупреждение: Serial.print() использован без вызова Serial.begin(9600) — на настоящей плате текст не выведется.'); R.serial+=t; if(R.serial.length>60000) R.serial=R.serial.slice(-50000); if(R.opt.onSerial) R.opt.onSerial(); }
   o.Serial={begin:function(b){R.baud=b||9600;}, print:function(v,f){sp(fmt(v,f));}, println:function(v,f){sp((arguments.length?fmt(v,f):'')+'\n');}, printF:function(v,f){sp(fmt(v,f,true));}, printlnF:function(v,f){sp(fmt(v,f,true)+'\n');}, available:function(){return 0;}, read:function(){return -1;}, write:function(v){sp(typeof v==='number'?String.fromCharCode(v):String(v));}, flush:function(){}, end:function(){}};
   for(var k in C) if(k!=='true') o[k]=C[k];
   return o;
@@ -1186,20 +1186,20 @@ Runtime.prototype.api=function(){
 Runtime.prototype.run=async function(js){
   var R=this, api=R.api(), names=Object.keys(api), prog;
   try{ prog=new Function(names.join(','),'"use strict";return (function(){\n'+js+'\n;return {setup:typeof setup==="function"?setup:null,loop:typeof loop==="function"?loop:null};})();').apply(null,names.map(function(n){return api[n];})); }
-  catch(e){ return {err:'Sintaksis xatosi: '+e.message+'. Qavslar, nuqtali vergul va kalit so‘zlarni tekshiring (simulyator C++ ning soddalashgan qismini tushunadi).'}; }
+  catch(e){ return {err:'Синтаксическая ошибка: '+e.message+'. Проверьте скобки, точки с запятой и ключевые слова (симулятор понимает упрощенное подмножество C++).'}; }
   R.t0=performance.now(); R.lastYield=R.t0;
   try{ if(R.fast) R.applyEvents(); await prog.setup(); while(true){ await prog.loop(); await R.tick(); } }
   catch(e){ if(e instanceof STOP) return {stop:1}; if(e instanceof DONE) return {done:1}; return {err:human(e)}; }
 };
 function human(e){ var m=String(e&&e.message||e),mm;
   if(e instanceof ReferenceError&&(mm=m.match(/^(\w+) is not defined/))){ var x=mm[1],low=x.toLowerCase(),hint='';
-    BUILTIN.forEach(function(b){ if(b.toLowerCase()===low&&b!==x) hint=' To‘g‘risi: «'+b+'» (Arduino katta-kichik harfni farqlaydi).'; });
-    if(NOSUP[x]) hint=' Bu simulyatorda '+NOSUP[x]+' yo‘q.';
-    return '«'+x+'» topilmadi: bunday o‘zgaruvchi yoki funksiya e’lon qilinmagan.'+hint; }
-  if(e instanceof ReferenceError&&/before initialization/.test(m)) return 'O‘zgaruvchi e’lon qilinishidan oldin ishlatildi: '+m;
-  if(e instanceof TypeError&&(mm=m.match(/([\w.]+) is not a function/))) return '«'+mm[1]+'» funksiya sifatida chaqirildi, lekin bunday funksiya yo‘q yoki u funksiya emas.';
-  if(e instanceof TypeError&&/constant variable/.test(m)) return 'const (o‘zgarmas) qiymatni o‘zgartirib bo‘lmaydi.';
-  return 'Xato: '+m; }
+    BUILTIN.forEach(function(b){ if(b.toLowerCase()===low&&b!==x) hint=' Правильно: «'+b+'» (Arduino различает большие и малые буквы).'; });
+    if(NOSUP[x]) hint=' В этом симуляторе '+NOSUP[x]+' нет.';
+    return '«'+x+'» не найдено: такая переменная или функция не объявлена.'+hint; }
+  if(e instanceof ReferenceError&&/before initialization/.test(m)) return 'Переменная использована до объявления: '+m;
+  if(e instanceof TypeError&&(mm=m.match(/([\w.]+) is not a function/))) return '«'+mm[1]+'» вызвано как функция, но такой функции нет или это не функция.';
+  if(e instanceof TypeError&&/constant variable/.test(m)) return 'Значение const (константы) изменить нельзя.';
+  return 'Ошибка: '+m; }
 
 /* ============ tekshiruv uchun yordamchilar ============ */
 function mkLog(R){
@@ -1244,7 +1244,7 @@ function boardSVG(){
   var s='<defs><radialGradient id="'+P+'-glow"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".4" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>'+
    '<pattern id="'+P+'-holes" width="10" height="10" patternUnits="userSpaceOnUse"><rect x="3.5" y="3.5" width="3" height="3" rx=".6" fill="#B9B29C"/></pattern></defs>';
   s+='<rect x="372" y="14" width="380" height="306" rx="10" fill="#EDE7D3"/><rect x="380" y="30" width="364" height="262" fill="url(#'+P+'-holes)" opacity=".8"/>'+
-     '<line x1="384" y1="304" x2="744" y2="304" stroke="#2F6FE0" stroke-width="2"/><text x="740" y="315" font-size="9" fill="#2F6FE0" text-anchor="end" font-family="Space Mono, Consolas, monospace">GND (−) shina</text>';
+     '<line x1="384" y1="304" x2="744" y2="304" stroke="#2F6FE0" stroke-width="2"/><text x="740" y="315" font-size="9" fill="#2F6FE0" text-anchor="end" font-family="Space Mono, Consolas, monospace">Шина GND (−)</text>';
   s+='<rect x="8" y="46" width="350" height="252" rx="12" fill="#11698E" stroke="#0B4F6C" stroke-width="2"/>'+
      '<rect x="0" y="96" width="46" height="50" rx="4" fill="#C9CED6" stroke="#8E949C"/><text x="23" y="125" font-size="9" text-anchor="middle" fill="#333" font-family="Space Mono, Consolas, monospace">USB</text>'+
      '<rect x="0" y="214" width="40" height="44" rx="5" fill="#222"/><text x="20" y="240" font-size="8" text-anchor="middle" fill="#aaa" font-family="Space Mono, Consolas, monospace">DC</text>'+
@@ -1265,18 +1265,18 @@ function MCU(root,cfg){
   css(); var U=this; U.cfg=cfg; U.root=root; root.classList.add(P+'-sim');
   var M=cfg.missions||[]; U.passed={}; var sk=P+'-mcu:'+(root.id||'x');
   try{ U.passed=JSON.parse(localStorage.getItem(sk+':ok')||'{}')||{}; }catch(e){}
-  root.innerHTML='<h4>'+(cfg.title||'Arduino simulyatori')+'</h4>'+
+  root.innerHTML='<h4>'+(cfg.title||'Симулятор Arduino')+'</h4>'+
    (M.length?'<div class="'+P+'-mis"><b>Topshiriq:</b> <select class="'+P+'-sel" aria-label="Topshiriqni tanlash"></select></div><div class="'+P+'-mlist"></div>':'')+
    '<div class="'+P+'-desc"></div>'+
    '<div class="'+P+'-g"><div><div class="'+P+'-brd"><svg viewBox="0 0 760 330" role="img" aria-label="Virtual Arduino Uno va maket plata"></svg></div><div class="'+P+'-pots"></div></div><div><textarea spellcheck="false" aria-label="Arduino kodi"></textarea></div></div>'+
-   '<div class="'+P+'-ctl"><button type="button" class="btn sm primary '+P+'-run">▶ Ishga tushirish</button><button type="button" class="btn sm '+P+'-stop" disabled>■ To‘xtatish</button>'+
-   (M.length?'<button type="button" class="btn sm '+P+'-chk">✓ Tekshirish</button>':'')+
-   '<button type="button" class="btn sm '+P+'-rst">↺ Asl kod</button>'+(M.length?'<button type="button" class="btn sm '+P+'-sol">Yechim</button>':'')+
-   '<button type="button" class="btn sm '+P+'-cp">Nusxalash</button><label class="'+P+'-st">tezlik <select class="'+P+'-spd" aria-label="Tezlik"><option value="0.25">0.25×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="5">5×</option></select></label>'+
+   '<div class="'+P+'-ctl"><button type="button" class="btn sm primary '+P+'-run">▶ Запустить</button><button type="button" class="btn sm '+P+'-stop" disabled>■ Остановить</button>'+
+   (M.length?'<button type="button" class="btn sm '+P+'-chk">✓ Проверить</button>':'')+
+   '<button type="button" class="btn sm '+P+'-rst">↺ Asl kod</button>'+(M.length?'<button type="button" class="btn sm '+P+'-sol">Решение</button>':'')+
+   '<button type="button" class="btn sm '+P+'-cp">Nusxalash</button><label class="'+P+'-st">скорость <select class="'+P+'-spd" aria-label="Скорость"><option value="0.25">0.25×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="5">5×</option></select></label>'+
    '<span class="'+P+'-st '+P+'-clock">t = 0.000 s</span></div>'+
    '<div class="'+P+'-res"></div><div class="'+P+'-wl"></div>'+
    '<div class="'+P+'-serh"><span>Serial Monitor (9600 baud)</span><button type="button" class="btn sm '+P+'-clr">Tozalash</button></div><pre class="'+P+'-ser" aria-live="polite"></pre>'+
-   '<div class="'+P+'-serh"><span>Mantiqiy analizator — pinlar holati vaqt bo‘yicha</span><span class="'+P+'-aw"></span></div><canvas height="10"></canvas>';
+   '<div class="'+P+'-serh"><span>Логический анализатор — состояния выводов во времени</span><span class="'+P+'-aw"></span></div><canvas height="10"></canvas>';
   var q=function(c){return root.querySelector('.'+P+'-'+c);};
   U.ta=root.querySelector('textarea'); U.svg=root.querySelector('svg'); U.ser=q('ser'); U.cv=root.querySelector('canvas'); U.res=q('res'); U.wl=q('wl'); U.clock=q('clock');
   U.ta.addEventListener('keydown',function(e){ if(e.key==='Tab'){ e.preventDefault(); var s=this.selectionStart,en=this.selectionEnd; this.value=this.value.slice(0,s)+'  '+this.value.slice(en); this.selectionStart=this.selectionEnd=s+2; } if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){ e.preventDefault(); U.start(); } });
@@ -1285,21 +1285,21 @@ function MCU(root,cfg){
   if(M.length){ var sel=q('sel'); sel.innerHTML=M.map(function(m,i){return '<option value="'+i+'">'+esc(m.t)+'</option>';}).join(''); sel.addEventListener('change',function(){ U.saveCode(); U.load(+sel.value); }); U.sel=sel; }
   U.load(0);
   q('run').addEventListener('click',function(){U.start();}); q('stop').addEventListener('click',function(){U.stop();});
-  if(M.length){ q('chk').addEventListener('click',function(){U.check();}); q('sol').addEventListener('click',function(){ var m=M[U.mi]; if(!m.sol) return; if(U.ta.value!==m.sol.trim()&&!confirm('Kodingiz yechim bilan almashtiriladi. Davom etasizmi?')) return; U.ta.value=m.sol.trim(); U.saveCode(); }); }
+  if(M.length){ q('chk').addEventListener('click',function(){U.check();}); q('sol').addEventListener('click',function(){ var m=M[U.mi]; if(!m.sol) return; if(U.ta.value!==m.sol.trim()&&!confirm('Ваш код будет заменен решением. Продолжить?')) return; U.ta.value=m.sol.trim(); U.saveCode(); }); }
   q('rst').addEventListener('click',function(){ var m=M[U.mi]||cfg; U.ta.value=(m.code||cfg.code||'').trim(); U.saveCode(); });
-  q('cp').addEventListener('click',function(){ try{ navigator.clipboard.writeText(U.ta.value).then(function(){ U.flash('Kod nusxalandi — uni Arduino IDE yoki Wokwi’ga joylashtiring.'); },function(){ U.ta.select(); U.flash('Kod belgilandi — Ctrl+C bilan nusxalang.'); }); }catch(e){ U.ta.select(); } });
+  q('cp').addEventListener('click',function(){ try{ navigator.clipboard.writeText(U.ta.value).then(function(){ U.flash('Код скопирован — вставьте его в Arduino IDE или Wokwi.'); },function(){ U.ta.select(); U.flash('Код выделен — скопируйте с помощью Ctrl+C.'); }); }catch(e){ U.ta.select(); } });
   q('clr').addEventListener('click',function(){ U.ser.textContent=''; if(U.R) U.R.serial=''; });
   q('spd').addEventListener('change',function(){ U.speed=+this.value; }); U.speed=1;
   U.sk=sk; U.mlist(); U.drawAn(null); window.addEventListener('resize',function(){ U.drawAn(U.lastR); });
 }
 MCU.prototype.flash=function(t){ var U=this; U.res.className=P+'-res on er'; U.res.textContent=t; };
-MCU.prototype.mlist=function(){ var U=this,el=U.root.querySelector('.'+P+'-mlist'); if(!el) return; var M=U.cfg.missions; el.innerHTML=M.map(function(m,i){return '<span class="'+(U.passed[i]?'ok':'')+'">'+(U.passed[i]?'✓ ':'')+(i+1)+'</span>';}).join('')+'<span>bajarildi: '+Object.keys(U.passed).length+' / '+M.length+'</span>';
-  try{ if(Object.keys(U.passed).length&&window.KG&&window.KG.setScore) window.KG.setScore(U.root.id,Object.keys(U.passed).length,M.length,U.cfg.title||'Simulyator'); }catch(e){} };
+MCU.prototype.mlist=function(){ var U=this,el=U.root.querySelector('.'+P+'-mlist'); if(!el) return; var M=U.cfg.missions; el.innerHTML=M.map(function(m,i){return '<span class="'+(U.passed[i]?'ok':'')+'">'+(U.passed[i]?'✓ ':'')+(i+1)+'</span>';}).join('')+'<span>выполнено: '+Object.keys(U.passed).length+' / '+M.length+'</span>';
+  try{ if(Object.keys(U.passed).length&&window.KG&&window.KG.setScore) window.KG.setScore(U.root.id,Object.keys(U.passed).length,M.length,U.cfg.title||'Симулятор'); }catch(e){} };
 MCU.prototype.saveCode=function(){ try{ localStorage.setItem(this.sk+':c'+this.mi,this.ta.value); }catch(e){} };
 MCU.prototype.load=function(i){ var U=this,M=U.cfg.missions||[],m=M[i]||U.cfg; U.mi=i; U.stop();
   var saved=null; try{ saved=localStorage.getItem(U.sk+':c'+i); }catch(e){}
   U.ta.value=(saved!=null&&saved!==''?saved:(m.code||U.cfg.code||'')).trim();
-  U.root.querySelector('.'+P+'-desc').innerHTML=m.d||U.cfg.desc||'Kodni o‘zgartiring va ▶ tugmasini bosing (Ctrl+Enter).';
+  U.root.querySelector('.'+P+'-desc').innerHTML=m.d||U.cfg.desc||'Измените код и нажмите ▶ (Ctrl+Enter).';
   U.res.className=P+'-res'; U.wl.innerHTML=''; U.lastR=null; U.paint(); U.drawAn(null); };
 MCU.prototype.drawStatic=function(){
   var U=this,s=boardSVG(),n=U.comps.length,pots='';
@@ -1363,7 +1363,7 @@ MCU.prototype.audio=function(t){ var U=this; if(!U.R||U.R.fast) return;
     if(U.osc){ try{U.osc.stop();}catch(e){} U.osc=null; }
     if(t&&t.f>=31){ var o=U.ac.createOscillator(),g=U.ac.createGain(); o.type='square'; o.frequency.value=Math.min(t.f,12000); g.gain.value=0.035; o.connect(g); g.connect(U.ac.destination); o.start(); U.osc=o; } }catch(e){} };
 MCU.prototype.code=function(){ var U=this,tr=translate(U.ta.value); return tr; };
-MCU.prototype.showErr=function(msg){ var U=this; U.res.className=P+'-res on er'; U.res.innerHTML='<b>Kompilyatsiya / ishlash xatosi.</b> '+esc(msg); };
+MCU.prototype.showErr=function(msg){ var U=this; U.res.className=P+'-res on er'; U.res.innerHTML='<b>Ошибка компиляции / выполнения.</b> '+esc(msg); };
 MCU.prototype.warns=function(R){ this.wl.innerHTML=R.warn.map(function(w){return '<div class="'+P+'-warn">'+esc(w)+'</div>';}).join(''); };
 MCU.prototype.start=async function(){ var U=this; U.stop(); U.saveCode(); var tr=U.code(); if(tr.err){ U.showErr(tr.err); return; }
   U.res.className=P+'-res'; U.wl.innerHTML=''; U.ser.textContent='';
@@ -1375,14 +1375,14 @@ MCU.prototype.start=async function(){ var U=this; U.stop(); U.saveCode(); var tr
   if(r&&r.err) U.showErr(r.err); };
 MCU.prototype.stop=function(){ var U=this; clearInterval(U.raf); if(U.R){ U.R.stopped=true; U.R=null; } U.audio(null); var s=U.root.querySelector('.'+P+'-stop'),r=U.root.querySelector('.'+P+'-run'); if(s){ s.disabled=true; r.disabled=false; } };
 MCU.prototype.check=async function(){ var U=this,m=U.cfg.missions[U.mi]; U.stop(); U.saveCode(); var tr=U.code(); if(tr.err){ U.showErr(tr.err); return; }
-  U.res.className=P+'-res on'; U.res.textContent='Tekshirilmoqda… (virtual vaqtda '+(m.T/1000)+' s ishga tushiriladi)';
+  U.res.className=P+'-res on'; U.res.textContent='Проверка… (в виртуальном времени будет запущено '+(m.T/1000)+' с)';
   var R=new Runtime({fast:true,T:m.T||8000,inputs:m.inputs||[],comps:U.compMap(true)}); var r=await R.run(tr.js);
   U.lastR=R; U.ser.textContent=R.serial; U.warns(R); U.drawAn(R,false); U.paint();
   if(r&&r.err){ U.showErr(r.err); return; }
-  var L=mkLog(R),res; try{ res=m.check(L); }catch(e){ res=[false,'Tekshiruvda xato: '+e.message]; }
+  var L=mkLog(R),res; try{ res=m.check(L); }catch(e){ res=[false,'Ошибка при проверке: '+e.message]; }
   var ok=res===true||(res&&res[0]), msg=(res&&res[1])||'';
   if(ok){ U.passed[U.mi]=1; try{ localStorage.setItem(U.sk+':ok',JSON.stringify(U.passed)); }catch(e){} U.mlist(); }
-  U.res.className=P+'-res on '+(ok?'ok':'no'); U.res.innerHTML=(ok?'<b>✓ Topshiriq bajarildi!</b> ':'<b>✗ Hali emas.</b> ')+msg+(m.inputs&&m.inputs.length?'<br><small>Sinov stsenariysi: '+esc(m.scen||'tugma/datchik avtomatik boshqarildi')+'.</small>':''); };
+  U.res.className=P+'-res on '+(ok?'ok':'no'); U.res.innerHTML=(ok?'<b>✓ Задание выполнено!</b> ':'<b>✗ Пока нет.</b> ')+msg+(m.inputs&&m.inputs.length?'<br><small>Сценарий проверки: '+esc(m.scen||'кнопка/датчик управлялись автоматически')+'.</small>':''); };
 MCU.prototype.drawAn=function(R,live){ var U=this,cv=U.cv,w=cv.clientWidth||600,dpr=window.devicePixelRatio||1;
   var lanes=(U.cfg.analyzer||[]).slice(); if(!lanes.length) U.comps.forEach(function(c){ if(c.type==='tlight') lanes.push(c.r,c.y,c.g); else if(c.type!=='pot') lanes.push(c.pin); });
   var H=24,h=lanes.length*H+20; cv.width=w*dpr; cv.height=h*dpr; cv.style.height=h+'px'; var x=cv.getContext('2d'); x.setTransform(dpr,0,0,dpr,0,0); x.clearRect(0,0,w,h);
@@ -1391,7 +1391,7 @@ MCU.prototype.drawAn=function(R,live){ var U=this,cv=U.cv,w=cv.clientWidth||600,
   x.font='11px monospace'; x.fillStyle='#6E8F78'; x.strokeStyle='rgba(110,143,120,.25)';
   var step=win>20000?5000:win>8000?2000:win>3000?1000:win>1200?500:win>400?100:20;
   for(var t=Math.ceil(t0/step)*step;t<=t0+win;t+=step){ var xx=tx(t); x.beginPath(); x.moveTo(xx,0); x.lineTo(xx,h-16); x.stroke(); x.fillText((t/1000).toFixed(step<1000?1:0)+'s',xx-8,h-4); }
-  U.root.querySelector('.'+P+'-aw').textContent=live?'oxirgi '+(win/1000)+' s':'butun sinov: '+(t1/1000).toFixed(1)+' s';
+  U.root.querySelector('.'+P+'-aw').textContent=live?'последние '+(win/1000)+' s':'весь тест: '+(t1/1000).toFixed(1)+' s';
   lanes.forEach(function(p,i){ var y0=i*H+4,yh=y0+3,yl=y0+H-6; x.fillStyle='#A8C7B2'; x.fillText((p>=14?'A'+(p-14):'D'+p),6,y0+H/2+3);
     var col=WC[i%WC.length]; x.strokeStyle=col; x.lineWidth=1.6; x.beginPath();
     var e=R?(R.edges[p]||[]):[],v=0,k=0; while(k<e.length&&e[k].t<=t0){ v=e[k].v; k++; }
@@ -1410,53 +1410,53 @@ window[P+'_mcu'].core={translate:translate,Runtime:Runtime,mkLog:mkLog};
   (function(){
     var root=document.getElementById('m05-sim'); if(!root||!window.m05_mcu) return;
     function bp(t,p,h){ return [[t,p,true],[t+1.2,p,false],[t+2.1,p,true],[t+3.4,p,false],[t+4.5,p,true],[t+h,p,false],[t+h+1.5,p,true],[t+h+2.6,p,false]]; }
-    function blink(L,p,on,off,n){ var iv=L.on(p,0,L.T-1); if(iv.length<n) return [false,'D'+p+' kamida '+n+' marta yonishi kerak edi, '+iv.length+' marta yondi.'];
-      for(var i=0;i<iv.length-1;i++){ var d=iv[i][1]-iv[i][0],g=iv[i+1][0]-iv[i][1]; if(!L.near(d,on,on*0.05+3)) return [false,'D'+p+' '+Math.round(d)+' ms yondi, kerak: '+on+' ms.']; if(!L.near(g,off,off*0.05+3)) return [false,'D'+p+' '+Math.round(g)+' ms o‘chiq turdi, kerak: '+off+' ms.']; }
-      return [true,'D'+p+': '+iv.length+' marta, '+on+' ms yoniq / '+off+' ms o‘chiq.']; }
+    function blink(L,p,on,off,n){ var iv=L.on(p,0,L.T-1); if(iv.length<n) return [false,'D'+p+' минимум '+n+' — столько включений ожидалось, '+iv.length+' раз загорелся.'];
+      for(var i=0;i<iv.length-1;i++){ var d=iv[i][1]-iv[i][0],g=iv[i+1][0]-iv[i][1]; if(!L.near(d,on,on*0.05+3)) return [false,'D'+p+' '+Math.round(d)+' мс горел, нужно: '+on+' ms.']; if(!L.near(g,off,off*0.05+3)) return [false,'D'+p+' '+Math.round(g)+' мс не горел, нужно: '+off+' ms.']; }
+      return [true,'D'+p+': '+iv.length+' раз, '+on+' ms yoniq / '+off+' мс не горел.']; }
     var hdr='// Pinlar: LED — D13 va D8, tugma — D2 (ikkinchi oyog‘i GND da)\n';
-    window.m05_mcu(root,{title:':ik-kompyuter: Virtual Arduino Uno — GPIO ustaxonasi',
-      comps:[{type:'led',pin:13,color:'red',label:'D13 qizil'},{type:'led',pin:8,color:'green',label:'D8 yashil'},{type:'button',pin:2,wiring:'gnd',label:'D2 tugma'}],
+    window.m05_mcu(root,{title:':ik-kompyuter: Виртуальный Arduino Uno — мастерская GPIO',
+      comps:[{type:'led',pin:13,color:'red',label:'D13 красный'},{type:'led',pin:8,color:'green',label:'D8 зелёный'},{type:'button',pin:2,wiring:'gnd',label:'D2 tugma'}],
       missions:[
-        {t:'1. Chiroqni yoqing (D8)',d:'<p><b>Vazifa:</b> D8 dagi yashil LED dastur boshlanishi bilan yonsin va doim yoniq tursin.</p><p>Maslahat: avval pinni chiqish qiling, keyin HIGH bering.</p>',T:3000,
+        {t:'1. Включите лампочку (D8)',d:'<p><b>Задание:</b> зеленый светодиод на D8 должен загореться при старте программы и гореть постоянно.</p><p>Подсказка: сначала сделайте вывод выходом, затем подайте HIGH.</p>',T:3000,
          code:hdr+'void setup() {\n  // shu yerga yozing\n\n}\n\nvoid loop() {\n\n}',
          sol:'void setup() {\n  pinMode(8, OUTPUT);\n  digitalWrite(8, HIGH);\n}\n\nvoid loop() {\n}',
-         check:function(L){ var iv=L.on(8); if(L.warn.join('').indexOf('pinMode(8')>=0) return [false,'pinMode(8, OUTPUT) yozilmagan — LED juda xira yonadi.']; return (iv.length===1&&iv[0][0]<20&&iv[0][1]>=L.T-1)?[true,'D8 butun sinov davomida yondi.']:[false,'D8 doimiy yonmadi. pinMode(8, OUTPUT) va digitalWrite(8, HIGH) ni tekshiring.']; }},
-        {t:'2. Blink: D13 1 Hz da miltillasin',d:'<p><b>Vazifa:</b> D13 LED 500 ms yonsin, 500 ms o‘chsin (chastota 1 Hz) va bu cheksiz takrorlansin.</p>',T:6000,
+         check:function(L){ var iv=L.on(8); if(L.warn.join('').indexOf('pinMode(8')>=0) return [false,'pinMode(8, OUTPUT) не записан — светодиод светит очень тускло.']; return (iv.length===1&&iv[0][0]<20&&iv[0][1]>=L.T-1)?[true,'D8 горел в течение всей проверки.']:[false,'D8 не горел постоянно. Проверьте pinMode(8, OUTPUT) и digitalWrite(8, HIGH).']; }},
+        {t:'2. Blink: пусть D13 мигает с частотой 1 Гц',d:'<p><b>Задание:</b> светодиод D13 горит 500 мс и не горит 500 мс (частота 1 Гц), и так бесконечно.</p>',T:6000,
          code:hdr+'void setup() {\n  pinMode(13, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(13, HIGH);\n  // davom ettiring\n}',
          sol:'void setup() {\n  pinMode(13, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(13, HIGH);\n  delay(500);\n  digitalWrite(13, LOW);\n  delay(500);\n}',
          check:function(L){ return blink(L,13,500,500,5); }},
-        {t:'3. Navbatma-navbat: D8 va D13',d:'<p><b>Vazifa:</b> «politsiya chirog‘i»: avval D8 yonadi (D13 o‘chiq) 300 ms, keyin D13 yonadi (D8 o‘chiq) 300 ms — va hokazo. Hech qachon ikkalasi birga yonmasin.</p>',T:4000,
+        {t:'3. По очереди: D8 и D13',d:'<p><b>Задание:</b> «полицейская мигалка»: сначала 300 мс горит D8 (D13 выключен), затем 300 мс горит D13 (D8 выключен) и так далее. Оба никогда не должны гореть вместе.</p>',T:4000,
          code:hdr+'void setup() {\n  pinMode(8, OUTPUT);\n  pinMode(13, OUTPUT);\n}\n\nvoid loop() {\n\n}',
          sol:'void setup() {\n  pinMode(8, OUTPUT);\n  pinMode(13, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(8, HIGH);\n  digitalWrite(13, LOW);\n  delay(300);\n  digitalWrite(8, LOW);\n  digitalWrite(13, HIGH);\n  delay(300);\n}',
-         check:function(L){ for(var k=0;k<6;k++){ var t=150+k*300, want=k%2?'01':'10', got=L.state(t,[8,13]); if(got!==want) return [false,'t = '+t+' ms da (D8,D13) = '+got+' bo‘lishi kerak edi '+want+'.']; }
-           var a=L.on(8),b=L.on(13); for(var i=0;i<a.length;i++) for(var j=0;j<b.length;j++){ if(Math.min(a[i][1],b[j][1])-Math.max(a[i][0],b[j][0])>1) return [false,'D8 va D13 bir vaqtda yonib qoldi (t ≈ '+Math.round(Math.max(a[i][0],b[j][0]))+' ms).']; }
-           return [true,'LED’lar 300 ms dan navbatma-navbat yondi.']; }},
-        {t:'4. Tugma bosilsa — LED yonsin',d:'<p><b>Vazifa:</b> D2 tugma (INPUT_PULLUP) bosib turilganda D8 yonsin, qo‘yib yuborilganda o‘chsin.</p><p>Tekshiruv tugmani 1,0–2,0 s va 3,0–3,5 s da bosadi.</p>',T:4500,scen:'tugma 1,0–2,0 s va 3,0–3,5 s oralig‘ida bosilgan',
+         check:function(L){ for(var k=0;k<6;k++){ var t=150+k*300, want=k%2?'01':'10', got=L.state(t,[8,13]); if(got!==want) return [false,'t = '+t+' ms da (D8,D13) = '+got+' — так должно было быть '+want+'.']; }
+           var a=L.on(8),b=L.on(13); for(var i=0;i<a.length;i++) for(var j=0;j<b.length;j++){ if(Math.min(a[i][1],b[j][1])-Math.max(a[i][0],b[j][0])>1) return [false,'D8 и D13 загорелись одновременно (t ≈ '+Math.round(Math.max(a[i][0],b[j][0]))+' ms).']; }
+           return [true,'Светодиоды загорались по очереди по 300 мс.']; }},
+        {t:'4. Нажата кнопка — светодиод горит',d:'<p><b>Задание:</b> пока кнопка на D2 (INPUT_PULLUP) нажата, D8 горит, отпущена — гаснет.</p><p>Проверка нажимает кнопку в интервалах 1,0–2,0 с и 3,0–3,5 с.</p>',T:4500,scen:'кнопка нажата в интервалах 1,0–2,0 с и 3,0–3,5 с',
          inputs:[[1000,2,true],[2000,2,false],[3000,2,true],[3500,2,false]],
          code:hdr+'void setup() {\n  pinMode(8, OUTPUT);\n  pinMode(2, INPUT_PULLUP);\n}\n\nvoid loop() {\n  int holat = digitalRead(2);\n  // bosilgan = LOW ekanini unutmang\n}',
          sol:'void setup() {\n  pinMode(8, OUTPUT);\n  pinMode(2, INPUT_PULLUP);\n}\n\nvoid loop() {\n  int holat = digitalRead(2);\n  if (holat == LOW) {\n    digitalWrite(8, HIGH);\n  } else {\n    digitalWrite(8, LOW);\n  }\n}',
-         check:function(L){ var on=[1500,3200],off=[500,2500,4000]; for(var i=0;i<on.length;i++) if(L.at(8,on[i])<0.5) return [false,'t = '+on[i]+' ms da tugma bosilgan, lekin D8 o‘chiq. '+(L.at(8,off[0])>=0.5?'LED teskari ishlayapti: INPUT_PULLUP da bosilgan = LOW!':'')];
-           for(i=0;i<off.length;i++) if(L.at(8,off[i])>=0.5) return [false,'t = '+off[i]+' ms da tugma bosilmagan, lekin D8 yoniq.']; return [true,'D8 tugmani aniq kuzatdi.']; }},
-        {t:'5. Toggle: har bosishda holat almashsin',d:'<p><b>Vazifa:</b> har bir bosishda D8 holati o‘zgarsin: o‘chiq → yoniq → o‘chiq → yoniq. Tugmani bosib turish holatni o‘zgartirmasin.</p><p>Diqqat: tekshiruvdagi tugma <b>haqiqiydek sakraydi</b> (bosilganda va qo‘yib yuborilganda bir necha millisekund davomida ulanib-uziladi). Sakrashni hisobga oling!</p>',T:5600,scen:'1,0 s, 2,5 s va 4,0 s da 400 ms dan bosildi, har birida kontakt sakrashi bor',
+         check:function(L){ var on=[1500,3200],off=[500,2500,4000]; for(var i=0;i<on.length;i++) if(L.at(8,on[i])<0.5) return [false,'t = '+on[i]+' мс: кнопка нажата, но D8 не горит. '+(L.at(8,off[0])>=0.5?'Светодиод работает наоборот: при INPUT_PULLUP нажата = LOW!':'')];
+           for(i=0;i<off.length;i++) if(L.at(8,off[i])>=0.5) return [false,'t = '+off[i]+' мс: кнопка не нажата, но D8 горит.']; return [true,'D8 точно повторял кнопку.']; }},
+        {t:'5. Toggle: каждое нажатие меняет состояние',d:'<p><b>Задание:</b> каждое нажатие меняет состояние D8: выкл → вкл → выкл → вкл. Удержание кнопки не должно менять состояние.</p><p>Внимание: кнопка в проверке <b>дребезжит как настоящая</b> (несколько миллисекунд замыкается и размыкается при нажатии и отпускании). Учтите дребезг!</p>',T:5600,scen:'нажата по 400 мс на 1,0 с, 2,5 с и 4,0 с, каждый раз с дребезгом контактов',
          inputs:[].concat(bp(1000,2,400),bp(2500,2,400),bp(4000,2,400)),
          code:hdr+'int led = LOW;\nint oldingi = HIGH;\n\nvoid setup() {\n  pinMode(8, OUTPUT);\n  pinMode(2, INPUT_PULLUP);\n}\n\nvoid loop() {\n  int hozir = digitalRead(2);\n  if (hozir == LOW && oldingi == HIGH) {\n    led = !led;\n    digitalWrite(8, led);\n  }\n  oldingi = hozir;\n}',
          sol:'int led = LOW;\nint oldingi = HIGH;\n\nvoid setup() {\n  pinMode(8, OUTPUT);\n  pinMode(2, INPUT_PULLUP);\n}\n\nvoid loop() {\n  int hozir = digitalRead(2);\n  if (hozir != oldingi) {        // o‘zgarish bo‘ldi\n    if (hozir == LOW) {          // bu — bosilish\n      led = !led;\n      digitalWrite(8, led);\n    }\n    delay(30);                   // sakrash tugashini kutamiz\n  }\n  oldingi = hozir;\n}',
-         check:function(L){ var pts=[[700,0],[2000,1],[3500,0],[5200,1]]; for(var i=0;i<pts.length;i++){ var v=L.at(8,pts[i][0])>=0.5?1:0; if(v!==pts[i][1]) return [false,'t = '+pts[i][0]+' ms da D8 '+(pts[i][1]?'yoniq':'o‘chiq')+' bo‘lishi kerak edi. '+(i?'Ehtimol, kontakt sakrashi bitta bosishni bir necha marta sanatyapti — o‘zgarishdan keyin 20–50 ms kuting.':'')]; } return [true,'Uch bosish — uch almashinish. Sakrash bartaraf etildi!']; }},
-        {t:'6. Bosishlar hisoblagichi (Serial)',d:'<p><b>Vazifa:</b> har bir bosishda Serial Monitor’ga <code>Bosishlar: 1</code>, <code>Bosishlar: 2</code>, … deb chiqaring. Boshqa hech narsa chiqmasin. Tugma yana sakraydi!</p>',T:5600,scen:'uch marta sakrashli bosish',
+         check:function(L){ var pts=[[700,0],[2000,1],[3500,0],[5200,1]]; for(var i=0;i<pts.length;i++){ var v=L.at(8,pts[i][0])>=0.5?1:0; if(v!==pts[i][1]) return [false,'t = '+pts[i][0]+' ms da D8 '+(pts[i][1]?'yoniq':'удалён')+' — так должно было быть. '+(i?'Вероятно, дребезг контактов засчитывает одно нажатие несколько раз — после изменения подождите 20–50 мс.':'')]; } return [true,'Три нажатия — три переключения. Дребезг устранен!']; }},
+        {t:'6. Счетчик нажатий (Serial)',d:'<p><b>Задание:</b> при каждом нажатии выводите в Serial Monitor <code>Bosishlar: 1</code>, <code>Bosishlar: 2</code>, … Больше ничего выводиться не должно. Кнопка снова дребезжит!</p>',T:5600,scen:'три нажатия с дребезгом',
          inputs:[].concat(bp(1000,2,400),bp(2500,2,400),bp(4000,2,400)),
          code:hdr+'int soni = 0;\nint oldingi = HIGH;\n\nvoid setup() {\n  pinMode(2, INPUT_PULLUP);\n  Serial.begin(9600);\n}\n\nvoid loop() {\n\n}',
          sol:'int soni = 0;\nint oldingi = HIGH;\n\nvoid setup() {\n  pinMode(2, INPUT_PULLUP);\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  int hozir = digitalRead(2);\n  if (hozir != oldingi) {\n    if (hozir == LOW) {\n      soni++;\n      Serial.print("Bosishlar: ");\n      Serial.println(soni);\n    }\n    delay(30);\n  }\n  oldingi = hozir;\n}',
          check:function(L){ var want=['Bosishlar: 1','Bosishlar: 2','Bosishlar: 3']; if(L.lines.join('|')===want.join('|')) return [true,'Serial: '+L.lines.join(' · ')];
-           return [false,'Kutilgan: «'+want.join(' · ')+'». Sizda: «'+(L.lines.slice(0,8).join(' · ')||'hech narsa')+'»'+(L.lines.length>3?' — sakrash qo‘shimcha bosishlar berdi.':'')]; }}
+           return [false,'Ожидалось: «'+want.join(' · ')+'». У вас: «'+(L.lines.slice(0,8).join(' · ')||'ничего')+'»'+(L.lines.length>3?' — дребезг добавил лишние нажатия.':'')]; }}
       ]});
   })();
   </script>
 
   <div class="w-trials" data-title="Проверьте в симуляторе: сначала предскажите"><script type="application/json">
-  [{"t":"pinMode unutilsa","task":"<p>1-topshiriqda <code>pinMode(8, OUTPUT);</code> qatorini o‘chirib, faqat <code>digitalWrite(8, HIGH);</code> qoldiring va ▶ bosing.</p>","predict":{"q":"LED qanday yonadi?","o":["Odatdagidek yorqin","Juda xira yoki deyarli ko‘rinmaydi","Miltillaydi","Plata kuyadi"],"a":1},"result":"LED juda xira; simulyator ogohlantirish beradi.","why":"Pin kirish rejimida qoldi. Kirish pinida <code>digitalWrite(HIGH)</code> faqat ichki 20–50 kΩ pull-up’ni yoqadi — bu orqali LED’ga atigi 0,1 mA atrofida tok o‘tadi.","more":"Bu yangi boshlovchilarning eng ko‘p uchraydigan xatosi: «LED zo‘rg‘a yonayapti» — demak pinMode yo‘q."},
-   {"t":"delay olib tashlansa","task":"<p>2-topshiriq yechimidan ikkala <code>delay(500);</code> ni o‘chiring.</p>","predict":{"q":"Nima ko‘rasiz?","o":["LED tez miltillaydi","LED yarim yorug‘likda doimiy yonayotgandek ko‘rinadi","LED o‘chadi","Xato chiqadi"],"a":1},"result":"LED doimiy (biroz xiraroq) yonayotgandek ko‘rinadi.","why":"Yoqish va o‘chirish orasida mikrosoniyalar o‘tadi — ko‘z bunday tez almashinishni sezmaydi va o‘rtacha yorug‘likni ko‘radi.","more":"Aynan shu g‘oya 7-ma’ruzadagi PWM ning asosi."},
-   {"t":"Toggle sakrash bilan","task":"<p>5-topshiriqning <b>boshlang‘ich</b> kodini (delay’siz) ✓ Tekshirish bilan sinang.</p>","predict":{"q":"Natija qanday bo‘ladi?","o":["Hammasi to‘g‘ri","Bitta bosish LED holatini bir necha marta almashtiradi — natija tasodifiyga o‘xshaydi","LED umuman yonmaydi","Dastur to‘xtab qoladi"],"a":1},"result":"Tekshiruv o‘tmaydi: bir bosishda bir nechta «bosilish» sanaladi.","why":"Kontakt sakrashi paytida pin bir necha marta LOW↔HIGH bo‘ladi; har bir HIGH→LOW o‘tishi yangi bosish deb hisoblanadi.","more":"Yechim — o‘zgarishdan keyin 20–50 ms kutish (debounce) yoki millis() bilan barqarorlikni tekshirish."},
-   {"t":"Katta-kichik harf","task":"<p>Istalgan topshiriqda <code>digitalWrite</code> ni <code>digitalwrite</code> deb yozib ko‘ring.</p>","predict":{"q":"Nima bo‘ladi?","o":["Ishlaydi","Kompilyatsiya xatosi: bunday funksiya yo‘q","LED teskari yonadi","Faqat ogohlantirish"],"a":1},"result":"Xato: «digitalwrite» topilmadi.","why":"C++ (va Arduino) katta-kichik harfni farqlaydi. Arduino IDE ham xuddi shunday «was not declared in this scope» xatosini beradi.","more":"IDE’da funksiya nomi to‘g‘ri yozilsa rangli (to‘q sariq) bo‘ladi — bu yaxshi belgi."}]
+  [{"t":"Если забыть pinMode","task":"<p>В задании 1 удалите строку <code>pinMode(8, OUTPUT);</code>, оставьте только <code>digitalWrite(8, HIGH);</code> и нажмите ▶.</p>","predict":{"q":"Как будет гореть светодиод?","o":["Яркий, как обычно","Очень тускло или почти незаметно","Мигает","Плата сгорит"],"a":1},"result":"Светодиод очень тусклый; симулятор выдает предупреждение.","why":"Вывод остался в режиме входа. На входном выводе <code>digitalWrite(HIGH)</code> лишь включает внутреннюю подтяжку 20–50 кОм — через нее к светодиоду идет всего около 0,1 мА.","more":"Это самая частая ошибка новичков: «светодиод еле горит» — значит, нет pinMode."},
+   {"t":"Если убрать delay","task":"<p>Удалите оба <code>delay(500);</code> из решения задания 2.</p>","predict":{"q":"Что вы увидите?","o":["LED быстро мигает","Светодиод будто постоянно горит вполсилы","Светодиод гаснет","Возникнет ошибка"],"a":1},"result":"Светодиод будто горит постоянно (чуть тусклее).","why":"Между включением и выключением проходят микросекунды — глаз не замечает такого быстрого переключения и видит среднюю яркость.","more":"Именно эта идея лежит в основе PWM из 7-й лекции."},
+   {"t":"Toggle с дребезгом","task":"<p>Проверьте <b>начальный</b> код задания 5 (без delay) кнопкой ✓ Проверить.</p>","predict":{"q":"Каким будет результат?","o":["Всё верно","Одно нажатие переключает светодиод несколько раз — результат кажется случайным","Светодиод вообще не горит","Программа зависает"],"a":1},"result":"Проверка не проходит: за одно нажатие засчитывается несколько «нажатий».","why":"Во время дребезга вывод несколько раз переключается LOW↔HIGH; каждый переход HIGH→LOW считается новым нажатием.","more":"Решение — после изменения подождать 20–50 мс (debounce) или проверять стабильность через millis()."},
+   {"t":"Регистр букв","task":"<p>В любом задании попробуйте написать <code>digitalWrite</code> как <code>digitalwrite</code>.</p>","predict":{"q":"Что произойдёт?","o":["Работает","Ошибка компиляции: такой функции нет","Светодиод горит наоборот","Только предупреждение"],"a":1},"result":"Ошибка: «digitalwrite» не найдено.","why":"C++ (и Arduino) различает большие и малые буквы. Arduino IDE выдает такую же ошибку «was not declared in this scope».","more":"В IDE правильно написанное имя функции подсвечивается (темно-оранжевым) — это хороший признак."}]
   </script></div>
 </section>
 
@@ -1509,11 +1509,11 @@ window[P+'_mcu'].core={translate:translate,Runtime:Runtime,mkLog:mkLog};
     function draw(){ var W=cv.clientWidth||600,H=160,d=window.devicePixelRatio||1; cv.width=W*d; cv.height=H*d; var x=cv.getContext('2d'); x.setTransform(d,0,0,d,0,0);
       var X0=40,sx=(W-X0-10)/30,y=function(v){return v?30:120;}; x.font='11px monospace'; x.fillStyle='#6E8F78'; x.strokeStyle='rgba(110,143,120,.25)';
       for(var t=0;t<=30;t+=5){ x.beginPath(); x.moveTo(X0+t*sx,10); x.lineTo(X0+t*sx,135); x.stroke(); x.fillText(t+' ms',X0+t*sx-10,152); } x.fillText('HIGH',4,34); x.fillText('LOW',8,124);
-      var Wd=+sl.value; if(Wd>0&&ev.length){ x.fillStyle='rgba(74,222,128,.12)'; x.fillRect(X0,15,Wd*sx,115); x.fillStyle='#4ADE80'; x.fillText('e’tiborsiz oyna',X0+4,26); }
+      var Wd=+sl.value; if(Wd>0&&ev.length){ x.fillStyle='rgba(74,222,128,.12)'; x.fillRect(X0,15,Wd*sx,115); x.fillStyle='#4ADE80'; x.fillText('окно игнорирования',X0+4,26); }
       x.strokeStyle='#FBBF24'; x.lineWidth=2; x.beginPath(); x.moveTo(X0-30,y(1)); var v=1;
       ev.forEach(function(e){ var xx=X0+e[0]*sx; x.lineTo(xx,y(v)); v=e[1]?1:0; x.lineTo(xx,y(v)); }); x.lineTo(W,y(v)); x.stroke(); }
     function out(){ var c=count(+sl.value); w.querySelector('.m05b-wv').textContent=sl.value+' ms';
-      w.querySelector('.m05b-o').innerHTML=ev.length?('<div>HIGH→LOW o‘tishlar: <b>'+c[0]+'</b></div><div class="'+(c[1]===1?'ok':'bad')+'">debounce bilan sanaldi: <b>'+c[1]+'</b> (to‘g‘risi 1)</div><div>Jami bosish: '+tot.n+' · xom sanoq: '+tot.raw+' · debounce: '+tot.db+'</div>'):'<div>«Tugmani bosish» ni bosing.</div>'; draw(); }
+      w.querySelector('.m05b-o').innerHTML=ev.length?('<div>Переходы HIGH→LOW: <b>'+c[0]+'</b></div><div class="'+(c[1]===1?'ok':'bad')+'">с debounce насчитано: <b>'+c[1]+'</b> (правильно 1)</div><div>Всего нажатий: '+tot.n+' · xom sanoq: '+tot.raw+' · debounce: '+tot.db+'</div>'):'<div>Нажмите «Нажать кнопку».</div>'; draw(); }
     w.querySelector('.m05b-p').addEventListener('click',function(){ gen(); var c=count(+sl.value); tot.n++; tot.raw+=c[0]; tot.db+=c[1]; out(); });
     sl.addEventListener('input',out); window.addEventListener('resize',draw); out();
   })();
@@ -1596,7 +1596,7 @@ oxirgiOqish = oqish;</pre>
   <div class="minut"><h4>// ЗАПОМНИТЕ ЗА 1 МИНУТУ</h4><ol>
     <li>GPIO — цифровой пин, программно настраиваемый как вход или выход; в Uno порты B (D8–D13), C (A0–A5), D (D0–D7).</li>
     <li>DDRx = направление (1 — выход), PORTx = уровень выхода или pull-up, PINx = чтение.</li>
-    <li><code>pinMode</code> → <code>setup()</code> da; <code>digitalWrite</code> / <code>digitalRead</code> → <code>loop()</code> Да, это так.</li>
+    <li><code>pinMode</code> → в <code>setup()</code>; <code>digitalWrite</code> / <code>digitalRead</code> → в <code>loop()</code>.</li>
     <li>Вход никогда не должен «плавать»: INPUT_PULLUP (нажато = LOW) или внешний резистор.</li>
     <li>Резистор для LED: R = (VCC − Vf) / I, результат — следующее большее стандартное значение. Рассчитывайте ток пина ≤ 20 мА.</li>
     <li>Механическая кнопка дребезжит — debounce (20–50 мс) обязателен.</li>
@@ -1607,27 +1607,27 @@ oxirgiOqish = oqish;</pre>
     <div><span class="e">:ik-avtobus:</span><b>Турникет метро</b>Входной сигнал (карта принята) → выходные сигналы (зелёный свет, открытие створок). Логика — увеличенная копия сегодняшнего примера «кнопка → LED».</div>
   </div>
   <div class="w-tf" data-title="Верно или неверно?"><script type="application/json">
-  [{"s":"<code>pinMode(2, INPUT_PULLUP)</code> dan keyin tugma bosilmagan bo‘lsa, <code>digitalRead(2)</code> LOW qaytaradi.","a":false,"e":"Pull-up pinni HIGH ga tortadi; tugma GND ga ulaganda LOW bo‘ladi."},
-   {"s":"A0–A5 pinlarini ham raqamli chiqish sifatida ishlatish mumkin.","a":true,"e":"Ular PORTC ning bitlari: <code>pinMode(A0, OUTPUT)</code> to‘g‘ri."},
-   {"s":"5 V dan qizil LED (Vf = 2 V) ni 10 mA tok bilan yoqish uchun 300 Ω rezistor kerak.","a":true,"e":"R = (5 − 2) / 0,010 = 300 Ω; standart qiymat — 330 Ω."},
-   {"s":"ESP32 ning GPIO pinlariga 5 V li signalni to‘g‘ridan-to‘g‘ri berish xavfsiz.","a":false,"e":"ESP32 — 3,3 V mantiq. 5 V uchun kuchlanish bo‘luvchi yoki daraja o‘zgartirgich kerak."},
-   {"s":"Kontakt sakrashi faqat sifatsiz tugmalarda bo‘ladi.","a":false,"e":"Har qanday mexanik kontaktda sakrash bo‘ladi; farq — davomiyligida."}]
+  [{"s":"Если после <code>pinMode(2, INPUT_PULLUP)</code> кнопка не нажата, <code>digitalRead(2)</code> вернет LOW.","a":false,"e":"Подтяжка тянет вывод к HIGH; кнопка, соединяя с GND, делает его LOW."},
+   {"s":"Выводы A0–A5 можно использовать и как цифровые выходы.","a":true,"e":"Это биты PORTC: <code>pinMode(A0, OUTPUT)</code> — верно."},
+   {"s":"Чтобы зажечь красный светодиод (Vf = 2 В) от 5 В током 10 мА, нужен резистор 300 Ом.","a":true,"e":"R = (5 − 2) / 0,010 = 300 Ω; стандартное значение — 330 Ω."},
+   {"s":"Подавать сигнал 5 В прямо на выводы GPIO ESP32 безопасно.","a":false,"e":"ESP32 — логика 3,3 В. Для 5 В нужен делитель напряжения или преобразователь уровней."},
+   {"s":"Дребезг контактов бывает только у некачественных кнопок.","a":false,"e":"Дребезг есть у любого механического контакта; отличается лишь длительность."}]
   </script></div>
 </section>
 
 <section class="sec" data-toc="Итоговый тест" data-sub="Контроль">
   <h2>Итоговый тест</h2>
   <div class="w-quiz" data-title="Итоговый тест по лекции 5"><script type="application/json">
-  [{"q":"GPIO qisqartmasi nimani anglatadi?","o":["General Purpose Input/Output — umumiy maqsadli kirish-chiqish","Global Power Input/Output","Graphic Processing Input/Output","General Pulse Input/Oscillator"],"a":0,"e":"Dastur kirish yoki chiqish qilib sozlaydigan universal pin."},
-   {"q":"Arduino Uno’dagi D13 pini ATmega328P ning qaysi port bitiga mos?","o":["PB5","PD5","PC5","PB3"],"a":0,"e":"D8–D13 → PB0–PB5."},
-   {"q":"Qaysi registr pinning yo‘nalishini (kirish/chiqish) belgilaydi?","o":["DDRx","PORTx","PINx","SREG"],"a":0,"e":"Data Direction Register: 1 — chiqish, 0 — kirish."},
-   {"q":"Kirish rejimidagi pinda PORTx bitiga 1 yozilsa nima bo‘ladi?","o":["Ichki pull-up rezistor yoqiladi","Pin chiqishga aylanadi","Pin LOW bo‘ladi","Hech narsa o‘zgarmaydi"],"a":0,"e":"Bu INPUT_PULLUP ning registr darajasidagi ma’nosi."},
-   {"q":"Tugma INPUT_PULLUP rejimida GND ga ulangan. Bosilganda digitalRead() nima qaytaradi?","o":["LOW","HIGH","Tasodifiy qiymat","−1"],"a":0,"e":"Tugma pinni GND ga ulaydi — LOW. Mantiq teskari."},
-   {"q":"«Suzuvchi kirish» nima?","o":["Hech qayerga ulanmagan kirish — shovqin tufayli tasodifiy qiymat beradi","Juda tez o‘zgaradigan chiqish","PWM signali","Analog kirish"],"a":0,"e":"Shuning uchun pull-up yoki pull-down shart."},
+  [{"q":"Что означает сокращение GPIO?","o":["General Purpose Input/Output — ввод-вывод общего назначения","Global Power Input/Output","Graphic Processing Input/Output","General Pulse Input/Oscillator"],"a":0,"e":"Универсальный вывод, который программа настраивает как вход или выход."},
+   {"q":"Какому биту порта ATmega328P соответствует вывод D13 Arduino Uno?","o":["PB5","PD5","PC5","PB3"],"a":0,"e":"D8–D13 → PB0–PB5."},
+   {"q":"Какой регистр задает направление вывода (вход/выход)?","o":["DDRx","PORTx","PINx","SREG"],"a":0,"e":"Data Direction Register: 1 — выход, 0 — вход."},
+   {"q":"Что произойдет, если записать 1 в бит PORTx вывода в режиме входа?","o":["Включается внутренняя подтяжка","Вывод становится выходом","Вывод становится LOW","Ничего не меняется"],"a":0,"e":"Это смысл INPUT_PULLUP на уровне регистров."},
+   {"q":"Кнопка в режиме INPUT_PULLUP подключена к GND. Что вернет digitalRead() при нажатии?","o":["LOW","HIGH","Случайное значение","−1"],"a":0,"e":"Кнопка соединяет пин с GND — LOW. Логика инверсная."},
+   {"q":"Что такое «плавающий вход»?","o":["Ни к чему не подключенный вход — из-за помех дает случайные значения","Выход, который очень быстро меняется","Сигнал PWM","Аналоговый вход"],"a":0,"e":"Поэтому обязательна подтяжка вверх (pull-up) или вниз (pull-down)."},
    {"q":"Vcc = 5 V, LED Vf = 2,2 V, I = 14 mA. Hisoblangan R qancha?","o":["200 Ω","157 Ω","357 Ω","22 Ω"],"a":0,"e":"R = (5 − 2,2) / 0,014 = 2,8 / 0,014 = 200 Ω."},
-   {"q":"pinMode(8, OUTPUT) yozilmasdan digitalWrite(8, HIGH) chaqirilsa, LED qanday yonadi?","o":["Juda xira — faqat ichki pull-up orqali tok o‘tadi","Normal yorqinlikda","Miltillab","Umuman ta’sir qilmaydi va LED kuyadi"],"a":0,"e":"Pin kirishligicha qoladi, HIGH yozish pull-up’ni yoqadi."},
-   {"q":"Kontakt sakrashini dasturiy bartaraf etishning to‘g‘ri usuli qaysi?","o":["Holat o‘zgargach 20–50 ms kutib, barqaror qiymatni qabul qilish","digitalRead() ni ikki marta ketma-ket chaqirish","Tugmani A0 ga ulash","Serial.begin() tezligini oshirish"],"a":0,"e":"Debounce: o‘zgarishdan keyin vaqt oynasida qo‘shimcha o‘tishlarga e’tibor bermaslik."},
-   {"q":"Rele g‘altagini Arduino’ga qanday ulash kerak?","o":["Tranzistor orqali, g‘altakka parallel teskari diod bilan (yoki tayyor rele moduli)","To‘g‘ridan-to‘g‘ri D7 pinga","A0 pin orqali, analogWrite bilan","220 Ω rezistor orqali pinga"],"a":0,"e":"G‘altak toki pin imkoniyatidan katta, o‘chirishda esa kuchlanish sakrashi hosil bo‘ladi."}]
+   {"q":"Если вызвать digitalWrite(8, HIGH) без pinMode(8, OUTPUT), как будет гореть светодиод?","o":["Очень тускло — ток идет только через внутреннюю подтяжку","С нормальной яркостью","Мигая","Никак не влияет, и светодиод сгорает"],"a":0,"e":"Вывод остается входом, запись HIGH включает подтяжку."},
+   {"q":"Как правильно программно устранить дребезг контактов?","o":["После изменения состояния подождать 20–50 мс и принять устойчивое значение","Вызвать digitalRead() дважды подряд","Подключить кнопку к A0","Увеличить скорость Serial.begin()"],"a":0,"e":"Debounce: не обращать внимания на лишние переходы в окне времени после изменения."},
+   {"q":"Как подключить катушку реле к Arduino?","o":["Через транзистор, с обратным диодом параллельно катушке (или готовый модуль реле)","Напрямую к выводу D7","Через вывод A0 с помощью analogWrite","К пину через резистор 220 Ω"],"a":0,"e":"Ток катушки больше возможностей вывода, а при выключении возникает выброс напряжения."}]
   </script></div>
 </section>
 
@@ -1656,18 +1656,18 @@ oxirgiOqish = oqish;</pre>
     <li>Подготовьте ссылку на проект Wokwi или фото настоящей схемы и видео работы (10–20 с).</li>
   </ol>
   <div class="w-variant" data-title="Индивидуальное задание"><script type="application/json">
-  ["Pochtamat yacheykasi: tugma (kod qabul qilindi) bosilganda «qulf» LED’i 3 s yonadi, keyin o‘chadi; yonib turganda ikkinchi LED miltillaydi.",
-   "Yugurak chiroqlar: D8–D12 dagi 5 ta LED chapdan o‘ngga, keyin o‘ngdan chapga 150 ms dan yonadi (massiv va for siklidan foydalaning).",
-   "Metro turniketi: tugma bosilsa yashil LED 2 s yonadi, aks holda qizil LED doimiy yonadi.",
-   "Aqlli uy: bitta tugma bilan xona chirog‘ini yoqib-o‘chirish (toggle) va bosishlar sonini Serial’ga chiqarish.",
-   "Issiqxona signali: «eshik ochiq» kaliti (tugma) LOW bo‘lsa, ogohlantirish LED’i 2 Hz da miltillaydi.",
-   "Morze kodi: D13 da «SOS» (··· ––– ···) signalini 200/600 ms qisqa/uzun bilan cheksiz takrorlash.",
-   "Ikki tugma: biri LED’lar sonini oshiradi (0→5), ikkinchisi kamaytiradi; LED bar-indikator ko‘rinishida.",
-   "Reaksiya o‘yini: LED yonishi bilan tugmani bosing; reaksiya vaqtini (ms) Serial’ga chiqaring.",
-   "Ikkilik hisoblagich: har bosishda son 1 ga oshadi va 4 ta LED’da ikkilik ko‘rinishda (0000–1111) chiqadi.",
-   "Maktab qo‘ng‘irog‘i modeli: tugma bosilsa «qo‘ng‘iroq» LED’i 3 marta 1 s dan yonib-o‘chadi.",
-   "Sink ulanish tajribasi: bitta LED source, ikkinchisi sink ulangan; bir xil kod bilan ular qarama-qarshi yonishini ko‘rsating va tushuntiring.",
-   "Registrlar bilan Blink: D13 ni faqat DDRB/PORTB/PINB orqali (pinMode/digitalWrite’siz) 1 Hz da miltillating va oddiy usul bilan solishtiring."]
+  ["Ячейка постамата: при нажатии кнопки (код принят) светодиод «замок» горит 3 с и гаснет; пока он горит, мигает второй светодиод.",
+   "Бегущие огни: 5 светодиодов на D8–D12 зажигаются слева направо, затем справа налево по 150 мс (используйте массив и цикл for).",
+   "Турникет метро: при нажатии кнопки зеленый светодиод горит 2 с, иначе постоянно горит красный.",
+   "Умный дом: одной кнопкой включать и выключать свет в комнате (toggle) и выводить число нажатий в Serial.",
+   "Сигнализация теплицы: если выключатель «дверь открыта» (кнопка) в состоянии LOW, предупреждающий светодиод мигает с частотой 2 Гц.",
+   "Код Морзе: бесконечно повторять на D13 сигнал «SOS» (··· ––– ···) с короткими/длинными 200/600 мс.",
+   "Две кнопки: одна увеличивает число горящих светодиодов (0→5), другая уменьшает; в виде светодиодной шкалы.",
+   "Игра на реакцию: нажмите кнопку, как только загорится светодиод; выведите время реакции (мс) в Serial.",
+   "Двоичный счетчик: каждое нажатие увеличивает число на 1 и показывает его на 4 светодиодах в двоичном виде (0000–1111).",
+   "Модель школьного звонка: при нажатии кнопки светодиод «звонок» мигает 3 раза по 1 с.",
+   "Опыт с подключением sink: один светодиод подключен как source, другой как sink; покажите и объясните, что при одном коде они горят противоположно.",
+   "Blink на регистрах: мигайте D13 с частотой 1 Гц только через DDRB/PORTB/PINB (без pinMode/digitalWrite) и сравните с обычным способом."]
   </script></div>
   <div class="table-wrap"><div class="cap">Критерии оценивания (индивидуальное задание)</div>
   <table><thead><tr><th>Критерий</th><th>Баллы</th></tr></thead><tbody>
@@ -1888,7 +1888,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Ключевые понятия','Нажмите на карточку, чтобы увидеть определение');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>нажмите — определение</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' открыто';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Развернуть все'), b=el('button','btn sm','Свернуть все'), s=el('button','btn sm','↻ Перемешать'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};
@@ -2011,7 +2011,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Опыты</span><span class="w-title">'+esc(w.dataset.title||'Попробуйте и объясните')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, потом откройте <b>пояснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
+  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, после этого откройте <b>объяснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Развернуть все</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

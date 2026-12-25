@@ -612,7 +612,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/mikrokontroller/2_Laboratoriya_ishlari/08_Servo_motorni_boshqarish.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/mikrokontroller/en/2_Laboratoriya_ishlari/08_Servo_motorni_boshqarish.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/mikrokontroller/ru/2_Laboratoriya_ishlari/08_Servo_motorni_boshqarish.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/mikrokontroller/zh/2_Laboratoriya_ishlari/08_Servo_motorni_boshqarish.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/mikrokontroller/2_Laboratoriya_ishlari/08_Servo_motorni_boshqarish.html">
 </head>
 <body data-prog="mk">
-<script type="application/json" id="lesson-meta">{"id": "A08", "kind": "laboratoriya", "num": 8, "prog": "mk", "title": "控制舵机（Servo）", "lead": "停车场道闸、Uzum自提柜的锁、让太阳能板追踪太阳的转动机构——它们都靠舵机工作。本实验课中你将连接舵机、进行校准（找出实际的最小/最大脉冲），并用电位器、按钮和Serial Monitor命令控制它。各项任务在虚拟Arduino上自动检查。", "duration": "2 个学时（80 分钟）", "goals": ["把舵机正确接到 Arduino 上，并正确选择其电源", "使用 Servo.h 库的 attach()、write()、writeMicroseconds() 和 read() 函数", "校准舵机实际的脉宽上下限，并设置 attach(pin, min, max)", "编写用电位器、按键和 Serial 指令控制舵机的程序", "让舵机平滑（分步）运动，保护机构免受冲击", "在逻辑分析仪波形上分析结果并撰写报告"], "plan": ["控制舵机（Servo）"], "file": "08_Servo_motorni_boshqarish.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "A08", "kind": "laboratoriya", "num": 8, "prog": "mk", "title": "控制舵机（Servo）", "lead": "停车场道闸、Uzum自提柜的锁、让太阳能板追踪太阳的转动机构——它们都靠舵机工作。本实验课中你将连接舵机、进行校准（找出实际的最小/最大脉冲），并用电位器、按钮和Serial Monitor命令控制它。各项任务在虚拟Arduino上自动检查。", "duration": "2课时（80分钟）", "goals": ["把舵机正确接到 Arduino 上，并正确选择其电源", "使用 Servo.h 库的 attach()、write()、writeMicroseconds() 和 read() 函数", "校准舵机实际的脉宽上下限，并设置 attach(pin, min, max)", "编写用电位器、按键和 Serial 指令控制舵机的程序", "让舵机平滑（分步）运动，保护机构免受冲击", "在逻辑分析仪波形上分析结果并撰写报告"], "plan": ["控制舵机（Servo）"], "file": "08_Servo_motorni_boshqarish.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">µC</span><span>微控制器与编程</span></a>
@@ -650,14 +650,14 @@ code{color:var(--accent)}
   <h2>关键术语</h2>
   <div class="w-flip" data-title="8 个术语"><script type="application/json">
   [
-   {"t":"Servo.h","d":"这是一个 Arduino 的伺服器库，它可以控制多达 12 个伺服器，使用 Timer1."},
-   {"t":"attach(pin, min, max)","d":"Servoni pinga ulaydi; min/max — 0° va 180° ga mos impuls kengliklari (sukut bo‘yicha 544 va 2400 mks)."},
-   {"t":"write(burchak)","d":"旋转的角度为 0180°.超过 200 的值将被视为微秒."},
-   {"t":"writeMicroseconds(us)","d":"直接提供脉冲宽度，以便进行精确的校准."},
-   {"t":"机械终止","d":"伺服减速器上的机.如果从它上下命令，引擎会发动，电流会增加，伺服器就会升温."},
-   {"t":"Kalibrlash","d":"在实验中，为这个伺服器找到0°和180°的真实脉冲宽度."},
-   {"t":"Silliq harakat","d":"改变角度不是一次性的，而是小步骤的：机械和源头都会受到冲击."},
-   {"t":"Tashqi ta’minot","d":"Servolar uchun alohida 5–6 V manba; uning GND si Arduino GND bilan albatta umumiy."}
+   {"t":"Servo.h","d":"Arduino 的舵机库。在 Uno 上最多控制 12 个舵机，使用 Timer1。"},
+   {"t":"attach(pin, min, max)","d":"把舵机连接到引脚；min/max 是对应 0° 和 180° 的脉冲宽度（默认 544 和 2400 µs）。"},
+   {"t":"write(burchak)","d":"把舵机转到 0–180° 的角度。大于 200 的值按微秒处理。"},
+   {"t":"writeMicroseconds(us)","d":"直接设定脉冲宽度——用于精确校准。"},
+   {"t":"机械限位（end stop）","d":"舵机减速箱中的限位块。指令超出它时电机堵转，电流增大、舵机发热。"},
+   {"t":"校准","d":"通过实验找出这只舵机对应 0° 和 180° 的实际脉冲宽度。"},
+   {"t":"平滑运动","d":"分小步改变角度而不是一步到位，使机构和电源免受冲击。"},
+   {"t":"外部供电","d":"给舵机单独配 5–6 V 电源；其 GND 必须与 Arduino 的 GND 共地。"}
   ]
   </script></div>
 </section>
@@ -681,10 +681,10 @@ Servo s;
 
 <span class="tk">void</span> <span class="tb">loop</span>() { }</pre>
   <div class="w-tf" data-title="热身：4个要点"><script type="application/json">
-  [{"s":"服务器信号线需要PWM （~） 引脚.","a":false,"e":"Servo.h impulslarni taymer uzilishlari orqali istalgan raqamli pinda hosil qiladi."},
-   {"s":"<code>s.write(1500)</code> servoni 1500 mks impulsga o‘rnatadi.","a":true,"e":"200 dan katta qiymat mikrosekund deb qabul qilinadi (Servo.h xususiyati)."},
-   {"s":"Servo.h ishlatilganda Uno’ning 9 va 10-pinlarida analogWrite ishlamaydi.","a":true,"e":"图书馆占据了时间1."},
-   {"s":"<code>s.read()</code> servoning haqiqiy holatini datchikdan o‘qiydi.","a":false,"e":"它只能返回最后一个指令给出的角."}]
+  [{"s":"舵机信号线必须接 PWM（~）引脚。","a":false,"e":"Servo.h 借助定时器中断可在任意数字引脚上产生脉冲。"},
+   {"s":"<code>s.write(1500)</code> 给舵机设定 1500 µs 的脉冲。","a":true,"e":"大于 200 的值按微秒处理（Servo.h 的特性）。"},
+   {"s":"使用 Servo.h 时，Uno 的 9 和 10 号引脚无法使用 analogWrite。","a":true,"e":"该库占用了 Timer1。"},
+   {"s":"<code>s.read()</code> 从传感器读取舵机的实际位置。","a":false,"e":"它只返回最后一次指令的角度。"}]
   </script></div>
 </section>
 
@@ -745,13 +745,13 @@ Servo s;
   (function(){
     var w=document.getElementById('a08-cal'); if(!w) return;
     var MN, MX, sl=w.querySelector('.c-p'), cur=90, tgt=90, last=performance.now(), anim=false;
-    function nov(){ MN=560+5*Math.floor(Math.random()*29); MX=2250+5*Math.floor(Math.random()*31); w.querySelector('text').textContent='SERVO #'+(100+Math.floor(Math.random()*900)); sl.value=1500; w.querySelector('.c-mn').value=''; w.querySelector('.c-mx').value=''; w.querySelector('.c-msg').textContent='新的服务器已安装. 请查找它的边界.'; upd(); }
+    function nov(){ MN=560+5*Math.floor(Math.random()*29); MX=2250+5*Math.floor(Math.random()*31); w.querySelector('text').textContent='SERVO #'+(100+Math.floor(Math.random()*900)); sl.value=1500; w.querySelector('.c-mn').value=''; w.querySelector('.c-mx').value=''; w.querySelector('.c-msg').textContent='装上了一只新舵机。请找出它的限位范围。'; upd(); }
     function upd(){
       var us=+sl.value, lim=Math.max(MN,Math.min(MX,us)), over=us<MN?MN-us:(us>MX?us-MX:0);
       w.querySelector('.c-v').textContent=us; tgt=(lim-MN)*180/(MX-MN);
       var I=over>0?Math.min(650,180+over*3):10; w.querySelector('.c-i').textContent='≈ '+I+' mA';
       var b=w.querySelector('.c-bar i'); b.style.width=Math.max(3,I/650*100)+'%'; b.style.background=over>0?'var(--bad)':'var(--ok)';
-      w.querySelector('.c-st').innerHTML=over>0?'<span style="color:var(--bad)">状态： 动 电机正在推动机械制止器 （响声）</span>':'状态：静止 （伺服器保持角度）';
+      w.querySelector('.c-st').innerHTML=over>0?'<span style="color:var(--bad)">状态：堵转——电机正顶着机械限位（嗡嗡响）</span>':'状态：正常（舵机保持角度）';
       w.querySelector('.c-body').setAttribute('class','c-body'+(over>0?' shake':''));
       if(!anim){ anim=true; last=performance.now(); requestAnimationFrame(step); }
     }
@@ -759,10 +759,10 @@ Servo s;
     sl.addEventListener('input',upd);
     w.querySelector('.c-new').addEventListener('click',nov);
     w.querySelector('.c-chk').addEventListener('click',function(){ var a=parseInt(w.querySelector('.c-mn').value,10), b=parseInt(w.querySelector('.c-mx').value,10), m=w.querySelector('.c-msg');
-      if(isNaN(a)||isNaN(b)){ m.innerHTML=':ik-ogoh: Ikkala qiymatni ham kiriting.'; return; }
+      if(isNaN(a)||isNaN(b)){ m.innerHTML=':ik-ogoh: 请输入两个值。'; return; }
       var ea=Math.abs(a-MN), eb=Math.abs(b-MX);
-      if(ea<=15&&eb<=15) m.innerHTML=':ik-kubok: Aniq! Haqiqiy chegaralar: '+MN+' va '+MX+' mks. Dasturda: <code>s.attach(9, '+MN+', '+MX+');</code> — endi write(0) va write(180) servoni zo‘riqtirmaydi.';
-      else m.innerHTML=':ik-xato: Hali aniq emas: min xatosi '+ea+' mx，max 错误 '+eb+' mx （在± 15mx 的范围内）. '+(a<MN?'千里很小，所以它会在那儿. ':'')+(b>MX?'马克斯太大了，所以他会在那里.':''); });
+      if(ea<=15&&eb<=15) m.innerHTML=':ik-kubok: 完全正确！实际限位： '+MN+' va '+MX+' mks. Dasturda: <code>s.attach(9, '+MN+', '+MX+');</code>——现在 write(0) 和 write(180) 不会让舵机堵转了。';
+      else m.innerHTML=':ik-xato: 还不够准确：min 误差 '+ea+' µs，max 误差 '+eb+' µs（应在 ±15 µs 以内）。 '+(a<MN?'Min 太小——在该位置舵机会堵转。 ':'')+(b>MX?'Max 太大——在该位置舵机会堵转。':''); });
     nov();
   })();
   </script>
@@ -805,10 +805,10 @@ if(m[0]==='/') return m[1]==='*'?m.replace(/[^\n]/g,' '):'';
 if(m[0]==="'") return String(chr(m));
 S.push(m); return '\u0001'+(S.length-1)+'\u0002';});
 var L=s.split('\n'), i, j, m;
-for(i=0;i<L.length;i++){ if(/["']/.test(L[i])) throw uerr((i+1)+'-这行没有关闭副词.'); if(/\/\*/.test(L[i])) throw uerr((i+1)+'-行中的 /*注释 */ 没有关闭.'); }
+for(i=0;i<L.length;i++){ if(/["']/.test(L[i])) throw uerr((i+1)+'行：引号未闭合。'); if(/\/\*/.test(L[i])) throw uerr((i+1)+'行：/* 注释 */未闭合。'); }
 var cnt=function(a,b){return [(s.match(a)||[]).length,(s.match(b)||[]).length];};
-var c1=cnt(/\{/g,/\}/g); if(c1[0]!==c1[1]) throw uerr('Figurali qavslar soni teng emas: «{» — '+c1[0]+' ta, «}» — '+c1[1]+' ta.');
-var c2=cnt(/\(/g,/\)/g); if(c2[0]!==c2[1]) throw uerr('不等数的普通括号： （ '+c2[0]+' ta, «)» — '+c2[1]+' ta.');
+var c1=cnt(/\{/g,/\}/g); if(c1[0]!==c1[1]) throw uerr('花括号数量不匹配：“{” 有 '+c1[0]+' ta, «}» — '+c1[1]+' ta.');
+var c2=cnt(/\(/g,/\)/g); if(c2[0]!==c2[1]) throw uerr('圆括号数量不匹配：“(” 有 '+c2[0]+' ta, «)» — '+c2[1]+' ta.');
 for(i=0;i<L.length;i++){
 var ln=L[i].trim(); if(!ln||ln[0]==='#') continue;
 if(!/([\w\)\]]|\+\+|--)$/.test(ln)) continue;
@@ -817,7 +817,7 @@ j=i+1; while(j<L.length&&!L[j].trim()) j++;
 var nx=j<L.length?L[j].trim():'';
 if(nx[0]==='}'&&!(/(\)|\+\+|--)$/.test(ln)||/=/.test(ln)||/^return\b/.test(ln))) continue;
 if(nx[0]==='{'||nx[0]===')'||/^(&&|\|\||[+\-*\/%?:.,])/.test(nx)) continue;
-throw uerr((i+1)+'-qator oxirida nuqta-vergul (;) yo‘q: «'+ln.replace(/\u0001\d+\u0002/g,'"…"')+'.Arduino编译器将此视为一个错误.');
+throw uerr((i+1)+'行末尾缺少分号（;）：“'+ln.replace(/\u0001\d+\u0002/g,'"…"')+'”。Arduino编译器会认为这是错误。');
 }
 var info={servo:false,funcs:[],ints:{},floats:{},bytes:{},chars:{},types:{}};
 function rec(t,n){ info.types[n]=t; if(/float|double/.test(t)) info.floats[n]=1; else if(/bool|String/.test(t)) {} else if(/^char/.test(t)) {info.chars[n]=1;info.ints[n]=1;} else if(/byte|uint8_t|unsigned\s+char/.test(t)) {info.bytes[n]=1;} else info.ints[n]=1; }
@@ -889,17 +889,17 @@ var NAMES=['HIGH','LOW','INPUT','OUTPUT','INPUT_PULLUP','LED_BUILTIN','A0','A1',
 function compile(src){
 var t=translate(src), f;
 try{ f=new AF(NAMES.join(','),'"use strict";\n'+t.js+'\n;return {setup:(typeof setup==="function")?setup:null, loop:(typeof loop==="function")?loop:null};'); }
-catch(e){ throw uerr('Sintaksis xatosi: '+e.message+'. Qavslar, nuqta-vergul va kalit so‘zlarni tekshiring (simulyator C++ ning soddalashtirilgan qismini tushunadi).'); }
+catch(e){ throw uerr('语法错误： '+e.message+'。请检查括号、分号和关键字（模拟器只能识别C++的简化子集）。'); }
 return {f:f,info:t.info,js:t.js};
 }
 function uzErr(e){
 if(e&&e.uz) return e.message;
 var m=String(e&&e.message||e), r;
-if((r=/^(\w+) is not defined/.exec(m))) return '«'+r[1]+'无法找到名称：未声明变量，错误拼写或模拟器中不存在该函数.';
-if((r=/(\S+) is not a function/.exec(m))) return '«'+r[1]+'不是函数或在模拟器中不支持.';
-if(/Assignment to constant/.test(m)) return '不能更改 const （或 #define） 的值.';
-if(/before initialization/.test(m)) return '在声明变量之前使用： '+m;
-return '运行时间错误： '+m;
+if((r=/^(\w+) is not defined/.exec(m))) return '«'+r[1]+'”未找到：变量未声明、名称拼错，或模拟器中没有该函数。';
+if((r=/(\S+) is not a function/.exec(m))) return '«'+r[1]+'”——不是函数，或模拟器不支持。';
+if(/Assignment to constant/.test(m)) return 'const（或#define）的值不能修改。';
+if(/before initialization/.test(m)) return '变量在声明之前就被使用了： '+m;
+return '运行时错误： '+m;
 }
 function makeRT(B, opt){
 var rt={T:0,stop:false,k:0,ops:0,loops:0,fast:!!opt.fast,speed:opt.speed||1,mode:[],val:[],pwm:[],log:[],ser:'',serOn:false,baud:0,sin:[],warn:{},maxT:opt.maxT||1e15,script:(opt.script||[]).slice().sort(function(a,b){return a.t-b.t;}),servos:[]};
@@ -914,7 +914,7 @@ var tg=t0+rt.T/rt.speed, now=performance.now();
 if(tg-now>3){ await sleep(Math.min(tg-now,250)); } else if(++rt.k%60===0){ await sleep(0); }
 chk(); }
 function W(key,msg){ if(rt.warn[key]) return; rt.warn[key]=1; B.note(msg); }
-function pinOk(p){ p=Number(p); if(!(p>=0&&p<20&&Math.floor(p)===p)) throw uerr('没有这样的引脚： '+p+' (Uno’da 0–13 raqamli va A0–A5 analog pinlar bor).'); return p; }
+function pinOk(p){ p=Number(p); if(!(p>=0&&p<20&&Math.floor(p)===p)) throw uerr('没有这个引脚： '+p+' （Uno有数字引脚0–13和模拟引脚A0–A5）。'); return p; }
 function lg(p,k,v){ rt.log.push({t:rt.T,p:p,k:k,v:v}); if(rt.log.length>60000) rt.log.splice(0,10000); }
 function fmt(x,f){
 if(x&&x.__f!==undefined){ return Number(x.__f).toFixed(f===undefined?2:f); }
@@ -922,7 +922,7 @@ if(x&&x.__c!==undefined){ return String.fromCharCode(x.__c); }
 if(typeof x==='number'){ if(f===2||f===8||f===16){ if(Number.isInteger(x)) return (x>>>0).toString(f).toUpperCase(); } if(f===10&&Number.isInteger(x)) return String(x); if(!Number.isInteger(x)||f!==undefined) return x.toFixed(f===undefined?2:f); return String(x); }
 if(typeof x==='boolean') return x?'1':'0';
 return String(x); }
-function sout(t){ if(!rt.serOn){ W('ser','Serial.begin() chaqirilmagan — haqiqiy platada Serial Monitor’da hech narsa chiqmaydi. setup() ichiga Serial.begin(9600); yozing.'); return; }
+function sout(t){ if(!rt.serOn){ W('ser','未调用Serial.begin()——在真实开发板上Serial Monitor不会显示任何内容。请在setup()中写上Serial.begin(9600);。'); return; }
 rt.ser+=t; if(rt.ser.length>40000) rt.ser=rt.ser.slice(-30000); B.serial(t); rt.T+=t.length*10000/(rt.baud||9600); }
 var Serial={begin:function(b){rt.serOn=true;rt.baud=b||9600;},end:function(){rt.serOn=false;},
 print:function(x,f){sout(fmt(x,f));},println:function(x,f){sout((x===undefined?'':fmt(x,f))+'\r\n');},write:function(c){sout(typeof c==='number'?String.fromCharCode(c):String(c));},
@@ -932,19 +932,19 @@ readStringUntil:function(t){scr();var s='';while(rt.sin.length){var c=rt.sin.shi
 readString:function(){scr();var s='';while(rt.sin.length)s+=String.fromCharCode(rt.sin.shift());return s;},flush:function(){},setTimeout:function(){}};
 function Servo(){this.pin=-1;this.a=90;this.mn=544;this.mx=2400;}
 Servo.prototype.attach=function(p,mn,mx){this.pin=pinOk(p);if(mn)this.mn=mn;if(mx)this.mx=mx;rt.mode[this.pin]='SERVO';if(rt.servos.indexOf(this)<0)rt.servos.push(this);lg(this.pin,'s',this.a);return 1;};
-Servo.prototype.write=function(v){v=Number(v); if(v>=200){ this.writeMicroseconds(v); return; } this.a=Math.max(0,Math.min(180,Math.trunc(v))); if(this.pin<0){W('sv','Servo.write() attach() dan oldin chaqirildi — servo hali pinga ulanmagan.');return;} lg(this.pin,'s',this.a);};
+Servo.prototype.write=function(v){v=Number(v); if(v>=200){ this.writeMicroseconds(v); return; } this.a=Math.max(0,Math.min(180,Math.trunc(v))); if(this.pin<0){W('sv','在attach()之前调用了Servo.write()——舵机尚未绑定到引脚。');return;} lg(this.pin,'s',this.a);};
 Servo.prototype.writeMicroseconds=function(us){us=Math.max(this.mn,Math.min(this.mx,Number(us)));this.a=(us-this.mn)*180/(this.mx-this.mn);if(this.pin>=0)lg(this.pin,'s',this.a);};
 Servo.prototype.read=function(){return Math.round(this.a);};
 Servo.prototype.attached=function(){return this.pin>=0;};
 Servo.prototype.detach=function(){if(this.pin>=0){rt.mode[this.pin]='INPUT';lg(this.pin,'s',-1);}this.pin=-1;};
 var api={HIGH:1,LOW:0,INPUT:'INPUT',OUTPUT:'OUTPUT',INPUT_PULLUP:'INPUT_PULLUP',LED_BUILTIN:13,A0:14,A1:15,A2:16,A3:17,A4:18,A5:19,DEC:10,HEX:16,BIN:2,OCT:8,PI:Math.PI,
-pinMode:function(p,m){p=pinOk(p); if(['INPUT','OUTPUT','INPUT_PULLUP'].indexOf(m)<0) throw uerr('pinMode：模式必须是INPUT，OUTPUT或INPUT_PULLUP.'); rt.mode[p]=m; lg(p,'m',m);},
-digitalWrite:function(p,v){p=pinOk(p); v=v?1:0; if(rt.mode[p]==='SERVO') return; if(rt.mode[p]!=='OUTPUT'){ W('dw'+p,p+'-pin OUTPUT qilinmagan (pinMode('+p+'没有） 在真正的电路板上，LED发光非常暗或完全不亮.'); }
+pinMode:function(p,m){p=pinOk(p); if(['INPUT','OUTPUT','INPUT_PULLUP'].indexOf(m)<0) throw uerr('pinMode：模式必须是INPUT、OUTPUT或INPUT_PULLUP。'); rt.mode[p]=m; lg(p,'m',m);},
+digitalWrite:function(p,v){p=pinOk(p); v=v?1:0; if(rt.mode[p]==='SERVO') return; if(rt.mode[p]!=='OUTPUT'){ W('dw'+p,p+'-pin OUTPUT qilinmagan (pinMode('+p+', OUTPUT)缺失）——在真实开发板上LED会非常暗或根本不亮。'); }
 if(rt.val[p]!==v||rt.pwm[p]>=0){ rt.val[p]=v; rt.pwm[p]=-1; lg(p,'d',v); } },
-digitalRead:function(p){p=pinOk(p); scr(); rt.T+=0.004; if(rt.mode[p]==='OUTPUT') return rt.val[p]; var r=B.read(p,rt.mode[p]); if(r===undefined||r===null){ if(rt.mode[p]==='INPUT_PULLUP') return 1; W('fl'+p,p+'-没有任何链接的输入是浮动的，值随机.'); return Math.random()<.5?1:0; } return r?1:0;},
-analogRead:function(p){ p=Number(p); if(p>=0&&p<=5) p+=14; if(!(p>=14&&p<=19)) throw uerr('analogRead只能在 A0A5 引脚上运行 （已提供： '+p+').'); scr(); rt.T+=0.112; var v=B.analog(p-14); return Math.round(Math.max(0,Math.min(1023,v||0)));},
+digitalRead:function(p){p=pinOk(p); scr(); rt.T+=0.004; if(rt.mode[p]==='OUTPUT') return rt.val[p]; var r=B.read(p,rt.mode[p]); if(r===undefined||r===null){ if(rt.mode[p]==='INPUT_PULLUP') return 1; W('fl'+p,p+'号引脚未连接任何东西——输入“悬空”（floating），数值随机。'); return Math.random()<.5?1:0; } return r?1:0;},
+analogRead:function(p){ p=Number(p); if(p>=0&&p<=5) p+=14; if(!(p>=14&&p<=19)) throw uerr('analogRead只能用于A0–A5引脚（给出的是： '+p+').'); scr(); rt.T+=0.112; var v=B.analog(p-14); return Math.round(Math.max(0,Math.min(1023,v||0)));},
 analogWrite:function(p,v){ p=pinOk(p); v=Math.trunc(Number(v)); if(!isFinite(v)) v=0; if(v<0)v=0; if(v>255)v=255; if(rt.mode[p]==='SERVO') return; rt.mode[p]='OUTPUT';
-if(PWMP.indexOf(p)<0){ W('pw'+p,p+'-pin PWM emas (Uno’da PWM: 3, 5, 6, 9, 10, 11). analogWrite bu yerda faqat LOW (<128) yoki HIGH (≥128) beradi.'); var dv=v<128?0:1; if(rt.val[p]!==dv||rt.pwm[p]>=0){rt.val[p]=dv;rt.pwm[p]=-1;lg(p,'d',dv);} return; }
+if(PWMP.indexOf(p)<0){ W('pw'+p,p+'号引脚不是PWM引脚（Uno的PWM引脚：3、5、6、9、10、11）。这里analogWrite只能给出LOW（<128）或HIGH（≥128）。'); var dv=v<128?0:1; if(rt.val[p]!==dv||rt.pwm[p]>=0){rt.val[p]=dv;rt.pwm[p]=-1;lg(p,'d',dv);} return; }
 if(rt.pwm[p]!==v){ rt.pwm[p]=v; rt.val[p]=v>=128?1:0; lg(p,'a',v);} },
 delay:async function(ms){ ms=Number(ms)||0; if(ms<0) ms=0; var end=rt.T+ms; while(rt.T<end){ var st=Math.min(end-rt.T, rt.fast?1e9:40); rt.T+=st; if(rt.fast&&rt.T>=rt.maxT){rt.T=rt.maxT;} await sync(); } },
 delayMicroseconds:async function(us){ rt.T+=Number(us)/1000; await sync(); },
@@ -1004,24 +1004,24 @@ if(!document.getElementById('mkb-css')){var st=document.createElement('style');s
 var parts=cfg.parts||[], B={st:{an:{},btn:{}}}, rt=null, running=false, motorAng={}, last=performance.now(), laWin=4000;
 parts.forEach(function(p){ if(p.t==='pot'||p.t==='ldr'||p.t==='lm35') B.st.an[p.ch]=p.v!==undefined?p.v:512; });
 root.classList.add('mkb');
-var h='<h4>'+(cfg.title||':ik-kompyuter: Virtual Arduino Uno')+'</h4><div class="mkb-top"><div class="mkb-uno">'+unoSVG()+'</div><div class="mkb-parts">';
+var h='<h4>'+(cfg.title||':ik-kompyuter: 虚拟 Arduino Uno')+'</h4><div class="mkb-top"><div class="mkb-uno">'+unoSVG()+'</div><div class="mkb-parts">';
 parts.forEach(function(p,i){ h+='<div class="mkb-part" data-i="'+i+'"><b>'+(p.n||p.t)+'</b>'+partHTML(p)+'</div>'; });
 h+='</div></div><div class="mkb-ed"><div><div class="mkb-bar">'+
-'<button class="btn sm primary mkb-run" type="button">:ik-ijro: Ishga tushirish</button><button class="btn sm mkb-stop" type="button" disabled>:ik-toxta: To‘xtatish</button>'+
-'<select class="mkb-sp" aria-label="Tezlik"><option value="1">1× (real vaqt)</option><option value="4">4×</option><option value="20">20×</option></select>'+
+'<button class="btn sm primary mkb-run" type="button">:ik-ijro: 运行</button><button class="btn sm mkb-stop" type="button" disabled>:ik-toxta: 停止</button>'+
+'<select class="mkb-sp" aria-label="Tezlik"><option value="1">1×（实时）</option><option value="4">4×</option><option value="20">20×</option></select>'+
 '<button class="btn sm mkb-reset" type="button">:ik-takror: Asl kod</button></div>'+
 '<textarea class="mkb-code" spellcheck="false" aria-label="Arduino kodi"></textarea></div><div>'+
 '<div class="mkb-bar"><b style="font-size:.85rem">Serial Monitor</b><span class="mkb-t mkb-v" style="margin-left:auto">t = 0 ms</span><button class="btn sm mkb-clr" type="button">Tozalash</button></div>'+
-'<div class="mkb-ser" aria-live="polite"></div><div class="mkb-in"><input class="mkb-sin" placeholder="Serial’ga yuborish (Enter)" aria-label="Serial kiritish"><button class="btn sm mkb-send" type="button">Yuborish</button></div>'+
-'<canvas class="mkb-la" width="640" height="150" style="height:'+(cfg.plot?160:Math.max(100,30+36*((cfg.la||[]).length||2)))+'px" aria-label="Mantiqiy analizator"></canvas><div class="mkb-v mkb-lal" style="text-align:left">'+(cfg.plot?'串行绘图器：绘制每行中的第一个数字':'逻辑分析器： 最后4秒')+'</div></div></div>'+
-'<div class="mkb-msg" aria-live="polite">点击"启动"按来编辑代码 （Ctrl+Enter也可以）.</div>';
-if(cfg.missions&&cfg.missions.length){ h+='<div class="mkb-ms">'; cfg.missions.forEach(function(m,i){ h+='<div class="mkb-mi" data-m="'+i+'"><span class="mkb-tag">MISSIYA '+(i+1)+'</span> <b>'+m.t+'</b><p>'+m.d+'</p><div class="mkb-bar"><button class="btn sm mkb-load" type="button">:ik-kod: Boshlang‘ich kod</button><button class="btn sm primary mkb-chk" type="button">:ik-tekshir: Tekshirish</button><button class="btn sm mkb-sol" type="button">:ik-yechim: Yechim</button></div></div>'; }); h+='</div>'; }
+'<div class="mkb-ser" aria-live="polite"></div><div class="mkb-in"><input class="mkb-sin" placeholder="Serial’ga yuborish (Enter)" aria-label="Serial kiritish"><button class="btn sm mkb-send" type="button">发送</button></div>'+
+'<canvas class="mkb-la" width="640" height="150" style="height:'+(cfg.plot?160:Math.max(100,30+36*((cfg.la||[]).length||2)))+'px" aria-label="Mantiqiy analizator"></canvas><div class="mkb-v mkb-lal" style="text-align:left">'+(cfg.plot?'Serial Plotter：绘制每行的第一个数':'逻辑分析仪：最近4秒')+'</div></div></div>'+
+'<div class="mkb-msg" aria-live="polite">修改代码后按“运行”（Ctrl+Enter同样可用）。</div>';
+if(cfg.missions&&cfg.missions.length){ h+='<div class="mkb-ms">'; cfg.missions.forEach(function(m,i){ h+='<div class="mkb-mi" data-m="'+i+'"><span class="mkb-tag">MISSIYA '+(i+1)+'</span> <b>'+m.t+'</b><p>'+m.d+'</p><div class="mkb-bar"><button class="btn sm mkb-load" type="button">:ik-kod: 初始代码</button><button class="btn sm primary mkb-chk" type="button">:ik-tekshir: 检查</button><button class="btn sm mkb-sol" type="button">:ik-yechim: 答案</button></div></div>'; }); h+='</div>'; }
 root.innerHTML=h;
 var $=function(c){return root.querySelector(c);}, ta=$('.mkb-code'), ser=$('.mkb-ser'), msg=$('.mkb-msg'), la=$('.mkb-la'), plot=[], pend='', sbuf='';
 ta.value=cfg.code||'';
 ta.addEventListener('keydown',function(e){ if(e.key==='Tab'){e.preventDefault();var a=ta.selectionStart;ta.value=ta.value.slice(0,a)+'  '+ta.value.slice(ta.selectionEnd);ta.selectionStart=ta.selectionEnd=a+2;} if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();start();} });
 function say(t,c){ msg.className='mkb-msg'+(c?' '+c:''); msg.innerHTML=t; }
-B.note=function(t){ ser.insertAdjacentHTML('beforeend','<span style="color:#FBBF24">[simulyator] '+esc(t)+'</span>\n'); ser.scrollTop=ser.scrollHeight; };
+B.note=function(t){ ser.insertAdjacentHTML('beforeend','<span style="color:#FBBF24">[模拟器] '+esc(t)+'</span>\n'); ser.scrollTop=ser.scrollHeight; };
 B.serial=function(t){ if(rt&&rt.fast) return; sbuf+=t; };
 function addPlot(txt){ var ls=(pend+txt).split('\n'); pend=ls.pop(); ls.forEach(function(l){var mm=l.match(/-?\d+(\.\d+)?/); if(mm){plot.push(Number(mm[0])); if(plot.length>300) plot.shift();}}); }
 function flushSer(){ if(!sbuf) return; ser.appendChild(document.createTextNode(sbuf)); if(cfg.plot) addPlot(sbuf); sbuf='';
@@ -1042,8 +1042,8 @@ else if(p.t==='rgb'){ var c=p.pins.map(function(q){return Math.round(255*lv(q));
 else if(p.t==='pot'||p.t==='ldr'||p.t==='lm35'){ var v=B.st.an[p.ch], ad=Math.round(B.analog(p.ch)); el.querySelector('.mkb-v').textContent=(p.t==='pot'?'':p.t==='lm35'?(v+' °C → '):(v+' lx → '))+'A'+p.ch+' ≈ '+ad+' ('+(ad*5/1023).toFixed(2)+' V)'; var kn=el.querySelector('.mkb-kn'); if(kn) kn.setAttribute('transform','rotate('+(-135+270*ad/1023).toFixed(1)+' 30 30)'); var rr=el.querySelector('input[type=range]'); if(rr&&+rr.value!==v) rr.value=v; }
 else if(p.t==='servo'){ var a=null; if(rt) rt.servos.forEach(function(s){ if(s.pin===p.pin) a=s.a; }); var arm=el.querySelector('.mkb-arm'); var aa=(a===null?90:a); arm.setAttribute('transform','rotate('+(-aa).toFixed(1)+' 60 60)'); el.querySelector('.mkb-v').textContent=a===null?'ulanmagan':('burchak: '+Math.round(a)+'°'); }
 else if(p.t==='motor'||p.t==='motorT'){ var sp, dir='';
-if(p.t==='motorT'){ sp=lv(p.pin); dir=sp>0?'aylanmoqda':'to‘xtagan'; }
-else { var e1=p.en===undefined?1:lv(p.en), i1=lv(p.in1)>=0.5, i2=lv(p.in2)>=0.5; if(i1&&!i2){sp=e1;dir='oldinga';} else if(!i1&&i2){sp=-e1;dir='orqaga';} else if(i1&&i2){sp=0;dir='tormoz (IN1=IN2=HIGH)';} else {sp=0;dir='erkin to‘xtash';} if(e1===0&&(i1!==i2)) dir='EN=0, to‘xtagan'; }
+if(p.t==='motorT'){ sp=lv(p.pin); dir=sp>0?'aylanmoqda':'已停止'; }
+else { var e1=p.en===undefined?1:lv(p.en), i1=lv(p.in1)>=0.5, i2=lv(p.in2)>=0.5; if(i1&&!i2){sp=e1;dir='oldinga';} else if(!i1&&i2){sp=-e1;dir='orqaga';} else if(i1&&i2){sp=0;dir='tormoz (IN1=IN2=HIGH)';} else {sp=0;dir='自由停车';} if(e1===0&&(i1!==i2)) dir='EN=0，已停止'; }
 var k=p.n||'m'; motorAng[k]=((motorAng[k]||0)+sp*dt*0.9)%360; el.querySelector('.mkb-rot').setAttribute('transform','rotate('+motorAng[k].toFixed(1)+' 50 50)'); el.querySelector('.mkb-v').textContent=dir+(sp?(' · '+Math.round(Math.abs(sp)*100)+'%'):''); }
 });
 root.querySelectorAll('.mkb-p').forEach(function(c){ var p=+c.getAttribute('data-p'), x=lv(p), m=rt?rt.mode[p]:'INPUT'; c.setAttribute('fill',m==='SERVO'?'#FB923C':(x>0?'rgba(74,222,128,'+(0.3+0.7*x).toFixed(2)+')':(m==='OUTPUT'?'#1f2937':'#111'))); });
@@ -1053,9 +1053,9 @@ drawLA();
 function drawLA(){
 var cw=la.clientWidth|0, chh=la.clientHeight|0; if(cw>0&&(la.width!==cw||la.height!==chh)){la.width=cw;la.height=chh;} var g=la.getContext('2d'), W=la.width, Hh=la.height; g.clearRect(0,0,W,Hh); g.font='11px monospace';
 if(cfg.plot){ g.strokeStyle='rgba(255,255,255,.08)'; for(var y=0;y<=4;y++){g.beginPath();g.moveTo(0,10+y*(Hh-20)/4);g.lineTo(W,10+y*(Hh-20)/4);g.stroke();}
-if(plot.length<2){g.fillStyle='#6E8F78';g.fillText('Serial.println(qiymat) chiqargan sonlar shu yerda chiziladi',10,Hh/2);return;}
+if(plot.length<2){g.fillStyle='#6E8F78';g.fillText('Serial.println(qiymat)输出的数值在此绘图',10,Hh/2);return;}
 var mn=Math.min.apply(null,plot), mx=Math.max.apply(null,plot); if(mx-mn<1){mx+=1;mn-=1;} g.strokeStyle='#4ADE80'; g.lineWidth=2; g.beginPath(); plot.forEach(function(v,i){var x=i*W/299, yy=Hh-10-(v-mn)/(mx-mn)*(Hh-20); if(i)g.lineTo(x,yy);else g.moveTo(x,yy);}); g.stroke(); g.lineWidth=1; g.fillStyle='#A8C7B2'; g.fillText('max '+mx,4,12); g.fillText('min '+mn,4,Hh-3); return; }
-var pins=cfg.la||[]; if(!rt||!pins.length){ g.fillStyle='#6E8F78'; g.fillText('这里绘制了应用程序运行时引脚的位置',10,Hh/2); return; }
+var pins=cfg.la||[]; if(!rt||!pins.length){ g.fillStyle='#6E8F78'; g.fillText('程序运行时引脚状态在此绘出',10,Hh/2); return; }
 var t1=Math.max(rt.T,1), t0=Math.max(0,t1-laWin), rowH=(Hh-14)/pins.length;
 var X=function(t){return 40+(t-t0)/(t1-t0||1)*(W-46);};
 pins.forEach(function(p,ri){ var y0=2+ri*rowH, yH=y0+5, yL=y0+rowH-5; g.fillStyle='#6E8F78'; g.fillText(p>=14?('A'+(p-14)):('D'+p),2,y0+rowH/2+3);
@@ -1075,42 +1075,42 @@ var raf=0; function loopUI(){ flushSer(); upd(); if(running) raf=requestAnimatio
 async function start(){
 if(running) return; var prog;
 try{ prog=compile(ta.value); }catch(e){ say(':ik-xato: '+esc(uzErr(e)),'bad'); return; }
-ser.textContent=''; plot=[]; pend=''; laWin=4000; lal('逻辑分析器： 最后4秒');
-rt=makeRT(B,{speed:+$('.mkb-sp').value}); running=true; $('.mkb-run').disabled=true; $('.mkb-stop').disabled=false; say(':ik-ijro: Dastur ishlayapti… To‘xtatish uchun «To‘xtatish» tugmasini bosing.');
+ser.textContent=''; plot=[]; pend=''; laWin=4000; lal('逻辑分析仪：最近4秒');
+rt=makeRT(B,{speed:+$('.mkb-sp').value}); running=true; $('.mkb-run').disabled=true; $('.mkb-stop').disabled=false; say(':ik-ijro: 程序运行中……按“停止”按钮可停止。');
 loopUI();
-try{ await rt.go(prog); if(!rt.stop) say(':ik-ok: Dastur tugadi.','ok'); else say(':ik-toxta: To‘xtatildi. Virtual vaqt: '+(rt.T/1000).toFixed(2)+' s.'); }
+try{ await rt.go(prog); if(!rt.stop) say(':ik-ok: 程序结束。','ok'); else say(':ik-toxta: 已停止。虚拟时间： '+(rt.T/1000).toFixed(2)+' s.'); }
 catch(e){ say(':ik-xato: '+esc(uzErr(e)),'bad'); }
 running=false; $('.mkb-run').disabled=false; $('.mkb-stop').disabled=true; flushSer(); upd();
 }
 $('.mkb-run').addEventListener('click',start);
 $('.mkb-stop').addEventListener('click',function(){ if(rt) rt.stop=true; });
 $('.mkb-sp').addEventListener('change',function(){ if(rt) rt.setSpeed(+this.value); });
-$('.mkb-reset').addEventListener('click',function(){ ta.value=cfg.code||''; say('返回了原始代码'); });
+$('.mkb-reset').addEventListener('click',function(){ ta.value=cfg.code||''; say('已恢复原始代码。'); });
 $('.mkb-clr').addEventListener('click',function(){ ser.textContent=''; plot=[]; drawLA(); });
-var send=function(){ var v=$('.mkb-sin').value; if(rt&&running){ for(var i=0;i<v.length;i++) rt.sin.push(v.charCodeAt(i)); rt.sin.push(10); ser.insertAdjacentHTML('beforeend','<span style="color:#60A5FA">&gt; '+esc(v)+'</span>\n'); } else say('首先运行该应用程序，然后将其发送到Serial.'); $('.mkb-sin').value=''; };
+var send=function(){ var v=$('.mkb-sin').value; if(rt&&running){ for(var i=0;i<v.length;i++) rt.sin.push(v.charCodeAt(i)); rt.sin.push(10); ser.insertAdjacentHTML('beforeend','<span style="color:#60A5FA">&gt; '+esc(v)+'</span>\n'); } else say('请先运行程序，再向Serial发送。'); $('.mkb-sin').value=''; };
 $('.mkb-send').addEventListener('click',send); $('.mkb-sin').addEventListener('keydown',function(e){ if(e.key==='Enter') send(); });
 async function mission(i){
 var M=cfg.missions[i]; if(running){ if(rt) rt.stop=true; await sleep(80); }
 var prog; try{ prog=compile(ta.value); }catch(e){ say(':ik-xato: '+esc(uzErr(e)),'bad'); return; }
 var save=JSON.stringify(B.st); if(M.st){ var a, b; for(a in (M.st.an||{})) B.st.an[a]=M.st.an[a]; for(b in (M.st.btn||{})) B.st.btn[b]=M.st.btn[b]; }
-say(':ik-kutish: Tekshirilmoqda: dastur virtual '+(M.dur/1000)+' 在加速模式下运行...');
+say(':ik-kutish: 正在检查：程序正以加速模式运行，虚拟时长 '+(M.dur/1000)+' 秒……');
 ser.textContent='';
 var r=makeRT(B,{fast:true,maxT:M.dur,script:M.script}), er=null;
 try{ await r.go(prog); }catch(e){ er=e; }
 B.st=JSON.parse(save); rt=r; ser.appendChild(document.createTextNode(r.ser.slice(-6000))); ser.scrollTop=ser.scrollHeight; plot=[]; pend=''; if(cfg.plot) addPlot(r.ser.slice(-8000));
-laWin=Math.max(1000,M.dur); lal('逻辑分析器：整个检查 '+(M.dur/1000)+' soniyasi');
+laWin=Math.max(1000,M.dur); lal('逻辑分析仪：整个检查时段， '+(M.dur/1000)+' soniyasi');
 upd();
 if(er){ say(':ik-xato: '+esc(uzErr(er)),'bad'); return; }
-var res; try{ res=M.check(helpers(r)); }catch(e){ res={ok:false,m:'Tekshiruvda xato: '+e.message}; }
+var res; try{ res=M.check(helpers(r)); }catch(e){ res={ok:false,m:'检查出错： '+e.message}; }
 if(res===true) res={ok:true}; if(res===false||!res) res={ok:false};
 var el=root.querySelector('.mkb-mi[data-m="'+i+'"]');
-if(res.ok){ el.classList.add('done'); say(':ik-kubok: Missiya '+(i+1)+' bajarildi! '+(res.m||''),'ok'); }
-else say(':ik-xato: Hali emas. '+(res.m||'再读一遍这些要求.'),'bad');
+if(res.ok){ el.classList.add('done'); say(':ik-kubok: 任务 '+(i+1)+' 已完成！ '+(res.m||''),'ok'); }
+else say(':ik-xato: 还不行。 '+(res.m||'请重新阅读要求。'),'bad');
 }
 root.querySelectorAll('.mkb-mi').forEach(function(el){ var i=+el.dataset.m, M=cfg.missions[i];
-el.querySelector('.mkb-load').addEventListener('click',function(){ ta.value=M.start||cfg.code||''; say('Missiya '+(i+1)+' 已加载源代码'); });
+el.querySelector('.mkb-load').addEventListener('click',function(){ ta.value=M.start||cfg.code||''; say('Missiya '+(i+1)+' 的初始代码已加载。'); });
 el.querySelector('.mkb-chk').addEventListener('click',function(){ mission(i); });
-el.querySelector('.mkb-sol').addEventListener('click',function(){ ta.value=M.sol; say(':ik-yechim: Namunaviy yechim yuklandi. Avval o‘zingiz urinib ko‘rganingizga ishonch hosil qiling!'); }); });
+el.querySelector('.mkb-sol').addEventListener('click',function(){ ta.value=M.sol; say(':ik-yechim: 已加载参考答案。请确认你已经先自己尝试过！'); }); });
 upd();
 return {B:B,start:start,code:function(c){ta.value=c;},getRT:function(){return rt;},mission:mission};
 }
@@ -1119,9 +1119,9 @@ if(p.t==='led'||p.t==='rgb') return '<div class="mkb-led"></div><div class="mkb-
 if(p.t==='pot'||p.t==='ldr'||p.t==='lm35'){ var mn=0,mx=1023; if(p.t==='ldr'){mn=1;mx=1000;} if(p.t==='lm35'){mn=-10;mx=60;} var v=p.v!==undefined?p.v:512;
 return (p.t==='pot'?'<svg viewBox="0 0 60 60" width="46" height="46" style="display:block;margin:0 auto"><circle cx="30" cy="30" r="24" fill="#1e3a8a" stroke="#93c5fd" stroke-width="2"/><g class="mkb-kn"><line x1="30" y1="30" x2="30" y2="10" stroke="#fff" stroke-width="4" stroke-linecap="round"/></g></svg>':'')+
 '<input type="range" min="'+mn+'" max="'+mx+'" step="1" value="'+v+'" aria-label="'+(p.n||p.t)+'"><div class="mkb-v"></div>'; }
-if(p.t==='btn') return '<button class="mkb-btn" type="button" aria-label="'+(p.n||'tugma')+'"></button><div class="mkb-v">'+(p.pull==='up'?'INPUT_ PULLUP： 如果按下LOW':(p.pull==='down'?'拉下 10 kΩ： 在按下时 HIGH':'bosib turing'))+'</div>';
-if(p.t==='servo') return '<svg viewBox="0 0 120 80" width="100%" height="80"><rect x="30" y="40" width="60" height="34" rx="5" fill="#1d4ed8"/><circle cx="60" cy="60" r="9" fill="#e5e7eb"/><g class="mkb-arm"><rect x="58" y="57" width="46" height="6" rx="3" fill="#f8fafc"/></g><text x="60" y="78" font-size="8" fill="#cbd5e1" text-anchor="middle">SG90</text></svg><div class="mkb-v">ulanmagan</div>';
-if(p.t==='motor'||p.t==='motorT') return '<svg viewBox="0 0 100 100" width="84" height="84" style="display:block;margin:0 auto"><circle cx="50" cy="50" r="40" fill="#334155" stroke="#94a3b8" stroke-width="3"/><g class="mkb-rot"><path d="M50 50 L50 14 A10 10 0 0 1 60 22 Z M50 50 L86 50 A10 10 0 0 1 78 60 Z M50 50 L50 86 A10 10 0 0 1 40 78 Z M50 50 L14 50 A10 10 0 0 1 22 40 Z" fill="#FBBF24"/></g><circle cx="50" cy="50" r="6" fill="#e2e8f0"/></svg><div class="mkb-v">to‘xtagan</div>';
+if(p.t==='btn') return '<button class="mkb-btn" type="button" aria-label="'+(p.n||'tugma')+'"></button><div class="mkb-v">'+(p.pull==='up'?'INPUT_PULLUP：按下为LOW':(p.pull==='down'?'10 kΩ下拉电阻：按下为HIGH':'按住'))+'</div>';
+if(p.t==='servo') return '<svg viewBox="0 0 120 80" width="100%" height="80"><rect x="30" y="40" width="60" height="34" rx="5" fill="#1d4ed8"/><circle cx="60" cy="60" r="9" fill="#e5e7eb"/><g class="mkb-arm"><rect x="58" y="57" width="46" height="6" rx="3" fill="#f8fafc"/></g><text x="60" y="78" font-size="8" fill="#cbd5e1" text-anchor="middle">SG90</text></svg><div class="mkb-v">未连接</div>';
+if(p.t==='motor'||p.t==='motorT') return '<svg viewBox="0 0 100 100" width="84" height="84" style="display:block;margin:0 auto"><circle cx="50" cy="50" r="40" fill="#334155" stroke="#94a3b8" stroke-width="3"/><g class="mkb-rot"><path d="M50 50 L50 14 A10 10 0 0 1 60 22 Z M50 50 L86 50 A10 10 0 0 1 78 60 Z M50 50 L50 86 A10 10 0 0 1 40 78 Z M50 50 L14 50 A10 10 0 0 1 22 40 Z" fill="#FBBF24"/></g><circle cx="50" cy="50" r="6" fill="#e2e8f0"/></svg><div class="mkb-v">已停止</div>';
 return '';
 }
 function unoSVG(){
@@ -1141,8 +1141,8 @@ return {board:board,compile:compile,translate:translate,makeRT:makeRT,helpers:he
   (function(){
     var K=window.a08MK; if(!K) return;
     K.board(document.getElementById('a08-b0'),{
-      title:':ik-kompyuter: Virtual Uno: servo (9), potensiometr (A0), tugmalar (2, 3)',
-      parts:[{t:'servo',pin:9,n:'Servo SG90 (9)'},{t:'pot',ch:0,v:512,n:'Potensiometr (A0)'},{t:'btn',pin:2,pull:'up',n:'Tugma (2)'},{t:'btn',pin:3,pull:'up',n:'Tugma (3)'}],
+      title:':ik-kompyuter: 虚拟 Uno：舵机（9）、电位器（A0）、按键（2、3）',
+      parts:[{t:'servo',pin:9,n:'Servo SG90 (9)'},{t:'pot',ch:0,v:512,n:'电位器（A0）'},{t:'btn',pin:2,pull:'up',n:'按钮（2）'},{t:'btn',pin:3,pull:'up',n:'按钮（3）'}],
       la:[9],
       code:"#include <Servo.h>\nServo s;\n\nvoid setup() {\n  s.attach(9);\n}\n\nvoid loop() {\n  for (int a = 0; a <= 180; a++) {\n    s.write(a);\n    delay(15);\n  }\n  for (int a = 180; a >= 0; a--) {\n    s.write(a);\n    delay(15);\n  }\n}\n"});
   })();
@@ -1150,10 +1150,10 @@ return {board:board,compile:compile,translate:translate,makeRT:makeRT,helpers:he
 
   <h3>测试：先预测，再验证</h3>
   <div class="w-trials" data-title="舵机会做什么？"><script type="application/json">
-  [{"t":"Sweep davri","task":"<p>Namunaviy dasturda har qadam 1°, kutish 15 ms; ikki yo‘nalishda 181 tadan qadam.</p>","predict":{"q":"一个完整的循环 （0 → 180 → 0） 大约是多少？","o":["≈ 5,4 s","≈ 2,7 s","≈ 0,5 s","≈ 15 s"],"a":0},"result":"2 × 181 × 15 ms ≈ 5,4 s","why":"每个方向的步伐是 181 步 × 15 ms ≈ 2.7 秒，两个方向的步骤都是 ≈ 5.4 秒.","more":"在逻辑分析器上测量黄色三角形波的周期."},
-   {"t":"write() dan keyin delay yo‘q","task":"<pre class=\"code\">s.write(0);\ns.write(180);</pre>","predict":{"q":"真正的富人是怎么做的？","o":["立即转向180°","走向0°，然后返回180°","hech narsa"],"a":0},"result":"服务不能达到0°  最后的命令是180°","why":"write() faqat impuls kengligini o‘zgartiradi va darhol qaytadi. Mexanik harakat vaqt oladi; keyingi buyruq oldingisini «bekor qiladi».","more":"在每一个情况之后 ，请设置足够的延迟 （≈ 0.1 秒 / 60°）."},
-   {"t":"Katta qiymat","task":"<pre class=\"code\">s.write(1000);</pre>","predict":{"q":"Nima bo‘ladi?","o":["1000mx 冲动角≈ 44°","180° （最大角）","xato chiqadi"],"a":0},"result":"≈ 44°","why":"Servo.h da 200 dan katta qiymat mikrosekund sifatida qabul qilinadi: (1000 − 544) × 180 / (2400 − 544) ≈ 44°.","more":"在模拟器上也是如此."},
-   {"t":"边界为附录","task":"<pre class=\"code\">s.attach(9, 1000, 2000);\ns.write(90);</pre>","predict":{"q":"它们会发出什么样的冲动？","o":["1500 mks","1472 mks","90 mks"],"a":0},"result":"1500 mks","why":"min = 1000, max = 2000: 1000 + 90 × 1000 / 180 = 1500 mks.","more":"Kalibrlangan chegaralar bilan write(0) va write(180) xavfsiz bo‘ladi."}]
+  [{"t":"扫描周期","task":"<p>示例程序中每步 1°，等待 15 ms；两个方向各 181 步。</p>","predict":{"q":"一个完整周期（0 → 180 → 0）大约多长？","o":["≈ 5,4 s","≈ 2,7 s","≈ 0,5 s","≈ 15 s"],"a":0},"result":"2 × 181 × 15 ms ≈ 5,4 s","why":"每个方向 181 步 × 15 ms ≈ 2.7 s，两个方向约 5.4 s。","more":"在逻辑分析仪上测量橙色“三角”波的周期。"},
+   {"t":"write() 之后没有 delay","task":"<pre class=\"code\">s.write(0);\ns.write(180);</pre>","predict":{"q":"真实的舵机会怎么做？","o":["立即转到 180°","先到 0°，再返回 180°","什么都没改"],"a":0},"result":"来不及转到 0°——最后的指令是 180°","why":"write() 只改变脉冲宽度并立即返回。机械运动需要时间，下一条指令会“取消”上一条。","more":"每到一个位置后要加足够的 delay（约 0.1 s / 60°）。"},
+   {"t":"较大的数值","task":"<pre class=\"code\">s.write(1000);</pre>","predict":{"q":"会发生什么？","o":["1000 µs 脉冲——角度约 44°","180°（最大角度）","会报错"],"a":0},"result":"≈ 44°","why":"Servo.h 把大于 200 的值当作微秒：(1000 − 544) × 180 / (2400 − 544) ≈ 44°。","more":"模拟器中也是如此——试一试。"},
+   {"t":"用 attach 设定限位","task":"<pre class=\"code\">s.attach(9, 1000, 2000);\ns.write(90);</pre>","predict":{"q":"会发出怎样的脉冲？","o":["1500 µs","1472 µs","90 µs"],"a":0},"result":"1500 µs","why":"min = 1000, max = 2000: 1000 + 90 × 1000 / 180 = 1500 mks.","more":"用校准后的限位值，write(0) 和 write(180) 就是安全的。"}]
   </script></div>
 
   <div class="w-py" id="py-1" data-title="计算：已校准舵机的脉冲" data-desc="输入三个数：min、max (µs) 和角度。按 Servo.h 的方式做整数运算：us = min + burchak × (max − min) // 180。以“us = 1475”的形式输出。" data-stdin="600\n2350\n90">
@@ -1191,63 +1191,63 @@ print(f"us = {mn + a * (mx - mn) // 180}")
     function near(v,a,t){ return v!==null&&Math.abs(v-a)<=t; }
     function mv(H){ var v=H.servo(9).slice(1).filter(function(x){return x>=0;}), m=0; for(var i=1;i<v.length;i++) m=Math.max(m,Math.abs(v[i]-v[i-1])); return {v:v,mj:m}; }
     K.board(document.getElementById('a08-b1'),{
-      title:':ik-tekshir: Missiyalar platasi',
-      parts:[{t:'servo',pin:9,n:'Servo (9)'},{t:'pot',ch:0,v:512,n:'Potensiometr (A0)'},{t:'btn',pin:2,pull:'up',n:'Tugma (2)'},{t:'btn',pin:3,pull:'up',n:'Tugma (3)'}],
+      title:':ik-tekshir: 任务开发板',
+      parts:[{t:'servo',pin:9,n:'Servo (9)'},{t:'pot',ch:0,v:512,n:'电位器（A0）'},{t:'btn',pin:2,pull:'up',n:'按钮（2）'},{t:'btn',pin:3,pull:'up',n:'按钮（3）'}],
       la:[9],
       code:"#include <Servo.h>\nServo s;\n\nvoid setup() {\n  s.attach(9);\n  Serial.begin(9600);\n}\n\nvoid loop() {\n}\n",
       missions:[
-        {t:'Uch holat',d:'在0°→90°→180°状态下，轮流停留1秒并重复循环.',dur:4000,
+        {t:'三种状态',d:'舵机依次在 0° → 90° → 180° 各停 1 秒，循环重复。',dur:4000,
          start:"#include <Servo.h>\nServo s;\n\nvoid setup() {\n  s.attach(9);\n}\n\nvoid loop() {\n  // 0, 90, 180 — har biri 1000 ms\n}\n",
          sol:"#include <Servo.h>\nServo s;\n\nvoid setup() {\n  s.attach(9);\n}\n\nvoid loop() {\n  s.write(0);\n  delay(1000);\n  s.write(90);\n  delay(1000);\n  s.write(180);\n  delay(1000);\n}\n",
          check:function(H){ var a=H.servoAt(9,500), b=H.servoAt(9,1500), c=H.servoAt(9,2500), d=H.servoAt(9,3500);
-           if(a===null) return {ok:false,m:'服务器没有连接到第9位.'};
-           if(!near(a,0,1)||!near(b,90,1)||!near(c,180,1)||!near(d,0,1)) return {ok:false,m:'Kutilgan 0° / 90° / 180° / 0°, bor: '+[a,b,c,d].map(function(x){return x===null?'—':Math.round(x)+'°';}).join(' / ')+'.'};
+           if(a===null) return {ok:false,m:'舵机没有接到 9 号引脚。'};
+           if(!near(a,0,1)||!near(b,90,1)||!near(c,180,1)||!near(d,0,1)) return {ok:false,m:'应为 0° / 90° / 180° / 0°，实际： '+[a,b,c,d].map(function(x){return x===null?'—':Math.round(x)+'°';}).join(' / ')+'.'};
            return {ok:true,m:'0° → 90° → 180° → 0°.'}; }},
-        {t:'Silliq sweep',d:'Servo 0° ↔ 180° oralig‘ida qadami ko‘pi bilan 2° bo‘lgan silliq harakat qilsin; bitta yo‘nalish 1–3 soniya davom etsin.',dur:6000,
+        {t:'平滑扫动',d:'舵机在 0° ↔ 180° 间平滑运动，步长不超过 2°；单向用时 1–3 秒。',dur:6000,
          start:"#include <Servo.h>\nServo s;\n\nvoid setup() {\n  s.attach(9);\n}\n\nvoid loop() {\n  // ikki for sikli\n}\n",
          sol:"#include <Servo.h>\nServo s;\n\nvoid setup() {\n  s.attach(9);\n}\n\nvoid loop() {\n  for (int a = 0; a <= 180; a++) {\n    s.write(a);\n    delay(10);\n  }\n  for (int a = 180; a >= 0; a--) {\n    s.write(a);\n    delay(10);\n  }\n}\n",
-         check:function(H){ var r=mv(H), v=r.v; if(v.length<20) return {ok:false,m:'电源几乎没有动.'};
-           if(Math.min.apply(null,v)>1||Math.max.apply(null,v)<179) return {ok:false,m:'0180°的距离是不完整的.'};
-           if(r.mj>2.5) return {ok:false,m:'最大的步骤 '+Math.round(r.mj)+'° (≤ 2° bo‘lsin).'};
+         check:function(H){ var r=mv(H), v=r.v; if(v.length<20) return {ok:false,m:'舵机几乎没有动。'};
+           if(Math.min.apply(null,v)>1||Math.max.apply(null,v)<179) return {ok:false,m:'没有走满 0–180° 范围。'};
+           if(r.mj>2.5) return {ok:false,m:'最大步长为 '+Math.round(r.mj)+'°（应 ≤ 2°）。'};
            var ev=H.ev(9,'s'), t0=null, t1=null; ev.forEach(function(e){ if(e.v<=1&&t0===null) t0=e.t; if(t0!==null&&e.v>=179&&t1===null) t1=e.t; });
-           if(t0===null||t1===null) return {ok:false,m:'没有找到从0°到180°的完整路径'};
-           var d=t1-t0; if(d<1000||d>3000) return {ok:false,m:'Bir yo‘nalish '+Math.round(d)+' 持续时间为 10003000 ms .'};
-           return {ok:true,m:'Qadam ≤ '+Math.round(r.mj)+'°, bir yo‘nalish '+Math.round(d)+' ms.'}; }},
-        {t:'Knob + Serial',d:'Potensiometr (A0) burchakni boshqarsin (0–1023 → 0–180) va Serial Monitor’ga «Burchak: 90» ko‘rinishida chiqarilsin. Tekshiruv: A0 = 0, 1023, 512.',dur:1600,script:[{t:0,an:{0:0}},{t:500,an:{0:1023}},{t:1000,an:{0:512}}],
+           if(t0===null||t1===null) return {ok:false,m:'没有检测到从 0° 到 180° 的完整行程。'};
+           var d=t1-t0; if(d<1000||d>3000) return {ok:false,m:'单向用时 '+Math.round(d)+' ms（应为 1000–3000 ms）。'};
+           return {ok:true,m:'步长 ≤ '+Math.round(r.mj)+'°，单向 '+Math.round(d)+' ms.'}; }},
+        {t:'Knob + Serial',d:'电位器（A0）控制角度（0–1023 → 0–180），并在 Serial Monitor 中按“Burchak: 90”的格式输出。测试值：A0 = 0、1023、512。',dur:1600,script:[{t:0,an:{0:0}},{t:500,an:{0:1023}},{t:1000,an:{0:512}}],
          start:"#include <Servo.h>\nServo s;\n\nvoid setup() {\n  s.attach(9);\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  int x = analogRead(A0);\n  // burchakni hisoblang, servoga bering va chiqaring\n  delay(50);\n}\n",
          sol:"#include <Servo.h>\nServo s;\n\nvoid setup() {\n  s.attach(9);\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  int x = analogRead(A0);\n  int b = map(x, 0, 1023, 0, 180);\n  s.write(b);\n  Serial.print(\"Burchak: \");\n  Serial.println(b);\n  delay(50);\n}\n",
          check:function(H){ var a=H.servoAt(9,450), b=H.servoAt(9,950), c=H.servoAt(9,1450);
-           if(!near(a,0,1)||!near(b,180,1)||!near(c,90,2)) return {ok:false,m:'Burchaklar: A0=0 → '+(a===null?'—':Math.round(a))+'°, 1023 → '+(b===null?'—':Math.round(b))+'°, 512 → '+(c===null?'—':Math.round(c))+'° (kutilgan 0, 180, 90).'};
-           var n=['Burchak: 0','Burchak: 180','Burchak: 90']; for(var i=0;i<3;i++) if(H.lines.indexOf(n[i])<0) return {ok:false,m:'Serial’da «'+n[i]+'» qatori topilmadi.'};
-           return {ok:true,m:'服务器和串行显示器兼容.'}; }},
-        {t:'Serial buyruqlari',d:'Serial Monitor’dan 0–180 oralig‘idagi son yuborilsa — servo shu burchakka burilsin va «OK 45» deb javob qaytarsin; oraliqdan tashqari son kelsa — servo qimirlamasin va «Xato» chiqsin. Ko‘rsatma: <code>Serial.readStringUntil(\'\\n\').toInt()</code>. Tekshiruv «45», «200», «120» yuboradi.',dur:1800,script:[{t:300,ser:"45\n"},{t:800,ser:"200\n"},{t:1300,ser:"120\n"}],
+           if(!near(a,0,1)||!near(b,180,1)||!near(c,90,2)) return {ok:false,m:'角度：A0=0 → '+(a===null?'—':Math.round(a))+'°, 1023 → '+(b===null?'—':Math.round(b))+'°, 512 → '+(c===null?'—':Math.round(c))+'°（应为 0、180、90）。'};
+           var n=['Burchak: 0','Burchak: 180','Burchak: 90']; for(var i=0;i<3;i++) if(H.lines.indexOf(n[i])<0) return {ok:false,m:'Serial 中“'+n[i]+'”——未找到这一行。'};
+           return {ok:true,m:'舵机与 Serial Monitor 一致。'}; }},
+        {t:'串口命令',d:'从 Serial Monitor 发送 0–180 的数字时，舵机转到该角度并回复“OK 45”；超出范围时舵机不动并输出“Xato”。提示：<code>Serial.readStringUntil(\'\\n\').toInt()</code>。测试会发送“45”“200”“120”。',dur:1800,script:[{t:300,ser:"45\n"},{t:800,ser:"200\n"},{t:1300,ser:"120\n"}],
          start:"#include <Servo.h>\nServo s;\n\nvoid setup() {\n  s.attach(9);\n  s.write(90);\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  if (Serial.available() > 0) {\n    String qator = Serial.readStringUntil('\\n');\n    int a = qator.toInt();\n    // tekshiring va bajaring\n  }\n}\n",
          sol:"#include <Servo.h>\nServo s;\n\nvoid setup() {\n  s.attach(9);\n  s.write(90);\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  if (Serial.available() > 0) {\n    String qator = Serial.readStringUntil('\\n');\n    int a = qator.toInt();\n    if (a >= 0 && a <= 180) {\n      s.write(a);\n      Serial.print(\"OK \");\n      Serial.println(a);\n    } else {\n      Serial.println(\"Xato\");\n    }\n  }\n}\n",
          check:function(H){ var a=H.servoAt(9,700), b=H.servoAt(9,1200), c=H.servoAt(9,1700);
-           if(!near(a,45,1)) return {ok:false,m:'45之后的伺服器应该在45°，有： '+(a===null?'—':Math.round(a)+'°')+'.'};
-           if(!near(b,45,1)) return {ok:false,m:'200错误的指令 应保持在45°，有： '+Math.round(b)+'°.'};
-           if(!near(c,120,1)) return {ok:false,m:'120之后预计有120°，有： '+Math.round(c)+'°.'};
-           if(H.lines.indexOf('OK 45')<0||H.lines.indexOf('错误')<0||H.lines.indexOf('OK 120')<0) return {ok:false,m:'序列答案：应该是45OK，错误的120，或者120OK.'};
-           return {ok:true,m:'命令和验证都在运行.'}; }},
-        {t:'Avtoturargoh shlagbaumi',d:'开始时，按下0°. 如果按下2键：顺利将冲杆升至0°→90° （步 ≤ 3°），停留2秒并顺利降低. 点击检查按0.5秒.',dur:5000,script:[{t:500,btn:{2:true}},{t:650,btn:{2:false}}],
+           if(!near(a,45,1)) return {ok:false,m:'发送“45”后舵机应在 45°，实际： '+(a===null?'—':Math.round(a)+'°')+'.'};
+           if(!near(b,45,1)) return {ok:false,m:'“200”是无效指令——舵机应保持在 45°，实际： '+Math.round(b)+'°.'};
+           if(!near(c,120,1)) return {ok:false,m:'发送“120”后应为 120°，实际： '+Math.round(c)+'°.'};
+           if(H.lines.indexOf('OK 45')<0||H.lines.indexOf('Xato')<0||H.lines.indexOf('OK 120')<0) return {ok:false,m:'Serial 回复应依次为“OK 45”“Xato”“OK 120”。'};
+           return {ok:true,m:'指令与输入校验工作正常。'}; }},
+        {t:'停车场道闸',d:'初始为 0°。按下 2 号引脚的按键后，道闸从 0° 平滑抬起到 90°（步长 ≤ 3°），停 2 秒后平滑落下。测试在 0.5 s 时按键。',dur:5000,script:[{t:500,btn:{2:true}},{t:650,btn:{2:false}}],
          start:"#include <Servo.h>\nServo s;\n\nvoid setup() {\n  s.attach(9);\n  s.write(0);\n  pinMode(2, INPUT_PULLUP);\n}\n\nvoid loop() {\n  if (digitalRead(2) == LOW) {\n    // ko‘tarish, kutish, tushirish\n  }\n}\n",
          sol:"#include <Servo.h>\nServo s;\n\nvoid setup() {\n  s.attach(9);\n  s.write(0);\n  pinMode(2, INPUT_PULLUP);\n}\n\nvoid loop() {\n  if (digitalRead(2) == LOW) {\n    for (int a = 0; a <= 90; a += 2) {\n      s.write(a);\n      delay(15);\n    }\n    delay(2000);\n    for (int a = 90; a >= 0; a -= 2) {\n      s.write(a);\n      delay(15);\n    }\n  }\n}\n",
          check:function(H){ var r=mv(H), a=H.servoAt(9,400), up=null, dn=null; H.ev(9,'s').slice(1).forEach(function(e){ if(e.v>=89&&up===null) up=e.t; if(up!==null&&e.v>=89) dn=e.t; });
-           if(!near(a,0,1)) return {ok:false,m:'在按下键时，压力必须在0°.'};
-           if(up===null) return {ok:false,m:'斯拉格没有升到90度.'};
-           if(r.mj>3.5) return {ok:false,m:'快速移动： 步骤 '+Math.round(r.mj)+'° (≤ 3° bo‘lsin).'};
-           if(dn-up<1800) return {ok:false,m:'Yuqorida '+Math.round(dn-up)+' 让 ms 是 2s.'};
-           if(!near(H.servoAt(9,4900),0,1)) return {ok:false,m:'最后，它应该降至0度.'};
-           return {ok:true,m:'Ko‘tarildi, '+Math.round(dn-up)+' 起了一下，然后滑落.'}; }},
-        {t:'双键控制',d:'Boshlanishda 90°. 2-pin tugmasi har bosilganda +15°, 3-pin tugmasi −15°; chegaralar 0–180° (constrain). Bosib turish bitta bosish. Tekshiruv: 2-tugma 2 marta, 3-tugma 3 marta, keyin 2-tugma yana 6 marta.',dur:4000,
+           if(!near(a,0,1)) return {ok:false,m:'按键之前道闸应保持在 0°。'};
+           if(up===null) return {ok:false,m:'道闸没有抬到 90°。'};
+           if(r.mj>3.5) return {ok:false,m:'动作过猛：步长 '+Math.round(r.mj)+'°（应 ≤ 3°）。'};
+           if(dn-up<1800) return {ok:false,m:'上面 '+Math.round(dn-up)+' ms（实际停留时间），应为 2 s。'};
+           if(!near(H.servoAt(9,4900),0,1)) return {ok:false,m:'最后道闸应落回 0°。'};
+           return {ok:true,m:'抬起后停留 '+Math.round(dn-up)+' ms，然后平稳落下。'}; }},
+        {t:'双按键控制',d:'初始为 90°。2 号引脚按键每按一次 +15°，3 号引脚按键 −15°；限位 0–180°（constrain）。按住只算一次。测试：按键 2 按 2 次，按键 3 按 3 次，然后按键 2 再按 6 次。',dur:4000,
          script:[{t:200,btn:{2:true}},{t:300,btn:{2:false}},{t:500,btn:{2:true}},{t:600,btn:{2:false}},{t:900,btn:{3:true}},{t:1000,btn:{3:false}},{t:1200,btn:{3:true}},{t:1300,btn:{3:false}},{t:1500,btn:{3:true}},{t:1600,btn:{3:false}},{t:2000,btn:{2:true}},{t:2100,btn:{2:false}},{t:2250,btn:{2:true}},{t:2350,btn:{2:false}},{t:2500,btn:{2:true}},{t:2600,btn:{2:false}},{t:2750,btn:{2:true}},{t:2850,btn:{2:false}},{t:3000,btn:{2:true}},{t:3100,btn:{2:false}},{t:3250,btn:{2:true}},{t:3350,btn:{2:false}}],
          start:"#include <Servo.h>\nServo s;\nint burchak = 90;\nint old2 = HIGH, old3 = HIGH;\n\nvoid setup() {\n  s.attach(9);\n  s.write(burchak);\n  pinMode(2, INPUT_PULLUP);\n  pinMode(3, INPUT_PULLUP);\n}\n\nvoid loop() {\n  int b2 = digitalRead(2), b3 = digitalRead(3);\n  // fronlarni ushlang, burchakni o‘zgartiring, constrain\n  old2 = b2;\n  old3 = b3;\n  delay(20);\n}\n",
          sol:"#include <Servo.h>\nServo s;\nint burchak = 90;\nint old2 = HIGH, old3 = HIGH;\n\nvoid setup() {\n  s.attach(9);\n  s.write(burchak);\n  pinMode(2, INPUT_PULLUP);\n  pinMode(3, INPUT_PULLUP);\n}\n\nvoid loop() {\n  int b2 = digitalRead(2), b3 = digitalRead(3);\n  if (old2 == HIGH && b2 == LOW) burchak += 15;\n  if (old3 == HIGH && b3 == LOW) burchak -= 15;\n  burchak = constrain(burchak, 0, 180);\n  s.write(burchak);\n  old2 = b2;\n  old3 = b3;\n  delay(20);\n}\n",
          check:function(H){ var a=H.servoAt(9,800), b=H.servoAt(9,1900), c=H.servoAt(9,3900);
-           if(!near(a,120,1)) return {ok:false,m:'按下2号按后，预计会有120°的变化： '+(a===null?'—':Math.round(a)+'°')+'.'};
-           if(!near(b,75,1)) return {ok:false,m:'按下3号按后，预期的75°值为： '+Math.round(b)+'°.'};
-           if(!near(c,165,1)) return {ok:false,m:'按下6次的第二个按 ，预计165° （75 + 90），有： '+Math.round(c)+'°.'};
-           return {ok:true,m:'90 → 120 → 75 → 165. 边框和边缘是正确的.'}; }}
+           if(!near(a,120,1)) return {ok:false,m:'按键 2 按 2 次后应为 120°，实际： '+(a===null?'—':Math.round(a)+'°')+'.'};
+           if(!near(b,75,1)) return {ok:false,m:'按键 3 按 3 次后应为 75°，实际： '+Math.round(b)+'°.'};
+           if(!near(c,165,1)) return {ok:false,m:'按键 2 再按 6 次后应为 165°（75 + 90），实际： '+Math.round(c)+'°.'};
+           return {ok:true,m:'90 → 120 → 75 → 165。边沿检测和限位都正确。'}; }}
       ]});
   })();
   </script>
@@ -1281,20 +1281,20 @@ print(f"us = {mn + a * (mx - mn) // 180}")
     (function(){
       var K=window.a08MK; if(!K) return;
       K.board(document.getElementById('a08-boss'),{
-        title:':ik-toj: Boss platasi: solar tracker',
-        parts:[{t:'servo',pin:9,n:'Panel servosi (9)'},{t:'ldr',ch:1,v:300,n:'左侧LDR （A1）， 卢克斯'},{t:'ldr',ch:2,v:300,n:'右边的LDR （A2），lux'}],
+        title:':ik-toj: 终极挑战开发板：太阳能追光器',
+        parts:[{t:'servo',pin:9,n:'面板舵机（9）'},{t:'ldr',ch:1,v:300,n:'左侧 LDR（A1），勒克斯'},{t:'ldr',ch:2,v:300,n:'右侧 LDR（A2），勒克斯'}],
         la:[9],
         code:"#include <Servo.h>\nServo panel;\nint burchak = 90;\n\nvoid setup() {\n  panel.attach(9);\n  panel.write(burchak);\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  int chap = analogRead(A1);\n  int ong = analogRead(A2);\n  // farqqa qarab burchakni +1 / -1 / 0 o‘zgartiring\n  panel.write(burchak);\n  delay(15);\n}\n",
-        missions:[{t:'Quyosh ortidan',d:'所有的条件都必须满足.',dur:7000,script:[{t:0,an:{1:1000,2:20}},{t:2000,an:{1:20,2:1000}},{t:5500,an:{1:400,2:400}}],
+        missions:[{t:'追随太阳',d:'所有条件都必须满足。',dur:7000,script:[{t:0,an:{1:1000,2:20}},{t:2000,an:{1:20,2:1000}},{t:5500,an:{1:400,2:400}}],
           sol:"#include <Servo.h>\nServo panel;\nint burchak = 90;\n\nvoid setup() {\n  panel.attach(9);\n  panel.write(burchak);\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  int chap = analogRead(A1);\n  int ong = analogRead(A2);\n  if (chap - ong > 20) {\n    burchak++;\n  } else if (ong - chap > 20) {\n    burchak--;\n  }\n  burchak = constrain(burchak, 0, 180);\n  panel.write(burchak);\n  delay(15);\n}\n",
           check:function(H){ var a=H.servoAt(9,1900), b=H.servoAt(9,5400), c=H.servoAt(9,5600), d=H.servoAt(9,6900), v=H.servo(9).slice(1), mj=0; for(var i=1;i<v.length;i++) mj=Math.max(mj,Math.abs(v[i]-v[i-1]));
-            if(a===null) return {ok:false,m:'服务器没有连接到第9位.'};
-            if(a<170) return {ok:false,m:'在1.9秒左右的左光下，该角度应达到≥170°，有： '+Math.round(a)+'°.'};
-            if(b>10) return {ok:false,m:'在右光下，该角 ≤ 10° 下降至 5.4 秒，有： '+Math.round(b)+'°.'};
-            if(Math.abs(d-c)>1) return {ok:false,m:'面板在亮度均时应该保持位置 （死区），但 '+Math.round(c)+'° → '+Math.round(d)+'° o‘zgardi.'};
-            if(mj>1.5) return {ok:false,m:'步骤 '+Math.round(mj)+'让°每次都是1°.'};
-            if(Math.max.apply(null,v)>180||Math.min.apply(null,v)<0) return {ok:false,m:'现在我们已经超越了这个界限.'};
-            return {ok:true,m:'面板在太阳的背后顺利转动，并停留在平衡光线下.'}; }}]});
+            if(a===null) return {ok:false,m:'舵机没有接到 9 号引脚。'};
+            if(a<170) return {ok:false,m:'左侧较亮时，角度应在 1.9 s 前达到 ≥ 170°，实际： '+Math.round(a)+'°.'};
+            if(b>10) return {ok:false,m:'右侧较亮时，角度应在 5.4 s 前降到 ≤ 10°，实际： '+Math.round(b)+'°.'};
+            if(Math.abs(d-c)>1) return {ok:false,m:'两侧光照相等时面板应保持不动（死区），但它转动了 '+Math.round(c)+'° → '+Math.round(d)+'°。'};
+            if(mj>1.5) return {ok:false,m:'步骤 '+Math.round(mj)+'°——每次应为 1°。'};
+            if(Math.max.apply(null,v)>180||Math.min.apply(null,v)<0) return {ok:false,m:'角度超出了限位范围。'};
+            return {ok:true,m:'面板平滑地追随太阳转动，两侧光照相等时保持静止。终极挑战通过！'}; }}]});
     })();
     </script>
   </div>
@@ -1303,11 +1303,11 @@ print(f"us = {mn + a * (mx - mn) // 180}")
 <section class="sec" data-toc="巩固" data-sub="练习">
   <h2>巩固</h2>
   <div class="w-quiz" data-title="5 个问题"><script type="application/json">
-  [{"q":"Servo.h sukut bo‘yicha 0° uchun qanday impuls yuboradi?","o":["544 mks","1000 mks","0 mks","1500 mks"],"a":0,"e":"Sukut bo‘yicha min = 544, max = 2400 mks."},
-   {"q":"如果伺服器在0°升温，最好的解决方案是什么？","o":["kalibrlangan attach(9, min, max) yoki burchakni cheklash","删除延迟","将伺服器连接到 3，3 V","analogWrite ishlatish"],"a":0,"e":"伺服器正在推进机械的极限，需要调整脉冲的极限."},
-   {"q":"那么，把电位计转向角的符号是什么呢？","o":["<code>map(x, 0, 1023, 0, 180)</code>","<code>map(x, 0, 180, 0, 1023)</code>","<code>x / 180</code>","<code>x * 180</code>"],"a":0,"e":"0–1023 → 0–180."},
-   {"q":"三个的项目应该有什么供应？","o":["外部 5 V 源，与 GND Arduino 有共同之处","所有的 Arduino 5V 引脚","每个来自单独的Arduino引脚","3,3 V pinidan"],"a":0,"e":"电源需要一个独立的供应."},
-   {"q":"太阳能追踪器为什么需要死亡区域？","o":["在光线差不多等时 ， 为了防止螺旋杆震动","用于加速伺服器","为了保护LDR","为了提高串行速度"],"a":0,"e":"系统的稳定性在于它只能保持微小的变化."}]
+  [{"q":"Servo.h 默认为 0° 发送多宽的脉冲？","o":["544 µs","1000 µs","0 µs","1500 µs"],"a":0,"e":"默认 min = 544，max = 2400 µs。"},
+   {"q":"舵机在 0° 处嗡嗡响并发热时，最正确的解决办法是什么？","o":["使用校准后的 attach(9, min, max) 或限制角度","去掉 delay","把舵机接到 3.3 V","改用 analogWrite"],"a":0,"e":"舵机在硬顶机械限位——需要修正脉冲限值。"},
+   {"q":"把电位器读数换算为角度应该怎么写？","o":["<code>map(x, 0, 1023, 0, 180)</code>","<code>map(x, 0, 180, 0, 1023)</code>","<code>x / 180</code>","<code>x * 180</code>"],"a":0,"e":"0–1023 → 0–180."},
+   {"q":"带三个舵机的项目应如何供电？","o":["外部 5 V 电源，GND 与 Arduino 共地","全部从 Arduino 的 5V 引脚取电","每个分别从一个 Arduino 引脚取电","从 3.3 V 引脚取电"],"a":0,"e":"舵机工作时有电流冲击——需要独立电源。"},
+   {"q":"太阳能追光器为什么需要“死区”？","o":["为了在两侧光照几乎相等时舵机不抖动","为了让舵机转得更快","为了保护 LDR","为了提高 Serial 速率"],"a":0,"e":"差值很小时不动作，系统就能保持稳定。"}]
   </script></div>
 </section>
 
@@ -1329,18 +1329,18 @@ print(f"us = {mn + a * (mx - mn) // 180}")
   <h2>自主学习</h2>
   <p>课程大纲中的自主学习题目：<b>“基于舵机和传感器制作自动门模型。”</b>（6 学时）。本实验中请重点关注<b>传感器</b>部分：让门根据传感器信号打开。在虚拟开发板或 Wokwi 中搭建；报告中应包含接线表、代码、校准结果和运行视频（或 Wokwi 链接）。</p>
   <div class="w-variant" data-title="个人任务"><script type="application/json">
-  ["超市门：当光电阻发生阴影时 （灯光下降），伺服器将门打开90度，在4秒后关闭.",
-   "Garaj eshigi: potensiometr «masofa datchigi» o‘rnida; qiymat 300 dan kichik (mashina yaqin) bo‘lsa eshik silliq ochiladi.",
-   "Tovuqxona eshigi: kechasi (LDR qorong‘i) avtomatik yopiladi, tongda ochiladi; holat Serial Monitor’ga yoziladi.",
-   "Kafe eshigi: tugma «harakat datchigi» o‘rnida; ketma-ket 3 ta mehmon kelsa eshik ochiq qoladi, 10 s hech kim kelmasa yopiladi.",
-   "Avtoturargoh shlagbaumi: kiruvchi va chiquvchi tugmalar; ichkaridagi mashinalar soni 5 dan oshsa shlagbaum ochilmaydi.",
-   "Pochtamat yacheykasi: Serial’dan 4 xonali kod; to‘g‘ri bo‘lsa servo ochadi, 3 marta xato kiritilsa 30 s bloklanadi.",
-   "Hayvonot bog‘i oziqlantirgichi: har 15 soniyada servo qopqoqni 45° ga 1 soniyaga ochadi; potensiometr porsiyani (ochiq vaqtni) sozlaydi.",
-   "Maktab kirish turniketi: tugma bosilsa servo 90° buriladi; kun davomida o‘tganlar soni Serial’da ko‘rsatiladi.",
-   "Issiqxona darchasi: potensiometr «harorat» o‘rnida (0–1023 → 10–40 °C); 28 °C dan yuqorida darcha harorat bilan proporsional ochiladi.",
-   "Kutubxona kitob qaytarish qutisi: LDR qopqoq ostidagi yorug‘likni sezadi; kitob tushganda (soya) servo ichki to‘siqni 2 s ga ochadi.",
-   "电梯门：在打开之前等待1秒钟，关闭时按下\"关闭\"按重新打开.",
-   "智能垃圾箱：按 （或LDR阴影） 将盖子打开，并通过电位计调整28秒的时间."]
+  ["超市自动门：阴影遮住光敏电阻（光照骤降）时，舵机把门打开到 90°，4 s 后关闭。",
+   "车库门：用电位器代替“距离传感器”；读数小于 300（车辆靠近）时门平滑打开。",
+   "鸡舍门：夜间（LDR 处于黑暗）自动关闭，天亮时打开；状态记录到 Serial Monitor。",
+   "咖啡馆门：用按键代替“人体感应器”；连续来 3 位客人时门保持打开，10 s 无人则关闭。",
+   "停车场道闸：设入场和出场按键；场内车辆超过 5 辆时道闸不打开。",
+   "快递柜格口：从 Serial 输入 4 位密码；正确则舵机开门，输错 3 次锁定 30 s。",
+   "动物园投食器：舵机每 15 秒把盖子打开到 45° 持续 1 秒；电位器调节份量（开启时间）。",
+   "学校入口闸机：按键后舵机转 90°；当天通过人数显示在 Serial 中。",
+   "温室通风窗：用电位器代替“温度”（0–1023 → 10–40 °C）；超过 28 °C 时窗口开度与温度成比例。",
+   "图书馆还书箱：LDR 感知盖子下的光线；书投入（出现阴影）时舵机打开内部挡板 2 s。",
+   "电梯门：开门前等待 1 s；关门过程中按下“障碍物”按键则重新打开。",
+   "智能垃圾桶：按键（或 LDR 阴影）打开桶盖，开启时间用电位器在 2–8 s 之间调节。"]
   </script></div>
   <div class="table-wrap"><div class="cap">评分标准（个人任务）</div>
   <table><thead><tr><th>评分标准</th><th>分数</th></tr></thead><tbody>
@@ -1537,7 +1537,7 @@ $$('.w-match').forEach(function(w){
 
 /* ---- ORDER ---- */
 $$('.w-order').forEach(function(w){
-  var data=readJSON(w); if(!data) return; var id=shell(w,'排序','排成正确顺序');
+  var data=readJSON(w); if(!data) return; var id=shell(w,'序列','排成正确顺序');
   if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','拖动各项或使用 ↑ ↓ 按钮将其排成正确顺序，然后点击“检查”。'));
   var ul=el('ul','ord-list'); w.appendChild(ul);
   var row=el('div','row'); row.style.marginTop='14px'; var chk=el('button','btn primary sm','检查'), rs=el('button','btn sm','↻ 打乱'); chk.type=rs.type='button'; row.appendChild(chk); row.appendChild(rs); w.appendChild(row);
@@ -1551,7 +1551,7 @@ $$('.w-order').forEach(function(w){
   function clr(){ $$('li',ul).forEach(function(l){l.classList.remove('ok','no');}); fb.className='fb'; }
   chk.addEventListener('click',function(){ var got=0; $$('li',ul).forEach(function(l,i){ var ok=+l.dataset.i===i; if(ok)got++; l.classList.toggle('ok',ok); l.classList.toggle('no',!ok); });
     fb.className='fb show '+(got===data.length?'ok':'no'); fb.innerHTML=got===data.length?'<b>顺序正确！</b> 太棒了。':'<b>'+got+' / '+data.length+'</b> 项位置正确。请重新排列标红的项。';
-    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'排序'); });
+    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'序列'); });
   rs.addEventListener('click',build); build();
 });
 
@@ -1560,7 +1560,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'关键术语','点击卡片查看定义');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>点击查看定义</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' 已打开';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','全部展开'), b=el('button','btn sm','全部收起'), s=el('button','btn sm','↻ 打乱'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};
@@ -1572,7 +1572,7 @@ $$('.w-kbd').forEach(function(w){
   var data=readJSON(w); if(!data||data.length<2) return; var id=shell(w,'Trenajyor','记住快捷键');
   var box=el('div'); w.appendChild(box); var right=0, total=0, streak=0, best=0, pool=[];
   var stats=el('div','kt-stats'); w.appendChild(stats);
-  var tbl=el('details','acc','<summary>全部快捷键</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>操作</th><th>按键</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' yoki ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
+  var tbl=el('details','acc','<summary>全部快捷键</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>操作</th><th>按键</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' 或 ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
   w.appendChild(tbl);
   function next(){ if(!pool.length) pool=shuffle(data.map(function(d,i){return i;})); var i=pool.pop(); var d=data[i];
     var others=shuffle(data.filter(function(x,j){return j!==i && x.k!==d.k;})).slice(0,3).map(function(x){return x.k;}); var opts=shuffle([d.k].concat(others));
@@ -1683,7 +1683,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">实验</span><span class="w-title">'+esc(w.dataset.title||'动手试试并解释')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下你自己的结论。所有标记都保存在此浏览器中。';
+  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下自己的结论。所有标记都保存在本浏览器中。';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">全部展开</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

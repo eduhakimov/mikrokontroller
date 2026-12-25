@@ -651,16 +651,16 @@ code{color:var(--accent)}
   <p class="lead-p">First recall the meaning of the term yourself, then tap the card to check.</p>
   <div class="w-flip" data-title="10 key terms"><script type="application/json">
   [
-   {"t":"Analog signal","d":"A signal that is continuous in time and can accept any interval: temperature, sound, light."},
-   {"t":"Raqamli signal","d":"A discrete signal with time and value: measured at specific times, rounded to a finite number of degrees."},
-   {"t":"Diskretlash (sampling)","d":"Measure the signal at a specific time interval. Frequency Discretion frequency f<sub>and d</sub>."},
-   {"t":"Kvantlash (quantization)","d":"O‘lchangan qiymatni eng yaqin ruxsat etilgan darajaga yaxlitlash. Darajalar soni = 2<sup>n</sup>."},
-   {"t":"ADC (Analog to Digital Converter) is used","d":"A device that converts an analog voltage to a whole number. Atmega328P has 10 bits (01023), ESP32 has 12 bits (04095)."},
-   {"t":"Razryadlilik (resolution)","d":"The number of bits in the ADC output is 10 bit → 1024 degrees."},
-   {"t":"LSB (quantization step)","d":"How many volts is one degree: U<sub>and ref</sub> / 2<sup>and n</sup>. 5 V / 1024 ≈ 4.9 mV in the first place ."},
-   {"t":"Base tension (U)<sub>and ref</sub>and AREF)","d":"ADC o‘lchov shkalasining yuqori chegarasi. analogReference() bilan tanlanadi: DEFAULT, INTERNAL (1,1 V), EXTERNAL."},
-   {"t":"Kuchlanish bo‘luvchi","d":"Ikki ketma-ket rezistor: U<sub>chiq</sub> = U<sub>kir</sub> × R2 / (R1 + R2). Rezistiv datchiklarni (LDR, termistor) ulashning asosiy usuli."},
-   {"t":"Filtr","d":"Noise-reducing processing: moving average, median, exponential mean."}
+   {"t":"Analog signal","d":"A signal that is continuous in time and can take any intermediate value: temperature, sound, light."},
+   {"t":"Digital signal","d":"A signal discrete in time and value: measured at certain moments and rounded to a limited number of levels."},
+   {"t":"Sampling","d":"Measuring a signal at certain time intervals. Its frequency is the sampling frequency f<sub>s</sub>."},
+   {"t":"Quantization","d":"Rounding the measured value to the nearest allowed level. Number of levels = 2<sup>n</sup>."},
+   {"t":"ADC (Analog-to-Digital Converter)","d":"A device that converts an analog voltage into an integer. 10 bits (0–1023) on the ATmega328P, 12 bits (0–4095) on the ESP32."},
+   {"t":"Resolution","d":"The number n of bits at the ADC output. 10 bits → 1024 levels."},
+   {"t":"LSB (quantisation step)","d":"How many volts one level equals: U<sub>ref</sub> / 2<sup>n</sup>. On the Uno 5 V / 1024 ≈ 4.9 mV."},
+   {"t":"Reference voltage (U<sub>ref</sub>, AREF)","d":"The upper limit of the ADC measurement scale. Selected with analogReference(): DEFAULT, INTERNAL (1.1 V), EXTERNAL."},
+   {"t":"Voltage divider","d":"Two resistors in series: U<sub>out</sub> = U<sub>in</sub> × R2 / (R1 + R2). The main way of connecting resistive sensors (LDR, thermistor)."},
+   {"t":"Filter","d":"Noise-reducing processing: moving average, median, exponential average."}
   ]
   </script></div>
 </section>
@@ -688,7 +688,7 @@ code{color:var(--accent)}
     </style>
     <h4 style="margin-top:0">:ik-grafik: Sampling and quantization lab</h4>
     <div class="s-row"><span>Resolution n =</span><input type="range" class="s-b" min="1" max="10" value="3" aria-label="number of bits"><span class="s-v s-bv">3 bit</span></div>
-    <div class="s-row"><span>and f<sub>and d</sub> =</span><input type="range" class="s-f" min="2" max="80" value="30" aria-label="sampling frequency"><span class="s-v s-fv">30 Hz</span></div>
+    <div class="s-row"><span>f<sub>d</sub> =</span><input type="range" class="s-f" min="2" max="80" value="30" aria-label="sampling frequency"><span class="s-v s-fv">30 Hz</span></div>
     <canvas width="640" height="230" aria-label="Signal plot"></canvas>
     <div class="s-st"><div><span>Number of levels</span><b class="t-l">8</b></div><div><span>LSB (at 5 V)</span><b class="t-q">625 mV</b></div><div><span>Max. quantization error</span><b class="t-e">—</b></div><div><span>f<sub>d</sub> / f<sub>signal</sub></span><b class="t-r">10</b></div></div>
     <p class="s-msg" style="margin:8px 0 0;font-size:.92rem;color:var(--text-2)"></p>
@@ -710,18 +710,18 @@ code{color:var(--accent)}
       g.fillStyle='#FBBF24'; pts.forEach(function(p){ g.beginPath(); g.arc(X(p[0]),Y(p[1]),3,0,7); g.fill(); });
       w.querySelector('.t-l').textContent=L; w.querySelector('.t-q').textContent=(q*1000>=10?Math.round(q*1000):(q*1000).toFixed(1).replace('.',','))+' mV'; w.querySelector('.t-e').textContent='±'+Math.round(me*1000)+' mV'; w.querySelector('.t-r').textContent=(fd/F).toFixed(1).replace('.',',');
       var m=w.querySelector('.s-msg');
-      if(fd<2*F) m.innerHTML=':ik-ogoh: <b>Aliasing!</b> f<sub>d</sub> &lt; 2 · f = 6 Hz — zinapoya asl signalning shaklini emas, butunlay boshqa (sekinroq) to‘lqinni ko‘rsatyapti. Kotelnikov–Naykvist teoremasi: f<sub>d</sub> signaldagi eng yuqori chastotadan kamida 2 marta katta bo‘lishi shart (amalda 5–10 marta).';
-      else if(n<=4) m.innerHTML=':ik-info: Darajalar kam ('+L+' ta) step is rough, with a large quantization error. Uno\'s 10-bit ADC gives 1024 degrees: step ≈ 4.9 mV.';
-      else m.innerHTML=':ik-ok: Signal yaxshi tiklanmoqda. Razryadni 10 ga qo‘ying — bu ATmega328P ADC si. ESP32 da 12 bit: 4096 daraja.';
+      if(fd<2*F) m.innerHTML=':ik-ogoh: <b>Aliasing!</b> f<sub>s</sub> &lt; 2 · f = 6 Hz: the staircase shows not the shape of the original signal but a completely different (slower) wave. The Kotelnikov–Nyquist theorem: f<sub>s</sub> must be at least 2 times the highest frequency in the signal (in practice 5–10 times).';
+      else if(n<=4) m.innerHTML=':ik-info: Too few levels ('+L+' of them): the staircase is coarse and the quantisation error large. The 10-bit ADC of the Uno gives 1024 levels: step ≈ 4.9 mV.';
+      else m.innerHTML=':ik-ok: The signal is being restored well. Set the resolution to 10: that is the ATmega328P ADC. On the ESP32 it is 12 bits: 4096 levels.';
     }
     sb.addEventListener('input',draw); sf.addEventListener('input',draw); draw();
   })();
   </script>
   <div class="w-tf" data-title="Quick check: Topic 8.1"><script type="application/json">
-  [{"s":"The button is an analog datchik.","a":false,"e":"The button has two states: pressed / unpressed digital input."},
-   {"s":"The discrete frequency must be at least twice the signal frequency.","a":true,"e":"Otherwise, aliasing would occur with false frequency."},
-   {"s":"The quantum error decreases with increasing resolution.","a":true,"e":"Step U<sub>and ref</sub> / 2<sup>and n</sup> The error is about ±LSB/2."},
-   {"s":"A digital thermometer always measures the actual temperature exactly.","a":false,"e":"The result is approximate due to quantization and datasheet error."}]
+  [{"s":"A button is an analog sensor.","a":false,"e":"A button has two states, pressed / not pressed: a digital input."},
+   {"s":"The sampling frequency must be at least 2 times the signal frequency.","a":true,"e":"Otherwise aliasing occurs: a wrong (false) frequency appears."},
+   {"s":"The quantisation error decreases as the resolution rises.","a":true,"e":"The step U<sub>ref</sub> / 2<sup>n</sup> gets smaller; the error is around ±LSB/2."},
+   {"s":"The reading of a digital thermometer is always exactly equal to the true temperature.","a":false,"e":"Because of quantisation and sensor error the result is approximate."}]
   </script></div>
 </section>
 
@@ -768,15 +768,15 @@ code{color:var(--accent)}
     var w=document.getElementById('m08-sar'); if(!w) return;
     var su=w.querySelector('.a-u'), tb=w.querySelector('tbody'), bits, k, code;
     function n(x,d){ return x.toFixed(d).replace('.',','); }
-    function reset(){ bits=[0,0,0,0,0,0,0,0,0,0]; k=9; code=0; tb.innerHTML=''; w.querySelector('.a-v').textContent=n(+su.value,3)+' V'; draw(); w.querySelector('.a-res').innerHTML='«Qadam» tugmasini bosing. Birinchi savol: «U<sub>kir</sub> ≥ 2,5 V mi?» (bit 9 = 512).'; }
+    function reset(){ bits=[0,0,0,0,0,0,0,0,0,0]; k=9; code=0; tb.innerHTML=''; w.querySelector('.a-v').textContent=n(+su.value,3)+' V'; draw(); w.querySelector('.a-res').innerHTML='Press “Step”. The first question: “Is U<sub>in</sub> ≥ 2.5 V?” (bit 9 = 512).'; }
     function draw(){ var h=''; for(var i=9;i>=0;i--){ h+='<div class="'+(i===k?'cur ':'')+(bits[i]?'one':'')+'"><span>b'+i+' ('+(1<<i)+')</span><b>'+(i>k||bits[i]?bits[i]:(i===k?'?':'·'))+'</b></div>'; } w.querySelector('.a-bits').innerHTML=h; }
     function step(){ if(k<0) return false; var u=+su.value, trial=code|(1<<k), ud=trial*5/1024, ge=u>=ud;
       if(ge){ code=trial; bits[k]=1; }
       tb.insertAdjacentHTML('beforeend','<tr><td>'+(10-k)+'</td><td>'+trial+'</td><td>'+n(ud,4)+' V</td><td>'+n(u,3)+(ge?' ≥ ':' &lt; ')+n(ud,4)+'</td><td>b'+k+' = '+(ge?1:0)+'</td></tr>');
       k--; draw();
       var r=w.querySelector('.a-res');
-      if(k<0){ var ex=Math.min(1023,Math.floor(u*1024/5)); r.innerHTML=':ik-kubok: Tayyor! analogRead() natijasi: <b>'+code+'</b> (ikkilik: '+code.toString(2).padStart(10,'0')+'). Tekshiruv: ⌊'+n(u,3)+' × 1024 / 5⌋ = '+ex+'. Qayta kuchlanish: '+code+' × 5 / 1023 ≈ '+n(code*5/1023,3)+' V.'; }
-      else r.innerHTML='Hozirgi kod: '+code+'. Keyingi savol: bit '+k+' ('+(1<<k)+') is equal to DAC '+n((code|(1<<k))*5/1024,4)+' Gives V U<sub>entering</sub> Is it bigger than that?';
+      if(k<0){ var ex=Math.min(1023,Math.floor(u*1024/5)); r.innerHTML=':ik-kubok: Done! analogRead() result: <b>'+code+'</b> (binary: '+code.toString(2).padStart(10,'0')+'). Check: ⌊'+n(u,3)+' × 1024 / 5⌋ = '+ex+'. Restored voltage: '+code+' × 5 / 1023 ≈ '+n(code*5/1023,3)+' V.'; }
+      else r.innerHTML='Current code: '+code+'. Next question: bit '+k+' ('+(1<<k)+') is added, the DAC outputs '+n((code|(1<<k))*5/1024,4)+' V. Is U<sub>in</sub> greater than that?';
       return true; }
     w.querySelector('.a-st').addEventListener('click',step);
     w.querySelector('.a-all').addEventListener('click',function(){ while(step()){} });
@@ -791,7 +791,7 @@ n = int(input())
 uref = float(input())
 kod = int(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"10\n5\n512","out":"U = 2.50 V","nom":"Uno"},{"in":"12\n3.3\n2048","out":"U = 1.65 V","nom":"ESP32"},{"in":"12\n3.3\n4095","out":"U = 3.30 V","nom":"ESP32 maks."},{"in":"10\n1.1\n1023","out":"U = 1.10 V","nom":"INTERNAL 1,1 V"}]</script>
+  <script type="application/json" class="testlar">[{"in":"10\n5\n512","out":"U = 2.50 V","nom":"Uno"},{"in":"12\n3.3\n2048","out":"U = 1.65 V","nom":"ESP32"},{"in":"12\n3.3\n4095","out":"U = 3.30 V","nom":"ESP32 max."},{"in":"10\n1.1\n1023","out":"U = 1.10 V","nom":"INTERNAL 1,1 V"}]</script>
   <script type="text/plain" class="yechim">
 n = int(input())
 uref = float(input())
@@ -812,7 +812,7 @@ print(f"U = {u:.2f} V")
     <tr><td>TMP36</td><td>temperature</td><td>10 mV/°C, 0.5 V at 0 °C</td><td><code>T = (U − 0,5) × 100</code></td></tr>
     <tr><td>Photoresistor (LDR)</td><td>light</td><td>resistance → divider</td><td>relative level or calibration</td></tr>
     <tr><td>NTC thermistor</td><td>temperature</td><td>resistance → divider</td><td>Beta (or Steinhart–Hart) formula</td></tr>
-    <tr><td>Soil moisture (analog)</td><td>namlik</td><td>voltage</td><td>calibration at dry/wet points</td></tr>
+    <tr><td>Soil moisture (analog)</td><td>humidity</td><td>voltage</td><td>calibration at dry/wet points</td></tr>
     <tr><td>Joystick</td><td>X/Y deflection</td><td>2 potentiometers</td><td>center ≈ 512</td></tr>
   </tbody></table></div>
   <figure class="fig">
@@ -834,7 +834,7 @@ print(f"U = {u:.2f} V")
   <script type="text/plain" class="kod">
 r_ldr = int(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"4700","out":"U = 3.40 V\nADC = 696"},{"in":"1000","out":"U = 4.55 V\nADC = 930","nom":"kuchli yorug‘lik"},{"in":"47000","out":"U = 0.88 V\nADC = 179","nom":"qorong‘i"},{"in":"2200","out":"U = 4.10 V\nADC = 839"}]</script>
+  <script type="application/json" class="testlar">[{"in":"4700","out":"U = 3.40 V\nADC = 696"},{"in":"1000","out":"U = 4.55 V\nADC = 930","nom":"bright light"},{"in":"47000","out":"U = 0.88 V\nADC = 179","nom":"dark"},{"in":"2200","out":"U = 4.10 V\nADC = 839"}]</script>
   <script type="text/plain" class="yechim">
 r_ldr = int(input())
 u = 5 * 10000 / (10000 + r_ldr)
@@ -876,10 +876,10 @@ if(m[0]==='/') return m[1]==='*'?m.replace(/[^\n]/g,' '):'';
 if(m[0]==="'") return String(chr(m));
 S.push(m); return '\u0001'+(S.length-1)+'\u0002';});
 var L=s.split('\n'), i, j, m;
-for(i=0;i<L.length;i++){ if(/["']/.test(L[i])) throw uerr((i+1)+'-the column is not closed.'); if(/\/\*/.test(L[i])) throw uerr((i+1)+'The /* comment */ in the -line is not closed.'); }
+for(i=0;i<L.length;i++){ if(/["']/.test(L[i])) throw uerr((i+1)+'(line): unclosed quotation mark.'); if(/\/\*/.test(L[i])) throw uerr((i+1)+'(line): the /* comment */ is not closed.'); }
 var cnt=function(a,b){return [(s.match(a)||[]).length,(s.match(b)||[]).length];};
-var c1=cnt(/\{/g,/\}/g); if(c1[0]!==c1[1]) throw uerr('Figurali qavslar soni teng emas: «{» — '+c1[0]+' ta, «}» — '+c1[1]+' ta.');
-var c2=cnt(/\(/g,/\)/g); if(c2[0]!==c2[1]) throw uerr('The number of regular parentheses is not equal: ( '+c2[0]+' ta, «)» — '+c2[1]+' ta.');
+var c1=cnt(/\{/g,/\}/g); if(c1[0]!==c1[1]) throw uerr('The number of curly braces does not match: “{” — '+c1[0]+' ta, «}» — '+c1[1]+' ta.');
+var c2=cnt(/\(/g,/\)/g); if(c2[0]!==c2[1]) throw uerr('The number of round brackets does not match: “(” — '+c2[0]+' ta, «)» — '+c2[1]+' ta.');
 for(i=0;i<L.length;i++){
 var ln=L[i].trim(); if(!ln||ln[0]==='#') continue;
 if(!/([\w\)\]]|\+\+|--)$/.test(ln)) continue;
@@ -888,7 +888,7 @@ j=i+1; while(j<L.length&&!L[j].trim()) j++;
 var nx=j<L.length?L[j].trim():'';
 if(nx[0]==='}'&&!(/(\)|\+\+|--)$/.test(ln)||/=/.test(ln)||/^return\b/.test(ln))) continue;
 if(nx[0]==='{'||nx[0]===')'||/^(&&|\|\||[+\-*\/%?:.,])/.test(nx)) continue;
-throw uerr((i+1)+'-qator oxirida nuqta-vergul (;) yo‘q: «'+ln.replace(/\u0001\d+\u0002/g,'"…"')+'The Arduino compiler detects this as an error.');
+throw uerr((i+1)+'(line): no semicolon (;) at the end: “'+ln.replace(/\u0001\d+\u0002/g,'"…"')+'”. The Arduino compiler treats this as an error.');
 }
 var info={servo:false,funcs:[],ints:{},floats:{},bytes:{},chars:{},types:{}};
 function rec(t,n){ info.types[n]=t; if(/float|double/.test(t)) info.floats[n]=1; else if(/bool|String/.test(t)) {} else if(/^char/.test(t)) {info.chars[n]=1;info.ints[n]=1;} else if(/byte|uint8_t|unsigned\s+char/.test(t)) {info.bytes[n]=1;} else info.ints[n]=1; }
@@ -960,17 +960,17 @@ var NAMES=['HIGH','LOW','INPUT','OUTPUT','INPUT_PULLUP','LED_BUILTIN','A0','A1',
 function compile(src){
 var t=translate(src), f;
 try{ f=new AF(NAMES.join(','),'"use strict";\n'+t.js+'\n;return {setup:(typeof setup==="function")?setup:null, loop:(typeof loop==="function")?loop:null};'); }
-catch(e){ throw uerr('Sintaksis xatosi: '+e.message+'. Qavslar, nuqta-vergul va kalit so‘zlarni tekshiring (simulyator C++ ning soddalashtirilgan qismini tushunadi).'); }
+catch(e){ throw uerr('Syntax error: '+e.message+'. Check the brackets, semicolons and keywords (the simulator understands a simplified subset of C++).'); }
 return {f:f,info:t.info,js:t.js};
 }
 function uzErr(e){
 if(e&&e.uz) return e.message;
 var m=String(e&&e.message||e), r;
-if((r=/^(\w+) is not defined/.exec(m))) return '«'+r[1]+'name not found: the variable is undeclared, its name is misspelled or this function does not exist in the simulator.';
-if((r=/(\S+) is not a function/.exec(m))) return '«'+r[1]+'is not a function or isn\'t supported in the simulator.';
-if(/Assignment to constant/.test(m)) return 'const (or #define) cannot be changed.';
-if(/before initialization/.test(m)) return 'Variable used before declaration: '+m;
-return 'Run time error: '+m;
+if((r=/^(\w+) is not defined/.exec(m))) return '«'+r[1]+'” was not found: the variable is not declared, the name is misspelled or the simulator has no such function.';
+if((r=/(\S+) is not a function/.exec(m))) return '«'+r[1]+'” is not a function or is not supported by the simulator.';
+if(/Assignment to constant/.test(m)) return 'The value of a const (or #define) cannot be changed.';
+if(/before initialization/.test(m)) return 'A variable was used before it was declared: '+m;
+return 'Runtime error: '+m;
 }
 function makeRT(B, opt){
 var rt={T:0,stop:false,k:0,ops:0,loops:0,fast:!!opt.fast,speed:opt.speed||1,mode:[],val:[],pwm:[],log:[],ser:'',serOn:false,baud:0,sin:[],warn:{},maxT:opt.maxT||1e15,script:(opt.script||[]).slice().sort(function(a,b){return a.t-b.t;}),servos:[]};
@@ -985,7 +985,7 @@ var tg=t0+rt.T/rt.speed, now=performance.now();
 if(tg-now>3){ await sleep(Math.min(tg-now,250)); } else if(++rt.k%60===0){ await sleep(0); }
 chk(); }
 function W(key,msg){ if(rt.warn[key]) return; rt.warn[key]=1; B.note(msg); }
-function pinOk(p){ p=Number(p); if(!(p>=0&&p<20&&Math.floor(p)===p)) throw uerr('No such pin: '+p+' (Uno’da 0–13 raqamli va A0–A5 analog pinlar bor).'); return p; }
+function pinOk(p){ p=Number(p); if(!(p>=0&&p<20&&Math.floor(p)===p)) throw uerr('There is no such pin: '+p+' (the Uno has digital pins 0–13 and analog pins A0–A5).'); return p; }
 function lg(p,k,v){ rt.log.push({t:rt.T,p:p,k:k,v:v}); if(rt.log.length>60000) rt.log.splice(0,10000); }
 function fmt(x,f){
 if(x&&x.__f!==undefined){ return Number(x.__f).toFixed(f===undefined?2:f); }
@@ -993,7 +993,7 @@ if(x&&x.__c!==undefined){ return String.fromCharCode(x.__c); }
 if(typeof x==='number'){ if(f===2||f===8||f===16){ if(Number.isInteger(x)) return (x>>>0).toString(f).toUpperCase(); } if(f===10&&Number.isInteger(x)) return String(x); if(!Number.isInteger(x)||f!==undefined) return x.toFixed(f===undefined?2:f); return String(x); }
 if(typeof x==='boolean') return x?'1':'0';
 return String(x); }
-function sout(t){ if(!rt.serOn){ W('ser','Serial.begin() chaqirilmagan — haqiqiy platada Serial Monitor’da hech narsa chiqmaydi. setup() ichiga Serial.begin(9600); yozing.'); return; }
+function sout(t){ if(!rt.serOn){ W('ser','Serial.begin() has not been called: on a real board nothing appears in Serial Monitor. Write Serial.begin(9600); inside setup().'); return; }
 rt.ser+=t; if(rt.ser.length>40000) rt.ser=rt.ser.slice(-30000); B.serial(t); rt.T+=t.length*10000/(rt.baud||9600); }
 var Serial={begin:function(b){rt.serOn=true;rt.baud=b||9600;},end:function(){rt.serOn=false;},
 print:function(x,f){sout(fmt(x,f));},println:function(x,f){sout((x===undefined?'':fmt(x,f))+'\r\n');},write:function(c){sout(typeof c==='number'?String.fromCharCode(c):String(c));},
@@ -1003,19 +1003,19 @@ readStringUntil:function(t){scr();var s='';while(rt.sin.length){var c=rt.sin.shi
 readString:function(){scr();var s='';while(rt.sin.length)s+=String.fromCharCode(rt.sin.shift());return s;},flush:function(){},setTimeout:function(){}};
 function Servo(){this.pin=-1;this.a=90;this.mn=544;this.mx=2400;}
 Servo.prototype.attach=function(p,mn,mx){this.pin=pinOk(p);if(mn)this.mn=mn;if(mx)this.mx=mx;rt.mode[this.pin]='SERVO';if(rt.servos.indexOf(this)<0)rt.servos.push(this);lg(this.pin,'s',this.a);return 1;};
-Servo.prototype.write=function(v){v=Number(v); if(v>=200){ this.writeMicroseconds(v); return; } this.a=Math.max(0,Math.min(180,Math.trunc(v))); if(this.pin<0){W('sv','Servo.write() attach() dan oldin chaqirildi — servo hali pinga ulanmagan.');return;} lg(this.pin,'s',this.a);};
+Servo.prototype.write=function(v){v=Number(v); if(v>=200){ this.writeMicroseconds(v); return; } this.a=Math.max(0,Math.min(180,Math.trunc(v))); if(this.pin<0){W('sv','Servo.write() was called before attach(): the servo is not yet connected to a pin.');return;} lg(this.pin,'s',this.a);};
 Servo.prototype.writeMicroseconds=function(us){us=Math.max(this.mn,Math.min(this.mx,Number(us)));this.a=(us-this.mn)*180/(this.mx-this.mn);if(this.pin>=0)lg(this.pin,'s',this.a);};
 Servo.prototype.read=function(){return Math.round(this.a);};
 Servo.prototype.attached=function(){return this.pin>=0;};
 Servo.prototype.detach=function(){if(this.pin>=0){rt.mode[this.pin]='INPUT';lg(this.pin,'s',-1);}this.pin=-1;};
 var api={HIGH:1,LOW:0,INPUT:'INPUT',OUTPUT:'OUTPUT',INPUT_PULLUP:'INPUT_PULLUP',LED_BUILTIN:13,A0:14,A1:15,A2:16,A3:17,A4:18,A5:19,DEC:10,HEX:16,BIN:2,OCT:8,PI:Math.PI,
-pinMode:function(p,m){p=pinOk(p); if(['INPUT','OUTPUT','INPUT_PULLUP'].indexOf(m)<0) throw uerr('pinMode: the mode should be INPUT, OUTPUT or INPUT_PULLUP.'); rt.mode[p]=m; lg(p,'m',m);},
-digitalWrite:function(p,v){p=pinOk(p); v=v?1:0; if(rt.mode[p]==='SERVO') return; if(rt.mode[p]!=='OUTPUT'){ W('dw'+p,p+'-pin OUTPUT qilinmagan (pinMode('+p+', OUTPUT) no) On the actual board, the LED lights up very dimly or not at all.'); }
+pinMode:function(p,m){p=pinOk(p); if(['INPUT','OUTPUT','INPUT_PULLUP'].indexOf(m)<0) throw uerr('pinMode: the mode must be INPUT, OUTPUT or INPUT_PULLUP.'); rt.mode[p]=m; lg(p,'m',m);},
+digitalWrite:function(p,v){p=pinOk(p); v=v?1:0; if(rt.mode[p]==='SERVO') return; if(rt.mode[p]!=='OUTPUT'){ W('dw'+p,p+'-pin OUTPUT qilinmagan (pinMode('+p+', OUTPUT) is missing): on a real board the LED glows very dimly or not at all.'); }
 if(rt.val[p]!==v||rt.pwm[p]>=0){ rt.val[p]=v; rt.pwm[p]=-1; lg(p,'d',v); } },
-digitalRead:function(p){p=pinOk(p); scr(); rt.T+=0.004; if(rt.mode[p]==='OUTPUT') return rt.val[p]; var r=B.read(p,rt.mode[p]); if(r===undefined||r===null){ if(rt.mode[p]==='INPUT_PULLUP') return 1; W('fl'+p,p+'-to a input that has nothing attached to it is floating, with a random value.'); return Math.random()<.5?1:0; } return r?1:0;},
-analogRead:function(p){ p=Number(p); if(p>=0&&p<=5) p+=14; if(!(p>=14&&p<=19)) throw uerr('analogRead works only on pins A0A5 (given: '+p+').'); scr(); rt.T+=0.112; var v=B.analog(p-14); return Math.round(Math.max(0,Math.min(1023,v||0)));},
+digitalRead:function(p){p=pinOk(p); scr(); rt.T+=0.004; if(rt.mode[p]==='OUTPUT') return rt.val[p]; var r=B.read(p,rt.mode[p]); if(r===undefined||r===null){ if(rt.mode[p]==='INPUT_PULLUP') return 1; W('fl'+p,p+'-pin has nothing connected: the input is “floating” and its value is random.'); return Math.random()<.5?1:0; } return r?1:0;},
+analogRead:function(p){ p=Number(p); if(p>=0&&p<=5) p+=14; if(!(p>=14&&p<=19)) throw uerr('analogRead works only on pins A0–A5 (given: '+p+').'); scr(); rt.T+=0.112; var v=B.analog(p-14); return Math.round(Math.max(0,Math.min(1023,v||0)));},
 analogWrite:function(p,v){ p=pinOk(p); v=Math.trunc(Number(v)); if(!isFinite(v)) v=0; if(v<0)v=0; if(v>255)v=255; if(rt.mode[p]==='SERVO') return; rt.mode[p]='OUTPUT';
-if(PWMP.indexOf(p)<0){ W('pw'+p,p+'-pin PWM emas (Uno’da PWM: 3, 5, 6, 9, 10, 11). analogWrite bu yerda faqat LOW (<128) yoki HIGH (≥128) beradi.'); var dv=v<128?0:1; if(rt.val[p]!==dv||rt.pwm[p]>=0){rt.val[p]=dv;rt.pwm[p]=-1;lg(p,'d',dv);} return; }
+if(PWMP.indexOf(p)<0){ W('pw'+p,p+'-pin is not PWM (PWM on the Uno: 3, 5, 6, 9, 10, 11). Here analogWrite gives only LOW (<128) or HIGH (≥128).'); var dv=v<128?0:1; if(rt.val[p]!==dv||rt.pwm[p]>=0){rt.val[p]=dv;rt.pwm[p]=-1;lg(p,'d',dv);} return; }
 if(rt.pwm[p]!==v){ rt.pwm[p]=v; rt.val[p]=v>=128?1:0; lg(p,'a',v);} },
 delay:async function(ms){ ms=Number(ms)||0; if(ms<0) ms=0; var end=rt.T+ms; while(rt.T<end){ var st=Math.min(end-rt.T, rt.fast?1e9:40); rt.T+=st; if(rt.fast&&rt.T>=rt.maxT){rt.T=rt.maxT;} await sync(); } },
 delayMicroseconds:async function(us){ rt.T+=Number(us)/1000; await sync(); },
@@ -1078,21 +1078,21 @@ root.classList.add('mkb');
 var h='<h4>'+(cfg.title||':ik-kompyuter: Virtual Arduino Uno')+'</h4><div class="mkb-top"><div class="mkb-uno">'+unoSVG()+'</div><div class="mkb-parts">';
 parts.forEach(function(p,i){ h+='<div class="mkb-part" data-i="'+i+'"><b>'+(p.n||p.t)+'</b>'+partHTML(p)+'</div>'; });
 h+='</div></div><div class="mkb-ed"><div><div class="mkb-bar">'+
-'<button class="btn sm primary mkb-run" type="button">:ik-ijro: Ishga tushirish</button><button class="btn sm mkb-stop" type="button" disabled>:ik-toxta: To‘xtatish</button>'+
-'<select class="mkb-sp" aria-label="Tezlik"><option value="1">1× (real vaqt)</option><option value="4">4×</option><option value="20">20×</option></select>'+
+'<button class="btn sm primary mkb-run" type="button">:ik-ijro: Run</button><button class="btn sm mkb-stop" type="button" disabled>:ik-toxta: Stop</button>'+
+'<select class="mkb-sp" aria-label="Tezlik"><option value="1">1× (real time)</option><option value="4">4×</option><option value="20">20×</option></select>'+
 '<button class="btn sm mkb-reset" type="button">:ik-takror: Asl kod</button></div>'+
 '<textarea class="mkb-code" spellcheck="false" aria-label="Arduino kodi"></textarea></div><div>'+
 '<div class="mkb-bar"><b style="font-size:.85rem">Serial Monitor</b><span class="mkb-t mkb-v" style="margin-left:auto">t = 0 ms</span><button class="btn sm mkb-clr" type="button">Tozalash</button></div>'+
-'<div class="mkb-ser" aria-live="polite"></div><div class="mkb-in"><input class="mkb-sin" placeholder="Serial’ga yuborish (Enter)" aria-label="Serial kiritish"><button class="btn sm mkb-send" type="button">Yuborish</button></div>'+
-'<canvas class="mkb-la" width="640" height="150" style="height:'+(cfg.plot?160:Math.max(100,30+36*((cfg.la||[]).length||2)))+'px" aria-label="Mantiqiy analizator"></canvas><div class="mkb-v mkb-lal" style="text-align:left">'+(cfg.plot?'Serial Plotter: plots the first number in each row':'Logic analyzer: last 4 seconds')+'</div></div></div>'+
-'<div class="mkb-msg" aria-live="polite">Click Launch to edit the code (Ctrl+Enter also works).</div>';
-if(cfg.missions&&cfg.missions.length){ h+='<div class="mkb-ms">'; cfg.missions.forEach(function(m,i){ h+='<div class="mkb-mi" data-m="'+i+'"><span class="mkb-tag">MISSIYA '+(i+1)+'</span> <b>'+m.t+'</b><p>'+m.d+'</p><div class="mkb-bar"><button class="btn sm mkb-load" type="button">:ik-kod: Boshlang‘ich kod</button><button class="btn sm primary mkb-chk" type="button">:ik-tekshir: Tekshirish</button><button class="btn sm mkb-sol" type="button">:ik-yechim: Yechim</button></div></div>'; }); h+='</div>'; }
+'<div class="mkb-ser" aria-live="polite"></div><div class="mkb-in"><input class="mkb-sin" placeholder="Serial’ga yuborish (Enter)" aria-label="Serial kiritish"><button class="btn sm mkb-send" type="button">Send</button></div>'+
+'<canvas class="mkb-la" width="640" height="150" style="height:'+(cfg.plot?160:Math.max(100,30+36*((cfg.la||[]).length||2)))+'px" aria-label="Mantiqiy analizator"></canvas><div class="mkb-v mkb-lal" style="text-align:left">'+(cfg.plot?'Serial Plotter: the first number of each line is plotted':'Logic analyser: the last 4 seconds')+'</div></div></div>'+
+'<div class="mkb-msg" aria-live="polite">Change the code and press “Run” (Ctrl+Enter works too).</div>';
+if(cfg.missions&&cfg.missions.length){ h+='<div class="mkb-ms">'; cfg.missions.forEach(function(m,i){ h+='<div class="mkb-mi" data-m="'+i+'"><span class="mkb-tag">MISSIYA '+(i+1)+'</span> <b>'+m.t+'</b><p>'+m.d+'</p><div class="mkb-bar"><button class="btn sm mkb-load" type="button">:ik-kod: Starting code</button><button class="btn sm primary mkb-chk" type="button">:ik-tekshir: Check</button><button class="btn sm mkb-sol" type="button">:ik-yechim: Solution</button></div></div>'; }); h+='</div>'; }
 root.innerHTML=h;
 var $=function(c){return root.querySelector(c);}, ta=$('.mkb-code'), ser=$('.mkb-ser'), msg=$('.mkb-msg'), la=$('.mkb-la'), plot=[], pend='', sbuf='';
 ta.value=cfg.code||'';
 ta.addEventListener('keydown',function(e){ if(e.key==='Tab'){e.preventDefault();var a=ta.selectionStart;ta.value=ta.value.slice(0,a)+'  '+ta.value.slice(ta.selectionEnd);ta.selectionStart=ta.selectionEnd=a+2;} if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();start();} });
 function say(t,c){ msg.className='mkb-msg'+(c?' '+c:''); msg.innerHTML=t; }
-B.note=function(t){ ser.insertAdjacentHTML('beforeend','<span style="color:#FBBF24">[simulyator] '+esc(t)+'</span>\n'); ser.scrollTop=ser.scrollHeight; };
+B.note=function(t){ ser.insertAdjacentHTML('beforeend','<span style="color:#FBBF24">[simulator] '+esc(t)+'</span>\n'); ser.scrollTop=ser.scrollHeight; };
 B.serial=function(t){ if(rt&&rt.fast) return; sbuf+=t; };
 function addPlot(txt){ var ls=(pend+txt).split('\n'); pend=ls.pop(); ls.forEach(function(l){var mm=l.match(/-?\d+(\.\d+)?/); if(mm){plot.push(Number(mm[0])); if(plot.length>300) plot.shift();}}); }
 function flushSer(){ if(!sbuf) return; ser.appendChild(document.createTextNode(sbuf)); if(cfg.plot) addPlot(sbuf); sbuf='';
@@ -1111,10 +1111,10 @@ root.querySelectorAll('.mkb-part').forEach(function(el){ var p=parts[+el.dataset
 if(p.t==='led'){ x=lv(p.pin); var d=el.querySelector('.mkb-led'); d.style.background=x>0.01?p.c:'#2a2a2a'; d.style.opacity=(0.35+0.65*Math.min(1,x*1.3)).toFixed(2); d.style.boxShadow=x>0.01?('0 0 '+Math.round(4+26*x)+'px '+Math.round(2+8*x)+'px '+p.c):'none'; el.querySelector('.mkb-v').textContent=(rt&&rt.pwm[p.pin]>=0)?('PWM '+rt.pwm[p.pin]+'/255'):(x>=1?'HIGH':(x>0?'xira':'LOW')); }
 else if(p.t==='rgb'){ var c=p.pins.map(function(q){return Math.round(255*lv(q));}); var d2=el.querySelector('.mkb-led'); var mx=Math.max(c[0],c[1],c[2]); d2.style.background=mx?'rgb('+c.join(',')+')':'#2a2a2a'; d2.style.boxShadow=mx?('0 0 '+Math.round(6+20*mx/255)+'px rgb('+c.join(',')+')'):'none'; el.querySelector('.mkb-v').textContent='R'+c[0]+' G'+c[1]+' B'+c[2]; }
 else if(p.t==='pot'||p.t==='ldr'||p.t==='lm35'){ var v=B.st.an[p.ch], ad=Math.round(B.analog(p.ch)); el.querySelector('.mkb-v').textContent=(p.t==='pot'?'':p.t==='lm35'?(v+' °C → '):(v+' lx → '))+'A'+p.ch+' ≈ '+ad+' ('+(ad*5/1023).toFixed(2)+' V)'; var kn=el.querySelector('.mkb-kn'); if(kn) kn.setAttribute('transform','rotate('+(-135+270*ad/1023).toFixed(1)+' 30 30)'); var rr=el.querySelector('input[type=range]'); if(rr&&+rr.value!==v) rr.value=v; }
-else if(p.t==='servo'){ var a=null; if(rt) rt.servos.forEach(function(s){ if(s.pin===p.pin) a=s.a; }); var arm=el.querySelector('.mkb-arm'); var aa=(a===null?90:a); arm.setAttribute('transform','rotate('+(-aa).toFixed(1)+' 60 60)'); el.querySelector('.mkb-v').textContent=a===null?'ulanmagan':('burchak: '+Math.round(a)+'°'); }
+else if(p.t==='servo'){ var a=null; if(rt) rt.servos.forEach(function(s){ if(s.pin===p.pin) a=s.a; }); var arm=el.querySelector('.mkb-arm'); var aa=(a===null?90:a); arm.setAttribute('transform','rotate('+(-aa).toFixed(1)+' 60 60)'); el.querySelector('.mkb-v').textContent=a===null?'ulanmagan':('angle: '+Math.round(a)+'°'); }
 else if(p.t==='motor'||p.t==='motorT'){ var sp, dir='';
-if(p.t==='motorT'){ sp=lv(p.pin); dir=sp>0?'aylanmoqda':'to‘xtagan'; }
-else { var e1=p.en===undefined?1:lv(p.en), i1=lv(p.in1)>=0.5, i2=lv(p.in2)>=0.5; if(i1&&!i2){sp=e1;dir='oldinga';} else if(!i1&&i2){sp=-e1;dir='orqaga';} else if(i1&&i2){sp=0;dir='tormoz (IN1=IN2=HIGH)';} else {sp=0;dir='erkin to‘xtash';} if(e1===0&&(i1!==i2)) dir='EN=0, to‘xtagan'; }
+if(p.t==='motorT'){ sp=lv(p.pin); dir=sp>0?'aylanmoqda':'stopped'; }
+else { var e1=p.en===undefined?1:lv(p.en), i1=lv(p.in1)>=0.5, i2=lv(p.in2)>=0.5; if(i1&&!i2){sp=e1;dir='oldinga';} else if(!i1&&i2){sp=-e1;dir='orqaga';} else if(i1&&i2){sp=0;dir='tormoz (IN1=IN2=HIGH)';} else {sp=0;dir='free stop';} if(e1===0&&(i1!==i2)) dir='EN=0, stopped'; }
 var k=p.n||'m'; motorAng[k]=((motorAng[k]||0)+sp*dt*0.9)%360; el.querySelector('.mkb-rot').setAttribute('transform','rotate('+motorAng[k].toFixed(1)+' 50 50)'); el.querySelector('.mkb-v').textContent=dir+(sp?(' · '+Math.round(Math.abs(sp)*100)+'%'):''); }
 });
 root.querySelectorAll('.mkb-p').forEach(function(c){ var p=+c.getAttribute('data-p'), x=lv(p), m=rt?rt.mode[p]:'INPUT'; c.setAttribute('fill',m==='SERVO'?'#FB923C':(x>0?'rgba(74,222,128,'+(0.3+0.7*x).toFixed(2)+')':(m==='OUTPUT'?'#1f2937':'#111'))); });
@@ -1124,9 +1124,9 @@ drawLA();
 function drawLA(){
 var cw=la.clientWidth|0, chh=la.clientHeight|0; if(cw>0&&(la.width!==cw||la.height!==chh)){la.width=cw;la.height=chh;} var g=la.getContext('2d'), W=la.width, Hh=la.height; g.clearRect(0,0,W,Hh); g.font='11px monospace';
 if(cfg.plot){ g.strokeStyle='rgba(255,255,255,.08)'; for(var y=0;y<=4;y++){g.beginPath();g.moveTo(0,10+y*(Hh-20)/4);g.lineTo(W,10+y*(Hh-20)/4);g.stroke();}
-if(plot.length<2){g.fillStyle='#6E8F78';g.fillText('Serial.println(qiymat) chiqargan sonlar shu yerda chiziladi',10,Hh/2);return;}
+if(plot.length<2){g.fillStyle='#6E8F78';g.fillText('Numbers printed by Serial.println(qiymat) are plotted here',10,Hh/2);return;}
 var mn=Math.min.apply(null,plot), mx=Math.max.apply(null,plot); if(mx-mn<1){mx+=1;mn-=1;} g.strokeStyle='#4ADE80'; g.lineWidth=2; g.beginPath(); plot.forEach(function(v,i){var x=i*W/299, yy=Hh-10-(v-mn)/(mx-mn)*(Hh-20); if(i)g.lineTo(x,yy);else g.moveTo(x,yy);}); g.stroke(); g.lineWidth=1; g.fillStyle='#A8C7B2'; g.fillText('max '+mx,4,12); g.fillText('min '+mn,4,Hh-3); return; }
-var pins=cfg.la||[]; if(!rt||!pins.length){ g.fillStyle='#6E8F78'; g.fillText('This is where the position of pins are drawn while the program is running',10,Hh/2); return; }
+var pins=cfg.la||[]; if(!rt||!pins.length){ g.fillStyle='#6E8F78'; g.fillText('Pin states are drawn here while the program runs',10,Hh/2); return; }
 var t1=Math.max(rt.T,1), t0=Math.max(0,t1-laWin), rowH=(Hh-14)/pins.length;
 var X=function(t){return 40+(t-t0)/(t1-t0||1)*(W-46);};
 pins.forEach(function(p,ri){ var y0=2+ri*rowH, yH=y0+5, yL=y0+rowH-5; g.fillStyle='#6E8F78'; g.fillText(p>=14?('A'+(p-14)):('D'+p),2,y0+rowH/2+3);
@@ -1146,42 +1146,42 @@ var raf=0; function loopUI(){ flushSer(); upd(); if(running) raf=requestAnimatio
 async function start(){
 if(running) return; var prog;
 try{ prog=compile(ta.value); }catch(e){ say(':ik-xato: '+esc(uzErr(e)),'bad'); return; }
-ser.textContent=''; plot=[]; pend=''; laWin=4000; lal('Logic analyzer: last 4 seconds');
-rt=makeRT(B,{speed:+$('.mkb-sp').value}); running=true; $('.mkb-run').disabled=true; $('.mkb-stop').disabled=false; say(':ik-ijro: Dastur ishlayapti… To‘xtatish uchun «To‘xtatish» tugmasini bosing.');
+ser.textContent=''; plot=[]; pend=''; laWin=4000; lal('Logic analyser: the last 4 seconds');
+rt=makeRT(B,{speed:+$('.mkb-sp').value}); running=true; $('.mkb-run').disabled=true; $('.mkb-stop').disabled=false; say(':ik-ijro: The program is running… Press “Stop” to stop it.');
 loopUI();
-try{ await rt.go(prog); if(!rt.stop) say(':ik-ok: Dastur tugadi.','ok'); else say(':ik-toxta: To‘xtatildi. Virtual vaqt: '+(rt.T/1000).toFixed(2)+' s.'); }
+try{ await rt.go(prog); if(!rt.stop) say(':ik-ok: The program has finished.','ok'); else say(':ik-toxta: Stopped. Virtual time: '+(rt.T/1000).toFixed(2)+' s.'); }
 catch(e){ say(':ik-xato: '+esc(uzErr(e)),'bad'); }
 running=false; $('.mkb-run').disabled=false; $('.mkb-stop').disabled=true; flushSer(); upd();
 }
 $('.mkb-run').addEventListener('click',start);
 $('.mkb-stop').addEventListener('click',function(){ if(rt) rt.stop=true; });
 $('.mkb-sp').addEventListener('change',function(){ if(rt) rt.setSpeed(+this.value); });
-$('.mkb-reset').addEventListener('click',function(){ ta.value=cfg.code||''; say('Original code returned.'); });
+$('.mkb-reset').addEventListener('click',function(){ ta.value=cfg.code||''; say('The original code has been restored.'); });
 $('.mkb-clr').addEventListener('click',function(){ ser.textContent=''; plot=[]; drawLA(); });
-var send=function(){ var v=$('.mkb-sin').value; if(rt&&running){ for(var i=0;i<v.length;i++) rt.sin.push(v.charCodeAt(i)); rt.sin.push(10); ser.insertAdjacentHTML('beforeend','<span style="color:#60A5FA">&gt; '+esc(v)+'</span>\n'); } else say('First run the program, then send it to Serial.'); $('.mkb-sin').value=''; };
+var send=function(){ var v=$('.mkb-sin').value; if(rt&&running){ for(var i=0;i<v.length;i++) rt.sin.push(v.charCodeAt(i)); rt.sin.push(10); ser.insertAdjacentHTML('beforeend','<span style="color:#60A5FA">&gt; '+esc(v)+'</span>\n'); } else say('Run the program first, then send to Serial.'); $('.mkb-sin').value=''; };
 $('.mkb-send').addEventListener('click',send); $('.mkb-sin').addEventListener('keydown',function(e){ if(e.key==='Enter') send(); });
 async function mission(i){
 var M=cfg.missions[i]; if(running){ if(rt) rt.stop=true; await sleep(80); }
 var prog; try{ prog=compile(ta.value); }catch(e){ say(':ik-xato: '+esc(uzErr(e)),'bad'); return; }
 var save=JSON.stringify(B.st); if(M.st){ var a, b; for(a in (M.st.an||{})) B.st.an[a]=M.st.an[a]; for(b in (M.st.btn||{})) B.st.btn[b]=M.st.btn[b]; }
-say(':ik-kutish: Tekshirilmoqda: dastur virtual '+(M.dur/1000)+' second is used in accelerated mode...');
+say(':ik-kutish: Checking: the program is run in accelerated mode for virtual time of '+(M.dur/1000)+' seconds…');
 ser.textContent='';
 var r=makeRT(B,{fast:true,maxT:M.dur,script:M.script}), er=null;
 try{ await r.go(prog); }catch(e){ er=e; }
 B.st=JSON.parse(save); rt=r; ser.appendChild(document.createTextNode(r.ser.slice(-6000))); ser.scrollTop=ser.scrollHeight; plot=[]; pend=''; if(cfg.plot) addPlot(r.ser.slice(-8000));
-laWin=Math.max(1000,M.dur); lal('Logical analyzer: the whole of a test '+(M.dur/1000)+' soniyasi');
+laWin=Math.max(1000,M.dur); lal('Logic analyser: the entire period of the check, '+(M.dur/1000)+' soniyasi');
 upd();
 if(er){ say(':ik-xato: '+esc(uzErr(er)),'bad'); return; }
-var res; try{ res=M.check(helpers(r)); }catch(e){ res={ok:false,m:'Tekshiruvda xato: '+e.message}; }
+var res; try{ res=M.check(helpers(r)); }catch(e){ res={ok:false,m:'Check error: '+e.message}; }
 if(res===true) res={ok:true}; if(res===false||!res) res={ok:false};
 var el=root.querySelector('.mkb-mi[data-m="'+i+'"]');
-if(res.ok){ el.classList.add('done'); say(':ik-kubok: Missiya '+(i+1)+' bajarildi! '+(res.m||''),'ok'); }
-else say(':ik-xato: Hali emas. '+(res.m||'Read the requirements again.'),'bad');
+if(res.ok){ el.classList.add('done'); say(':ik-kubok: Mission '+(i+1)+' done! '+(res.m||''),'ok'); }
+else say(':ik-xato: Not yet. '+(res.m||'Read the requirements again.'),'bad');
 }
 root.querySelectorAll('.mkb-mi').forEach(function(el){ var i=+el.dataset.m, M=cfg.missions[i];
-el.querySelector('.mkb-load').addEventListener('click',function(){ ta.value=M.start||cfg.code||''; say('Missiya '+(i+1)+' source code is loaded.'); });
+el.querySelector('.mkb-load').addEventListener('click',function(){ ta.value=M.start||cfg.code||''; say('Missiya '+(i+1)+' starting code loaded.'); });
 el.querySelector('.mkb-chk').addEventListener('click',function(){ mission(i); });
-el.querySelector('.mkb-sol').addEventListener('click',function(){ ta.value=M.sol; say(':ik-yechim: Namunaviy yechim yuklandi. Avval o‘zingiz urinib ko‘rganingizga ishonch hosil qiling!'); }); });
+el.querySelector('.mkb-sol').addEventListener('click',function(){ ta.value=M.sol; say(':ik-yechim: A sample solution has been loaded. Make sure you tried it yourself first!'); }); });
 upd();
 return {B:B,start:start,code:function(c){ta.value=c;},getRT:function(){return rt;},mission:mission};
 }
@@ -1190,9 +1190,9 @@ if(p.t==='led'||p.t==='rgb') return '<div class="mkb-led"></div><div class="mkb-
 if(p.t==='pot'||p.t==='ldr'||p.t==='lm35'){ var mn=0,mx=1023; if(p.t==='ldr'){mn=1;mx=1000;} if(p.t==='lm35'){mn=-10;mx=60;} var v=p.v!==undefined?p.v:512;
 return (p.t==='pot'?'<svg viewBox="0 0 60 60" width="46" height="46" style="display:block;margin:0 auto"><circle cx="30" cy="30" r="24" fill="#1e3a8a" stroke="#93c5fd" stroke-width="2"/><g class="mkb-kn"><line x1="30" y1="30" x2="30" y2="10" stroke="#fff" stroke-width="4" stroke-linecap="round"/></g></svg>':'')+
 '<input type="range" min="'+mn+'" max="'+mx+'" step="1" value="'+v+'" aria-label="'+(p.n||p.t)+'"><div class="mkb-v"></div>'; }
-if(p.t==='btn') return '<button class="mkb-btn" type="button" aria-label="'+(p.n||'tugma')+'"></button><div class="mkb-v">'+(p.pull==='up'?'INPUT_PULLUP: LOW when clicked':(p.pull==='down'?'pull-down 10 kΩ: when pressed HIGH':'bosib turing'))+'</div>';
-if(p.t==='servo') return '<svg viewBox="0 0 120 80" width="100%" height="80"><rect x="30" y="40" width="60" height="34" rx="5" fill="#1d4ed8"/><circle cx="60" cy="60" r="9" fill="#e5e7eb"/><g class="mkb-arm"><rect x="58" y="57" width="46" height="6" rx="3" fill="#f8fafc"/></g><text x="60" y="78" font-size="8" fill="#cbd5e1" text-anchor="middle">SG90</text></svg><div class="mkb-v">ulanmagan</div>';
-if(p.t==='motor'||p.t==='motorT') return '<svg viewBox="0 0 100 100" width="84" height="84" style="display:block;margin:0 auto"><circle cx="50" cy="50" r="40" fill="#334155" stroke="#94a3b8" stroke-width="3"/><g class="mkb-rot"><path d="M50 50 L50 14 A10 10 0 0 1 60 22 Z M50 50 L86 50 A10 10 0 0 1 78 60 Z M50 50 L50 86 A10 10 0 0 1 40 78 Z M50 50 L14 50 A10 10 0 0 1 22 40 Z" fill="#FBBF24"/></g><circle cx="50" cy="50" r="6" fill="#e2e8f0"/></svg><div class="mkb-v">to‘xtagan</div>';
+if(p.t==='btn') return '<button class="mkb-btn" type="button" aria-label="'+(p.n||'tugma')+'"></button><div class="mkb-v">'+(p.pull==='up'?'INPUT_PULLUP: LOW when pressed':(p.pull==='down'?'pull-down 10 kΩ: HIGH when pressed':'press and hold'))+'</div>';
+if(p.t==='servo') return '<svg viewBox="0 0 120 80" width="100%" height="80"><rect x="30" y="40" width="60" height="34" rx="5" fill="#1d4ed8"/><circle cx="60" cy="60" r="9" fill="#e5e7eb"/><g class="mkb-arm"><rect x="58" y="57" width="46" height="6" rx="3" fill="#f8fafc"/></g><text x="60" y="78" font-size="8" fill="#cbd5e1" text-anchor="middle">SG90</text></svg><div class="mkb-v">not connected</div>';
+if(p.t==='motor'||p.t==='motorT') return '<svg viewBox="0 0 100 100" width="84" height="84" style="display:block;margin:0 auto"><circle cx="50" cy="50" r="40" fill="#334155" stroke="#94a3b8" stroke-width="3"/><g class="mkb-rot"><path d="M50 50 L50 14 A10 10 0 0 1 60 22 Z M50 50 L86 50 A10 10 0 0 1 78 60 Z M50 50 L50 86 A10 10 0 0 1 40 78 Z M50 50 L14 50 A10 10 0 0 1 22 40 Z" fill="#FBBF24"/></g><circle cx="50" cy="50" r="6" fill="#e2e8f0"/></svg><div class="mkb-v">stopped</div>';
 return '';
 }
 function unoSVG(){
@@ -1214,33 +1214,33 @@ return {board:board,compile:compile,translate:translate,makeRT:makeRT,helpers:he
     var noisy=(function(){ var a=[], s=7; for(var t=0;t<1500;t+=0.5){ s=(s*1103515245+12345)%2147483648; a.push({t:t,an:{0:480+Math.floor(s/2147483648*81)}}); } return a; })();
     function has(H,re,val,tol){ return H.lines.some(function(l){ if(!re.test(l)) return false; var m=l.match(/-?\d+(\.\d+)?/g); return m&&m.some(function(x){return Math.abs(Number(x)-val)<=tol;}); }); }
     K.board(document.getElementById('m08-b1'),{
-      title:':ik-kompyuter: Virtual Uno: potensiometr (A0), fotorezistor (A1), LM35 (A2), LED (13)',
-      parts:[{t:'pot',ch:0,v:512,n:'Potensiometr (A0)'},{t:'ldr',ch:1,v:200,n:'Fotorezistor (A1), lyuks'},{t:'lm35',ch:2,v:25,n:'LM35 (A2), °C'},{t:'led',pin:13,c:'#FDE68A',n:'Chiroq LED (13)'}],
+      title:':ik-kompyuter: Virtual Uno: potentiometer (A0), photoresistor (A1), LM35 (A2), LED (13)',
+      parts:[{t:'pot',ch:0,v:512,n:'Potentiometer (A0)'},{t:'ldr',ch:1,v:200,n:'Photoresistor (A1), lux'},{t:'lm35',ch:2,v:25,n:'LM35 (A2), °C'},{t:'led',pin:13,c:'#FDE68A',n:'Lamp LED (13)'}],
       plot:true,
       code:"void setup() {\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  int x = analogRead(A0);\n  float u = x * 5.0 / 1023;\n  Serial.print(x);\n  Serial.print(\"  \");\n  Serial.println(u);\n  delay(200);\n}\n",
       missions:[
-        {t:'Voltmetr',d:'A0 kuchlanishini Serial Monitor’ga «U = 2.50 V» ko‘rinishida (2 xona) chiqaring. Tekshiruv: A0 = 0, 512, 1023.',dur:1600,script:[{t:0,an:{0:0}},{t:500,an:{0:512}},{t:1000,an:{0:1023}}],
+        {t:'Voltmetr',d:'Print the A0 voltage to Serial Monitor as “U = 2.50 V” (2 decimals). Check: A0 = 0, 512, 1023.',dur:1600,script:[{t:0,an:{0:0}},{t:500,an:{0:512}},{t:1000,an:{0:1023}}],
          start:"void setup() {\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  int x = analogRead(A0);\n  // kuchlanishni hisoblang va chiqaring\n  delay(100);\n}\n",
          sol:"void setup() {\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  int x = analogRead(A0);\n  float u = x * 5.0 / 1023;\n  Serial.print(\"U = \");\n  Serial.print(u);\n  Serial.println(\" V\");\n  delay(100);\n}\n",
-         check:function(H){ var n=['U = 0.00 V','U = 2.50 V','U = 5.00 V']; for(var i=0;i<3;i++) if(H.lines.indexOf(n[i])<0) return {ok:false,m:'«'+n[i]+'» qatori topilmadi.'+(H.lines.indexOf('U = 2 V')>=0||H.lines.indexOf('U = 2.00 V')>=0?' Butun sonli bo‘lish: 5 o‘rniga 5.0 yozing.':'')};
-           return {ok:true,m:'0,00 / 2,50 / 5,00 V — voltmetr aniq.'}; }},
-        {t:'LM35 termometri',d:'A2 dagi LM35 dan haroratni hisoblang (T = U × 100) va «T = 24.9 C» ko‘rinishida bir xona aniqlikda chiqaring. Tekshiruv: 25 °C, 40 °C, 10 °C.',dur:1600,script:[{t:0,an:{2:25}},{t:500,an:{2:40}},{t:1000,an:{2:10}}],
+         check:function(H){ var n=['U = 0.00 V','U = 2.50 V','U = 5.00 V']; for(var i=0;i<3;i++) if(H.lines.indexOf(n[i])<0) return {ok:false,m:'«'+n[i]+'” line was not found.'+(H.lines.indexOf('U = 2 V')>=0||H.lines.indexOf('U = 2.00 V')>=0?' Integer division: write 5.0 instead of 5.':'')};
+           return {ok:true,m:'0.00 / 2.50 / 5.00 V — the voltmeter is accurate.'}; }},
+        {t:'LM35 termometri',d:'Calculate the temperature from the LM35 on A2 (T = U × 100) and print it as “T = 24.9 C” with one decimal. Check: 25 °C, 40 °C, 10 °C.',dur:1600,script:[{t:0,an:{2:25}},{t:500,an:{2:40}},{t:1000,an:{2:10}}],
          start:"void setup() {\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  int x = analogRead(A2);\n  // U = ?, T = ?\n  delay(100);\n}\n",
          sol:"void setup() {\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  int x = analogRead(A2);\n  float u = x * 5.0 / 1023;\n  float t = u * 100;\n  Serial.print(\"T = \");\n  Serial.print(t, 1);\n  Serial.println(\" C\");\n  delay(100);\n}\n",
-         check:function(H){ var e=[[24.9,'25'],[40.1,'40'],[9.8,'10']]; for(var i=0;i<3;i++) if(!has(H,/T/,e[i][0],0.25)) return {ok:false,m:e[i][1]+' °C da ≈ '+e[i][0]+' should have come out (because of the quantization of ADC '+e[i][1]+' emas).'};
-           return {ok:true,m:'24,9 / 40,1 / 9,8 °C The quantization error is within 0.5 °C.'}; }},
-        {t:'Night lamp with hysteresis',d:'LED (13): A1 < 300 bo‘lsa yonsin, A1 > If it\'s 400, turn it off and keep the previous state between 300400. The test will make the light 1000 → 20 → 60 → 1000 → 60 lux.',dur:2600,script:[{t:0,an:{1:1000}},{t:500,an:{1:20}},{t:1000,an:{1:60}},{t:1500,an:{1:1000}},{t:2000,an:{1:60}}],
+         check:function(H){ var e=[[24.9,'25'],[40.1,'40'],[9.8,'10']]; for(var i=0;i<3;i++) if(!has(H,/T/,e[i][0],0.25)) return {ok:false,m:e[i][1]+' °C da ≈ '+e[i][0]+' should have been printed (because of ADC quantisation it is not exactly '+e[i][1]+' ).'};
+           return {ok:true,m:'24.9 / 40.1 / 9.8 °C: the quantisation error is within 0.5 °C.'}; }},
+        {t:'Night light with hysteresis',d:'The LED (13) must go off if A1 < 300 bo‘lsa yonsin, A1 > 400; in the range 300–400 the previous state is kept. The check sets the light to 1000 → 20 → 60 → 1000 → 60 lux.',dur:2600,script:[{t:0,an:{1:1000}},{t:500,an:{1:20}},{t:1000,an:{1:60}},{t:1500,an:{1:1000}},{t:2000,an:{1:60}}],
          start:"bool yoniq = false;\n\nvoid setup() {\n  pinMode(13, OUTPUT);\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  int x = analogRead(A1);\n  Serial.println(x);\n  // ikki chegara: 300 va 400\n  digitalWrite(13, yoniq ? HIGH : LOW);\n  delay(50);\n}\n",
          sol:"bool yoniq = false;\n\nvoid setup() {\n  pinMode(13, OUTPUT);\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  int x = analogRead(A1);\n  Serial.println(x);\n  if (x < 300) yoniq = true;\n  if (x > 400) yoniq = false;\n  digitalWrite(13, yoniq ? HIGH : LOW);\n  delay(50);\n}\n",
-         check:function(H){ var s=[[450,0],[950,255],[1450,255],[1950,0],[2450,0]], nm=['kunduz (853)','qorong‘i (184)','the interval (354) should remain blank','kunduz','space (354) should remain open'];
-           for(var i=0;i<5;i++){ if(H.at(13,s[i][0])!==s[i][1]) return {ok:false,m:(s[i][0]/1000).toFixed(2)+' s: '+nm[i]+' — LED '+(s[i][1]?'yoniq':'o‘chiq')+' bo‘lishi kerak.'}; }
-           return {ok:true,m:'Hysteresis is working: it\'s maintaining the state in space.'}; }},
-        {t:'Noise loss with mean',d:'A0 signali shovqinli (480–560 oralig‘ida sakraydi). 20 ta o‘lchovning o‘rtachasini (har biri orasida delay(1)) «O‘rtacha: 520» ko‘rinishida chiqaring. Oxirgi 5 ta natija 505–535 oralig‘ida bo‘lishi kerak.',dur:1500,script:noisy,
+         check:function(H){ var s=[[450,0],[950,255],[1450,255],[1950,0],[2450,0]], nm=['daytime (853)','dark (184)','in between (354): must stay on','kunduz','in between (354): must stay off'];
+           for(var i=0;i<5;i++){ if(H.at(13,s[i][0])!==s[i][1]) return {ok:false,m:(s[i][0]/1000).toFixed(2)+' s: '+nm[i]+' — LED '+(s[i][1]?'yoniq':'removed')+' is required.'}; }
+           return {ok:true,m:'Hysteresis works: the state is kept in between.'}; }},
+        {t:'Removing noise with an average',d:'The A0 signal is noisy (it jumps between 480 and 560). Print the average of 20 readings (with delay(1) between them) as “O‘rtacha: 520”. The last 5 results must be between 505 and 535.',dur:1500,script:noisy,
          start:"void setup() {\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  int x = analogRead(A0);\n  Serial.println(x);\n  delay(50);\n}\n",
          sol:"void setup() {\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  long yig = 0;\n  for (int i = 0; i < 20; i++) {\n    yig += analogRead(A0);\n    delay(1);\n  }\n  int ortacha = yig / 20;\n  Serial.print(\"O‘rtacha: \");\n  Serial.println(ortacha);\n  delay(50);\n}\n",
-         check:function(H){ var v=H.nums().filter(function(a){return a.length;}).map(function(a){return a[0];}); if(v.length<5) return {ok:false,m:'There should be at least five outcomes.'};
-           var l=v.slice(-5); if(l.some(function(x){return x<505||x>535;})) return {ok:false,m:'Oxirgi natijalar: '+l.join(', ')+' — hali shovqinli.'};
-           return {ok:true,m:'Oxirgi natijalar: '+l.join(', ')+' — barqaror!'}; }}
+         check:function(H){ var v=H.nums().filter(function(a){return a.length;}).map(function(a){return a[0];}); if(v.length<5) return {ok:false,m:'At least 5 results must be printed.'};
+           var l=v.slice(-5); if(l.some(function(x){return x<505||x>535;})) return {ok:false,m:'Latest results: '+l.join(', ')+' — still noisy.'};
+           return {ok:true,m:'Latest results: '+l.join(', ')+' — stable!'}; }}
       ]});
   })();
   </script>
@@ -1267,7 +1267,7 @@ return {board:board,compile:compile,translate:translate,makeRT:makeRT,helpers:he
       #m08-flt .f-res.ok{border:1px solid var(--ok)}#m08-flt .f-res.bad{border:1px solid var(--bad)}
     </style>
     <h4 style="margin-top:0">:ik-sozlama: Filter and hysteresis</h4>
-    <div class="f-row"><label>Filter: <select class="f-t" aria-label="filter type"><option value="raw">filtrsiz</option><option value="sma">moving average</option><option value="med">median (5)</option><option value="ema">eksponensial</option></select></label>
+    <div class="f-row"><label>Filter: <select class="f-t" aria-label="filter type"><option value="raw">unfiltered</option><option value="sma">moving average</option><option value="med">median (5)</option><option value="ema">exponential</option></select></label>
       <label class="f-pl">N / α: <input type="range" class="f-p" min="2" max="20" value="8" aria-label="filter parameter"> <b class="f-pv">8</b></label></div>
     <div class="f-row"><label>Threshold: <select class="f-h" aria-label="threshold type"><option value="one">single: 450</option><option value="hys">hysteresis: 400 / 500</option></select></label><button class="btn sm f-new" type="button">:ik-aralash: New noise</button></div>
     <canvas width="640" height="240" aria-label="Signal and filter plot"></canvas>
@@ -1293,8 +1293,8 @@ return {board:board,compile:compile,translate:translate,makeRT:makeRT,helpers:he
       var on=false, sw=0, yb=H-30; g.fillStyle='#6E8F78'; g.fillText('chiroq',2,yb+12);
       f.forEach(function(v,i){ var n=on; if(hy){ if(v<th[0]) n=true; else if(v>th[1]) n=false; } else n=v<th[0]; if(n!==on){ sw++; on=n; } g.fillStyle=on?'#FDE68A':'rgba(255,255,255,.08)'; g.fillRect(X(i),yb,(W-x0-8)/239+0.6,16); });
       var r=w.querySelector('.f-res'), lag=0; for(var i=110;i<240;i++){ var vv=f[i]; if((hy&&vv<th[0])||(!hy&&vv<th[0])){ lag=i-110; break; } }
-      if(sw===1){ r.className='f-res ok'; r.innerHTML=':ik-ok: Chiroq <b>1 marta</b> almashdi — barqaror! Kechikish ≈ '+lag+' o‘lchov. '+(t==='sma'&&p>14?'But the N major reaction slowed down.':''); }
-      else { r.className='f-res bad'; r.innerHTML=':ik-ogoh: Chiroq <b>'+sw+' times</b> did not change (ideal 1). '+(t==='raw'?'Unfiltered noise crosses the line many times. ':'')+(hy?'':'Try hysteresis as well. ')+(t==='sma'?'The median is better against the solo jumps.':''); }
+      if(sw===1){ r.className='f-res ok'; r.innerHTML=':ik-ok: The light switched <b>once</b>: stable! Delay ≈ '+lag+' samples. '+(t==='sma'&&p>14?'But N is large, so the reaction has slowed down.':''); }
+      else { r.className='f-res bad'; r.innerHTML=':ik-ogoh: Lamp <b>'+sw+' times</b> it switched (ideal is 1). '+(t==='raw'?'Without a filter the noise crosses the threshold many times. ':'')+(hy?'':'Try hysteresis too. ')+(t==='sma'?'The median is better against isolated spikes.':''); }
     }
     ['.f-t','.f-p','.f-h'].forEach(function(c){ w.querySelector(c).addEventListener('input',draw); w.querySelector(c).addEventListener('change',draw); });
     w.querySelector('.f-new').addEventListener('click',gen); gen();
@@ -1331,7 +1331,7 @@ for i in range(len(a) - k + 1):
 print(*natija)
   </script></div>
   <div class="w-match" data-title="Problem and solution"><script type="application/json">
-  [["The ADC value decreases by ±10 at each measurement","surging or exponential mean"],["one very large incorrect value from time to time","median filtr"],["the lamp is switched on and off frequently around a boundary","two borders)"],["each humidity meter shows differently","two-point calibration"],["01 V signal is measured too roughly","analogReference(INTERNAL)"]]
+  [["The ADC value “jumps” by ±10 on every reading","moving or exponential average"],["now and then a single very large wrong value","median filter"],["the light keeps switching on and off around the threshold","hysteresis (two thresholds)"],["each moisture sensor reads differently","two-point calibration"],["a 0–1 V signal is measured very “coarsely”","analogReference(INTERNAL)"]]
   </script></div>
 </section>
 
@@ -1363,27 +1363,27 @@ print(*natija)
     <div><span class="e">:ik-uy:</span><b>Smart home</b>The analog output of an MQ-series gas sensor: if the threshold is exceeded, an alarm and ventilation.</div>
   </div>
   <div class="w-tf" data-title="True or false?"><script type="application/json">
-  [{"s":"Uno’da <code>analogRead()</code> 0 dan 4095 gacha qiymat qaytaradi.","a":false,"e":"Uno 10 bits: 01023 . 04095 is the same as ESP32 (12 bits)."},
-   {"s":"The output of LM35 is 0.30 V and the temperature is 30 °C.","a":true,"e":"10 mV/°C: 0,30 V × 100 = 30 °C."},
-   {"s":"The median filter absorbs single sharp strokes better than the average.","a":true,"e":"The median ignores the outliers entirely, and it skips over the mean."},
-   {"s":"The SAR ADC finds the 10-bit result in 1024 steps.","a":false,"e":"For every bit, one step is 10 steps."},
-   {"s":"In hysteresis, the on/off boundaries are the same.","a":false,"e":"Two different boundaries are maintained."}]
+  [{"s":"On the Uno <code>analogRead()</code> returns values from 0 to 4095.","a":false,"e":"The Uno has 10 bits: 0–1023. 0–4095 is the ESP32 (12 bits)."},
+   {"s":"If the LM35 output is 0.30 V, the temperature is 30 °C.","a":true,"e":"10 mV/°C: 0,30 V × 100 = 30 °C."},
+   {"s":"A median filter removes isolated sharp spikes better than an average.","a":true,"e":"The median ignores the outlying value altogether, while the average “smears” it."},
+   {"s":"A SAR ADC finds a 10-bit result in 1024 steps.","a":false,"e":"One step per bit: 10 steps."},
+   {"s":"In hysteresis the on and off thresholds are the same.","a":false,"e":"Two different thresholds: the state is kept in between."}]
   </script></div>
 </section>
 
 <section class="sec" data-toc="Final test" data-sub="Assessment">
   <h2>Final test</h2>
   <div class="w-quiz" data-title="Final test for Lecture 8"><script type="application/json">
-  [{"q":"How many levels does a 10-bit ADC divide?","o":["1024","1023","256","4096"],"a":0,"e":"2<sup>10</sup> = 1024 daraja (0 dan 1023 gacha)."},
-   {"q":"Uno’da analogRead(A0) = 307. Kuchlanish taxminan?","o":["1,50 V","3,07 V","0,307 V","4,50 V"],"a":0,"e":"307 × 5 / 1023 ≈ 1,50 V."},
-   {"q":"What is the quantization step of a 5V 10-bit ADC?","o":["≈ 4,9 mV","≈ 1 mV","≈ 20 mV","≈ 0,5 V"],"a":0,"e":"5 / 1024 ≈ 0,00488 V."},
-   {"q":"What is the minimum discrete frequency for a 50 Hz signal to be properly digitized?","o":["Greater than 100 Hz","50 Hz","25 Hz","10 Hz"],"a":0,"e":"Kotelnikov Naykvist: f is the<sub>and d</sub> &gt; 2 · 50 Hz"},
-   {"q":"What is the first step of a SAR ADC?","o":["largest bit: U ≥ U<sub>and ref</sub>/2 is it?","the smallest bit","U = 0 mi?","tayanch kuchlanish"],"a":0,"e":"The sequential convergence starts with the largest bit."},
-   {"q":"Is this the correct way to connect a photoresistor to an ADC?","o":["Voltage divider with 10 kΩ resistor","directly between 5V and A1","to GNI only","PWM pinga"],"a":0,"e":"A change in resistance is converted into a change in voltage at the originator."},
-   {"q":"<code>float u = x * 5 / 1023;</code> qatorida x = 600 bo‘lsa, u = ?","o":["2.00","2.93","3.00","0.00"],"a":0,"e":"x * 5 / 1023 butun sonlarda: 3000 / 1023 = 2 → u = 2.00. To‘g‘risi: 5.0."},
-   {"q":"Which ADC block should I connect the analog sensor to when there is no Wi-Fi in ESP32?","o":["ADC1","ADC2","farqi yo‘q","DAC ga"],"a":0,"e":"ADC2 is shared with the Wi‐Fi driver."},
-   {"q":"The light is often on and off around the edge of the light.","o":["filtr + gisterezis","delay(1000)","Reduce the ADC rating","Replace the LED"],"a":0,"e":"The filter reduces noise, and the gears lose vibration around the edge."},
-   {"q":"The ADC value of LM35 with LM61 is temperature approx.","o":["29,8 °C","61 °C","6,1 °C","30,5 °C"],"a":0,"e":"61 × 5 / 1023 ≈ 0,298 V → × 100 ≈ 29,8 °C."}]
+  [{"q":"How many levels does a 10-bit ADC distinguish?","o":["1024","1023","256","4096"],"a":0,"e":"2<sup>10</sup> = 1024 levels (from 0 to 1023)."},
+   {"q":"On the Uno analogRead(A0) = 307. The voltage is about?","o":["1,50 V","3,07 V","0,307 V","4,50 V"],"a":0,"e":"307 × 5 / 1023 ≈ 1,50 V."},
+   {"q":"The quantisation step of a 10-bit ADC with a 5 V reference?","o":["≈ 4,9 mV","≈ 1 mV","≈ 20 mV","≈ 0,5 V"],"a":0,"e":"5 / 1024 ≈ 0,00488 V."},
+   {"q":"Minimum sampling frequency to digitise a 50 Hz signal correctly?","o":["above 100 Hz","50 Hz","25 Hz","10 Hz"],"a":0,"e":"Kotelnikov–Nyquist: f<sub>s</sub> &gt; 2 · 50 Hz."},
+   {"q":"What is checked at the first step of a SAR ADC?","o":["the most significant bit: is U ≥ U<sub>ref</sub>/2?","the least significant bit","U = 0 mi?","the reference voltage"],"a":0,"e":"Successive approximation starts from the most significant bit."},
+   {"q":"The correct way to connect a photoresistor to the ADC?","o":["a voltage divider with a 10 kΩ resistor","directly between 5V and A1","only to GND","To a PWM pin"],"a":0,"e":"In a divider a change in resistance turns into a change in voltage."},
+   {"q":"In the line <code>float u = x * 5 / 1023;</code>, if x = 600, then u = ?","o":["2.00","2.93","3.00","0.00"],"a":0,"e":"x * 5 / 1023 in integers: 3000 / 1023 = 2 → u = 2.00. The correct form: 5.0."},
+   {"q":"When Wi‑Fi is on in the ESP32, to which ADC block should an analog sensor be connected?","o":["ADC1","ADC2","no difference","DAC ga"],"a":0,"e":"ADC2 is shared with the Wi‑Fi driver."},
+   {"q":"A light keeps switching on and off around the light threshold. The best solution?","o":["filter + hysteresis","delay(1000)","Lower the ADC resolution","Replace the LED"],"a":0,"e":"A filter reduces the noise; hysteresis removes flicker around the threshold."},
+   {"q":"With an LM35 the ADC value is 61. The temperature is about?","o":["29,8 °C","61 °C","6,1 °C","30,5 °C"],"a":0,"e":"61 × 5 / 1023 ≈ 0,298 V → × 100 ≈ 29,8 °C."}]
   </script></div>
 </section>
 
@@ -1407,18 +1407,18 @@ print(*natija)
   <h2>Independent work</h2>
   <p>Independent study topic from the course syllabus: <b>“Build a digital thermometer using a temperature sensor.”</b> (6 hours). Assemble the thermometer for your variant on the virtual board on this page or in Wokwi (NTC module). Include in the report: a wiring table, the formula and calibration, the code, a Serial Plotter graph and a summary.</p>
   <div class="w-variant" data-title="Individual assignment"><script type="application/json">
-  ["LM35 termometri: haroratni har soniyada «T = 24.9 C» ko‘rinishida chiqaring, 10 ta o‘lchov o‘rtachasi bilan.",
-   "Greenhouse control: red LED lights up when the temperature is above 30 °C, blue LED lights up if it's below 15 °C (hysteresis 1 °C).",
-   "Selsiy va Farengeyt: harorat ikkala shkalada chiqadi; tugma bilan asosiy shkala almashadi.",
-   "Minimum/maximum thermometer: The lowest and highest temperature since the start is stored and output.",
-   "TMP36 termometri: (U − 0,5) × 100 formulasi; manfiy haroratlar ham to‘g‘ri ko‘rsatilsin.",
-   "NTC termistor (10 kΩ, B = 3950) bilan termometr: Beta formulasi bo‘yicha hisoblash, LM35 ko‘rsatishi bilan solishtirish.",
-   "Aniqroq termometr: analogReference(INTERNAL) bilan LM35 o‘lchash va 5 V shkala natijasi bilan solishtirish.",
-   "Temperature trends: The last 10 measurements of the temperature are printed as rising, falling or stable.",
-   "Heater thermostat: the desired temperature (1535 °C) is set with a potentiometer, LED acts as heater (hysteresis 0.5 °C).",
-   "Storage thermometer: Measuring every 5 seconds, the LED flashes if it is below 0 °C (risk of freezing).",
-   "Two chambers: two LM35 (A2, A3) Warning is issued if the difference is greater than 3 °C.",
-   "Calibrated thermometer: Measure at two specific temperatures (e.g., ice water and room temperature) using the two-point correction formula."]
+  ["LM35 thermometer: print the temperature every second as “T = 24.9 C”, averaging 10 readings.",
+   "Greenhouse monitor: a red LED lights above 30 °C and a blue one below 15 °C (hysteresis 1 °C).",
+   "Celsius and Fahrenheit: the temperature is shown in both scales; a button switches the main scale.",
+   "Min/max thermometer: the lowest and highest temperature since start-up are remembered and shown.",
+   "TMP36 thermometer: formula (U − 0.5) × 100; negative temperatures must be shown correctly too.",
+   "Thermometer with an NTC thermistor (10 kΩ, B = 3950): calculate with the Beta formula and compare with the LM35 reading.",
+   "More accurate thermometer: measure the LM35 with analogReference(INTERNAL) and compare with the 5 V scale result.",
+   "Temperature trend: from the last 10 readings report whether the temperature is “rising”, “falling” or “stable”.",
+   "Heater thermostat: set the desired temperature (15–35 °C) with a potentiometer; an LED plays the “heater” (hysteresis 0.5 °C).",
+   "Warehouse thermometer: measure every 5 seconds; below 0 °C (risk of freezing) the LED blinks.",
+   "Two rooms: two LM35s (A2, A3); if the difference exceeds 3 °C a warning appears.",
+   "Calibrated thermometer: measure at two known temperatures (for example iced water and room) and apply a two-point correction formula."]
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (individual assignment)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
@@ -1639,7 +1639,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Key terms','Click a card to see its definition');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>click — definition</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' opened';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Expand all'), b=el('button','btn sm','Collapse all'), s=el('button','btn sm','↻ Shuffle'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};
@@ -1762,7 +1762,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Experiments</span><span class="w-title">'+esc(w.dataset.title||'Try it and explain')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Run each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All your marks are saved in this browser.';
+  desc.innerHTML=w.dataset.desc||'Carry out each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All marks are saved in this browser.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Expand all</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

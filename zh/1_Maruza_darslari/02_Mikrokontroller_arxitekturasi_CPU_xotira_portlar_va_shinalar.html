@@ -612,7 +612,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/mikrokontroller/1_Maruza_darslari/02_Mikrokontroller_arxitekturasi_CPU_xotira_portlar_va_shinalar.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/mikrokontroller/en/1_Maruza_darslari/02_Mikrokontroller_arxitekturasi_CPU_xotira_portlar_va_shinalar.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/mikrokontroller/ru/1_Maruza_darslari/02_Mikrokontroller_arxitekturasi_CPU_xotira_portlar_va_shinalar.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/mikrokontroller/zh/1_Maruza_darslari/02_Mikrokontroller_arxitekturasi_CPU_xotira_portlar_va_shinalar.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/mikrokontroller/1_Maruza_darslari/02_Mikrokontroller_arxitekturasi_CPU_xotira_portlar_va_shinalar.html">
 </head>
 <body data-prog="mk">
-<script type="application/json" id="lesson-meta">{"id": "M02", "kind": "maruza", "num": 2, "prog": "mk", "title": "微控制器架构：CPU、存储器、端口与总线", "lead": "你写下 <code>digitalWrite(13, HIGH)</code>，LED 就亮了。可这一行背后发生了什么？处理器从 Flash 中取出指令、译码，把特殊<b>寄存器</b>中的某一位改为 1——正是这一位把芯片引脚上的电压从 0 V 抬到 5 V。本课你将深入 Arduino Uno 的心脏——<b>ATmega328P</b>：在虚拟处理器上逐步观察 CPU、存储器、端口和总线，并直接通过寄存器点亮 LED。", "duration": "2 个学时（80 分钟）", "goals": ["借助框图说明单片机的总体结构（CPU、存储器、外设、总线）", "区分哈佛结构与冯·诺依曼结构", "在虚拟处理器中观察 CPU 的组成（ALU、寄存器、PC、SREG）以及“取指 → 译码 → 执行”周期", "比较 Flash、SRAM 和 EEPROM 存储器的用途、容量和特性", "通过 DDRx、PORTx 和 PINx 寄存器控制引脚", "根据时钟频率和指令周期计算执行时间"], "plan": ["单片机的总体结构", "中央处理器（CPU）及其任务", "存储器类型：Flash、SRAM 和 EEPROM", "端口、寄存器与数据总线"], "file": "02_Mikrokontroller_arxitekturasi_CPU_xotira_portlar_va_shinalar.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "M02", "kind": "maruza", "num": 2, "prog": "mk", "title": "微控制器架构：CPU、存储器、端口与总线", "lead": "你写下 <code>digitalWrite(13, HIGH)</code>，LED 就亮了。可这一行背后发生了什么？处理器从 Flash 中取出指令、译码，把特殊<b>寄存器</b>中的某一位改为 1——正是这一位把芯片引脚上的电压从 0 V 抬到 5 V。本课你将深入 Arduino Uno 的心脏——<b>ATmega328P</b>：在虚拟处理器上逐步观察 CPU、存储器、端口和总线，并直接通过寄存器点亮 LED。", "duration": "2课时（80分钟）", "goals": ["借助框图说明单片机的总体结构（CPU、存储器、外设、总线）", "区分哈佛结构与冯·诺依曼结构", "在虚拟处理器中观察 CPU 的组成（ALU、寄存器、PC、SREG）以及“取指 → 译码 → 执行”周期", "比较 Flash、SRAM 和 EEPROM 存储器的用途、容量和特性", "通过 DDRx、PORTx 和 PINx 寄存器控制引脚", "根据时钟频率和指令周期计算执行时间"], "plan": ["单片机的总体结构", "中央处理器（CPU）及其任务", "存储器类型：Flash、SRAM 和 EEPROM", "端口、寄存器与数据总线"], "file": "02_Mikrokontroller_arxitekturasi_CPU_xotira_portlar_va_shinalar.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">µC</span><span>微控制器与编程</span></a>
@@ -651,16 +651,16 @@ code{color:var(--accent)}
   <p class="lead-p">请先自己描述，然后点击卡片。</p>
   <div class="w-flip" data-title="10个核心术语"><script type="application/json">
   [
-   {"t":"Arxitektura","d":"Mikrokontrollerning tashqaridan ko‘rinadigan tuzilishi: qanday bloklar bor, ular qanday bog‘langan va qaysi buyruqlarni bajaradi."},
-   {"t":"Garvard arxitekturasi","d":"Dastur xotirasi va ma’lumotlar xotirasi uchun alohida shinalar. Buyruqni olish va ma’lumotga murojaat bir vaqtda bo‘lishi mumkin. AVR shunday."},
-   {"t":"ALU (arifmetik-mantiqiy qurilma)","d":"CPU ichidagi qo‘shish, ayirish, AND, OR, XOR, siljitish amallarini bajaruvchi blok."},
-   {"t":"寄存器","d":"CPU ichidagi juda tez, kichik xotira katakchasi. AVR’da 32 ta umumiy 8-bitli registr: R0–R31."},
-   {"t":"Dastur hisoblagichi (PC)","d":"Keyingi bajariladigan buyruqning Flash’dagi manzilini saqlovchi registr."},
-   {"t":"SREG (holat registri)","d":"Oxirgi amal natijasi haqidagi bayroqlar: Z (nol), C (ko‘chish), N (manfiy) va boshqalar; I bit — uzilishlarga ruxsat."},
-   {"t":"Shina (bus)","d":"Bloklar orasida ma’lumot, manzil yoki boshqaruv signallarini uzatuvchi umumiy o‘tkazgichlar to‘plami."},
-   {"t":"Takt (clock cycle)","d":"Generator impulslari orasidagi vaqt. 16 MHz da bir takt = 62,5 ns."},
-   {"t":"DDRx / PORTx / PINx","d":"Port registrlari: yo‘nalish (kirish/chiqish), chiqish qiymati yoki pull-up, va pindagi haqiqiy holatni o‘qish."},
-   {"t":"Xotira kartasi (memory map)","d":"Manzillar maydonida qaysi oraliq nimaga — registrlar, I/O, SRAM — ajratilganini ko‘rsatuvchi jadval."}
+   {"t":"架构","d":"从外部看微控制器的结构：有哪些模块、它们如何连接以及执行哪些指令。"},
+   {"t":"哈佛结构","d":"程序存储器和数据存储器使用各自独立的总线，取指令和访问数据可以同时进行。AVR就是如此。"},
+   {"t":"ALU（算术逻辑单元）","d":"CPU内部执行加、减、AND、OR、XOR和移位运算的单元。"},
+   {"t":"寄存器","d":"CPU内部速度极快的小存储单元。AVR有32个8位通用寄存器：R0–R31。"},
+   {"t":"程序计数器（PC）","d":"保存下一条待执行指令在Flash中地址的寄存器。"},
+   {"t":"SREG（状态寄存器）","d":"反映上一次运算结果的标志位：Z（零）、C（进位）、N（负）等；I位用于允许中断。"},
+   {"t":"总线（bus）","d":"在各模块之间传送数据、地址或控制信号的一组公共导线。"},
+   {"t":"时钟周期（clock cycle）","d":"振荡器两个脉冲之间的时间。16 MHz时一个时钟周期＝62.5 ns。"},
+   {"t":"DDRx / PORTx / PINx","d":"端口寄存器：方向（输入/输出）、输出值或上拉电阻，以及读取引脚的实际状态。"},
+   {"t":"存储器映射（memory map）","d":"说明地址空间中各区间分配给什么（寄存器、I/O、SRAM）的表。"}
   ]
   </script></div>
 </section>
@@ -727,10 +727,10 @@ code{color:var(--accent)}
     <tr><td>保障类型</td><td>Uno 上为 5 V</td></tr>
   </tbody></table></div>
   <div class="w-tf" data-title="快速检测：主题 2.1"><script type="application/json">
-  [{"s":"AVR mikrokontrollerlari Garvard arxitekturasida qurilgan.","a":true,"e":"Flash va SRAM alohida shinalar orqali ulangan."},
-   {"s":"Garvard arxitekturasida buyruq va ma’lumot bitta shina orqali navbat bilan uzatiladi.","a":false,"e":"Bu — fon Neyman arxitekturasi. Garvardda shinalar alohida."},
-   {"s":"ATmega328P da ADC, taymerlar va USART chipning ichida joylashgan.","a":true,"e":"Ular periferiya bloklari va ichki shina orqali CPU bilan bog‘langan."},
-   {"s":"ATmega328P da buyruq so‘zi 8 bitli.","a":false,"e":"Ma’lumotlar 8 bitli, lekin buyruqlar 16 (ba’zilari 32) bitli so‘zlar sifatida Flash’da saqlanadi."}]
+  [{"s":"AVR微控制器采用哈佛架构。","a":true,"e":"Flash和SRAM通过各自独立的总线连接。"},
+   {"s":"在哈佛架构中，指令和数据通过同一条总线轮流传送。","a":false,"e":"那是冯·诺依曼架构。哈佛架构的总线是分开的。"},
+   {"s":"ATmega328P的ADC、定时器和USART都位于芯片内部。","a":true,"e":"它们是外设模块，通过内部总线与CPU相连。"},
+   {"s":"ATmega328P的指令字是8位的。","a":false,"e":"数据是8位的，但指令以16位（部分为32位）字的形式保存在Flash中。"}]
   </script></div>
 </section>
 
@@ -769,7 +769,7 @@ code{color:var(--accent)}
     </style>
     <h4 style="margin-top:0">:ik-kompyuter: 虚拟 AVR CPU</h4>
     <div class="row" style="flex-wrap:wrap;gap:8px;margin-bottom:10px"><select class="m02-prg" aria-label="程序"><option value="0">1. 点亮 LED（D13）</option><option value="1">2. 加法与 SRAM</option><option value="2">3. 二进制计数器</option><option value="3">4. 循环：DEC 与 BRNE</option></select>
-      <button class="btn sm primary m02-fz" type="button">:ik-qadam: 阶段</button><button class="btn sm m02-in" type="button">:ik-oldinga: 指令</button><button class="btn sm m02-au" type="button">:ik-ijro: Avto</button><button class="btn sm m02-rs" type="button">:ik-takror: 重来</button></div>
+      <button class="btn sm primary m02-fz" type="button">:ik-qadam: 阶段</button><button class="btn sm m02-in" type="button">:ik-oldinga: 指令</button><button class="btn sm m02-au" type="button">:ik-ijro: 自动</button><button class="btn sm m02-rs" type="button">:ik-takror: 重来</button></div>
     <div class="m02-g">
       <div class="m02-bx"><h5>Flash（程序存储器）</h5><div class="table-wrap"><table class="m02-fl"></table></div></div>
       <div class="m02-bx"><h5>CPU</h5>
@@ -810,16 +810,16 @@ code{color:var(--accent)}
       if(o==='RJMP'||o==='BRNE'){ return [0]; }
       return [0]; }
     var P=[
-      [{op:'LDI',d:16,k:0x20,t:'LDI  R16, 0x20',c:'R16 = 0b00100000 (5-bit = 1)'},{op:'OUT',a:'DDRB',r:16,t:'OUT  DDRB, R16',c:'PB5 (D13) — chiqish'},{op:'OUT',a:'PORTB',r:16,t:'OUT  PORTB, R16',c:'PB5 = 1 → LED yonadi'},{op:'RJMP',j:3,t:'RJMP 3',c:'shu joyda aylanish'}],
-      [{op:'LDI',d:16,k:25,t:'LDI  R16, 25',c:'R16 = 25'},{op:'LDI',d:17,k:17,t:'LDI  R17, 17',c:'R17 = 17'},{op:'ADD',d:16,r:17,t:'ADD  R16, R17',c:'R16 = R16 + R17 (ALU)'},{op:'STS',r:16,k:0x0100,t:'STS  0x0100, R16',c:'SRAM[0x0100] = R16'},{op:'LDS',d:18,k:0x0100,t:'LDS  R18, 0x0100',c:'R18 = SRAM[0x0100]'},{op:'RJMP',j:5,t:'RJMP 5',c:'to‘xtash'}],
-      [{op:'LDI',d:16,k:0x3F,t:'LDI  R16, 0x3F',c:'6 ta bit = 1'},{op:'OUT',a:'DDRB',r:16,t:'OUT  DDRB, R16',c:'D8–D13 — chiqish'},{op:'LDI',d:17,k:0,t:'LDI  R17, 0',c:'hisoblagich = 0'},{op:'INC',d:17,t:'INC  R17',c:'R17 = R17 + 1'},{op:'OUT',a:'PORTB',r:17,t:'OUT  PORTB, R17',c:'LED’larda ikkilik son'},{op:'RJMP',j:3,t:'RJMP 3',c:'INC ga qaytish'}],
-      [{op:'LDI',d:16,k:3,t:'LDI  R16, 3',c:'sanagich = 3'},{op:'DEC',d:16,t:'DEC  R16',c:'R16 = R16 − 1, Z bayrog‘i'},{op:'BRNE',j:1,t:'BRNE 1',c:'Z = 0 bo‘lsa — DEC ga qayt'},{op:'SBI',a:'DDRB',b:5,t:'SBI  DDRB, 5',c:'D13 — chiqish'},{op:'SBI',a:'PORTB',b:5,t:'SBI  PORTB, 5',c:'D13 = 1'},{op:'RJMP',j:5,t:'RJMP 5',c:'to‘xtash'}]];
+      [{op:'LDI',d:16,k:0x20,t:'LDI  R16, 0x20',c:'R16 = 0b00100000 (5-bit = 1)'},{op:'OUT',a:'DDRB',r:16,t:'OUT  DDRB, R16',c:'PB5（D13）——输出'},{op:'OUT',a:'PORTB',r:16,t:'OUT  PORTB, R16',c:'PB5 = 1 → LED点亮'},{op:'RJMP',j:3,t:'RJMP 3',c:'在原地循环'}],
+      [{op:'LDI',d:16,k:25,t:'LDI  R16, 25',c:'R16 = 25'},{op:'LDI',d:17,k:17,t:'LDI  R17, 17',c:'R17 = 17'},{op:'ADD',d:16,r:17,t:'ADD  R16, R17',c:'R16 = R16 + R17 (ALU)'},{op:'STS',r:16,k:0x0100,t:'STS  0x0100, R16',c:'SRAM[0x0100] = R16'},{op:'LDS',d:18,k:0x0100,t:'LDS  R18, 0x0100',c:'R18 = SRAM[0x0100]'},{op:'RJMP',j:5,t:'RJMP 5',c:'停止'}],
+      [{op:'LDI',d:16,k:0x3F,t:'LDI  R16, 0x3F',c:'6个位＝1'},{op:'OUT',a:'DDRB',r:16,t:'OUT  DDRB, R16',c:'D8–D13——输出'},{op:'LDI',d:17,k:0,t:'LDI  R17, 0',c:'hisoblagich = 0'},{op:'INC',d:17,t:'INC  R17',c:'R17 = R17 + 1'},{op:'OUT',a:'PORTB',r:17,t:'OUT  PORTB, R17',c:'在LED上显示二进制数'},{op:'RJMP',j:3,t:'RJMP 3',c:'返回INC'}],
+      [{op:'LDI',d:16,k:3,t:'LDI  R16, 3',c:'sanagich = 3'},{op:'DEC',d:16,t:'DEC  R16',c:'R16 = R16 − 1，Z标志'},{op:'BRNE',j:1,t:'BRNE 1',c:'若Z = 0则返回DEC'},{op:'SBI',a:'DDRB',b:5,t:'SBI  DDRB, 5',c:'D13——输出'},{op:'SBI',a:'PORTB',b:5,t:'SBI  PORTB, 5',c:'D13 = 1'},{op:'RJMP',j:5,t:'RJMP 5',c:'停止'}]];
     var prog, addr, S, phase, auto=null;
     function build(){ prog=P[+$('m02-prg').value]; addr=[]; var a=0; prog.forEach(function(i,n){ i.n=n; i.code=enc(i); if(i.op==='RJMP') i.code=[0xC000|((i.j-n-1)&0x0FFF)]; if(i.op==='BRNE') i.code=[0xF401|(((i.j-n-1)&0x7F)<<3)]; addr.push(a); a+=i.code.length; });
-      S={pc:0,ir:null,r:{16:0,17:0,18:0},z:0,c:0,n:0,ddrb:0,portb:0,sram:{256:0,257:0},cy:0}; phase=0; render(null,''); $('m02-out').innerHTML='Dastur yuklandi. PC = 0 — birinchi buyruq manzili.'; }
+      S={pc:0,ir:null,r:{16:0,17:0,18:0},z:0,c:0,n:0,ddrb:0,portb:0,sram:{256:0,257:0},cy:0}; phase=0; render(null,''); $('m02-out').innerHTML='程序已加载。PC = 0，即第一条指令的地址。'; }
     var CY={LDI:1,OUT:1,ADD:1,INC:1,DEC:1,STS:2,LDS:2,RJMP:2,SBI:2,BRNE:1};
     function render(ch,bus){
-      $('m02-fl').innerHTML='<tr><td>adr</td><td>kod</td><td>buyruq</td></tr>'+prog.map(function(i,n){ return '<tr class="'+(n===S.pc?'pc':'')+'"><td>'+h4(addr[n])+'</td><td>'+i.code.map(h4).join(' ')+'</td><td>'+i.t+'</td></tr>'; }).join('');
+      $('m02-fl').innerHTML='<tr><td>地址</td><td>代码</td><td>指令</td></tr>'+prog.map(function(i,n){ return '<tr class="'+(n===S.pc?'pc':'')+'"><td>'+h4(addr[n])+'</td><td>'+i.code.map(h4).join(' ')+'</td><td>'+i.t+'</td></tr>'; }).join('');
       $('m02-pc').textContent=h4(addr[S.pc]||0); $('m02-ir').textContent=S.ir?S.ir.code.map(h4).join(' '):'—';
       $('m02-rg').innerHTML=[16,17,18].map(function(k){ return '<tr><td>R'+k+'</td><td'+(ch==='R'+k?' class="m02-chg"':'')+'>'+S.r[k]+'</td><td>'+h2(S.r[k])+'</td><td>'+b8(S.r[k])+'</td></tr>'; }).join('');
       $('m02-sr').innerHTML='Z='+S.z+' C='+S.c+' N='+S.n; $('m02-cy').textContent=S.cy; $('m02-ns').textContent=(S.cy*62.5).toFixed(1);
@@ -830,36 +830,36 @@ code{color:var(--accent)}
     }
     function fz(){
       var i=prog[S.pc], out=$('m02-out');
-      if(phase===0){ S.ir=i; phase=1; render('', 'pg'); out.innerHTML='<b>OLISH:</b> PC = '+h4(addr[S.pc])+' manzildagi '+(i.code.length*16)+' bitli so‘z dastur shinasi orqali Flash’dan buyruq registriga (IR) olindi.'; return; }
-      if(phase===1){ phase=2; render('', ''); var e=i.code[0].toString(2); out.innerHTML='<b>DEKODLASH:</b> '+('0000000000000000'+e).slice(-16).replace(/(\d{4})/g,'$1 ')+' → <code>'+i.t+'</code>: '+i.c+'.'; return; }
+      if(phase===0){ S.ir=i; phase=1; render('', 'pg'); out.innerHTML='<b>取指：</b> PC = '+h4(addr[S.pc])+' manzildagi '+(i.code.length*16)+' 位字经程序总线从Flash取入指令寄存器（IR）。'; return; }
+      if(phase===1){ phase=2; render('', ''); var e=i.code[0].toString(2); out.innerHTML='<b>译码：</b> '+('0000000000000000'+e).slice(-16).replace(/(\d{4})/g,'$1 ')+' → <code>'+i.t+'</code>: '+i.c+'.'; return; }
       var ch='', bus='', msg='', next=S.pc+1;
-      if(i.op==='LDI'){ S.r[i.d]=i.k; ch='R'+i.d; msg='Doimiy son buyruqning o‘zidan registrga yozildi.'; }
-      if(i.op==='OUT'){ var v=S.r[i.r]; if(i.a==='DDRB') S.ddrb=v; else S.portb=v; ch=i.a; bus='dt'; msg='R'+i.r+' qiymati ma’lumotlar shinasi orqali '+i.a+' registriga yozildi'+(i.a==='PORTB'?' — pinlardagi kuchlanish o‘zgardi!':' — pin yo‘nalishi o‘rnatildi.'); }
-      if(i.op==='ADD'){ var s=S.r[i.d]+S.r[i.r]; S.c=s>255?1:0; S.r[i.d]=s&255; S.z=S.r[i.d]===0?1:0; S.n=S.r[i.d]>>7&1; ch='R'+i.d; msg='ALU qo‘shdi: natija '+S.r[i.d]+'. SREG bayroqlari yangilandi.'; }
+      if(i.op==='LDI'){ S.r[i.d]=i.k; ch='R'+i.d; msg='指令中自带的常数已写入寄存器。'; }
+      if(i.op==='OUT'){ var v=S.r[i.r]; if(i.a==='DDRB') S.ddrb=v; else S.portb=v; ch=i.a; bus='dt'; msg='R'+i.r+' 的值经数据总线送到 '+i.a+' 寄存器已写入'+(i.a==='PORTB'?' ——引脚上的电压发生了变化！':' ——引脚方向已设置。'); }
+      if(i.op==='ADD'){ var s=S.r[i.d]+S.r[i.r]; S.c=s>255?1:0; S.r[i.d]=s&255; S.z=S.r[i.d]===0?1:0; S.n=S.r[i.d]>>7&1; ch='R'+i.d; msg='ALU完成加法：结果为 '+S.r[i.d]+'。SREG 标志位已更新。'; }
       if(i.op==='INC'){ S.r[i.d]=(S.r[i.d]+1)&255; S.z=S.r[i.d]===0?1:0; S.n=S.r[i.d]>>7&1; ch='R'+i.d; msg='ALU: R'+i.d+' = '+S.r[i.d]+'.'; }
       if(i.op==='DEC'){ S.r[i.d]=(S.r[i.d]+255)&255; S.z=S.r[i.d]===0?1:0; S.n=S.r[i.d]>>7&1; ch='R'+i.d; msg='ALU: R'+i.d+' = '+S.r[i.d]+', Z = '+S.z+'.'; }
-      if(i.op==='STS'){ S.sram[i.k]=S.r[i.r]; ch='SRAM'; bus='dt'; msg='R'+i.r+' ma’lumotlar shinasi orqali SRAM’ning 0x0100 manziliga yozildi (bu — 2 so‘zli, 2 taktli buyruq).'; }
-      if(i.op==='LDS'){ S.r[i.d]=S.sram[i.k]; ch='R'+i.d; bus='dt'; msg='SRAM’dan qiymat o‘qildi: R'+i.d+' = '+S.r[i.d]+'.'; }
-      if(i.op==='SBI'){ if(i.a==='DDRB') S.ddrb|=1<<i.b; else S.portb|=1<<i.b; ch=i.a; bus='dt'; msg=i.a+' registrining '+i.b+'-biti 1 qilindi (boshqa bitlarga tegilmadi).'; }
-      if(i.op==='RJMP'){ next=i.j; msg='PC ga '+h4(addr[i.j])+' yozildi — dastur shu manzildan davom etadi.'; }
-      if(i.op==='BRNE'){ if(!S.z){ next=i.j; msg='Z = 0 → o‘tish bajarildi (2 takt).'; S.cy+=1; } else msg='Z = 1 → o‘tish yo‘q, keyingi buyruqqa (1 takt).'; }
+      if(i.op==='STS'){ S.sram[i.k]=S.r[i.r]; ch='SRAM'; bus='dt'; msg='R'+i.r+' 经数据总线写入SRAM的0x0100地址（这是2个字、2个时钟周期的指令）。'; }
+      if(i.op==='LDS'){ S.r[i.d]=S.sram[i.k]; ch='R'+i.d; bus='dt'; msg='从SRAM读出一个值：R'+i.d+' = '+S.r[i.d]+'.'; }
+      if(i.op==='SBI'){ if(i.a==='DDRB') S.ddrb|=1<<i.b; else S.portb|=1<<i.b; ch=i.a; bus='dt'; msg=i.a+' 寄存器的第 '+i.b+'位被置1（其他位保持不变）。'; }
+      if(i.op==='RJMP'){ next=i.j; msg='PC ga '+h4(addr[i.j])+' 已写入——程序从该地址继续执行。'; }
+      if(i.op==='BRNE'){ if(!S.z){ next=i.j; msg='Z = 0 → 执行跳转（2个周期）。'; S.cy+=1; } else msg='Z = 1 → 不跳转，执行下一条指令（1个周期）。'; }
       S.cy+=CY[i.op]; S.pc=next; phase=0; render(ch,bus);
-      $('m02-out').innerHTML='<b>BAJARISH:</b> '+msg;
+      $('m02-out').innerHTML='<b>执行：</b> '+msg;
     }
     function ins(){ var p=S.pc; do{ fz(); }while(phase!==0); }
     $('m02-fz').addEventListener('click',fz); $('m02-in').addEventListener('click',ins);
-    $('m02-rs').addEventListener('click',function(){ if(auto){clearInterval(auto);auto=null;$('m02-au').innerHTML=':ik-ijro: Avto';} build(); });
-    $('m02-prg').addEventListener('change',function(){ if(auto){clearInterval(auto);auto=null;$('m02-au').innerHTML=':ik-ijro: Avto';} build(); });
-    $('m02-au').addEventListener('click',function(){ if(auto){ clearInterval(auto); auto=null; this.innerHTML=':ik-ijro: Avto'; } else { auto=setInterval(fz,450); this.innerHTML=':ik-pauza: Pauza'; } });
+    $('m02-rs').addEventListener('click',function(){ if(auto){clearInterval(auto);auto=null;$('m02-au').innerHTML=':ik-ijro: 自动';} build(); });
+    $('m02-prg').addEventListener('change',function(){ if(auto){clearInterval(auto);auto=null;$('m02-au').innerHTML=':ik-ijro: 自动';} build(); });
+    $('m02-au').addEventListener('click',function(){ if(auto){ clearInterval(auto); auto=null; this.innerHTML=':ik-ijro: 自动'; } else { auto=setInterval(fz,450); this.innerHTML=':ik-pauza: 暂停'; } });
     build();
   })();
   </script>
   <div class="callout tip"><span class="ct">请观察</span><p>在程序 3 中多按几次“指令”：LED 按二进制计数（1、10、11、100 …）。INC 和 OUT 合计 2 个时钟周期，RJMP 2 个周期，即一圈 4 个周期 = 250 ns。在真实开发板上，LED 每秒变化几百万次，眼睛只能看到一半亮度。因此实际程序中要加入延时（delay）。</p></div>
 
   <div class="w-trials" data-title="请预测"><script type="application/json">
-  [{"t":"PC qayerga ko‘rsatadi?","task":"<p>4-dasturda <code>BRNE 1</code> buyrug‘i birinchi marta bajarilmoqda. R16 = 2.</p>","predict":{"q":"BRNE dan keyin PC qaysi buyruqqa o‘tadi?","o":["DEC R16 (1-manzil)","SBI DDRB, 5","LDI R16, 3","Dastur to‘xtaydi"],"a":0},"result":"PC = 0x0001 (DEC)","why":"R16 = 2 ≠ 0, demak Z = 0. BRNE (Branch if Not Equal) Z = 0 bo‘lganda o‘tadi.","more":"Simulyatorda 4-dasturni tanlab, tekshirib ko‘ring."},
-   {"t":"8-bitli to‘lish","task":"<p>R16 = 200, R17 = 100. <code>ADD R16, R17</code> bajarildi.</p>","predict":{"q":"R16 va C bayrog‘i qanday bo‘ladi?","o":["R16 = 44, C = 1","R16 = 300, C = 0","R16 = 255, C = 1","R16 = 0, Z = 1"],"a":0},"result":"R16 = 44, C = 1","why":"300 sakkiz bitga sig‘maydi: 300 − 256 = 44. Ortiqcha bit C (Carry) bayrog‘iga tushadi.","more":"Shuning uchun AVR’da 16-bitli son bilan ishlash ikki buyruq talab qiladi: ADD va ADC (ko‘chish bilan qo‘shish)."},
-   {"t":"Vaqtni hisoblang","task":"<p>Sikl: <code>INC</code> (1 takt) + <code>OUT</code> (1 takt) + <code>RJMP</code> (2 takt). Chastota 16 MHz.</p>","predict":{"q":"Bir aylanish qancha vaqt oladi?","o":["250 ns","4 µs","62,5 ns","1 ms"],"a":0},"result":"250 ns","why":"4 takt × 62,5 ns = 250 ns."}]
+  [{"t":"PC将指向哪里？","task":"<p>在程序4中，<code>BRNE 1</code>指令正第一次执行。R16 = 2。</p>","predict":{"q":"执行BRNE之后，PC会转到哪条指令？","o":["DEC R16（地址 1）","SBI DDRB, 5","LDI R16, 3","程序停止运行"],"a":0},"result":"PC = 0x0001 (DEC)","why":"R16 = 2 ≠ 0，所以Z = 0。BRNE（Branch if Not Equal）在Z = 0时跳转。","more":"在模拟器中选择程序4，亲自验证一下。"},
+   {"t":"8位溢出","task":"<p>R16 = 200，R17 = 100。执行了 <code>ADD R16, R17</code>。</p>","predict":{"q":"R16和C标志会是什么？","o":["R16 = 44, C = 1","R16 = 300, C = 0","R16 = 255, C = 1","R16 = 0, Z = 1"],"a":0},"result":"R16 = 44, C = 1","why":"300放不进8位：300 − 256 = 44。多出的位进入C（Carry）标志。","more":"因此在AVR上处理16位数需要两条指令：ADD和ADC（带进位加法）。"},
+   {"t":"请计算时间","task":"<p>循环：<code>INC</code>（1 个时钟周期）+ <code>OUT</code>（1 个时钟周期）+ <code>RJMP</code>（2 个时钟周期）。频率 16 MHz。</p>","predict":{"q":"循环一次需要多长时间？","o":["250 ns","4 µs","62,5 ns","1 ms"],"a":0},"result":"250 ns","why":"4 个时钟周期 × 62.5 ns = 250 ns。"}]
   </script></div>
 </section>
 
@@ -920,15 +920,15 @@ code{color:var(--accent)}
       $('m02-va').textContent=a+' B'; $('m02-vb').textContent=b+' B'; $('m02-vc').textContent=c+' B';
       [a,b,c,s].forEach(function(v,i){ $('m02-p'+(i+1)).style.width=Math.min(100,v/2048*100)+'%'; });
       var p=Math.round(t/2048*100), m=$('m02-rmsg'), txt='Global variables use '+t+' bytes ('+p+'%) of dynamic memory, leaving '+(2048-t)+' bytes for local variables. Maximum is 2048 bytes.';
-      if(t>2048){ m.className='m02-rmsg e'; m.textContent='data section exceeds available space in board\n\n(Xotira yetmaydi: dastur yuklanmaydi! Massivlarni kichraytiring yoki o‘zgarmas ma’lumotni PROGMEM bilan Flash’ga ko‘chiring.)'; }
-      else if(p>75){ m.className='m02-rmsg w'; m.textContent=txt+'\nLow memory available, stability problems may occur.\n\n(Ogohlantirish: stek uchun joy kam — plata kutilmaganda qotishi mumkin.)'; }
+      if(t>2048){ m.className='m02-rmsg e'; m.textContent='data section exceeds available space in board\n\n（内存不足：程序无法上传！请缩小数组，或用PROGMEM把常量数据移到Flash中。）'; }
+      else if(p>75){ m.className='m02-rmsg w'; m.textContent=txt+'\nLow memory available, stability problems may occur.\n\n（警告：栈空间不足——开发板可能意外死机。）'; }
       else { m.className='m02-rmsg'; m.textContent=txt; } }
     w.addEventListener('input',upd); upd();
   })();
   </script>
   <div class="callout info"><span class="ct">你知道吗？</span><p><code>Serial.println("Juda uzun matn…")</code> 中的文本默认会在程序启动时复制到 SRAM。如果写成 <code>Serial.println(F("Juda uzun matn…"))</code>，<b>F()</b> 宏会把文本留在 Flash 中，节省宝贵的 SRAM。</p></div>
   <div class="w-match" data-title="数据保存在哪里？"><script type="application/json">
-  [["Dastur kodi (setup va loop)","Flash"],["Hozirgi harorat qiymati, sikl sanagichi","SRAM"],["Foydalanuvchi o‘rnatgan harorat chegarasi (o‘chganda ham qolsin)","EEPROM"],["Funksiyadan qaytish manzili","SRAM (stek)"],["F(\"…\") bilan yozilgan matn","Flash"]]
+  [["程序代码（setup和loop）","Flash"],["当前温度值、循环计数器","SRAM"],["用户设定的温度阈值（断电后仍需保留）","EEPROM"],["函数返回地址","SRAM（栈）"],["用F(\"…\")书写的文本","Flash"]]
   </script></div>
 </section>
 
@@ -989,12 +989,12 @@ code{color:var(--accent)}
         for(var b=7;b>=0;b--){ var v=r==='pin'?(pv>>b&1):(R[r]>>b&1), dis=b>5; h+='<button type="button" class="m02-bit'+(v?' one':'')+(dis?' dis':'')+(r==='pin'?' ro':'')+'" data-b="'+b+'" '+(dis||r==='pin'?'tabindex="-1"':'')+'>'+(dis?'·':v)+'</button>'; }
         row.innerHTML=h; });
       [].forEach.call(w.querySelectorAll('.m02-l'),function(l){ var b=+l.getAttribute('data-b'), o=R.ddr>>b&1, p=R.port>>b&1; l.className='m02-l'+(o&&p?' on':(!o&&p?' dim':'')); });
-      var code='DDRB  = 0b'+b8(R.ddr)+';   // 1 — chiqish\nPORTB = 0b'+b8(R.port)+';   // chiqishda: 1 = HIGH; kirishda: 1 = pull-up\n// o‘qish: PINB = 0b'+b8(pv)+'\n\n// Arduino funksiyalari bilan xuddi shu:\n';
+      var code='DDRB  = 0b'+b8(R.ddr)+';   // 1 — chiqish\nPORTB = 0b'+b8(R.port)+';   // chiqishda: 1 = HIGH; kirishda: 1 = pull-up\n// o‘qish: PINB = 0b'+b8(pv)+'\n\n// 用Arduino函数实现完全相同的功能：\n';
       for(var b=0;b<6;b++){ var o=R.ddr>>b&1, p=R.port>>b&1, n=8+b; if(o) code+='pinMode('+n+', OUTPUT); digitalWrite('+n+', '+(p?'HIGH':'LOW')+');\n'; else if(p) code+='pinMode('+n+', INPUT_PULLUP);\n'; }
       w.querySelector('.m02-code').textContent=code;
-      var nt=''; if(!(R.ddr&1)&&!(R.port&1)) nt=':ik-ogoh: D8 — kirish, lekin pull-up o‘chiq: tugma qo‘yib yuborilganda pin «suzib yuradi» (PINB0 tasodifiy). PORTB ning 0-bitini 1 qiling!';
-      else if(!(R.ddr&1)&&(R.port&1)) nt=':ik-ok: D8 — kirish + pull-up: tugma bosilmasa PINB0 = 1, bosilsa — 0. Tugmani bosib ko‘ring.';
-      for(var k=2;k<6;k++){ if(!(R.ddr>>k&1)&&(R.port>>k&1)){ nt+=' :ik-info: D'+(8+k)+' kirish rejimida, PORTB biti 1 — bu pull-up: LED juda xira yonadi. DDRB bitini ham 1 qiling.'; break; } }
+      var nt=''; if(!(R.ddr&1)&&!(R.port&1)) nt=':ik-ogoh: D8为输入，但上拉未开启：松开按钮时引脚“悬空”（PINB0是随机值）。请把PORTB的第0位置1！';
+      else if(!(R.ddr&1)&&(R.port&1)) nt=':ik-ok: D8为带上拉的输入：未按按钮时PINB0 = 1，按下时为0。按一下按钮试试。';
+      for(var k=2;k<6;k++){ if(!(R.ddr>>k&1)&&(R.port>>k&1)){ nt+=' :ik-info: D'+(8+k)+' 处于输入模式且PORTB位为1——这是上拉电阻：LED会非常暗。请把DDRB位也置1。'; break; } }
       w.querySelector('.m02-note').innerHTML=nt;
     }
     w.addEventListener('click',function(e){ var bt=e.target.closest('.m02-bit'); if(!bt||bt.classList.contains('dis')||bt.classList.contains('ro')) return; var r=bt.parentNode.getAttribute('data-r'), b=+bt.getAttribute('data-b'); R[r]^=1<<b; draw(); });
@@ -1102,7 +1102,7 @@ function Stop(m){this.stopMsg=m;}
 function CErr(line,uz,en){this.line=line;this.uz=uz;this.en=en;}
 function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
 var BOARDS={
-uno:{name:"Arduino Uno (ATmega328P)",bits:16,adcMax:1023,vref:5,led:13,pwm:[3,5,6,9,10,11],
+uno:{name:"Arduino Uno（ATmega328P）",bits:16,adcMax:1023,vref:5,led:13,pwm:[3,5,6,9,10,11],
 pins:[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19],A:[14,15,16,17,18,19],ints:{2:0,3:1}},
 esp32:{name:"ESP32 DevKit (ESP32-WROOM-32)",bits:32,adcMax:4095,vref:3.3,led:2,pwm:null,
 pins:[0,1,2,3,4,5,12,13,14,15,16,17,18,19,21,22,23,25,26,27,32,33,34,35,36,39],inOnly:[34,35,36,39],
@@ -1119,7 +1119,7 @@ if(c==="/"&&d==="*"){ i+=2; while(i<n&&!(src[i]==="*"&&src[i+1]==="/")){ if(src[
 if(c==='"'||c==="'"){
 var q=c,j=i+1,s="";
 while(j<n&&src[j]!==q&&src[j]!=="\n"){ if(src[j]==="\\"){ s+=src[j]+(src[j+1]||""); j+=2; } else { s+=src[j]; j++; } }
-if(src[j]!==q) throw new CErr(line,"Qo‘shtirnoq yopilmagan: "+q+" belgisidan keyin matn qator oxirigacha davom etib ketdi.","missing terminating "+q+" character");
+if(src[j]!==q) throw new CErr(line,"引号未闭合： "+q+" 之后的文本一直延续到了行尾。","missing terminating "+q+" character");
 strs.push({q:q,s:s}); out+=(q==='"'?"__S":"__C")+(strs.length-1)+"__"; i=j+1; continue;
 }
 out+=c; i++;
@@ -1137,13 +1137,13 @@ function lint(code){
 var L=code.split("\n"),i,t;
 var cnt={"(":0,")":0,"{":0,"}":0,"[":0,"]":0};
 for(i=0;i<code.length;i++){ if(cnt[code[i]]!==undefined) cnt[code[i]]++; }
-if(cnt["{"]!==cnt["}"]) throw new CErr(0,"Figurali qavslar juftligi buzilgan: «{» — "+cnt["{"]+" ta, «}» — "+cnt["}"]+" ta. Har bir ochilgan blok yopilishi kerak.",cnt["{"]>cnt["}"]?"expected '}' at end of input":"expected declaration before '}' token");
-if(cnt["("]!==cnt[")"]) throw new CErr(0,"Oddiy qavslar juftligi buzilgan: «(» — "+cnt["("]+" ta, «)» — "+cnt[")"]+" ta.","expected ')' before ';' token");
+if(cnt["{"]!==cnt["}"]) throw new CErr(0,"花括号不配对：“{” 有 "+cnt["{"]+" ta, «}» — "+cnt["}"]+" 个。每个打开的代码块都必须闭合。",cnt["{"]>cnt["}"]?"expected '}' at end of input":"expected declaration before '}' token");
+if(cnt["("]!==cnt[")"]) throw new CErr(0,"圆括号不配对：“(” 有 "+cnt["("]+" ta, «)» — "+cnt[")"]+" ta.","expected ')' before ';' token");
 for(i=0;i<L.length;i++){
 var m=L[i].match(/\b([A-Za-z_]\w*)\s*[\.(]/g);
-if(m){ for(var k=0;k<m.length;k++){ var w=m[k].replace(/\s*[\.(]$/,""); if(CASEFIX[w]) throw new CErr(i+1,"«"+w+"» — bunday nom yo‘q. To‘g‘risi: «"+CASEFIX[w]+"». C++ katta-kichik harfni farqlaydi!","'"+w+"' was not declared in this scope"); } }
-var mm=L[i].match(/pinMode\s*\([^,]+,\s*(output|input|Output|Input|input_pullup)\s*\)/); if(mm) throw new CErr(i+1,"«"+mm[1]+"» emas, katta harflar bilan: OUTPUT, INPUT yoki INPUT_PULLUP.","'"+mm[1]+"' was not declared in this scope");
-mm=L[i].match(/digitalWrite\s*\([^,]+,\s*(high|low|High|Low)\s*\)/); if(mm) throw new CErr(i+1,"«"+mm[1]+"» emas: HIGH yoki LOW (katta harflar).","'"+mm[1]+"' was not declared in this scope");
+if(m){ for(var k=0;k<m.length;k++){ var w=m[k].replace(/\s*[\.(]$/,""); if(CASEFIX[w]) throw new CErr(i+1,"«"+w+"”——没有这个名称。正确写法是“"+CASEFIX[w]+"”。C++区分大小写！","'"+w+"' was not declared in this scope"); } }
+var mm=L[i].match(/pinMode\s*\([^,]+,\s*(output|input|Output|Input|input_pullup)\s*\)/); if(mm) throw new CErr(i+1,"«"+mm[1]+"”不正确，应使用大写：OUTPUT、INPUT或INPUT_PULLUP。","'"+mm[1]+"' was not declared in this scope");
+mm=L[i].match(/digitalWrite\s*\([^,]+,\s*(high|low|High|Low)\s*\)/); if(mm) throw new CErr(i+1,"«"+mm[1]+"”不正确：应为HIGH或LOW（大写字母）。","'"+mm[1]+"' was not declared in this scope");
 }
 var fh=new RegExp("^(?:(?:static|inline|const|unsigned|signed)\\s+)*(?:"+TYPES+")\\b[\\w\\s\\*&]*\\([^;]*\\)$");
 for(i=0;i<L.length;i++){
@@ -1155,10 +1155,10 @@ if(fh.test(t)) continue;
 var j=i+1; while(j<L.length&&!L[j].trim()) j++;
 var nx=j<L.length?L[j].trim():"";
 if(/^[{.?:&|+\-*\/%<>=,)\]]/.test(nx)) continue;
-throw new CErr(i+1,"Qator oxirida «;» (nuqtali vergul) tushib qolgan. C++ da har bir buyruq «;» bilan tugaydi.","expected ';' before '"+(nx.split(/\s/)[0]||"}")+"'");
+throw new CErr(i+1,"行尾缺少“;”（分号）。在C++中，每条语句都以“;”结尾。","expected ';' before '"+(nx.split(/\s/)[0]||"}")+"'");
 }
-if(!/\bvoid\s+setup\s*\(\s*\)/.test(code)) throw new CErr(0,"«void setup()» funksiyasi topilmadi. Har bir Arduino dasturida setup() va loop() bo‘lishi shart.","undefined reference to `setup'");
-if(!/\bvoid\s+loop\s*\(\s*\)/.test(code)) throw new CErr(0,"«void loop()» funksiyasi topilmadi. Har bir Arduino dasturida setup() va loop() bo‘lishi shart.","undefined reference to `loop'");
+if(!/\bvoid\s+setup\s*\(\s*\)/.test(code)) throw new CErr(0,"未找到“void setup()”函数。每个Arduino程序都必须包含setup()和loop()。","undefined reference to `setup'");
+if(!/\bvoid\s+loop\s*\(\s*\)/.test(code)) throw new CErr(0,"未找到“void loop()”函数。每个Arduino程序都必须包含setup()和loop()。","undefined reference to `loop'");
 }
 function matchParen(s,i){ var d=0; for(var k=i;k<s.length;k++){ var c=s[k]; if(c==="("||c==="["||c==="{") d++; else if(c===")"||c==="]"||c==="}"){ d--; if(d===0) return k; } } return -1; }
 function exprEnd(s,i){ var d=0; for(var k=i;k<s.length;k++){ var c=s[k]; if(c==="("||c==="["||c==="{") d++; else if(c===")"||c==="]"||c==="}"){ if(d===0) return k; d--; } else if((c===";"||c===",")&&d===0) return k; } return s.length; }
@@ -1308,11 +1308,11 @@ i8:function(v){v=Math.trunc(Number(v))||0;return (v<<24)>>24;},
 f:function(v){return Number(v);}
 };
 function errUz(e){
-if(e instanceof CErr) return (e.line?"<b>"+e.line+"-qator:</b> ":"")+esc(e.uz)+"<br><span style=\"color:var(--muted)\">Arduino IDE’da: <code>error: "+esc(e.en)+"</code></span>";
+if(e instanceof CErr) return (e.line?"<b>"+e.line+"号行：</b> ":"")+esc(e.uz)+"<br><span style=\"color:var(--muted)\">在Arduino IDE中：<code>error: "+esc(e.en)+"</code></span>";
 var m=String(e&&e.message||e);
-if(e instanceof ReferenceError){ var n=(m.match(/^(\S+) is not defined/)||[])[1]||m; return "«"+esc(n)+"» e’lon qilinmagan yoki simulyatorda yo‘q. Nomini va katta-kichik harflarni tekshiring.<br><span style=\"color:var(--muted)\">Arduino IDE’da: <code>error: '"+esc(n)+"' was not declared in this scope</code></span>"; }
-if(e instanceof SyntaxError) return "Sintaksis xatosi: kodning tuzilishi buzilgan (qavslar, «;», kalit so‘zlar).<br><span style=\"color:var(--muted)\">Tafsilot: "+esc(m)+"</span>";
-if(e instanceof TypeError) return "Bajarishda xato: "+esc(m)+" (simulyator bu amalni qo‘llamasligi mumkin).";
+if(e instanceof ReferenceError){ var n=(m.match(/^(\S+) is not defined/)||[])[1]||m; return "«"+esc(n)+"”未声明，或模拟器中不支持。请检查名称和大小写。<br><span style=\"color:var(--muted)\">在Arduino IDE中：<code>error: '"+esc(n)+"' was not declared in this scope</code></span>"; }
+if(e instanceof SyntaxError) return "语法错误：代码结构有问题（括号、“;”、关键字）。<br><span style=\"color:var(--muted)\">详情： "+esc(m)+"</span>";
+if(e instanceof TypeError) return "执行错误： "+esc(m)+" （模拟器可能不支持此操作）。";
 return esc(m);
 }
 function boardSvg(b){
@@ -1357,9 +1357,9 @@ var pn=pinName(b,pt.pin), h='<div class="'+P+'-pt" data-i="'+i+'"><b>'+esc(pt.la
 if(pt.type==="led"){ var col=LEDC[pt.color||"red"]||pt.color;
 h+='<svg width="54" height="62" viewBox="0 0 54 62"><defs><radialGradient id="'+P+'g'+i+Math.random().toString(36).slice(2,6)+'"></radialGradient></defs><circle class="'+P+'-glow" cx="27" cy="22" r="22" fill="'+col+'" opacity="0"/><path d="M15 34V20a12 12 0 0 1 24 0v14z" class="'+P+'-body" fill="'+col+'" opacity=".28" stroke="'+col+'" stroke-width="1.5"/><rect x="12" y="33" width="30" height="4" rx="1" fill="'+col+'" opacity=".45"/><path d="M21 37v22M33 37v16" stroke="#9CA3AF" stroke-width="2"/></svg>';
 h+='<div class="'+P+'-w">'+pn+' → '+(pt.r||220)+' Ω → LED(+); LED(−) → GND</div>'; }
-else if(pt.type==="button"){ h+='<div class="'+P+'-btn" role="button" tabindex="0" aria-label="Tugma"></div><div class="'+P+'-w">'+(pt.wire==="vcc"?"5V → tugma → "+pn+" (+10 kΩ pull-down → GND)":pn+" → tugma → GND")+'</div>'; }
-else if(pt.type==="pot"){ var mx=BOARDS[b].adcMax; h+='<input type="range" min="0" max="'+mx+'" value="'+(pt.value!=null?pt.value:Math.round(mx/2))+'" aria-label="'+esc(pt.label||"potensiometr")+'"><div class="'+P+'-pv" style="font:600 .8rem var(--f-mono);color:var(--text)"></div><div class="'+P+'-w">'+pn+' ← '+(pt.wire||"potensiometr o‘rtasi")+'</div>'; }
-else if(pt.type==="buzzer"){ h+='<svg width="60" height="54" viewBox="0 0 60 54"><circle cx="24" cy="27" r="18" fill="#111827" stroke="#4B5563" stroke-width="2"/><circle cx="24" cy="27" r="4" fill="#374151"/><path class="'+P+'-wav" d="M46 17q6 10 0 20M52 11q10 16 0 32" stroke="var(--accent)" stroke-width="2.5" fill="none" opacity="0"/></svg><div class="'+P+'-w">'+pn+' → buzzer(+); buzzer(−) → GND</div><label style="font-size:.75rem"><input type="checkbox" class="'+P+'-snd" checked> ovoz</label>'; }
+else if(pt.type==="button"){ h+='<div class="'+P+'-btn" role="button" tabindex="0" aria-label="Tugma"></div><div class="'+P+'-w">'+(pt.wire==="vcc"?"5V → 按钮 → "+pn+" (+10 kΩ pull-down → GND)":pn+" → 按钮 → GND")+'</div>'; }
+else if(pt.type==="pot"){ var mx=BOARDS[b].adcMax; h+='<input type="range" min="0" max="'+mx+'" value="'+(pt.value!=null?pt.value:Math.round(mx/2))+'" aria-label="'+esc(pt.label||"potensiometr")+'"><div class="'+P+'-pv" style="font:600 .8rem var(--f-mono);color:var(--text)"></div><div class="'+P+'-w">'+pn+' ← '+(pt.wire||"电位器中间引脚")+'</div>'; }
+else if(pt.type==="buzzer"){ h+='<svg width="60" height="54" viewBox="0 0 60 54"><circle cx="24" cy="27" r="18" fill="#111827" stroke="#4B5563" stroke-width="2"/><circle cx="24" cy="27" r="4" fill="#374151"/><path class="'+P+'-wav" d="M46 17q6 10 0 20M52 11q10 16 0 32" stroke="var(--accent)" stroke-width="2.5" fill="none" opacity="0"/></svg><div class="'+P+'-w">'+pn+' → buzzer(+); buzzer(−) → GND</div><label style="font-size:.75rem"><input type="checkbox" class="'+P+'-snd" checked> 声音</label>'; }
 else if(pt.type==="motor"){ h+='<svg width="60" height="60" viewBox="0 0 60 60"><circle cx="30" cy="30" r="27" fill="none" stroke="#4B5563" stroke-width="2"/><g class="'+P+'-spin"><path d="M30 30L30 6M30 30L51 42M30 30L9 42" stroke="var(--accent)" stroke-width="6" stroke-linecap="round"/></g><circle cx="30" cy="30" r="5" fill="#E5E7EB"/></svg><div class="'+P+'-w">'+pn+' → '+(pt.wire||"rele/tranzistor → motor")+'</div>'; }
 return h+'</div>';
 }
@@ -1369,18 +1369,18 @@ cfg=cfg||{}; var b=cfg.board||"uno", B=BOARDS[b];
 var ta=root.querySelector("textarea"), orig=ta?ta.value.replace(/^\n/,""):(cfg.code||"");
 var solEl=root.querySelector("script.sol"), sol=solEl?solEl.textContent.replace(/^\n/,""):null;
 var key="mk26:"+id, saved=null; try{ saved=localStorage.getItem(key); }catch(e){}
-var parts=cfg.parts||[{type:"led",pin:B.led,label:"Ichki LED (L)",color:"orange"}];
+var parts=cfg.parts||[{type:"led",pin:B.led,label:"板载 LED（L）",color:"orange"}];
 var laPins=cfg.la||parts.filter(function(p){return p.type!=="button"&&p.type!=="pot";}).map(function(p){return p.pin;});
 var H='<div class="'+P+'-ard">'+(cfg.title?'<h4 class="'+P+'-tt">'+cfg.title+'</h4>':'')+(cfg.desc?'<p class="'+P+'-ds">'+cfg.desc+'</p>':'')+
-'<div class="'+P+'-bar"><button class="btn sm primary '+P+'-run" type="button">:ik-ijro: Ishga tushirish</button><button class="btn sm '+P+'-stop" type="button" disabled>:ik-toxta: To‘xtatish</button>'+
+'<div class="'+P+'-bar"><button class="btn sm primary '+P+'-run" type="button">:ik-ijro: 运行</button><button class="btn sm '+P+'-stop" type="button" disabled>:ik-toxta: 停止</button>'+
 '<button class="btn sm '+P+'-rst" type="button">:ik-takror: Asl kod</button>'+(sol?'<button class="btn sm '+P+'-sol" type="button">:ik-yechim: Yechim</button>':'')+
-'<select class="'+P+'-spd" aria-label="Tezlik"><option value="1">×1</option><option value="2">×2</option><option value="5">×5</option></select>'+
-'<span class="'+P+'-st">Tayyor · '+B.name+'</span></div>'+
+'<select class="'+P+'-spd" aria-label="速度"><option value="1">×1</option><option value="2">×2</option><option value="5">×5</option></select>'+
+'<span class="'+P+'-st">就绪 · '+B.name+'</span></div>'+
 '<div class="'+P+'-grid"><div><textarea class="'+P+'-ed" spellcheck="false" aria-label="Arduino kodi"></textarea></div><div>'+boardSvg(b)+'<div class="'+P+'-parts">'+parts.map(function(p,i){return partHtml(p,i,b);}).join("")+'</div></div></div>'+
 '<div class="'+P+'-msg"></div>'+
 (laPins.length?'<canvas class="'+P+'-la" width="900" height="'+(26+laPins.length*34)+'"></canvas>':'')+
 (cfg.serial!==false?'<div class="'+P+'-ser"><div class="'+P+'-sh">:ik-terminal: Serial Monitor <select class="'+P+'-baud" aria-label="baud"><option>9600</option><option>115200</option></select><input type="text" placeholder="Platga yuborish (Enter)"><button class="btn sm '+P+'-clr" type="button">Tozalash</button></div><pre></pre></div>':'')+
-(cfg.missions?'<div class="'+P+'-ms"></div><div class="row" style="margin-top:8px"><button class="btn sm primary '+P+'-chk" type="button">:ik-tekshir: Topshiriqlarni tekshirish</button></div>':'')+'</div>';
+(cfg.missions?'<div class="'+P+'-ms"></div><div class="row" style="margin-top:8px"><button class="btn sm primary '+P+'-chk" type="button">:ik-tekshir: 检查任务</button></div>':'')+'</div>';
 root.innerHTML=H;
 var q=function(s){return root.querySelector("."+P+"-"+s);};
 var ed=q("ed"), st=q("st"), msg=q("msg"), cv=q("la"), pre=root.querySelector("."+P+"-ser pre"), baudSel=q("baud");
@@ -1439,7 +1439,7 @@ if(bt){ var pr=this.btnPressed(pin);
 if(bt.wire==="vcc") return pr?1:0;
 if(pr) return 0;
 if(pi.mode==="INPUT_PULLUP") return 1;
-if(!this.warn["fl"+pin]){ this.warn["fl"+pin]=1; this.w("Pin "+pinName(b,pin)+" «suzib yuribdi» (floating): tugma GND ga ulangan, lekin pinMode(…, INPUT_PULLUP) yozilmagan — o‘qilgan qiymat tasodifiy."); }
+if(!this.warn["fl"+pin]){ this.warn["fl"+pin]=1; this.w("Pin "+pinName(b,pin)+" 处于“悬空”（floating）状态：按钮接到了GND，但没有写pinMode(…, INPUT_PULLUP)，读到的值是随机的。"); }
 return Math.random()<0.5?0:1; }
 var pv=this.potVal(pin); if(pv!=null) return pv>B.adcMax*0.6?1:0;
 if(pi.mode==="INPUT_PULLUP") return 1;
@@ -1455,7 +1455,7 @@ return null;
 function mkApi(S){
 var HIGH=1,LOW=0;
 function pinOk(p,fn){ p=Number(p); if(b==="uno"&&p>=0&&p<=5&&fn==="analogRead") p=14+p;
-if(!S.pins[p]) throw new Error(fn+"("+p+"): bunday pin "+(b==="uno"?"Arduino Uno":"ESP32")+"da yo‘q yoki ishlatib bo‘lmaydi."); return p; }
+if(!S.pins[p]) throw new Error(fn+"("+p+")：这样的引脚 "+(b==="uno"?"Arduino Uno":"ESP32")+"中不存在或无法使用。"); return p; }
 async function yieldIf(){ var f=S.check(); if(f){ await f(); } if(S.live){ if(++S.yc%400===0){ S.t=Math.max(S.t,S.vnow()); await new Promise(function(r){setTimeout(r,0);}); } } else if(++S.yc%20000===0){ await new Promise(function(r){setTimeout(r,0);}); } }
 var api={
 HIGH:1,LOW:0,INPUT:"INPUT",OUTPUT:"OUTPUT",INPUT_PULLUP:"INPUT_PULLUP",LED_BUILTIN:B.led,CHANGE:"CHANGE",RISING:"RISING",FALLING:"FALLING",
@@ -1465,16 +1465,16 @@ __W:W,
 __BV:function(n){return 1<<n;},
 F:function(x){return x;},
 String:function(v,d){ if(typeof v==="number"&&(d!==undefined||!Number.isInteger(v))) return v.toFixed(d!==undefined?d:2); return String(v===undefined?"":v); },
-pinMode:function(p,m){ p=pinOk(p,"pinMode"); if(B.inOnly&&B.inOnly.indexOf(p)>=0&&m==="OUTPUT") S.w("GPIO"+p+" — faqat kirish (input-only) pini: unga OUTPUT rejimini berib bo‘lmaydi."); S.pins[p].mode=m; if(m==="INPUT_PULLUP") S.lastIn[p]=S.readIn(p); },
+pinMode:function(p,m){ p=pinOk(p,"pinMode"); if(B.inOnly&&B.inOnly.indexOf(p)>=0&&m==="OUTPUT") S.w("GPIO"+p+" 是只能输入（input-only）的引脚：不能设为OUTPUT模式。"); S.pins[p].mode=m; if(m==="INPUT_PULLUP") S.lastIn[p]=S.readIn(p); },
 digitalWrite:function(p,v){ p=pinOk(p,"digitalWrite"); var pi=S.pins[p]; v=v?1:0; pi.pwm=null;
-if(pi.mode!=="OUTPUT"){ if(!S.warn["dw"+p]){ S.warn["dw"+p]=1; S.w("pinMode("+p+", OUTPUT) yozilmagan! Haqiqiy platada LED juda xira yonadi yoki umuman yonmaydi."); } pi.out=v; S.rec(p,v?0.15:0); S.dirty=1; return; }
+if(pi.mode!=="OUTPUT"){ if(!S.warn["dw"+p]){ S.warn["dw"+p]=1; S.w("pinMode("+p+", OUTPUT)没有写！在真实开发板上，LED会非常暗或根本不亮。"); } pi.out=v; S.rec(p,v?0.15:0); S.dirty=1; return; }
 pi.out=v; S.rec(p,v); S.dirty=1; },
 digitalRead:function(p){ p=pinOk(p,"digitalRead"); S.t+=0.002; return S.readIn(p); },
-analogRead:function(p){ p=pinOk(p,"analogRead"); S.t+=0.11; if(b==="esp32"&&B.adc.indexOf(p)<0) throw new Error("analogRead("+p+"): GPIO"+p+" ADC kanaliga ulanmagan.");
+analogRead:function(p){ p=pinOk(p,"analogRead"); S.t+=0.11; if(b==="esp32"&&B.adc.indexOf(p)<0) throw new Error("analogRead("+p+"): GPIO"+p+" 未连接到 ADC 通道。");
 var v=S.potVal(p); if(v==null) return Math.floor(Math.random()*(B.adcMax+1)); var n=(S.mission&&S.mission.noise)||cfg.noise||0; return Math.max(0,Math.min(B.adcMax,Math.round(v+(n?(Math.random()*2-1)*n:0)))); },
 analogWrite:function(p,v){ p=pinOk(p,"analogWrite"); var pi=S.pins[p]; v=Math.max(0,Math.min(255,Math.trunc(v)));
-if(B.pwm&&B.pwm.indexOf(p)<0){ if(!S.warn["pw"+p]){ S.warn["pw"+p]=1; S.w("D"+p+" — PWM pini emas (Uno’da PWM: 3, 5, 6, 9, 10, 11). analogWrite() bu yerda faqat 0 yoki 1 beradi."); } pi.out=v>=128?1:0; pi.pwm=null; S.rec(p,pi.out); S.dirty=1; return; }
-if(pi.mode!=="OUTPUT"&&!S.warn["dw"+p]){ S.warn["dw"+p]=1; S.w("pinMode("+p+", OUTPUT) yozilmagan (analogWrite uni ba’zi platalarda o‘zi sozlaydi, lekin yozish — yaxshi odat)."); }
+if(B.pwm&&B.pwm.indexOf(p)<0){ if(!S.warn["pw"+p]){ S.warn["pw"+p]=1; S.w("D"+p+" 不是PWM引脚（Uno的PWM引脚：3、5、6、9、10、11）。在这里analogWrite()只能输出0或1。"); } pi.out=v>=128?1:0; pi.pwm=null; S.rec(p,pi.out); S.dirty=1; return; }
+if(pi.mode!=="OUTPUT"&&!S.warn["dw"+p]){ S.warn["dw"+p]=1; S.w("pinMode("+p+", OUTPUT)没有写（某些开发板上analogWrite会自动设置，但写上是个好习惯）。"); }
 pi.pwm=v; pi.out=v>0?1:0; S.rec(p,v===0?0:(v===255?1:-v)); S.dirty=1; },
 tone:function(p,f,d){ p=pinOk(p,"tone"); S.tones[p]={f:f,until:d?S.t+d:Infinity}; (S.tl=S.tl||[]).push({t:S.t,p:p,f:f,d:d||0}); S.rec(p,-999); S.dirty=1; },
 noTone:function(p){ p=pinOk(p,"noTone"); delete S.tones[p]; (S.tl=S.tl||[]).push({t:S.t,p:p,f:0,d:0}); S.rec(p,0); S.dirty=1; },
@@ -1495,18 +1495,18 @@ randomSeed:function(){},
 bitRead:function(v,n){return (v>>n)&1;},bitSet:function(v,n){return v|(1<<n);},bitClear:function(v,n){return v&~(1<<n);},
 bit:function(n){return 1<<n;},highByte:function(v){return (v>>8)&255;},lowByte:function(v){return v&255;},
 digitalPinToInterrupt:function(p){ if(b==="uno") return B.ints[p]!==undefined?B.ints[p]:-1; return p; },
-attachInterrupt:function(n,fn,mode){ var pin=n; if(b==="uno"){ pin=n===0?2:(n===1?3:-1); if(pin<0) throw new Error("attachInterrupt: Uno’da tashqi uzilish faqat D2 (0) va D3 (1) pinlarida."); }
+attachInterrupt:function(n,fn,mode){ var pin=n; if(b==="uno"){ pin=n===0?2:(n===1?3:-1); if(pin<0) throw new Error("attachInterrupt：在Uno上，外部中断仅支持D2（0）和D3（1）引脚。"); }
 S.isr[pin]={fn:fn,mode:mode}; S.lastIn[pin]=S.readIn(pin); },
 detachInterrupt:function(n){ var pin=b==="uno"?(n===0?2:3):n; delete S.isr[pin]; },
 noInterrupts:function(){},interrupts:function(){},
-__t:async function(){ S.iters++; S.t+=0.001; if(!S.live&&S.iters>3000000) throw new Error("Juda ko‘p takrorlash (3 mln+): delay() siz cheksiz sikl bo‘lishi mumkin.");
+__t:async function(){ S.iters++; S.t+=0.001; if(!S.live&&S.iters>3000000) throw new Error("重复次数过多（300万次以上）：可能是没有delay()的死循环。");
 if(!S.live&&S.mission&&S.mission.press){ for(var pp in S.isr){ S.inputChanged(+pp); } } await yieldIf(); },
 __R:null
 };
 // Serial
 function fmt(v,base,isF){ if(typeof v==="boolean") return v?"1":"0"; if(typeof v==="number"){ if(base!==undefined&&!isF){ var n=Math.trunc(v); if(base===10) return String(n); return (n>>>0).toString(base).toUpperCase(); }
 if(isF) return v.toFixed(base!==undefined?base:2); return String(Math.trunc(v)); } return String(v); }
-function sOut(s){ if(!S.baud){ if(!S.warn.sb){ S.warn.sb=1; S.w("Serial.begin(…) chaqirilmagan — Serial Monitor’da hech narsa chiqmaydi. setup() ichiga Serial.begin(9600); yozing."); } return; }
+function sOut(s){ if(!S.baud){ if(!S.warn.sb){ S.warn.sb=1; S.w("未调用Serial.begin(…)——Serial Monitor中不会显示任何内容。请在setup()中写上Serial.begin(9600);。"); } return; }
 S.serial+=s; if(S.serial.length>60000) S.serial=S.serial.slice(-40000); S.txBlink=S.t; S.dirty=1; }
 api.Serial={ begin:function(bd){ S.baud=bd; }, end:function(){ S.baud=0; },
 print:function(v,bs){ sOut(fmt(v,bs,false)); }, println:function(v,bs){ sOut((v===undefined?"":fmt(v,bs,false))+"\r\n"); },
@@ -1581,21 +1581,21 @@ var AF=Object.getPrototypeOf(async function(){}).constructor;
 var api=mkApi(S), names=Object.keys(api);
 var fn=new AF(names.join(","),"{\n"+tr.js+"\n;return {setup:(typeof setup==='function'?setup:null),loop:(typeof loop==='function'?loop:null)};\n}");
 var r=await fn.apply(null,names.map(function(n){return api[n];}));
-try{ await r.setup(); while(true){ await r.loop(); S.t+=0.02; S.iters++; if(!S.live&&S.iters>3000000) throw new Error("Juda ko‘p takrorlash: loop() ichida delay() yo‘q bo‘lishi mumkin."); await api.__t(); } }
+try{ await r.setup(); while(true){ await r.loop(); S.t+=0.02; S.iters++; if(!S.live&&S.iters>3000000) throw new Error("重复次数过多：loop()里可能没有delay()。"); await api.__t(); } }
 catch(e){ if(e instanceof Stop) return; throw e; }
 }
 var runBtn=q("run"), stopBtn=q("stop");
 async function start(){
 if(S&&S.live){ S.stop=true; await new Promise(function(r){setTimeout(r,40);}); }
 showMsg("",""); S=new State(true,null); var my=S; if(pre){ pre.textContent=""; pre.__l=-1; }
-runBtn.disabled=true; stopBtn.disabled=false; status("Ishlayapti…","run"); cancelAnimationFrame(raf); raf=requestAnimationFrame(loopDraw);
+runBtn.disabled=true; stopBtn.disabled=false; status("运行中…","run"); cancelAnimationFrame(raf); raf=requestAnimationFrame(loopDraw);
 try{ await exec(S); }catch(e){ if(!(e instanceof Stop)){ showMsg(":ik-xato: "+errUz(e),"err"); status("错误","err"); } }
-if(my===S){ S.live=false; runBtn.disabled=false; stopBtn.disabled=true; audio(0); draw(S,false); if(st.className.indexOf("err")<0) status("To‘xtatildi · "+(S.t/1000).toFixed(1)+" s",""); }
+if(my===S){ S.live=false; runBtn.disabled=false; stopBtn.disabled=true; audio(0); draw(S,false); if(st.className.indexOf("err")<0) status("已停止 · "+(S.t/1000).toFixed(1)+" s",""); }
 }
 runBtn.addEventListener("click",start);
 stopBtn.addEventListener("click",function(){ if(S){ S.stop=true; } });
 q("rst").addEventListener("click",function(){ if(S) S.stop=true; ed.value=orig; try{ localStorage.removeItem(key); }catch(e){} showMsg("",""); });
-if(q("sol")) q("sol").addEventListener("click",function(){ if(!confirm("Avval o‘zingiz urinib ko‘rdingizmi? Yechim muharrirga qo‘yiladi.")) return; if(S) S.stop=true; ed.value=sol; });
+if(q("sol")) q("sol").addEventListener("click",function(){ if(!confirm("你先自己尝试过了吗？答案将放入编辑器中。")) return; if(S) S.stop=true; ed.value=sol; });
 var clr=q("clr"); if(clr) clr.addEventListener("click",function(){ if(S){ S.serial=""; } if(pre){ pre.textContent=""; pre.__l=-1; } });
 var inp=root.querySelector("."+P+"-ser input"); if(inp) inp.addEventListener("keydown",function(e){ if(e.key==="Enter"){ if(S&&S.live) S.rx+=inp.value+"\n"; inp.value=""; } });
 if(baudSel&&cfg.baud) baudSel.value=String(cfg.baud);
@@ -1609,19 +1609,19 @@ var btn=this; btn.disabled=true; if(S&&S.live){ S.stop=true; await new Promise(f
 showMsg("",""); var all=true, lastS=null;
 for(var i=0;i<cfg.missions.length;i++){
 var m=cfg.missions[i], row=ms.querySelector('[data-i="'+i+'"]'), mr=row.querySelector("."+P+"-mr");
-mr.className=P+"-mr"; mr.textContent="tekshirilmoqda…";
+mr.className=P+"-mr"; mr.textContent="检查中……";
 var T=new State(false,m), res;
 try{ await exec(T); var R=mkR(T); res=m.c(R,U); }
 catch(e){ if(e instanceof Stop){ res=m.c(mkR(T),U); } else { res=[false,""]; showMsg(":ik-xato: "+errUz(e),"err"); } }
 if(!Array.isArray(res)) res=[!!res,""];
-if(T.warns&&T.warns.length&&!res[0]) res[1]=(res[1]?res[1]+" · ":"")+"Ogohlantirish: "+T.warns[0];
+if(T.warns&&T.warns.length&&!res[0]) res[1]=(res[1]?res[1]+" · ":"")+"警告： "+T.warns[0];
 row.classList.remove("ok","no"); row.classList.add(res[0]?"ok":"no");
-mr.className=P+"-mr "+(res[0]?"good":"bad"); mr.textContent=(res[0]?"✓ ":"✗ ")+(res[1]||(res[0]?"Bajarildi!":"Hali emas."));
+mr.className=P+"-mr "+(res[0]?"good":"bad"); mr.textContent=(res[0]?"✓ ":"✗ ")+(res[1]||(res[0]?"已完成！":"还不行。"));
 if(res[0]) done[i]=1; else all=false; lastS=T;
 }
 try{ localStorage.setItem(key+":ok",JSON.stringify(done)); }catch(e){}
 if(lastS){ S=lastS; draw(lastS,true); }
-status(all?"Barcha topshiriqlar bajarildi!":"Tekshiruv tugadi",all?"run":"");
+status(all?"所有任务都完成了！":"检查完毕",all?"run":"");
 if(all&&cfg.onDone) cfg.onDone();
 btn.disabled=false;
 });
@@ -1648,12 +1648,12 @@ window[P+"Ardu"]=Ardu; window[P+"ArduU"]=U; window[P+"ArduTr"]=translate;
   (function(){
     function src(){ var e=document.querySelector('#m02-s1 .m02-ed'); return e?e.value.replace(/\/\/[^\n]*/g,''):''; }
     function noArd(){ return !/digitalWrite|pinMode|digitalRead/.test(src()); }
-    m02Ardu("m02-s1",{title:":ik-kompyuter: Registrlar laboratoriyasi",desc:"Avval ishga tushiring, keyin kodni o‘zgartirib, uchala topshiriqni bajaring.",
-      parts:[{type:"led",pin:13,label:"D13 (PB5)",color:"red"},{type:"led",pin:12,label:"D12 (PB4)",color:"blue"},{type:"led",pin:11,label:"D11 (PB3)",color:"green"},{type:"button",pin:8,label:"Tugma D8 (PB0)"}],la:[13,12,11],
+    m02Ardu("m02-s1",{title:":ik-kompyuter: 寄存器实验室",desc:"先运行程序，然后修改代码，完成全部三个任务。",
+      parts:[{type:"led",pin:13,label:"D13 (PB5)",color:"red"},{type:"led",pin:12,label:"D12 (PB4)",color:"blue"},{type:"led",pin:11,label:"D11 (PB3)",color:"green"},{type:"button",pin:8,label:"按钮 D8（PB0）"}],la:[13,12,11],
       missions:[
-        {t:"D13 soniyasiga 2 marta miltillasin (faqat registrlar)",d:"Davr 500 ms: 250 ms yoniq, 250 ms o‘chiq.",time:4000,c:function(R,U){ if(!noArd()) return [false,"digitalWrite/pinMode/digitalRead ishlatmang"]; var h=U.hz(R,13); return [U.near(h,2,0.1),h?"D13: "+h.toFixed(2)+" Hz":"D13 miltillamayapti"]; }},
-        {t:"D12 D13 ga teskari yonsin («politsiya chirog‘i»)",d:"Har doim bittasi yoniq, ikkinchisi o‘chiq. Maslahat: PORTB ^= …",time:3000,c:function(R,U){ if(!noArd()) return [false,"faqat registrlar"]; var bad=0,n=0; for(var t=300;t<3000;t+=37){ var a=R.lv(13,t)>=1, b=R.lv(12,t)>=1; n++; if(a===b) bad++; } var tg=U.rises(R,12).length; return [bad<=2&&tg>=2, tg<2?"D12 miltillamayapti":(bad>2?"D12 va D13 ba’zan bir xil holatda ("+bad+" nuqtada)":"to‘g‘ri: doim teskari")]; }},
-        {t:"D8 dagi tugma bosilganda D11 yonsin",d:"Tugma GND ga ulangan: PORTB orqali pull-up yoqing va PINB ni o‘qing. Tekshiruv 1–2 s oralig‘ida tugmani bosadi.",time:3200,press:{8:[[1000,2000]]},c:function(R,U){ if(!noArd()) return [false,"faqat registrlar"]; var on=R.lv(11,1600)>=1, off1=R.lv(11,700)<1, off2=R.lv(11,2800)<1; return [on&&off1&&off2, on?(off1&&off2?"to‘g‘ri":"D11 tugma qo‘yib yuborilganda ham yonib turibdi (pull-up yoqilganmi?)"):"tugma bosilganda D11 yonmadi"]; }}
+        {t:"让D13每秒闪烁2次（仅用寄存器）",d:"周期500 ms：亮250 ms，灭250 ms。",time:4000,c:function(R,U){ if(!noArd()) return [false,"不要使用 digitalWrite/pinMode/digitalRead"]; var h=U.hz(R,13); return [U.near(h,2,0.1),h?"D13: "+h.toFixed(2)+" Hz":"D13 miltillamayapti"]; }},
+        {t:"让D12与D13反相点亮（“警灯”）",d:"任何时刻都是一个亮、另一个灭。提示：PORTB ^= …",time:3000,c:function(R,U){ if(!noArd()) return [false,"仅用寄存器"]; var bad=0,n=0; for(var t=300;t<3000;t+=37){ var a=R.lv(13,t)>=1, b=R.lv(12,t)>=1; n++; if(a===b) bad++; } var tg=U.rises(R,12).length; return [bad<=2&&tg>=2, tg<2?"D12 miltillamayapti":(bad>2?"D12和D13有时处于相同状态（"+bad+" 处）":"正确：始终相反")]; }},
+        {t:"按下D8上的按钮时点亮D11",d:"按钮接到GND：通过PORTB开启上拉并读取PINB。检查程序会在第1–2秒期间按下按钮。",time:3200,press:{8:[[1000,2000]]},c:function(R,U){ if(!noArd()) return [false,"仅用寄存器"]; var on=R.lv(11,1600)>=1, off1=R.lv(11,700)<1, off2=R.lv(11,2800)<1; return [on&&off1&&off2, on?(off1&&off2?"正确":"松开按钮时D11仍然亮着（上拉开启了吗？）"):"按下按钮时D11没有点亮"]; }}
       ]});
   })();
   </script>
@@ -1715,27 +1715,27 @@ print(f"Vaqt: {vaqt:.3f} mks")
     <div><span class="e">:ik-ogoh:</span><b>死机的设备</b>SRAM 耗尽是野外运行设备“无缘无故”死机的最常见原因之一。</div>
   </div>
   <div class="w-tf" data-title="对还是错？"><script type="application/json">
-  [{"s":"PINB registri orqali D8–D13 pinlaridagi haqiqiy holat o‘qiladi.","a":true,"e":"PINx — kirish holatini o‘qish registri."},
-   {"s":"EEPROM SRAM’dan tezroq, shuning uchun o‘zgaruvchilar EEPROM’da saqlanadi.","a":false,"e":"EEPROM’ga yozish sekin (millisekundlar) va resursi cheklangan; o‘zgaruvchilar SRAM’da."},
-   {"s":"16 MHz chastotada bitta takt 62,5 ns davom etadi.","a":true,"e":"1 / 16 000 000 s = 62,5 × 10⁻⁹ s."},
-   {"s":"Kirish rejimidagi pinning PORTx bitini 1 qilish ichki pull-up rezistorini yoqadi.","a":true,"e":"Bu INPUT_PULLUP bilan bir xil."},
-   {"s":"Tok o‘chganda SRAM’dagi ma’lumot saqlanib qoladi.","a":false,"e":"SRAM — energiyaga bog‘liq (volatile) xotira."}]
+  [{"s":"通过PINB寄存器读取D8–D13引脚的实际状态。","a":true,"e":"PINx是读取输入状态的寄存器。"},
+   {"s":"EEPROM比SRAM快，所以变量保存在EEPROM中。","a":false,"e":"写EEPROM很慢（毫秒级）且寿命有限；变量存放在SRAM中。"},
+   {"s":"在16 MHz下，一个时钟周期持续62.5 ns。","a":true,"e":"1 / 16 000 000 s = 62,5 × 10⁻⁹ s."},
+   {"s":"把输入模式引脚的PORTx位置1会开启内部上拉电阻。","a":true,"e":"这与INPUT_PULLUP相同。"},
+   {"s":"断电后SRAM中的数据仍然保留。","a":false,"e":"SRAM是易失性（volatile）存储器。"}]
   </script></div>
 </section>
 
 <section class="sec" data-toc="总测验" data-sub="考核">
   <h2>总测验</h2>
   <div class="w-quiz" data-title="讲座 2 结业测试"><script type="application/json">
-  [{"q":"AVR mikrokontrollerlari qaysi arxitekturaga asoslangan?","o":["Garvard","Fon Neyman","CISC x86","Kvant"],"a":0,"e":"Dastur va ma’lumotlar xotirasi alohida shinalarda."},
-   {"q":"ATmega328P da nechta umumiy maqsadli registr bor?","o":["32","8","16","64"],"a":0,"e":"R0–R31."},
-   {"q":"Keyingi bajariladigan buyruq manzilini qaysi registr saqlaydi?","o":["PC (dastur hisoblagichi)","SP","SREG","DDRB"],"a":0,"e":"Program Counter."},
-   {"q":"Qaysi xotira tok o‘chganda ma’lumotni yo‘qotadi?","o":["SRAM","Flash","EEPROM","Hech biri"],"a":0,"e":"SRAM — operativ, energiyaga bog‘liq xotira."},
-   {"q":"Arduino Uno’dagi D13 pini qaysi port va bitga mos keladi?","o":["PORTB, 5-bit (PB5)","PORTD, 7-bit","PORTC, 0-bit","PORTB, 0-bit"],"a":0,"e":"D8–D13 = PB0–PB5."},
-   {"q":"Pinni chiqish rejimiga o‘tkazuvchi registr qaysi?","o":["DDRx","PORTx","PINx","SREG"],"a":0,"e":"Data Direction Register: 1 — chiqish."},
-   {"q":"Faqat 3-bitni 0 qiladigan to‘g‘ri yozuv qaysi?","o":["<code>PORTD &amp;= ~(1 &lt;&lt; 3);</code>","<code>PORTD &amp;= (1 &lt;&lt; 3);</code>","<code>PORTD |= (1 &lt;&lt; 3);</code>","<code>PORTD = 0;</code>"],"a":0,"e":"Inversiyalangan niqob bilan AND."},
-   {"q":"ATmega328P EEPROM hajmi qancha?","o":["1 KB","2 KB","32 KB","512 KB"],"a":0,"e":"1024 bayt."},
-   {"q":"<code>ADD R16, R17</code> da R16 = 200, R17 = 100 bo‘lsa, natija?","o":["R16 = 44, C = 1","R16 = 300","R16 = 100, C = 0","R16 = 255"],"a":0,"e":"300 mod 256 = 44, ko‘chish C bayrog‘ida."},
-   {"q":"Stek SRAM’da qaysi yo‘nalishda o‘sadi?","o":["Yuqori manzildan pastga","Pastdan yuqoriga","EEPROM tomon","Flash ichida"],"a":0,"e":"Stek 0x08FF dan boshlab kichik manzillar tomon o‘sadi."}]
+  [{"q":"AVR微控制器基于哪种架构？","o":["哈佛","冯·诺依曼","CISC x86","时间片"],"a":0,"e":"程序存储器和数据存储器使用独立的总线。"},
+   {"q":"ATmega328P 有多少个通用寄存器？","o":["32","8","16","64"],"a":0,"e":"R0–R31."},
+   {"q":"哪个寄存器保存下一条待执行指令的地址？","o":["PC（程序计数器）","SP","SREG","DDRB"],"a":0,"e":"Program Counter."},
+   {"q":"哪种存储器断电后会丢失数据？","o":["SRAM","Flash","EEPROM","以上都不是"],"a":0,"e":"SRAM是易失性的运行内存。"},
+   {"q":"Arduino Uno的D13引脚对应哪个端口和位？","o":["PORTB, 5-bit (PB5)","PORTD, 7-bit","PORTC, 0-bit","PORTB, 0-bit"],"a":0,"e":"D8–D13 = PB0–PB5."},
+   {"q":"哪个寄存器把引脚设为输出模式？","o":["DDRx","PORTx","PINx","SREG"],"a":0,"e":"Data Direction Register：1表示输出。"},
+   {"q":"下面哪种写法能正确地只把第3位清零？","o":["<code>PORTD &amp;= ~(1 &lt;&lt; 3);</code>","<code>PORTD &amp;= (1 &lt;&lt; 3);</code>","<code>PORTD |= (1 &lt;&lt; 3);</code>","<code>PORTD = 0;</code>"],"a":0,"e":"与取反后的掩码做AND运算。"},
+   {"q":"ATmega328P 的 EEPROM 容量是多少？","o":["1 KB","2 KB","32 KB","512 KB"],"a":0,"e":"1024 字节。"},
+   {"q":"执行<code>ADD R16, R17</code>时，若R16 = 200、R17 = 100，结果是多少？","o":["R16 = 44, C = 1","R16 = 300","R16 = 100, C = 0","R16 = 255"],"a":0,"e":"300 mod 256 = 44，进位在C标志中。"},
+   {"q":"栈在SRAM中朝哪个方向增长？","o":["从高地址向低地址","自下而上","EEPROM 一侧","在 Flash 内部"],"a":0,"e":"栈从0x08FF开始，向低地址方向增长。"}]
   </script></div>
 </section>
 
@@ -1765,18 +1765,18 @@ print(f"Vaqt: {vaqt:.3f} mks")
     <li>在报告中附上接线表、两份代码和截图。</li>
   </ol>
   <div class="w-variant" data-title="个人任务"><script type="application/json">
-  ["Tugma D8 (PB0), LED D13 (PB5): tugma bosilganda LED yonadi.",
-   "Tugma D2 (PD2), LED D7 (PD7): tugma bosilganda LED o‘chadi (teskari mantiq).",
-   "Tugma D8, LED D12: har bosilganda LED holati almashadi (yoq/o‘chir).",
-   "Tugma A0 (PC0, raqamli kirish), LED D13: tugma bosilganda LED 4 Hz da miltillaydi.",
-   "Ikki tugma D8 va D9, LED D13: ikkalasi birga bosilgandagina LED yonadi (AND).",
-   "Ikki tugma D2 va D3, LED D6: ulardan biri bosilsa LED yonadi (OR).",
-   "Tugma D8, uchta LED D11–D13: bosishlar soni 0–7 ni ikkilik ko‘rinishda ko‘rsatsin.",
-   "Tugma D4, LED D10 va D11: tugma bosilganda yonib turgan LED almashadi.",
-   "Tugma D8, LED D9–D13: tugma bosilib turganda «yugurik chiroq», qo‘yilsa — hammasi o‘chadi.",
-   "Tugma D2, LED D3: tugma 1 soniyadan uzoq bosilsagina LED yonadi.",
-   "Tugma A1 (PC1), LED A2 (PC2): faqat PORTC registrlari bilan.",
-   "Tugma D8, LED D13 va D12: bosilmagan — D12 yoniq (kutish), bosilgan — D13 yoniq (ruxsat), turniket modeli."]
+  ["按钮接D8（PB0），LED接D13（PB5）：按下按钮时LED点亮。",
+   "按钮接D2（PD2），LED接D7（PD7）：按下按钮时LED熄灭（反逻辑）。",
+   "按钮接D8，LED接D12：每按一次LED状态翻转（开/关）。",
+   "按钮接A0（PC0，数字输入），LED接D13：按下按钮时LED以4 Hz闪烁。",
+   "两个按钮接D8和D9，LED接D13：只有两个同时按下LED才亮（AND）。",
+   "两个按钮接D2和D3，LED接D6：任意一个按下LED就亮（OR）。",
+   "按钮接D8，三个LED接D11–D13：用二进制显示按键次数0–7。",
+   "按钮接D4，LED接D10和D11：按下按钮时切换点亮的LED。",
+   "按钮接D8，LED接D9–D13：按住按钮时呈现“流水灯”，松开后全部熄灭。",
+   "按钮接D2，LED接D3：只有按住超过1秒LED才点亮。",
+   "按钮接A1（PC1），LED接A2（PC2）：仅使用PORTC寄存器。",
+   "按钮接D8，LED接D13和D12：未按下时D12亮（等待），按下时D13亮（允许通行），闸机模型。"]
   </script></div>
   <div class="table-wrap"><div class="cap">评分标准（个人任务）</div>
   <table><thead><tr><th>评分标准</th><th>分数</th></tr></thead><tbody>
@@ -1974,7 +1974,7 @@ $$('.w-match').forEach(function(w){
 
 /* ---- ORDER ---- */
 $$('.w-order').forEach(function(w){
-  var data=readJSON(w); if(!data) return; var id=shell(w,'排序','排成正确顺序');
+  var data=readJSON(w); if(!data) return; var id=shell(w,'序列','排成正确顺序');
   if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','拖动各项或使用 ↑ ↓ 按钮将其排成正确顺序，然后点击“检查”。'));
   var ul=el('ul','ord-list'); w.appendChild(ul);
   var row=el('div','row'); row.style.marginTop='14px'; var chk=el('button','btn primary sm','检查'), rs=el('button','btn sm','↻ 打乱'); chk.type=rs.type='button'; row.appendChild(chk); row.appendChild(rs); w.appendChild(row);
@@ -1988,7 +1988,7 @@ $$('.w-order').forEach(function(w){
   function clr(){ $$('li',ul).forEach(function(l){l.classList.remove('ok','no');}); fb.className='fb'; }
   chk.addEventListener('click',function(){ var got=0; $$('li',ul).forEach(function(l,i){ var ok=+l.dataset.i===i; if(ok)got++; l.classList.toggle('ok',ok); l.classList.toggle('no',!ok); });
     fb.className='fb show '+(got===data.length?'ok':'no'); fb.innerHTML=got===data.length?'<b>顺序正确！</b> 太棒了。':'<b>'+got+' / '+data.length+'</b> 项位置正确。请重新排列标红的项。';
-    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'排序'); });
+    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'序列'); });
   rs.addEventListener('click',build); build();
 });
 
@@ -1997,7 +1997,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'关键术语','点击卡片查看定义');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>点击查看定义</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' 已打开';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','全部展开'), b=el('button','btn sm','全部收起'), s=el('button','btn sm','↻ 打乱'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};
@@ -2120,7 +2120,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">实验</span><span class="w-title">'+esc(w.dataset.title||'动手试试并解释')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下你自己的结论。所有标记都保存在此浏览器中。';
+  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下自己的结论。所有标记都保存在本浏览器中。';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">全部展开</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

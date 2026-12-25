@@ -650,14 +650,14 @@ code{color:var(--accent)}
   <h2>Key terms</h2>
   <div class="w-flip" data-title="8 terms"><script type="application/json">
   [
-   {"t":"Boards Manager","d":"A window to install new board families (such as esp32 by Espressif Systems) on the Arduino IDE."},
-   {"t":"STA rejimi","d":"ESP32 routerga mijoz sifatida ulanadi: WiFi.mode(WIFI_STA); WiFi.begin(ssid, parol)."},
-   {"t":"SoftAP","d":"ESP32 o‘z Wi-Fi tarmog‘ini ochadi: WiFi.softAP(nom, parol). IP odatda 192.168.4.1."},
-   {"t":"IP and MAC","d":"IP — tarmoqdagi manzil (DHCP beradi), MAC — tarmoq interfeysining zavod raqami (24:0A:C4:… kabi)."},
-   {"t":"RSSI","d":"Signal strength in dBm: −50 high, −70 medium, −80 low."},
-   {"t":"Timeout","d":"Maximum amount of time allowed to wait. After this, the program will switch to another path (autonomous mode)."},
-   {"t":"WL_CONNECTED","d":"WiFi.status() ning «ulandi» qiymati (3). Faqat shundan keyin tarmoq bilan ishlash mumkin."},
-   {"t":"Holatlar mashinasi","d":"A program written based on device states (connected, connected, not connected) and transitions between them."}
+   {"t":"Boards Manager","d":"The window for installing new board families into the Arduino IDE (e.g. “esp32 by Espressif Systems”)."},
+   {"t":"STA mode","d":"The ESP32 connects to a router as a client: WiFi.mode(WIFI_STA); WiFi.begin(ssid, parol)."},
+   {"t":"SoftAP","d":"The ESP32 opens its own Wi-Fi network: WiFi.softAP(nom, parol). The IP is usually 192.168.4.1."},
+   {"t":"IP and MAC","d":"IP is the address on the network (given by DHCP), MAC is the factory number of the network interface (like 24:0A:C4:…)."},
+   {"t":"RSSI","d":"Signal strength in dBm: −50 excellent, −70 medium, −80 weak."},
+   {"t":"Timeout","d":"The longest time allowed for waiting. After that the program takes another path (offline mode)."},
+   {"t":"WL_CONNECTED","d":"The “connected” value of WiFi.status() (3). Only after it can you work with the network."},
+   {"t":"State machine","d":"A program built on device states (connecting, connected, no link) and the transitions between them."}
   ]
   </script></div>
 </section>
@@ -675,10 +675,10 @@ code{color:var(--accent)}
     <tr><td><code>WiFi.softAP(nom, parol)</code>, <code>WiFi.softAPIP()</code></td><td>access point (password at least 8 characters)</td></tr>
   </tbody></table></div>
   <div class="w-tf" data-title="Warm-up: 4 ideas"><script type="application/json">
-  [{"s":"WiFi.begin() qaytgandan keyin ESP32 darhol ulangan bo‘ladi.","a":false,"e":"Ulanish orqada davom etadi — status() ni kutish kerak."},
-   {"s":"ESP32 does not show 5 GGs when scanning networks.","a":true,"e":"The classic ESP32 only runs at 2.4 GGs."},
-   {"s":"A 6-character password is sufficient for SoftAP.","a":false,"e":"WPA2 paroli kamida 8 belgi; aks holda softAP() muvaffaqiyatsiz bo‘ladi."},
-   {"s":"In a Walkwi simulator, ESP32 is connected to the Walkwi-GUEST network without a password.","a":true,"e":"Wacky allows you to access the real Internet through this virtual network."}]
+  [{"s":"After WiFi.begin() returns, the ESP32 is connected at once.","a":false,"e":"Connection continues in the background: you have to wait on status()."},
+   {"s":"The ESP32 does not show 5 GHz networks when scanning.","a":true,"e":"The classic ESP32 works only at 2.4 GHz."},
+   {"s":"A 6-character password is enough for SoftAP.","a":false,"e":"A WPA2 password is at least 8 characters; otherwise softAP() fails."},
+   {"s":"In the Wokwi simulator the ESP32 connects to the “Wokwi-GUEST” network without a password.","a":true,"e":"Through this virtual network Wokwi gives access to the real Internet."}]
   </script></div>
 </section>
 
@@ -770,10 +770,10 @@ void loop() {
   <h3>Test cases: predict first, then check</h3>
   <p>First predict each situation, then try it on the virtual ESP32 above (by changing the code or the router panel).</p>
   <div class="w-trials" data-title="Wi-Fi trials"><script type="application/json">
-  [{"t":"One- character error in the password","task":"<p>Password in the sample sketch <code>Pomidor2026</code> (in capital letters) and run it.</p>","predict":{"q":"What is displayed on the Serial Monitor?","o":["IP manzil","Cheksiz nuqtalar .......","Password is incorrect","Reload the board"],"a":1},"result":"Cheksiz <code>.......</code>","why":"The password is case sensitive. Sketch doesn't have a timeout, so it waits forever and the router panel says WL_CONNECT_FAILED.","more":"In Task 3, you solve this problem with a timeout."},
-   {"t":"Router o‘chirilgan","task":"<p>Turn off the router and restart the sketch by clicking on the on button in the router panel.</p>","predict":{"q":"WiFi.status() qaysi holatni beradi?","o":["WL_CONNECTED","WL_NO_SSID_AVAIL","WL_CONNECT_FAILED","WL_IDLE_STATUS"],"a":1},"result":"<code>WL_NO_SSID_AVAIL</code> (1)","why":"There is no network with this name in Efir SSID not found.","more":"If you don't like the router, ESP32 will connect itself in a second or two."},
-   {"t":"Uzoq masofa","task":"<p>When you're working on a sketch, move the distance from 3 m to 45 m.</p>","predict":{"q":"Nima bo‘ladi?","o":["RSSI decreases and eventually disconnects","RSSI oshadi","Nothing changes","Changes the IP address"],"a":0},"result":"RSSI drops to around −90 dBm and disconnects","why":"Signal masofa va devorlar bilan logarifmik susayadi; ma’lum chegaradan keyin paketlar qabul qilinmaydi.","more":"In practice: zoom in on the router, an external antenna module or a Wi-Fi repeater."},
-   {"t":"Serial tezligi","task":"<p>Sketchda <code>Serial.begin(115200)</code>, Serial Monitor’da esa 9600 baud tanlangan (haqiqiy platada).</p>","predict":{"q":"Nima ko‘rinadi?","o":["Normal matn","Tushunarsiz belgilar","Hech narsa","Faqat raqamlar"],"a":1},"result":"Confusing symbols such as Ð¬Ã...","why":"Bit lengths don't match receiver collects bytes incorrectly.","more":"Make them both equal to 115,200."}]
+  [{"t":"One wrong letter in the password","task":"<p>In the sample sketch make the password <code>Pomidor2026</code> (with a capital letter) and run it.</p>","predict":{"q":"What appears in the Serial Monitor?","o":["IP address","Endless dots .......","A “wrong password” message","The board reboots"],"a":1},"result":"Endless <code>.......</code>","why":"The password is case-sensitive. The sketch has no timeout, so it waits forever, while the router panel shows WL_CONNECT_FAILED.","more":"In task 3 you will solve this problem with a timeout."},
+   {"t":"The router is off","task":"<p>Turn off the router with the “on” button on the router panel and restart the sketch.</p>","predict":{"q":"Which status does WiFi.status() give?","o":["WL_CONNECTED","WL_NO_SSID_AVAIL","WL_CONNECT_FAILED","WL_IDLE_STATUS"],"a":1},"result":"<code>WL_NO_SSID_AVAIL</code> (1)","why":"There is no network with that name on air: SSID not found.","more":"If you turn the router on, the ESP32 connects by itself in a second or two."},
+   {"t":"Long range","task":"<p>While the sketch is running, move the distance from 3 m to 45 m.</p>","predict":{"q":"What happens?","o":["RSSI drops and finally the link is lost","RSSI rises","Nothing changes","The IP address changes"],"a":0},"result":"RSSI falls to about −90 dBm and the link is lost","why":"The signal weakens logarithmically with distance and walls; beyond a certain limit packets are not received.","more":"In practice: move the router closer, use a module with an external antenna or a Wi-Fi repeater."},
+   {"t":"Serial speed","task":"<p>The sketch has <code>Serial.begin(115200)</code> but the Serial Monitor is set to 9600 baud (on a real board).</p>","predict":{"q":"What is visible?","o":["Normal text","Unreadable characters","Nothing","Digits only"],"a":1},"result":"Unreadable characters like “Ð¬Ã…”","why":"Bit durations do not match: the receiver assembles the bytes wrongly.","more":"Make both the same (115200)."}]
   </script></div>
 </section>
 
@@ -1183,14 +1183,14 @@ if (k > 0 && e2 > 0){ var raw = src.slice(k+1, e2); strs.push(raw); out += '__S'
 }
 if (c === '"'){
 var s = '', j2 = i+1;
-while (j2 < n && src[j2] !== '"'){ if (src[j2] === '\\'){ s += src[j2] + src[j2+1]; j2 += 2; } else { if (src[j2] === '\n') throw Err('Qo‘shtirnoq yopilmagan: "' + s.slice(0, 20) + '…'); s += src[j2++]; } }
-if (j2 >= n) throw Err('Qo‘shtirnoq yopilmagan: "' + s.slice(0, 20) + '…');
+while (j2 < n && src[j2] !== '"'){ if (src[j2] === '\\'){ s += src[j2] + src[j2+1]; j2 += 2; } else { if (src[j2] === '\n') throw Err('Quotation mark not closed: "' + s.slice(0, 20) + '…'); s += src[j2++]; } }
+if (j2 >= n) throw Err('Quotation mark not closed: "' + s.slice(0, 20) + '…');
 strs.push(JSON.parse('"' + s.replace(/\\'/g, "'") + '"')); out += '__S' + (strs.length-1) + '__'; i = j2+1; continue;
 }
 if (c === "'"){
 var j3 = src.indexOf("'", i + (src[i+1] === '\\' ? 3 : 2) - 1 + 1);
 var body = src.slice(i+1, j3);
-if (j3 < 0 || body.length > 2 || body.length === 0) throw Err("Belgi (char) yozuvi xato: bitta belgini '' ichida yozing, matn uchun \"\" ishlating.");
+if (j3 < 0 || body.length > 2 || body.length === 0) throw Err("Wrong char notation: write a single character in '', and use \"\" for text.");
 out += String(charCode(body)); i = j3+1; continue;
 }
 out += c; i++;
@@ -1212,9 +1212,9 @@ function matchParen(code, i){ var d = 0; for (; i < code.length; i++){ if (code[
 function lint(code){
 var L = code.split('\n');
 var ob = (code.match(/\{/g) || []).length, cb = (code.match(/\}/g) || []).length;
-if (ob !== cb) throw Err('Figurali qavslar soni mos emas: «{» — ' + ob + ' ta, «}» — ' + cb + ' ta.');
+if (ob !== cb) throw Err('Curly braces do not match: “{” — ' + ob + ' ta, «}» — ' + cb + ' ta.');
 var op = (code.match(/\(/g) || []).length, cp = (code.match(/\)/g) || []).length;
-if (op !== cp) throw Err('The number of regular parentheses does not match: ( ' + op + ' ta, «)» — ' + cp + ' ta.');
+if (op !== cp) throw Err('Round brackets do not match: “(” — ' + op + ' ta, «)» — ' + cp + ' ta.');
 for (var i = 0; i < L.length; i++){
 var t = L[i].trim(); if (!t || t[0] === '#') continue;
 if (/[;{}:,(]$/.test(t) || /(&&|\|\||[+\-*\/%=<>!?&|])$/.test(t)) continue;
@@ -1367,7 +1367,7 @@ t0: performance.now(), calls: 0, pending: [], rtc: {}, wake: null, boots: 0, sle
 self.stopReq = false; self.running = true;
 var info;
 try { info = translate(src, {classes: opt.classes, asyncMethods: opt.asyncMethods, pre: opt.pre}); }
-catch (e){ self.running = false; return Promise.resolve({ok: false, err: e.uz ? e.message : ('Tarjima xatosi: ' + e.message), rt: rt}); }
+catch (e){ self.running = false; return Promise.resolve({ok: false, err: e.uz ? e.message : ('Translation error: ' + e.message), rt: rt}); }
 function sleepReal(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
 async function pace(){
 if (self.stopReq) throw STOP;
@@ -1470,15 +1470,15 @@ var rtcSave = info.rtc.map(function(n){ return '__rtc.' + n + ' = ' + n + ';'; }
 var body = 'const {' + keys.join(', ') + '} = __api;\n' + info.js + '\n;return {setup: (typeof setup === "function" ? setup : null), loop: (typeof loop === "function" ? loop : null), __save: function(){ ' + rtcSave + ' }, __fns: {' + fnNames.map(function(n){ return n + ': (typeof ' + n + ' === "function" ? ' + n + ' : null)'; }).join(', ') + '}};';
 var factory;
 try { factory = new Function('__api', 'return (async function(){\n' + body + '\n})();'); }
-catch (e){ self.running = false; return Promise.resolve({ok: false, err: 'Sintaksis xatosi: ' + e.message + '. Qavslar, «;» va operatorlarni tekshiring.', rt: rt, js: info.js}); }
+catch (e){ self.running = false; return Promise.resolve({ok: false, err: 'Syntax error: ' + e.message + '. Check the brackets, “;” and operators.', rt: rt, js: info.js}); }
 function uzErr(e){
 var s = String(e && e.message || e);
-var r = /^(\w+) is not defined/.exec(s); if (r) return '«' + r[1] + 'name not found: undeclared, misspelled or unsupported in this simulator.';
-r = /([\w.]+) is not a function/.exec(s); if (r) return '«' + r[1] + 'is not a function or does not exist in the simulator.';
-r = /Assignment to constant variable/.exec(s); if (r) return 'const cannot be changed.';
-r = /Cannot access '(\w+)' before initialization/.exec(s); if (r) return '«' + r[1] + 'used before publication.';
-r = /has already been declared/.exec(s); if (r) return 'A name announced twice: ' + s;
-return 'Bajarishda xato: ' + s;
+var r = /^(\w+) is not defined/.exec(s); if (r) return '«' + r[1] + '” was not found: it is not declared, is misspelt or is not supported in this simulator.';
+r = /([\w.]+) is not a function/.exec(s); if (r) return '«' + r[1] + '” is not a function or does not exist in the simulator.';
+r = /Assignment to constant variable/.exec(s); if (r) return 'The value of a const (constant) cannot be changed.';
+r = /Cannot access '(\w+)' before initialization/.exec(s); if (r) return '«' + r[1] + '” was used before it was declared.';
+r = /has already been declared/.exec(s); if (r) return 'One name is declared twice: ' + s;
+return 'Execution error: ' + s;
 }
 async function main(){
 var maxLoops = ro.maxLoops || Infinity, loops = 0;
@@ -1500,7 +1500,7 @@ if (e !== SLEEP) throw e;
 prog.__save(); rt.log.push({t: rt.vt, k: 'sleep'});
 if (opt.onSleep) opt.onSleep(true, rt);
 var w = rt.wake; rt.wake = null;
-if (!w) throw Err('Sleep began, but the source of awakening was not set: the device fell asleep forever.');
+if (!w) throw Err('Sleep has started but no wake-up source is configured: the device has fallen asleep “forever”.');
 if (w.t != null){ var tEnd = rt.vt + w.t; while (rt.vt < tEnd){ var st = Math.min(tEnd - rt.vt, rt.fast ? 1000 : 50); rt.vt += st; rt.sleepMs += st; await pace(); } rt.wakeCause = 4; }
 else { while ((B.digitalRead ? (B.digitalRead(w.pin, rt) ? 1 : 0) : 0) !== w.lvl){ rt.vt += rt.fast ? 100 : 20; rt.sleepMs += rt.fast ? 100 : 20; await pace(); } rt.wakeCause = 2; }
 if (opt.onSleep) opt.onSleep(false, rt);
@@ -1520,14 +1520,14 @@ function IDE(root, o){
 var self = this; this.o = o; this.root = root;
 var orig = o.code;
 root.classList.add('a18-ide');
-root.innerHTML = '<div class="a18-top"><b>' + (o.title || 'Sketch') + '</b><span class="a18-st">tayyor</span></div>' +
+root.innerHTML = '<div class="a18-top"><b>' + (o.title || 'Sketch') + '</b><span class="a18-st">ready</span></div>' +
 '<div class="a18-grid"><div class="a18-ed"><textarea spellcheck="false" aria-label="Arduino kodi"></textarea>' +
-'<div class="a18-bar"><button type="button" class="btn sm primary a18-run">▶ Ishga tushirish</button><button type="button" class="btn sm a18-stop">:ik-toxta: To‘xtatish</button>' +
-'<button type="button" class="btn sm a18-rst">:ik-takror: Asl kod</button>' + (o.missions && o.missions.length ? '<button type="button" class="btn sm a18-chk">:ik-tekshir: Tekshirish</button>' : '') +
-(o.yechim ? '<button type="button" class="btn sm a18-sol">:ik-yechim: Yechim</button>' : '') +
-'<label class="a18-spd">tezlik <select><option value="1">1×</option><option value="4">4×</option><option value="20">20×</option></select></label></div></div>' +
-'<div class="a18-side"><div class="a18-board"></div><div class="a18-mon"><div class="a18-mh">Serial Monitoring <span class="a18-baud"></span><button type="button" class="a18-clr" aria-label="Tozalash">cleaning</button></div><pre class="a18-out"></pre>' +
-(o.serialInput ? '<div class="a18-in"><input type="text" placeholder="Serial’ga yuborish (Enter)" aria-label="Serial kiritish"><button type="button" class="btn sm">Yuborish</button></div>' : '') + '</div></div></div>' +
+'<div class="a18-bar"><button type="button" class="btn sm primary a18-run">▶ Run</button><button type="button" class="btn sm a18-stop">:ik-toxta: Stop</button>' +
+'<button type="button" class="btn sm a18-rst">:ik-takror: Asl kod</button>' + (o.missions && o.missions.length ? '<button type="button" class="btn sm a18-chk">:ik-tekshir: Check</button>' : '') +
+(o.yechim ? '<button type="button" class="btn sm a18-sol">:ik-yechim: Solution</button>' : '') +
+'<label class="a18-spd">speed <select><option value="1">1×</option><option value="4">4×</option><option value="20">20×</option></select></label></div></div>' +
+'<div class="a18-side"><div class="a18-board"></div><div class="a18-mon"><div class="a18-mh">Serial Monitor <span class="a18-baud"></span><button type="button" class="a18-clr" aria-label="Tozalash">clear</button></div><pre class="a18-out"></pre>' +
+(o.serialInput ? '<div class="a18-in"><input type="text" placeholder="Serial’ga yuborish (Enter)" aria-label="Serial kiritish"><button type="button" class="btn sm">Send</button></div>' : '') + '</div></div></div>' +
 '<div class="a18-res"></div>';
 var ta = root.querySelector('textarea'); ta.value = orig; this.ta = ta;
 ta.addEventListener('keydown', function(e){ if (e.key === 'Tab'){ e.preventDefault(); var s = ta.selectionStart; ta.value = ta.value.slice(0, s) + '  ' + ta.value.slice(ta.selectionEnd); ta.selectionStart = ta.selectionEnd = s + 2; } if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)){ e.preventDefault(); self.start(); } });
@@ -1541,7 +1541,7 @@ root.querySelector('.a18-run').onclick = function(){ self.start(); };
 root.querySelector('.a18-stop').onclick = function(){ self.runner.stop(); };
 root.querySelector('.a18-rst').onclick = function(){ ta.value = orig; };
 root.querySelector('.a18-clr').onclick = function(){ self.out.textContent = ''; };
-var sol = root.querySelector('.a18-sol'); if (sol) sol.onclick = function(){ if (confirm('Let me show you the solution.')) ta.value = o.yechim; };
+var sol = root.querySelector('.a18-sol'); if (sol) sol.onclick = function(){ if (confirm('Shall I show the solution? Try it yourself first.')) ta.value = o.yechim; };
 var chk = root.querySelector('.a18-chk'); if (chk) chk.onclick = function(){ self.check(); };
 var inp = root.querySelector('.a18-in input');
 if (inp){ var send = function(){ if (!self.runner.rt || !self.runner.running) { self.status('run the sketch first', 'warn'); return; } var v = inp.value + '\n'; for (var i = 0; i < v.length; i++) self.runner.rt.inq.push(v.charCodeAt(i)); self.serialAdd(''); inp.value = ''; }; inp.addEventListener('keydown', function(e){ if (e.key === 'Enter') send(); }); root.querySelector('.a18-in button').onclick = send; }
@@ -1553,19 +1553,19 @@ IDE.prototype.start = function(){
 var self = this;
 if (self.runner.running){ self.runner.stop(); setTimeout(function(){ self.start(); }, 60); return; }
 self.out.textContent = ''; self.res.innerHTML = ''; if (self.board.reset) self.board.reset();
-self.status('ishlayapti…', 'run');
+self.status('running…', 'run');
 var p = self.runner.run(self.ta.value, {speed: +self.spd.value});
 var bd = self.root.querySelector('.a18-baud');
 setTimeout(function(){ if (self.runner.rt && self.runner.rt.baud) bd.textContent = '· ' + self.runner.rt.baud + ' baud'; }, 300);
 p.then(function(r){
 if (!r.ok){ self.status('xato', 'bad'); self.res.innerHTML = '<div class="a18-err">:ik-xato: ' + esc(r.err) + '</div>'; }
-else self.status(r.stopped ? 'to‘xtatildi' : 'tugadi', '');
+else self.status(r.stopped ? 'stopped' : 'tugadi', '');
 });
 };
 IDE.prototype.check = async function(){
 var self = this, ms = self.o.missions, got = 0, html = '';
 if (self.runner.running){ self.runner.stop(); await new Promise(function(r){ setTimeout(r, 80); }); }
-self.status('tekshirilmoqda…', 'run'); self.res.innerHTML = '<div class="a18-err" style="border-color:var(--line)">The tests are running in virtual time, fast-paced mode...</div>';
+self.status('checking…', 'run'); self.res.innerHTML = '<div class="a18-err" style="border-color:var(--line)">The tests are running in fast mode in virtual time…</div>';
 for (var i = 0; i < ms.length; i++){
 var M = ms[i];
 if (self.board.reset) self.board.reset(M.setup);
@@ -1573,15 +1573,15 @@ self.out.textContent = '';
 var r = await self.runner.run(self.ta.value, {fast: true, until: M.until || 5000, events: M.events || []});
 var ok, msg;
 if (!r.ok){ ok = false; msg = r.err; }
-else { try { var c = M.check(r.rt, self.board); ok = c[0]; msg = c[1]; } catch (e){ ok = false; msg = 'Tekshiruvda xato: ' + e.message; } }
+else { try { var c = M.check(r.rt, self.board); ok = c[0]; msg = c[1]; } catch (e){ ok = false; msg = 'Check error: ' + e.message; } }
 if (ok) got++;
 html += '<div class="a18-t ' + (ok ? 'ok' : 'bad') + '">' + (ok ? ':ik-ok: ' : ':ik-yoq: ') + '<b>' + M.nom + '</b> — ' + esc(msg || '') + '</div>';
 if (!r.ok) break;
 }
 if (ms.some(function(m){ return m.setup; }) && self.board.reset) self.board.reset(ms[0].setup || {});
-self.res.innerHTML = html + '<div class="a18-sum">' + got + ' / ' + ms.length + ' test o‘tdi' + (got === ms.length ? ' Well, mission accomplished!' : '') + '</div>';
-self.status(got === ms.length ? 'hammasi to‘g‘ri' : 'Please try again', got === ms.length ? 'ok' : 'bad');
-if (window.KG && window.KG.setScore) window.KG.setScore(self.o.id, got, ms.length, self.o.title || 'Sketch topshiriq');
+self.res.innerHTML = html + '<div class="a18-sum">' + got + ' / ' + ms.length + ' tests passed' + (got === ms.length ? ' — excellent, the task is done!' : '') + '</div>';
+self.status(got === ms.length ? 'all correct' : 'try again', got === ms.length ? 'ok' : 'bad');
+if (window.KG && window.KG.setScore) window.KG.setScore(self.o.id, got, ms.length, self.o.title || 'Sketch task');
 };
 function edges(rt, pin){ return rt.log.filter(function(x){ return x.k === 'dw' && x.p === pin; }); }
 function toggles(rt, pin){ var e = edges(rt, pin), out = [], last = null; e.forEach(function(x){ if (x.v !== last){ out.push(x); last = x.v; } }); return out; }
@@ -1637,7 +1637,7 @@ parts.appendChild(d); p._r = r;
 var dht = null;
 if (cfg.dht){
 dht = {t: cfg.dht.t, h: cfg.dht.h, off: false};
-var d = h('div', 'a18-pnl'); d.innerHTML = '<span>DHT22 · GPIO' + cfg.dht.pin + '</span><span>T <input type="range" min="-10" max="50" step="0.1" value="' + dht.t + '" aria-label="Harorat"><b class="t">' + dht.t + '</b>°C</span><span>H <input type="range" min="0" max="100" step="0.1" value="' + dht.h + '" aria-label="Namlik"><b class="h">' + dht.h + '</b>%</span><label><input type="checkbox"> sensor uzildi</label>';
+var d = h('div', 'a18-pnl'); d.innerHTML = '<span>DHT22 · GPIO' + cfg.dht.pin + '</span><span>T <input type="range" min="-10" max="50" step="0.1" value="' + dht.t + '" aria-label="Harorat"><b class="t">' + dht.t + '</b>°C</span><span>H <input type="range" min="0" max="100" step="0.1" value="' + dht.h + '" aria-label="Humidity"><b class="h">' + dht.h + '</b>%</span><label><input type="checkbox"> sensor disconnected</label>';
 var rs = d.querySelectorAll('input[type=range]');
 rs[0].oninput = function(){ dht.t = +rs[0].value; d.querySelector('b.t').textContent = rs[0].value; };
 rs[1].oninput = function(){ dht.h = +rs[1].value; d.querySelector('b.h').textContent = rs[1].value; };
@@ -1652,7 +1652,7 @@ if (p === 2 && led2) led2.setAttribute('fill', v ? '#60A5FA' : '#1E3A8A');
 var L2 = ledEls[p]; if (!L2) return;
 var lvl = pw != null ? pw / 255 : (v ? 1 : 0);
 L2.el.style.background = lvl ? L2.c : '#333'; L2.el.style.opacity = lvl ? (0.35 + 0.65 * lvl) : 1; L2.el.style.boxShadow = lvl ? '0 0 ' + (4 + 10 * lvl) + 'px ' + L2.c : 'none';
-if (L2.kind === 'pump') L2.el.style.animation = lvl ? 'a18spin . 6s linear infinite' : 'none';
+if (L2.kind === 'pump') L2.el.style.animation = lvl ? 'a18spin .6s linear infinite' : 'none';
 }
 var B = {
 ledBuiltin: 2, a0: 36,
@@ -1686,30 +1686,30 @@ FEAT.wifi = function(B, el, ide, cfg){
 var nets = cfg.nets || [{ssid: 'Issiqxona_WiFi', pass: 'pomidor2026', base: -42, enc: 'WPA2', band: 2.4}, {ssid: 'ADU_Talaba', pass: '', base: -63, enc: 'ochiq', band: 2.4}, {ssid: 'Uy_5G', pass: '12345678', base: -50, enc: 'WPA2', band: 5}, {ssid: 'Uzum_Market_Guest', pass: '', base: -79, enc: 'ochiq', band: 2.4}];
 var W = {router: true, dist: 3}; B.wifi = W;
 var p = h('div', 'a18-pnl'); p.style.cssText += ';padding:8px;border:1px dashed rgba(74,222,128,.35);border-radius:10px;flex-direction:column;align-items:stretch';
-p.innerHTML = '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>:ik-wifi: Router «' + esc(nets[0].ssid) + '»</b><button type="button" class="a18-rt on">enabled</button><span>distance <input type="range" min="1" max="60" value="3" aria-label="Routergacha masofa"> <b class="d">3</b> and m</span></div><div class="a18-ws" style="color:#9FD9B0">ESP32: not connected</div>';
+p.innerHTML = '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>:ik-wifi: Router «' + esc(nets[0].ssid) + '”</b><button type="button" class="a18-rt on">on</button><span>distance <input type="range" min="1" max="60" value="3" aria-label="Routergacha masofa"> <b class="d">3</b> m</span></div><div class="a18-ws" style="color:#9FD9B0">ESP32: not connected</div>';
 B.ext.appendChild(p);
 var rb = p.querySelector('.a18-rt'), ws = p.querySelector('.a18-ws'), dr = p.querySelector('input');
-rb.onclick = function(){ W.router = !W.router; rb.textContent = W.router ? 'yoqilgan' : 'o‘chirilgan'; rb.classList.toggle('on', W.router); };
+rb.onclick = function(){ W.router = !W.router; rb.textContent = W.router ? 'yoqilgan' : 'disabled'; rb.classList.toggle('on', W.router); };
 dr.oninput = function(){ W.dist = +dr.value; p.querySelector('b.d').textContent = dr.value; };
-B.setRouter = function(on){ W.router = on; rb.textContent = on ? 'yoqilgan' : 'o‘chirilgan'; rb.classList.toggle('on', on); };
+B.setRouter = function(on){ W.router = on; rb.textContent = on ? 'yoqilgan' : 'disabled'; rb.classList.toggle('on', on); };
 B.setDist = function(d){ W.dist = d; dr.value = d; p.querySelector('b.d').textContent = d; };
 function rssi(n){ var d = n === nets[0] ? W.dist : 1; return Math.round(n.base - 30 * Math.log10(Math.max(1, d)) + (Math.random() - .5) * 3); }
 function visible(n){ if (n.band !== 2.4) return false; if (n === nets[0] && !W.router) return false; return rssi(n) > -92; }
-B.hooks.push(function(su){ ws.textContent = 'ESP32: ulanmagan'; if (su){ B.setRouter(su.router !== false); B.setDist(su.dist || 3); } });
+B.hooks.push(function(su){ ws.textContent = 'ESP32: not connected'; if (su){ B.setRouter(su.router !== false); B.setDist(su.dist || 3); } });
 B.apis.push(function(api, rt){
 var S = {s: 6, ssid: null, pass: null, at: 0, ip: null, auto: true, scan: [], mode: 1, ap: null};
 rt.wifi = S;
 function ui(){ var w = B.ide.boardEl.querySelector('.a18-wifi'); if (w) w.setAttribute('opacity', S.s === 3 ? 1 : .25); }
 function upd(){
 var n = nets.filter(function(x){ return x.ssid === S.ssid; })[0];
-if (S.s === 3){ if (!n || !visible(n)){ S.s = 5; S.ip = null; rt.log.push({t: rt.vt, k: 'wifi', v: 'lost'}); ws.textContent = 'ESP32: The connection was lost (WL_CONNECTION_LOST)'; S.at = rt.vt + 2500; ui(); } return; }
+if (S.s === 3){ if (!n || !visible(n)){ S.s = 5; S.ip = null; rt.log.push({t: rt.vt, k: 'wifi', v: 'lost'}); ws.textContent = 'ESP32: connection lost (WL_CONNECTION_LOST)'; S.at = rt.vt + 2500; ui(); } return; }
 if (S.ssid == null) return;
 if (S.s === 5 || S.s === 6 || S.s === 1 || S.s === 4){
 if (rt.vt < S.at) return;
 if (S.s === 5 && !S.auto) return;
-if (!n || !visible(n)){ if (S.s !== 5){ S.s = 1; } S.at = rt.vt + 2000; ws.textContent = S.s === 5 ? 'ESP32: Disconnected, trying again...' : 'ESP32: «' + S.ssid + 'not found (WL_NO_SSID_AVAIL)'; return; }
-if ((n.pass || '') !== (S.pass || '')){ S.s = 4; S.at = Infinity; ws.textContent = 'ESP32: the password is not valid (WL_CONNECT_FAILED)'; rt.log.push({t: rt.vt, k: 'wifi', v: 'fail'}); return; }
-if (S.s !== 6 || !S.pend){ S.pend = true; S.s = 6; S.at = rt.vt + 1400 + Math.random() * 900; ws.textContent = 'ESP32: «' + S.ssid + '» ga ulanmoqda…'; return; }
+if (!n || !visible(n)){ if (S.s !== 5){ S.s = 1; } S.at = rt.vt + 2000; ws.textContent = S.s === 5 ? 'ESP32: connection lost, retrying…' : 'ESP32: “' + S.ssid + '” not found (WL_NO_SSID_AVAIL)'; return; }
+if ((n.pass || '') !== (S.pass || '')){ S.s = 4; S.at = Infinity; ws.textContent = 'ESP32: wrong password (WL_CONNECT_FAILED)'; rt.log.push({t: rt.vt, k: 'wifi', v: 'fail'}); return; }
+if (S.s !== 6 || !S.pend){ S.pend = true; S.s = 6; S.at = rt.vt + 1400 + Math.random() * 900; ws.textContent = 'ESP32: “' + S.ssid + '”: connecting…'; return; }
 S.pend = false; S.s = 3; S.ip = '192.168.1.' + (100 + (S.ipn = S.ipn || (2 + Math.floor(Math.random() * 90)))); rt.log.push({t: rt.vt, k: 'wifi', v: 'connected'});
 ws.textContent = 'ESP32: connected · IP ' + S.ip + ' · RSSI ' + rssi(n) + ' dBm'; ui();
 }
@@ -1730,9 +1730,9 @@ encryptionType: function(i){ return S.scan[i] && S.scan[i].enc === 'ochiq' ? 0 :
 channel: function(){ return 6; },
 scanNetworks: function(){ rt.vt += 2200; S.scan = nets.filter(visible).map(function(n){ return {ssid: n.ssid, r: rssi(n), enc: n.enc}; }).sort(function(a, b){ return b.r - a.r; }); rt.log.push({t: rt.vt, k: 'scan', v: S.scan.length}); return S.scan.length; },
 scanDelete: function(){ S.scan = []; },
-disconnect: function(){ S.s = 6; S.ssid = null; S.ip = null; ui(); ws.textContent = 'ESP32: disconnected'; rt.log.push({t: rt.vt, k: 'wifi', v: 'disconnect'}); return true; },
+disconnect: function(){ S.s = 6; S.ssid = null; S.ip = null; ui(); ws.textContent = 'ESP32: disconnected (disconnect)'; rt.log.push({t: rt.vt, k: 'wifi', v: 'disconnect'}); return true; },
 reconnect: function(){ if (S.ssid){ S.s = 6; S.pend = false; S.at = rt.vt + 300; } return true; },
-softAP: function(ssid, pass){ if (pass && String(pass).length < 8){ ws.textContent = 'softAP error: WPA2 password must be at least 8 characters'; rt.log.push({t: rt.vt, k: 'apfail'}); return false; } S.ap = String(ssid); ws.textContent = 'ESP32 entry point:' + S.ap + '» · 192.168.4.1'; rt.log.push({t: rt.vt, k: 'ap', v: S.ap}); return true; },
+softAP: function(ssid, pass){ if (pass && String(pass).length < 8){ ws.textContent = 'softAP error: a WPA2 password must have at least 8 characters'; rt.log.push({t: rt.vt, k: 'apfail'}); return false; } S.ap = String(ssid); ws.textContent = 'ESP32 access point: “' + S.ap + '» · 192.168.4.1'; rt.log.push({t: rt.vt, k: 'ap', v: S.ap}); return true; },
 softAPIP: function(){ return ipObj('192.168.4.1'); },
 toString: function(){ return 'WiFi'; }
 };
@@ -1751,38 +1751,38 @@ return {make: make, matchTopic: matchTopic, boardSvg: boardSvg};
     function mk(n, title, bcfg, missions){ var el = document.getElementById('a18-ide' + n); if (!el) return; I[n] = new A.IDE(el, {id: 'a18-ide' + n, title: title, code: g('a18-c' + n), yechim: g('a18-y' + n), board: E.make(bcfg), missions: missions}); }
     function con(rt){ var c = rt.log.filter(function(x){ return x.k === 'wifi' && x.v === 'connected'; }); return c.length ? c[0].t : null; }
     function med(a){ a = a.slice().sort(function(x, y){ return x - y; }); return a.length ? a[Math.floor(a.length / 2)] : 0; }
-    var W = {feats: ['wifi'], leds: [{pin: 2, name: 'LED (plata)', color: '#60A5FA'}]};
-    mk(1, '1 . Connection and network data', W, [
-      {nom: 'Connect to Wi-Fi', until: 6000, check: function(rt){ return con(rt) != null ? [true, 'ulandi'] : [false, 'ulanish bo‘lmadi']; }},
-      {nom: 'The IP address is displayed', until: 6000, check: function(rt){ return /IP: 192\.168\.1\.\d+/.test(rt.serial) ? [true, 'IP topildi'] : [false, '«IP: 192.168.1.x» yo‘q']; }},
-      {nom: 'The MAC address is output', until: 6000, check: function(rt){ return /MAC: ([0-9A-F]{2}:){5}[0-9A-F]{2}/.test(rt.serial) ? [true, 'MAC topildi'] : [false, '«MAC: XX:XX:XX:XX:XX:XX» qatori yo‘q — WiFi.macAddress()']; }}]);
-    mk(2, '2. Tarmoqlarni skanerlash', W, [
-      {nom: 'Tarmoqlar soni', until: 5000, check: function(rt){ return /Topildi: 3 ta tarmoq/.test(rt.serial) ? [true, '3 ta tarmoq'] : [false, 'Found: N network rows not found']; }},
-      {nom: 'Each network is represented as N. SSID (RSSI dBm)', until: 5000, check: function(rt){ var ok = /1\. \S+ \(-\d+ dBm\)/.test(rt.serial) && /ADU_Talaba \(-\d+ dBm\) ochiq/.test(rt.serial) && /Issiqxona_WiFi \(-\d+ dBm\)/.test(rt.serial); return ok ? [true, 'list is valid, open network selected'] : [false, 'format: 2.ADU_Student (-63 dBm) is open']; }},
-      {nom: '5 GGs network not listed', until: 5000, check: function(rt){ return /Topildi/.test(rt.serial) && !/Uy_5G/.test(rt.serial) ? [true, 'ESP32 does not see 5 GGs True'] : [false, 'failed to scan']; }}]);
-    mk(3, '3 Connecting with Timeout', W, [
-      {nom: 'Router connected: Used: IP', until: 6000, setup: {router: true, dist: 3}, check: function(rt){ return /Ulandi: 192\.168\.1\.\d+/.test(rt.serial) ? [true, 'ulandi'] : [false, 'Connected: No IP']; }},
-      {nom: 'Router open: Could not be connected in ~ 10 s', until: 16000, setup: {router: false, dist: 3}, check: function(rt){ var t = A.stime(rt, /Ulanib bo‘lmadi/); if (t == null) return [false, 'Unable to use Unreleased Sketch waiting forever']; return t >= 9500 && t <= 11500 ? [true, (t / 1000).toFixed(1) + ' s da'] : [false, 'xabar ' + (t / 1000).toFixed(1) + ' s, ~10 s expected']; }},
-      {nom: 'Then run in autonomous mode', until: 16000, setup: {router: false, dist: 3}, check: function(rt){ var t = A.stime(rt, /Ulanib bo‘lmadi[\s\S]*Avtonom rejim/); return t != null ? [true, 'loop() ishlayapti'] : [false, 'ulanmagandan keyin loop() xabari yo‘q']; }}]);
-    function sifatOk(rt, want){ var L = rt.serial.split('\n').filter(function(l){ return /RSSI: -\d+ dBm/.test(l); }); if (L.length < 2) return [false, 'Not enough RSSI rows']; var map = function(r){ return r >= -50 ? 'A’lo' : r >= -60 ? 'Yaxshi' : r >= -70 ? 'O‘rtacha' : r >= -80 ? 'Kuchsiz' : 'Aloqa yo‘q'; };
-      for (var i = 0; i < L.length; i++){ var r = +/RSSI: (-\d+)/.exec(L[i])[1]; if (L[i].indexOf(map(r)) < 0) return [false, '«' + L[i].trim() + '» — ' + r + ' dBm uchun «' + map(r) + '» kutilgan']; }
-      return want.test(L.join(' ')) ? [true, L.length + ' qator to‘g‘ri'] : [false, 'expected quality failed']; }
-    mk(4, '4 . Indicator of signal quality', W, [
-      {nom: '3 m masofa', until: 7000, setup: {router: true, dist: 3}, check: function(rt){ return sifatOk(rt, /Yaxshi|A’lo/); }},
+    var W = {feats: ['wifi'], leds: [{pin: 2, name: 'LED (board)', color: '#60A5FA'}]};
+    mk(1, '1. Connection and network details', W, [
+      {nom: 'Connecting to Wi-Fi', until: 6000, check: function(rt){ return con(rt) != null ? [true, 'ulandi'] : [false, 'connection failed']; }},
+      {nom: 'The IP address is displayed', until: 6000, check: function(rt){ return /IP: 192\.168\.1\.\d+/.test(rt.serial) ? [true, 'IP topildi'] : [false, '“IP: 192.168.1.x” is missing']; }},
+      {nom: 'The MAC address is printed', until: 6000, check: function(rt){ return /MAC: ([0-9A-F]{2}:){5}[0-9A-F]{2}/.test(rt.serial) ? [true, 'MAC topildi'] : [false, 'no “MAC: XX:XX:XX:XX:XX:XX” line: WiFi.macAddress()']; }}]);
+    mk(2, '2. Scanning networks', W, [
+      {nom: 'Number of networks', until: 5000, check: function(rt){ return /Topildi: 3 ta tarmoq/.test(rt.serial) ? [true, '3 networks'] : [false, 'the line “Topildi: N ta tarmoq” was not found']; }},
+      {nom: 'Each network in the form “N. SSID (RSSI dBm)”', until: 5000, check: function(rt){ var ok = /1\. \S+ \(-\d+ dBm\)/.test(rt.serial) && /ADU_Talaba \(-\d+ dBm\) ochiq/.test(rt.serial) && /Issiqxona_WiFi \(-\d+ dBm\)/.test(rt.serial); return ok ? [true, 'the list is correct, the open network is marked'] : [false, 'format: “2. ADU_Talaba (-63 dBm) ochiq”']; }},
+      {nom: 'The 5 GHz network is not in the list', until: 5000, check: function(rt){ return /Topildi/.test(rt.serial) && !/Uy_5G/.test(rt.serial) ? [true, 'the ESP32 does not see 5 GHz: correct'] : [false, 'no scan result was printed']; }}]);
+    mk(3, '3. Connecting with a timeout', W, [
+      {nom: 'Router on: “Ulandi: IP”', until: 6000, setup: {router: true, dist: 3}, check: function(rt){ return /Ulandi: 192\.168\.1\.\d+/.test(rt.serial) ? [true, 'ulandi'] : [false, 'no “Ulandi: IP”']; }},
+      {nom: 'Router off: “Ulanib bo‘lmadi” after ~10 s', until: 16000, setup: {router: false, dist: 3}, check: function(rt){ var t = A.stime(rt, /Ulanib bo‘lmadi/); if (t == null) return [false, '“Ulanib bo‘lmadi” did not appear: the sketch waits forever']; return t >= 9500 && t <= 11500 ? [true, (t / 1000).toFixed(1) + ' s da'] : [false, 'message ' + (t / 1000).toFixed(1) + ' s is when it appeared, ~10 s expected']; }},
+      {nom: 'Then works in offline mode', until: 16000, setup: {router: false, dist: 3}, check: function(rt){ var t = A.stime(rt, /Ulanib bo‘lmadi[\s\S]*Avtonom rejim/); return t != null ? [true, 'loop() ishlayapti'] : [false, 'no loop() message after failing to connect']; }}]);
+    function sifatOk(rt, want){ var L = rt.serial.split('\n').filter(function(l){ return /RSSI: -\d+ dBm/.test(l); }); if (L.length < 2) return [false, 'not enough RSSI lines']; var map = function(r){ return r >= -50 ? 'Excellent' : r >= -60 ? 'Yaxshi' : r >= -70 ? 'Moderately often' : r >= -80 ? 'Kuchsiz' : 'Aloqa yo‘q'; };
+      for (var i = 0; i < L.length; i++){ var r = +/RSSI: (-\d+)/.exec(L[i])[1]; if (L[i].indexOf(map(r)) < 0) return [false, '«' + L[i].trim() + '» — ' + r + ' dBm: “' + map(r) + '” expected']; }
+      return want.test(L.join(' ')) ? [true, L.length + ' lines are correct'] : [false, 'the expected quality was not printed']; }
+    mk(4, '4. Signal quality indicator', W, [
+      {nom: 'A distance of 3 m', until: 7000, setup: {router: true, dist: 3}, check: function(rt){ return sifatOk(rt, /Yaxshi|A’lo/); }},
       {nom: '15 m distance (through walls)', until: 7000, setup: {router: true, dist: 15}, check: function(rt){ return sifatOk(rt, /Kuchsiz/); }}]);
     var ev5 = [{t: 6000, fn: function(){ I[5].board.setRouter(false); }}, {t: 10000, fn: function(api, rt){ rt.s1 = I[5].board.st.pins[2]; }}, {t: 12000, fn: function(){ I[5].board.setRouter(true); }}];
-    mk(5, '5 Disconnect and reconnect', W, [
-      {nom: 'Disconnected and LED off', until: 22000, setup: {router: true, dist: 3}, events: ev5, check: function(rt){ return /Aloqa uzildi/.test(rt.serial) && rt.s1 === 0 ? [true, 'Disconnection detected, LED off'] : [false, /Aloqa uzildi/.test(rt.serial) ? 'LED should be on in 10 seconds' : 'Disconnected No message']; }},
-      {nom: 'Reconnected and LED lights up', until: 22000, setup: {router: true, dist: 3}, events: ev5, check: function(rt, b){ return /Aloqa uzildi[\s\S]*Qayta ulandi: 192\.168/.test(rt.serial) && b.st.pins[2] === 1 ? [true, 'Connection restored, LED on'] : [false, 'Reconnected: IP and expected LED HIGH at the end']; }},
-      {nom: 'Uzoq delay() ishlatilmagan', until: 22000, setup: {router: true, dist: 3}, events: ev5, check: function(rt){ var t1 = A.stime(rt, /Aloqa uzildi/); return t1 != null && t1 < 7000 ? [true, 'uzilish ' + ((t1 - 6000) / 1000).toFixed(1) + ' s ichida sezildi'] : [false, 'disconnection detected late or not at all']; }}]);
-    mk(6, '6. SoftAP rejimi', W, [
-      {nom: 'Nasos_AP network has been opened', until: 3000, check: function(rt){ var a = rt.log.filter(function(x){ return x.k === 'ap'; }); if (rt.log.some(function(x){ return x.k === 'apfail'; })) return [false, 'password is less than 8 characters AP not opened']; return a.length && a[0].v === 'Nasos_AP' ? [true, 'AP ochildi'] : [false, 'WiFi.softAP("Nasos_AP", parol) chaqirilmadi']; }},
-      {nom: 'Returns the IP address of AP', until: 3000, check: function(rt){ return /AP IP: 192\.168\.4\.1/.test(rt.serial) ? [true, '192.168.4.1'] : [false, '«AP IP: 192.168.4.1» yo‘q — WiFi.softAPIP()']; }}]);
+    mk(5, '5. Link loss and reconnection', W, [
+      {nom: '“Aloqa uzildi” and the LED goes off', until: 22000, setup: {router: true, dist: 3}, events: ev5, check: function(rt){ return /Aloqa uzildi/.test(rt.serial) && rt.s1 === 0 ? [true, 'the loss was detected, the LED went off'] : [false, /Aloqa uzildi/.test(rt.serial) ? 'the LED must be off at second 10' : 'no “Aloqa uzildi” message']; }},
+      {nom: '“Qayta ulandi” and the LED lights', until: 22000, setup: {router: true, dist: 3}, events: ev5, check: function(rt, b){ return /Aloqa uzildi[\s\S]*Qayta ulandi: 192\.168/.test(rt.serial) && b.st.pins[2] === 1 ? [true, 'the link is restored, the LED is on'] : [false, 'expected “Qayta ulandi: IP” and the LED HIGH at the end']; }},
+      {nom: 'Uzoq delay() ishlatilmagan', until: 22000, setup: {router: true, dist: 3}, events: ev5, check: function(rt){ var t1 = A.stime(rt, /Aloqa uzildi/); return t1 != null && t1 < 7000 ? [true, 'outage ' + ((t1 - 6000) / 1000).toFixed(1) + ' s until detected'] : [false, 'the loss was noticed late or not at all']; }}]);
+    mk(6, '6. SoftAP mode', W, [
+      {nom: 'The “Nasos_AP” network is up', until: 3000, check: function(rt){ var a = rt.log.filter(function(x){ return x.k === 'ap'; }); if (rt.log.some(function(x){ return x.k === 'apfail'; })) return [false, 'the password is shorter than 8 characters: the AP did not start']; return a.length && a[0].v === 'Nasos_AP' ? [true, 'AP ochildi'] : [false, 'WiFi.softAP("Nasos_AP", parol) was not called']; }},
+      {nom: 'The AP IP address is printed', until: 3000, check: function(rt){ return /AP IP: 192\.168\.4\.1/.test(rt.serial) ? [true, '192.168.4.1'] : [false, 'no “AP IP: 192.168.4.1”: WiFi.softAPIP()']; }}]);
     var ev7 = [{t: 8000, fn: function(){ I[7].board.setRouter(false); }}, {t: 16000, fn: function(){ I[7].board.setRouter(true); }}];
-    mk(7, 'Boss: Wi-Fi status is displayed', W, [
-      {nom: 'Connecting fast milking (~ 200 ms)', until: 22000, setup: {router: true, dist: 3}, events: ev7, check: function(rt){ var c = con(rt) || 0, T = A.toggles(rt, 2).filter(function(x){ return x.t < c; }); if (T.length < 4) return [false, 'no milking before connection (' + T.length + ')']; var d = med(T.slice(1).map(function(x, i){ return x.t - T[i].t; })); return d >= 150 && d <= 260 ? [true, 'oraliq ≈ ' + Math.round(d) + ' ms'] : [false, 'oraliq ≈ ' + Math.round(d) + ' ms, 200 ms expected']; }},
-      {nom: 'No connection slow milliseconds (~ 1000 ms)', until: 22000, setup: {router: true, dist: 3}, events: ev7, check: function(rt){ var T = A.toggles(rt, 2).filter(function(x){ return x.t > 9000 && x.t < 15500; }); if (T.length < 3) return [false, 'No milting between 915 s (' + T.length + ')']; var d = med(T.slice(1).map(function(x, i){ return x.t - T[i].t; })); return d >= 850 && d <= 1150 ? [true, 'oraliq ≈ ' + Math.round(d) + ' ms'] : [false, 'oraliq ≈ ' + Math.round(d) + ' ms, 1000 ms is expected']; }},
-      {nom: 'Connected constantly on, status messages', until: 22000, setup: {router: true, dist: 3}, events: ev7, check: function(rt, b){ return /Holat: ULANDI[\s\S]*Holat: ALOQA YO‘Q[\s\S]*Holat: ULANDI/.test(rt.serial) && b.st.pins[2] === 1 ? [true, 'LED is ON → WITHOUT LED is OFF, LED is on'] : [false, 'incorrect sequence of status messages or last LED state']; }}]);
+    mk(7, 'Boss: Wi-Fi status indicator', W, [
+      {nom: 'Connecting: fast blinking (~200 ms)', until: 22000, setup: {router: true, dist: 3}, events: ev7, check: function(rt){ var c = con(rt) || 0, T = A.toggles(rt, 2).filter(function(x){ return x.t < c; }); if (T.length < 4) return [false, 'no blinking before connection (' + T.length + ')']; var d = med(T.slice(1).map(function(x, i){ return x.t - T[i].t; })); return d >= 150 && d <= 260 ? [true, 'interval ≈ ' + Math.round(d) + ' ms'] : [false, 'interval ≈ ' + Math.round(d) + ' ms, 200 ms expected']; }},
+      {nom: 'No link: slow blinking (~1000 ms)', until: 22000, setup: {router: true, dist: 3}, events: ev7, check: function(rt){ var T = A.toggles(rt, 2).filter(function(x){ return x.t > 9000 && x.t < 15500; }); if (T.length < 3) return [false, 'no blinking between 9 and 15 s (' + T.length + ')']; var d = med(T.slice(1).map(function(x, i){ return x.t - T[i].t; })); return d >= 850 && d <= 1150 ? [true, 'interval ≈ ' + Math.round(d) + ' ms'] : [false, 'interval ≈ ' + Math.round(d) + ' ms, 1000 ms expected']; }},
+      {nom: 'Connected: steadily on, status messages', until: 22000, setup: {router: true, dist: 3}, events: ev7, check: function(rt, b){ return /Holat: ULANDI[\s\S]*Holat: ALOQA YO‘Q[\s\S]*Holat: ULANDI/.test(rt.serial) && b.st.pins[2] === 1 ? [true, 'ULANDI → ALOQA YO‘Q → ULANDI, LED on'] : [false, 'the sequence of status messages or the final LED state is wrong']; }}]);
   })();
   </script>
 </section>
@@ -1790,11 +1790,11 @@ return {make: make, matchTopic: matchTopic, boardSvg: boardSvg};
 <section class="sec" data-toc="Reinforcement" data-sub="Exercises">
   <h2>Reinforcement</h2>
   <div class="w-quiz" data-title="5 questions"><script type="application/json">
-  [{"q":"WiFi.begin() dan keyin ulanishni kutishning eng to‘g‘ri usuli?","o":["status() ni millis() timeout bilan tekshirish","delay(5000) va ulandi deb hisoblash","while(true){}","WiFi.begin() ni har 100 ms da qayta chaqirish"],"a":0,"e":"You have to check the situation and limit the time."},
-   {"q":"The scan failed to detect the Uy_5G network in the house.","o":["ESP32 only works at 2.4 GGs","Tarmoq yashirin","Parol xato","ESP32 not connected"],"a":0,"e":"The classic ESP32 does not support the 5 GGs band."},
-   {"q":"Router o‘chganida status() qaysi qiymatlardan birini qaytaradi?","o":["WL_CONNECTION_LOST yoki WL_DISCONNECTED","WL_CONNECTED","WL_SCAN_COMPLETED","WL_IDLE_STATUS doimo"],"a":0,"e":"Indicates that the connection is lost."},
-   {"q":"<code>WiFi.softAP(\"Nasos\", \"1234\")</code> natijasi?","o":["Unable to open AP password is less than 8 characters","Opening a network","AP 192.168.1.1 da ochiladi","ESP32 is being reloaded"],"a":0,"e":"The WPA2 password is 863 characters."},
-   {"q":"Why do we need unblocked reconnection?","o":["To make the datchets and actuators work even when there is no connection","To increase the Wi-Fi speed","To change the IP address","To save flash memory"],"a":0,"e":"The device should be able to do its job without the Internet."}]
+  [{"q":"The most correct way to wait for connection after WiFi.begin()?","o":["Check status() with a millis() timeout","delay(5000) and assume it is connected","while(true){}","Call WiFi.begin() again every 100 ms"],"a":0,"e":"Check the state and limit the time."},
+   {"q":"When scanning, the home network “Uy_5G” did not appear. Why?","o":["The ESP32 works only at 2.4 GHz","The network is hidden","Wrong password","The ESP32 is not connected"],"a":0,"e":"The classic ESP32 does not support the 5 GHz band."},
+   {"q":"Which of these values does status() return when the router goes off?","o":["WL_CONNECTION_LOST or WL_DISCONNECTED","WL_CONNECTED","WL_SCAN_COMPLETED","Always WL_IDLE_STATUS"],"a":0,"e":"It means the connection has been lost."},
+   {"q":"What is the result of <code>WiFi.softAP(\"Nasos\", \"1234\")</code>?","o":["The AP does not start: the password is shorter than 8 characters","An open network is created","The AP starts at 192.168.1.1","The ESP32 reboots"],"a":0,"e":"A WPA2 password is 8–63 characters."},
+   {"q":"Why is non-blocking reconnection needed?","o":["So that sensors and actuators keep working while there is no link","To increase Wi-Fi speed","To change the IP address","To save Flash memory"],"a":0,"e":"The device must do its job even without the Internet."}]
   </script></div>
 </section>
 
@@ -1815,7 +1815,7 @@ return {make: make, matchTopic: matchTopic, boardSvg: boardSvg};
   <h2>Independent work</h2>
   <p>Independent study topic from the course syllabus: <b>«Developing a system for controlling a device over Wi-Fi using ESP32.»</b> (6 hours). Based on the reliable connection from this lab (timeout, reconnection, status LED), design the device for your variant; let the control command be given via a web page or MQTT, studied in later labs, and for now via Serial.</p>
   <div class="w-variant" data-title="Individual assignment"><script type="application/json">
-  ["Greenhouse pump: LED status, Serial ON/OFF, the pump will turn off after 10 minutes when there is no connection.","The smart socket: relay, Wi-Fi status, and RSSI every minute to Serial.","Traffic light: switches to LDR mode when Wi-Fi is disconnected.","Maktab qo‘ng‘irog‘i: Wi-Fi bo‘lsa NTP vaqtidan foydalanish rejasi, bo‘lmasa millis() bo‘yicha.","Farm water pump: SoftAP mode, phone directly connected.","Parking spot light: connected with 3 different LEDs (green/yellow/red).","Aquarium heater: temperature limit, safe mode when Wi-Fi is off.","Garage door: servo, the number of Wi-Fi interrupts is stored in EEPROM/Preferences.","The grape mail model: the lock stays closed until it's connected to a network.","Lab room: scanning to find the strongest open network.","Light switch: switches to yellow when Wi-Fi is off.","The greenhouse air conditioner: AP+STA AP for setting, STA for working."]
+  ["Greenhouse pump: link status on an LED, “ON/OFF” from Serial, with no link the pump switches off after 10 minutes.","Smart socket: relay, Wi-Fi status, RSSI to Serial every minute.","Corridor light: if Wi-Fi drops it switches to automatic mode (by LDR).","School bell: a plan to use NTP time when Wi-Fi is available, otherwise millis().","Farm water pump: works in SoftAP mode, a phone connects directly.","Car park barrier: link status shown with 3 LEDs (green/yellow/red).","Aquarium heater: temperature limit, a safe state (off) when Wi-Fi is lost.","Garage door: servo, the number of Wi-Fi drops is saved in EEPROM/Preferences.","Uzum parcel locker model: the lock stays closed until connected to the network.","Lab room: scan to find the strongest open network and connect.","Traffic lights: if Wi-Fi drops, switches to blinking-yellow mode.","Greenhouse ventilator: AP+STA, AP for setup, STA for operation."]
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (individual assignment)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
@@ -2035,7 +2035,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Key terms','Click a card to see its definition');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>click — definition</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' opened';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Expand all'), b=el('button','btn sm','Collapse all'), s=el('button','btn sm','↻ Shuffle'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};
@@ -2047,7 +2047,7 @@ $$('.w-kbd').forEach(function(w){
   var data=readJSON(w); if(!data||data.length<2) return; var id=shell(w,'Trenajyor','Memorize the keyboard shortcuts');
   var box=el('div'); w.appendChild(box); var right=0, total=0, streak=0, best=0, pool=[];
   var stats=el('div','kt-stats'); w.appendChild(stats);
-  var tbl=el('details','acc','<summary>All keyboard shortcuts</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Action</th><th>Key</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' yoki ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
+  var tbl=el('details','acc','<summary>All keyboard shortcuts</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Action</th><th>Key</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' or ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
   w.appendChild(tbl);
   function next(){ if(!pool.length) pool=shuffle(data.map(function(d,i){return i;})); var i=pool.pop(); var d=data[i];
     var others=shuffle(data.filter(function(x,j){return j!==i && x.k!==d.k;})).slice(0,3).map(function(x){return x.k;}); var opts=shuffle([d.k].concat(others));
@@ -2158,7 +2158,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Experiments</span><span class="w-title">'+esc(w.dataset.title||'Try it and explain')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Run each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All your marks are saved in this browser.';
+  desc.innerHTML=w.dataset.desc||'Carry out each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All marks are saved in this browser.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Expand all</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

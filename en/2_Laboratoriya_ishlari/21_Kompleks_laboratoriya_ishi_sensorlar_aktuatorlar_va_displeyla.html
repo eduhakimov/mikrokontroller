@@ -650,14 +650,14 @@ code{color:var(--accent)}
   <h2>Key terms</h2>
   <div class="w-flip" data-title="8 terms"><script type="application/json">
   [
-   {"t":"Integratsiya","d":"Combining separate modules (detector, actuator, display) into a single, coordinated operating system."},
-   {"t":"Kalibrlash","d":"Datchikning xom qiymatini (0…1023) fizik kattalikka aylantirish: quruq tuproq = 800, ho‘l = 350 → 0…100%."},
-   {"t":"Gisterezis","d":"Different limits for on and off: the pump burns at 30%, shuts down at 60% relay cannot be removed."},
-   {"t":"Rele moduli","d":"A switch that turns a large load (pump) on and off with a small signal. The module contains a transistor and a protective diode."},
-   {"t":"LCD 16×2 (I2C)","d":"2 qator × 16 belgili displey; I2C adapter (PCF8574) bilan faqat 4 sim: VCC, GND, SDA (A4), SCL (A5). Manzil odatda 0x27 yoki 0x3F."},
-   {"t":"Servo","d":"0…180° burchakka buriladigan motor; PWM impuls kengligi bilan boshqariladi (Servo.write(90))."},
-   {"t":"Holatlar mashinasi","d":"System states and transition conditions: the pump is OPEN OFF, the window is CLOSED OPEN."},
-   {"t":"Bloklamaydigan sikl","d":"loop() ichida har vazifa o‘z vaqti kelganini millis() bilan tekshiradi va darhol qaytadi."}
+   {"t":"Integration","d":"Combining separate modules (sensor, actuator, display) into a single system that works in concert."},
+   {"t":"Calibration","d":"Converting a raw sensor value (0…1023) into a physical quantity: dry soil = 800, wet = 350 → 0…100%."},
+   {"t":"Hysteresis","d":"Different thresholds for on and off: the pump starts at 30% and stops at 60%, so the relay does not “chatter”."},
+   {"t":"Relay module","d":"A switch that turns a large load (pump) on and off with a small signal. The module contains a transistor and a protection diode."},
+   {"t":"LCD 16×2 (I2C)","d":"A 2-row × 16-character display; with an I2C adapter (PCF8574) just 4 wires: VCC, GND, SDA (A4), SCL (A5). The address is usually 0x27 or 0x3F."},
+   {"t":"Servo","d":"A motor that turns to an angle of 0…180°; controlled by PWM pulse width (Servo.write(90))."},
+   {"t":"State machine","d":"System states and transition conditions: pump OFF ↔ ON, window CLOSED ↔ OPEN."},
+   {"t":"Non-blocking loop","d":"Inside loop() every task checks with millis() whether its time has come and returns at once."}
   ]
   </script></div>
 </section>
@@ -679,7 +679,7 @@ code{color:var(--accent)}
     <figcaption><b>Figure 21.1.</b> Smart greenhouse: 4 inputs, 4 outputs and a display around one Uno</figcaption>
   </figure>
   <div class="table-wrap"><div class="cap">Table 21.1. Full pin map and electrical requirements</div>
-  <table><thead><tr><th>Pin number</th><th>Component</th><th>Type</th><th>Electrical note</th></tr></thead><tbody>
+  <table><thead><tr><th>Pin</th><th>Component</th><th>Type</th><th>Electrical note</th></tr></thead><tbody>
     <tr><td>D4</td><td>DHT22 (DATA)</td><td>digital, 1-wire protocol</td><td>10 kohm pull-up between DATA → 5V (often built into the module)</td></tr>
     <tr><td>A0</td><td>soil moisture sensor</td><td>analog 0…1023</td><td>a capacitive sensor resists corrosion better; calibrate the dry/wet values</td></tr>
     <tr><td>A1</td><td>photoresistor (LDR)</td><td>analog</td><td>LDR + 10 kohm voltage divider: bright — a large value</td></tr>
@@ -692,10 +692,10 @@ code{color:var(--accent)}
   </tbody></table></div>
   <div class="callout warn"><span class="ct">Power is the hidden enemy of integration</span><p>When the servo and relay switch on at the same time, the current peak «sags» the Uno's 5 V line: the LCD dims or the Uno resets. The solution: a separate supply for the servo and pump, join all GNDs, a 100–470 µF capacitor next to the servo.</p></div>
   <div class="w-tf" data-title="Warm-up"><script type="application/json">
-  [{"s":"Uno da D3 va D11 PWM tone() ishlayotganda ta’sirlanishi mumkin.","a":true,"e":"tone() Timer2 ni egallaydi, D3 va D11 PWM i shu taymerdan."},
-   {"s":"The LCD I2C module connects to the A4 (SDA) and A5 (SCL) in Uno.","a":true,"e":"I2C A4/A5 (also the SDA/SCL pins next to AREF)."},
-   {"s":"Servo kutubxonasi Uno’da D9 va D10 dagi analogWrite() ni o‘chiradi.","a":true,"e":"The servo library uses Timer1, so the PWM does not work on D9/D10 (except for the server itself)."},
-   {"s":"If there is no hysteresis, reliefs often occur when the humidity is around 30%.","a":true,"e":"The noise around one boundary changes the state at each measurement."}]
+  [{"s":"On the Uno, PWM on D3 and D11 may be affected while tone() is running.","a":true,"e":"tone() takes Timer2, and PWM on D3 and D11 comes from that timer."},
+   {"s":"The LCD I2C module connects to A4 (SDA) and A5 (SCL) on the Uno.","a":true,"e":"On the Uno I2C is A4/A5 (also the SDA/SCL pins next to AREF)."},
+   {"s":"The Servo library disables analogWrite() on D9 and D10 of the Uno.","a":true,"e":"The Servo library uses Timer1, so PWM does not work on D9/D10 (except for the servo itself)."},
+   {"s":"Without hysteresis the relay chatters often when moisture fluctuates around 30%.","a":true,"e":"Noise around a single threshold switches the state on every reading."}]
   </script></div>
 </section>
 
@@ -708,7 +708,7 @@ code{color:var(--accent)}
       <li>DHT22, soil moisture sensor, LDR + 10 kohm, button</li>
       <li>Relay module (or LED), SG90 servo, LED + 220 ohm, passive buzzer</li>
       <li>LCD 16×2 + I2C adapter (0x27)</li>
-      <li>The Arduino IDE is <code>DHT sensor library</code>, <code>LiquidCrystal I2C</code>, <code>Servo</code>This is wokwi.com</li>
+      <li>Arduino IDE: <code>DHT sensor library</code>, <code>LiquidCrystal I2C</code>, <code>Servo</code>; wokwi.com</li>
     </ul></div>
   </div>
   <h3>Procedure</h3>
@@ -782,9 +782,9 @@ void loop() {
 }
 </script>
   <div class="w-trials" data-title="Test cases: predict first"><script type="application/json">
-  [{"t":"Teskari kalibrlash","task":"<p>Talaba <code>map(xom, 350, 800, 0, 100)</code> yozdi (chegaralarni almashtirib).</p>","predict":{"q":"Quruq tuproqda (xom = 800) nima ko‘rinadi?","o":["0%","100%","50%","Error"],"a":1},"result":"<code>100%</code> Dry soil Loose appearance","why":"Sig‘imli datchikda quruq tuproq katta qiymat beradi. map() ning kirish chegaralari tartibi foiz yo‘nalishini belgilaydi.","more":"To‘g‘risi: map(xom, 800, 350, 0, 100)."},
-   {"t":"constrain siz","task":"<p>Datchick showed 300 underwater (below the calibration 350). <code>constrain</code> No, it is not.</p>","predict":{"q":"What's the percentage?","o":["100%","111%","0%","−11%"],"a":1},"result":"<code>111%</code>","why":"map() chegaradan tashqari qiymatlarni ham chiziqli davom ettiradi.","more":"constrain(…, 0, 100) bilan cheklang."},
-   {"t":"Ikkita delay","task":"<p>Integratsiyada nasos modulida <code>delay(2000)</code>, deraza modulida <code>delay(1000)</code> qoldi. Foydalanuvchi tugmani 0,3 s bosdi.</p>","predict":{"q":"The probability of detecting a button?","o":["Always detected","Often overlooked","Hech qachon","Reload the Uno"],"a":1},"result":"Ko‘pincha sezilmaydi","why":"Sikl ~3 s davom etadi; tugma faqat sikl boshida tekshiriladi.","more":"Barcha modullarni millis() ga o‘tkazing yoki tugmani uzilish bilan ushlang."}]
+  [{"t":"Reverse calibration","task":"<p>A student wrote <code>map(xom, 350, 800, 0, 100)</code> (swapping the limits).</p>","predict":{"q":"What is shown for dry soil (raw = 800)?","o":["0%","100%","50%","Error"],"a":1},"result":"<code>100%</code>: dry soil looks “wet”","why":"A capacitive sensor gives a large value in dry soil. The order of map() input limits sets the direction of the percentage.","more":"The correct form: map(xom, 800, 350, 0, 100)."},
+   {"t":"Without constrain","task":"<p>In water the sensor showed 300 (below the calibration value of 350). There is no <code>constrain</code>.</p>","predict":{"q":"What percentage comes out?","o":["100%","111%","0%","−11%"],"a":1},"result":"<code>111%</code>","why":"map() continues linearly for values outside the limits too.","more":"Limit it with constrain(…, 0, 100)."},
+   {"t":"Two delays","task":"<p>After integration, <code>delay(2000)</code> remained in the pump module and <code>delay(1000)</code> in the window module. The user pressed the button for 0.3 s.</p>","predict":{"q":"The chance of the button being detected?","o":["Always detected","Often missed","Never","The Uno reboots"],"a":1},"result":"Often not detected","why":"The loop takes ~3 s; the button is checked only at the start of the loop.","more":"Move all modules to millis() or catch the button with an interrupt."}]
   </script></div>
 </section>
 
@@ -1241,14 +1241,14 @@ if (k > 0 && e2 > 0){ var raw = src.slice(k+1, e2); strs.push(raw); out += '__S'
 }
 if (c === '"'){
 var s = '', j2 = i+1;
-while (j2 < n && src[j2] !== '"'){ if (src[j2] === '\\'){ s += src[j2] + src[j2+1]; j2 += 2; } else { if (src[j2] === '\n') throw Err('Qo‘shtirnoq yopilmagan: "' + s.slice(0, 20) + '…'); s += src[j2++]; } }
-if (j2 >= n) throw Err('Qo‘shtirnoq yopilmagan: "' + s.slice(0, 20) + '…');
+while (j2 < n && src[j2] !== '"'){ if (src[j2] === '\\'){ s += src[j2] + src[j2+1]; j2 += 2; } else { if (src[j2] === '\n') throw Err('Quotation mark not closed: "' + s.slice(0, 20) + '…'); s += src[j2++]; } }
+if (j2 >= n) throw Err('Quotation mark not closed: "' + s.slice(0, 20) + '…');
 strs.push(JSON.parse('"' + s.replace(/\\'/g, "'") + '"')); out += '__S' + (strs.length-1) + '__'; i = j2+1; continue;
 }
 if (c === "'"){
 var j3 = src.indexOf("'", i + (src[i+1] === '\\' ? 3 : 2) - 1 + 1);
 var body = src.slice(i+1, j3);
-if (j3 < 0 || body.length > 2 || body.length === 0) throw Err("Belgi (char) yozuvi xato: bitta belgini '' ichida yozing, matn uchun \"\" ishlating.");
+if (j3 < 0 || body.length > 2 || body.length === 0) throw Err("Wrong char notation: write a single character in '', and use \"\" for text.");
 out += String(charCode(body)); i = j3+1; continue;
 }
 out += c; i++;
@@ -1270,9 +1270,9 @@ function matchParen(code, i){ var d = 0; for (; i < code.length; i++){ if (code[
 function lint(code){
 var L = code.split('\n');
 var ob = (code.match(/\{/g) || []).length, cb = (code.match(/\}/g) || []).length;
-if (ob !== cb) throw Err('Figurali qavslar soni mos emas: «{» — ' + ob + ' ta, «}» — ' + cb + ' ta.');
+if (ob !== cb) throw Err('Curly braces do not match: “{” — ' + ob + ' ta, «}» — ' + cb + ' ta.');
 var op = (code.match(/\(/g) || []).length, cp = (code.match(/\)/g) || []).length;
-if (op !== cp) throw Err('The number of regular parentheses does not match: ( ' + op + ' ta, «)» — ' + cp + ' ta.');
+if (op !== cp) throw Err('Round brackets do not match: “(” — ' + op + ' ta, «)» — ' + cp + ' ta.');
 for (var i = 0; i < L.length; i++){
 var t = L[i].trim(); if (!t || t[0] === '#') continue;
 if (/[;{}:,(]$/.test(t) || /(&&|\|\||[+\-*\/%=<>!?&|])$/.test(t)) continue;
@@ -1425,7 +1425,7 @@ t0: performance.now(), calls: 0, pending: [], rtc: {}, wake: null, boots: 0, sle
 self.stopReq = false; self.running = true;
 var info;
 try { info = translate(src, {classes: opt.classes, asyncMethods: opt.asyncMethods, pre: opt.pre}); }
-catch (e){ self.running = false; return Promise.resolve({ok: false, err: e.uz ? e.message : ('Tarjima xatosi: ' + e.message), rt: rt}); }
+catch (e){ self.running = false; return Promise.resolve({ok: false, err: e.uz ? e.message : ('Translation error: ' + e.message), rt: rt}); }
 function sleepReal(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
 async function pace(){
 if (self.stopReq) throw STOP;
@@ -1528,15 +1528,15 @@ var rtcSave = info.rtc.map(function(n){ return '__rtc.' + n + ' = ' + n + ';'; }
 var body = 'const {' + keys.join(', ') + '} = __api;\n' + info.js + '\n;return {setup: (typeof setup === "function" ? setup : null), loop: (typeof loop === "function" ? loop : null), __save: function(){ ' + rtcSave + ' }, __fns: {' + fnNames.map(function(n){ return n + ': (typeof ' + n + ' === "function" ? ' + n + ' : null)'; }).join(', ') + '}};';
 var factory;
 try { factory = new Function('__api', 'return (async function(){\n' + body + '\n})();'); }
-catch (e){ self.running = false; return Promise.resolve({ok: false, err: 'Sintaksis xatosi: ' + e.message + '. Qavslar, «;» va operatorlarni tekshiring.', rt: rt, js: info.js}); }
+catch (e){ self.running = false; return Promise.resolve({ok: false, err: 'Syntax error: ' + e.message + '. Check the brackets, “;” and operators.', rt: rt, js: info.js}); }
 function uzErr(e){
 var s = String(e && e.message || e);
-var r = /^(\w+) is not defined/.exec(s); if (r) return '«' + r[1] + 'name not found: undeclared, misspelled or unsupported in this simulator.';
-r = /([\w.]+) is not a function/.exec(s); if (r) return '«' + r[1] + 'is not a function or does not exist in the simulator.';
-r = /Assignment to constant variable/.exec(s); if (r) return 'const cannot be changed.';
-r = /Cannot access '(\w+)' before initialization/.exec(s); if (r) return '«' + r[1] + 'used before publication.';
-r = /has already been declared/.exec(s); if (r) return 'A name announced twice: ' + s;
-return 'Bajarishda xato: ' + s;
+var r = /^(\w+) is not defined/.exec(s); if (r) return '«' + r[1] + '” was not found: it is not declared, is misspelt or is not supported in this simulator.';
+r = /([\w.]+) is not a function/.exec(s); if (r) return '«' + r[1] + '” is not a function or does not exist in the simulator.';
+r = /Assignment to constant variable/.exec(s); if (r) return 'The value of a const (constant) cannot be changed.';
+r = /Cannot access '(\w+)' before initialization/.exec(s); if (r) return '«' + r[1] + '” was used before it was declared.';
+r = /has already been declared/.exec(s); if (r) return 'One name is declared twice: ' + s;
+return 'Execution error: ' + s;
 }
 async function main(){
 var maxLoops = ro.maxLoops || Infinity, loops = 0;
@@ -1558,7 +1558,7 @@ if (e !== SLEEP) throw e;
 prog.__save(); rt.log.push({t: rt.vt, k: 'sleep'});
 if (opt.onSleep) opt.onSleep(true, rt);
 var w = rt.wake; rt.wake = null;
-if (!w) throw Err('Sleep began, but the source of awakening was not set: the device fell asleep forever.');
+if (!w) throw Err('Sleep has started but no wake-up source is configured: the device has fallen asleep “forever”.');
 if (w.t != null){ var tEnd = rt.vt + w.t; while (rt.vt < tEnd){ var st = Math.min(tEnd - rt.vt, rt.fast ? 1000 : 50); rt.vt += st; rt.sleepMs += st; await pace(); } rt.wakeCause = 4; }
 else { while ((B.digitalRead ? (B.digitalRead(w.pin, rt) ? 1 : 0) : 0) !== w.lvl){ rt.vt += rt.fast ? 100 : 20; rt.sleepMs += rt.fast ? 100 : 20; await pace(); } rt.wakeCause = 2; }
 if (opt.onSleep) opt.onSleep(false, rt);
@@ -1578,14 +1578,14 @@ function IDE(root, o){
 var self = this; this.o = o; this.root = root;
 var orig = o.code;
 root.classList.add('a21-ide');
-root.innerHTML = '<div class="a21-top"><b>' + (o.title || 'Sketch') + '</b><span class="a21-st">tayyor</span></div>' +
+root.innerHTML = '<div class="a21-top"><b>' + (o.title || 'Sketch') + '</b><span class="a21-st">ready</span></div>' +
 '<div class="a21-grid"><div class="a21-ed"><textarea spellcheck="false" aria-label="Arduino kodi"></textarea>' +
-'<div class="a21-bar"><button type="button" class="btn sm primary a21-run">▶ Ishga tushirish</button><button type="button" class="btn sm a21-stop">:ik-toxta: To‘xtatish</button>' +
-'<button type="button" class="btn sm a21-rst">:ik-takror: Asl kod</button>' + (o.missions && o.missions.length ? '<button type="button" class="btn sm a21-chk">:ik-tekshir: Tekshirish</button>' : '') +
-(o.yechim ? '<button type="button" class="btn sm a21-sol">:ik-yechim: Yechim</button>' : '') +
-'<label class="a21-spd">tezlik <select><option value="1">1×</option><option value="4">4×</option><option value="20">20×</option></select></label></div></div>' +
-'<div class="a21-side"><div class="a21-board"></div><div class="a21-mon"><div class="a21-mh">Serial Monitoring <span class="a21-baud"></span><button type="button" class="a21-clr" aria-label="Tozalash">cleaning</button></div><pre class="a21-out"></pre>' +
-(o.serialInput ? '<div class="a21-in"><input type="text" placeholder="Serial’ga yuborish (Enter)" aria-label="Serial kiritish"><button type="button" class="btn sm">Yuborish</button></div>' : '') + '</div></div></div>' +
+'<div class="a21-bar"><button type="button" class="btn sm primary a21-run">▶ Run</button><button type="button" class="btn sm a21-stop">:ik-toxta: Stop</button>' +
+'<button type="button" class="btn sm a21-rst">:ik-takror: Asl kod</button>' + (o.missions && o.missions.length ? '<button type="button" class="btn sm a21-chk">:ik-tekshir: Check</button>' : '') +
+(o.yechim ? '<button type="button" class="btn sm a21-sol">:ik-yechim: Solution</button>' : '') +
+'<label class="a21-spd">speed <select><option value="1">1×</option><option value="4">4×</option><option value="20">20×</option></select></label></div></div>' +
+'<div class="a21-side"><div class="a21-board"></div><div class="a21-mon"><div class="a21-mh">Serial Monitor <span class="a21-baud"></span><button type="button" class="a21-clr" aria-label="Tozalash">clear</button></div><pre class="a21-out"></pre>' +
+(o.serialInput ? '<div class="a21-in"><input type="text" placeholder="Serial’ga yuborish (Enter)" aria-label="Serial kiritish"><button type="button" class="btn sm">Send</button></div>' : '') + '</div></div></div>' +
 '<div class="a21-res"></div>';
 var ta = root.querySelector('textarea'); ta.value = orig; this.ta = ta;
 ta.addEventListener('keydown', function(e){ if (e.key === 'Tab'){ e.preventDefault(); var s = ta.selectionStart; ta.value = ta.value.slice(0, s) + '  ' + ta.value.slice(ta.selectionEnd); ta.selectionStart = ta.selectionEnd = s + 2; } if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)){ e.preventDefault(); self.start(); } });
@@ -1599,7 +1599,7 @@ root.querySelector('.a21-run').onclick = function(){ self.start(); };
 root.querySelector('.a21-stop').onclick = function(){ self.runner.stop(); };
 root.querySelector('.a21-rst').onclick = function(){ ta.value = orig; };
 root.querySelector('.a21-clr').onclick = function(){ self.out.textContent = ''; };
-var sol = root.querySelector('.a21-sol'); if (sol) sol.onclick = function(){ if (confirm('Let me show you the solution.')) ta.value = o.yechim; };
+var sol = root.querySelector('.a21-sol'); if (sol) sol.onclick = function(){ if (confirm('Shall I show the solution? Try it yourself first.')) ta.value = o.yechim; };
 var chk = root.querySelector('.a21-chk'); if (chk) chk.onclick = function(){ self.check(); };
 var inp = root.querySelector('.a21-in input');
 if (inp){ var send = function(){ if (!self.runner.rt || !self.runner.running) { self.status('run the sketch first', 'warn'); return; } var v = inp.value + '\n'; for (var i = 0; i < v.length; i++) self.runner.rt.inq.push(v.charCodeAt(i)); self.serialAdd(''); inp.value = ''; }; inp.addEventListener('keydown', function(e){ if (e.key === 'Enter') send(); }); root.querySelector('.a21-in button').onclick = send; }
@@ -1611,19 +1611,19 @@ IDE.prototype.start = function(){
 var self = this;
 if (self.runner.running){ self.runner.stop(); setTimeout(function(){ self.start(); }, 60); return; }
 self.out.textContent = ''; self.res.innerHTML = ''; if (self.board.reset) self.board.reset();
-self.status('ishlayapti…', 'run');
+self.status('running…', 'run');
 var p = self.runner.run(self.ta.value, {speed: +self.spd.value});
 var bd = self.root.querySelector('.a21-baud');
 setTimeout(function(){ if (self.runner.rt && self.runner.rt.baud) bd.textContent = '· ' + self.runner.rt.baud + ' baud'; }, 300);
 p.then(function(r){
 if (!r.ok){ self.status('xato', 'bad'); self.res.innerHTML = '<div class="a21-err">:ik-xato: ' + esc(r.err) + '</div>'; }
-else self.status(r.stopped ? 'to‘xtatildi' : 'tugadi', '');
+else self.status(r.stopped ? 'stopped' : 'tugadi', '');
 });
 };
 IDE.prototype.check = async function(){
 var self = this, ms = self.o.missions, got = 0, html = '';
 if (self.runner.running){ self.runner.stop(); await new Promise(function(r){ setTimeout(r, 80); }); }
-self.status('tekshirilmoqda…', 'run'); self.res.innerHTML = '<div class="a21-err" style="border-color:var(--line)">The tests are running in virtual time, fast-paced mode...</div>';
+self.status('checking…', 'run'); self.res.innerHTML = '<div class="a21-err" style="border-color:var(--line)">The tests are running in fast mode in virtual time…</div>';
 for (var i = 0; i < ms.length; i++){
 var M = ms[i];
 if (self.board.reset) self.board.reset(M.setup);
@@ -1631,15 +1631,15 @@ self.out.textContent = '';
 var r = await self.runner.run(self.ta.value, {fast: true, until: M.until || 5000, events: M.events || []});
 var ok, msg;
 if (!r.ok){ ok = false; msg = r.err; }
-else { try { var c = M.check(r.rt, self.board); ok = c[0]; msg = c[1]; } catch (e){ ok = false; msg = 'Tekshiruvda xato: ' + e.message; } }
+else { try { var c = M.check(r.rt, self.board); ok = c[0]; msg = c[1]; } catch (e){ ok = false; msg = 'Check error: ' + e.message; } }
 if (ok) got++;
 html += '<div class="a21-t ' + (ok ? 'ok' : 'bad') + '">' + (ok ? ':ik-ok: ' : ':ik-yoq: ') + '<b>' + M.nom + '</b> — ' + esc(msg || '') + '</div>';
 if (!r.ok) break;
 }
 if (ms.some(function(m){ return m.setup; }) && self.board.reset) self.board.reset(ms[0].setup || {});
-self.res.innerHTML = html + '<div class="a21-sum">' + got + ' / ' + ms.length + ' test o‘tdi' + (got === ms.length ? ' Well, mission accomplished!' : '') + '</div>';
-self.status(got === ms.length ? 'hammasi to‘g‘ri' : 'Please try again', got === ms.length ? 'ok' : 'bad');
-if (window.KG && window.KG.setScore) window.KG.setScore(self.o.id, got, ms.length, self.o.title || 'Sketch topshiriq');
+self.res.innerHTML = html + '<div class="a21-sum">' + got + ' / ' + ms.length + ' tests passed' + (got === ms.length ? ' — excellent, the task is done!' : '') + '</div>';
+self.status(got === ms.length ? 'all correct' : 'try again', got === ms.length ? 'ok' : 'bad');
+if (window.KG && window.KG.setScore) window.KG.setScore(self.o.id, got, ms.length, self.o.title || 'Sketch task');
 };
 function edges(rt, pin){ return rt.log.filter(function(x){ return x.k === 'dw' && x.p === pin; }); }
 function toggles(rt, pin){ var e = edges(rt, pin), out = [], last = null; e.forEach(function(x){ if (x.v !== last){ out.push(x); last = x.v; } }); return out; }
@@ -1659,15 +1659,15 @@ return {translate: translate, Runner: Runner, IDE: IDE, edges: edges, toggles: t
       top.appendChild(el('div', '', '<svg viewBox="0 0 120 80" style="width:110px;height:auto" role="img" aria-label="Arduino Uno"><rect x="2" y="2" width="116" height="76" rx="6" fill="#0E5C8F" stroke="#60A5FA"/><rect x="40" y="28" width="44" height="22" rx="2" fill="#1F2937"/><text x="62" y="43" fill="#CBD5E1" font-size="7" text-anchor="middle" font-family="monospace">ATmega328P</text><rect x="4" y="10" width="18" height="14" fill="#9CA3AF"/><text x="60" y="72" fill="#BFDBFE" font-size="8" text-anchor="middle" font-family="monospace">UNO</text><circle class="a21-l13" cx="100" cy="16" r="3" fill="#7C2D12"/></svg>'));
       top.appendChild(lcdEl); root.appendChild(top);
       var act = el('div', 'a21-act');
-      act.innerHTML = '<div>Nasos D7<svg viewBox="0 0 60 46"><circle class="a21-pump" cx="30" cy="22" r="16" fill="none" stroke="#335" stroke-width="5" stroke-dasharray="12 6"/></svg><b class="a21-ps">O‘CHIQ</b></div>' +
-        '<div>Deraza D9<svg viewBox="0 0 60 46"><rect x="6" y="38" width="48" height="4" fill="#475569"/><line class="a21-arm" x1="10" y1="38" x2="52" y2="38" stroke="#FBBF24" stroke-width="5" stroke-linecap="round"/></svg><b class="a21-sv">0°</b></div>' +
-        '<div>Yoritish D6<svg viewBox="0 0 60 46"><circle class="a21-led" cx="30" cy="22" r="13" fill="#3F3F46"/></svg><b class="a21-lv">0</b></div>' +
+      act.innerHTML = '<div>Pump D7<svg viewBox="0 0 60 46"><circle class="a21-pump" cx="30" cy="22" r="16" fill="none" stroke="#335" stroke-width="5" stroke-dasharray="12 6"/></svg><b class="a21-ps">OFF</b></div>' +
+        '<div>Window D9<svg viewBox="0 0 60 46"><rect x="6" y="38" width="48" height="4" fill="#475569"/><line class="a21-arm" x1="10" y1="38" x2="52" y2="38" stroke="#FBBF24" stroke-width="5" stroke-linecap="round"/></svg><b class="a21-sv">0°</b></div>' +
+        '<div>Lighting D6<svg viewBox="0 0 60 46"><circle class="a21-led" cx="30" cy="22" r="13" fill="#3F3F46"/></svg><b class="a21-lv">0</b></div>' +
         '<div>Buzzer D8<svg viewBox="0 0 60 46"><circle cx="24" cy="23" r="12" fill="#111827" stroke="#6B7280"/><path class="a21-wv" d="M40 13 q8 10 0 20 M46 8 q12 15 0 30" fill="none" stroke="#FB7185" stroke-width="2" opacity="0"/></svg><b class="a21-bz">jim</b></div>';
       root.appendChild(act);
       var pn = el('div', 'a21-pnl');
       pn.innerHTML = '<span>T <input type="range" min="-5" max="50" step="0.1" value="26.4" data-k="t" aria-label="Harorat"><b data-o="t">26.4</b>°C</span><span>H <input type="range" min="0" max="100" value="55" data-k="h" aria-label="Namlik"><b data-o="h">55</b>%</span>' +
-        '<span>Tuproq <input type="range" min="0" max="100" value="45" data-k="soil" aria-label="Tuproq namligi"><b data-o="soil">45</b>%</span><span>Yorug‘lik <input type="range" min="0" max="100" value="60" data-k="light" aria-label="Yorug‘lik"><b data-o="light">60</b>%</span>' +
-        '<label><input type="checkbox" data-k="off"> DHT disconnected</label><button type="button" class="a21-btn">Key D2</button><label><input type="checkbox" class="a21-snd"> sound</label>';
+        '<span>Soil <input type="range" min="0" max="100" value="45" data-k="soil" aria-label="Tuproq namligi"><b data-o="soil">45</b>%</span><span>Light <input type="range" min="0" max="100" value="60" data-k="light" aria-label="Yorug‘lik"><b data-o="light">60</b>%</span>' +
+        '<label><input type="checkbox" data-k="off"> DHT disconnected</label><button type="button" class="a21-btn">Button D2</button><label><input type="checkbox" class="a21-snd"> sound</label>';
       root.appendChild(pn);
       pn.querySelectorAll('input[type=range]').forEach(function(r){ r.oninput = function(){ env[r.dataset.k] = +r.value; pn.querySelector('[data-o=' + r.dataset.k + ']').textContent = r.value; }; });
       pn.querySelector('[data-k=off]').onchange = function(e){ env.off = e.target.checked; };
@@ -1679,7 +1679,7 @@ return {translate: translate, Runner: Runner, IDE: IDE, edges: edges, toggles: t
       function lcdRow(r){ var o = ''; for (var c = 0; c < 16; c++) o += st.lcd[r][c] || ' '; return o; }
       function draw(p){
         if (p === 13) root.querySelector('.a21-l13').setAttribute('fill', st.pins[13] ? '#FB923C' : '#7C2D12');
-        if (p === 7){ var on = !!st.pins[7]; root.querySelector('.a21-pump').setAttribute('stroke', on ? '#4ADE80' : '#335'); root.querySelector('.a21-pump').style.animation = on ? 'a21spin 1s linear infinite' : 'none'; root.querySelector('.a21-ps').textContent = on ? 'YONIQ' : 'O‘CHIQ'; }
+        if (p === 7){ var on = !!st.pins[7]; root.querySelector('.a21-pump').setAttribute('stroke', on ? '#4ADE80' : '#335'); root.querySelector('.a21-pump').style.animation = on ? 'a21spin 1s linear infinite' : 'none'; root.querySelector('.a21-ps').textContent = on ? 'YONIQ' : 'OFF'; }
         if (p === 6){ var v = st.pwm[6] != null ? st.pwm[6] : (st.pins[6] ? 255 : 0); var L = root.querySelector('.a21-led'); L.setAttribute('fill', v ? 'rgb(253,' + (200 + Math.round(v / 5)) + ',' + Math.round(v / 3) + ')' : '#3F3F46'); L.setAttribute('opacity', v ? .35 + .65 * v / 255 : 1); root.querySelector('.a21-lv').textContent = v; }
       }
       function servoDraw(){ var a = st.servo * Math.PI / 180, x = 10 + 42 * Math.cos(a), y = 38 - 42 * Math.sin(a); var arm = root.querySelector('.a21-arm'); arm.setAttribute('x2', x.toFixed(1)); arm.setAttribute('y2', y.toFixed(1)); root.querySelector('.a21-sv').textContent = Math.round(st.servo) + '°'; }
@@ -1717,34 +1717,34 @@ return {translate: translate, Runner: Runner, IDE: IDE, edges: edges, toggles: t
     function S(n, t, k, v){ return {t: t, fn: function(){ I[n].board.setEnv(k, v); }}; }
     function snap(n, t, key, f){ return {t: t, fn: function(api, rt){ rt[key] = f(I[n].board); }}; }
     function base(n){ return [S(n, 0, 't', 26.4), S(n, 0, 'h', 55), S(n, 0, 'soil', 45), S(n, 0, 'light', 60), {t: 0, fn: function(){ I[n].board.env.off = false; }}]; }
-    mk(1, '1.Reading and calibrating datches', [
-      {nom: 'Format and temperature/humidity', until: 7000, events: base(1), check: function(rt){ var L = rt.serial.split('\n').filter(function(l){ return /^T=/.test(l); }); if (L.length < 3) return [false, 'not enough rows']; return /^T=2\d\.\d H=5\d\.\d Tuproq=\d+% Yorug=\d+$/.test(L[0].trim()) ? [true, L[0].trim()] : [false, 'format: «T=26.4 H=55.0 Tuproq=45% Yorug=612»; olingan: «' + L[0].trim() + '»']; }},
-      {nom: 'Soil is correctly calibrated (45% → ~ 45%)', until: 7000, events: base(1), check: function(rt){ var m = /Tuproq=(\d+)%/.exec(rt.serial); return m && Math.abs(+m[1] - 45) <= 3 ? [true, 'Tuproq=' + m[1] + '%'] : [false, 'kutilgan ~45%, olingan ' + (m ? m[1] : '—')]; }},
-      {nom: 'Dry and wet boundaries (0% and 100%)', until: 7000, events: base(1).concat([S(1, 1000, 'soil', 0), S(1, 3000, 'soil', 100)]), check: function(rt){ var v = (rt.serial.match(/Tuproq=(\d+)%/g) || []).map(function(x){ return +x.replace(/\D/g, ''); }); return v.indexOf(0) >= 0 && v.indexOf(100) >= 0 ? [true, '0% and 100% output (constrain running)'] : [false, 'quruqda 0%, ho‘lda 100% kutilgan; olingan: ' + v.join(', ')]; }},
-      {nom: 'Read the light sensor', until: 7000, events: base(1), check: function(rt){ var m = /Yorug=(\d+)/.exec(rt.serial); return m && +m[1] > 500 && +m[1] < 700 ? [true, 'Yorug=' + m[1]] : [false, 'AnalogRead is expected from A1 (60% → ~ 590)']; }}]);
+    mk(1, '1. Reading and calibrating sensors', [
+      {nom: 'Format and temperature/humidity', until: 7000, events: base(1), check: function(rt){ var L = rt.serial.split('\n').filter(function(l){ return /^T=/.test(l); }); if (L.length < 3) return [false, 'not enough lines']; return /^T=2\d\.\d H=5\d\.\d Tuproq=\d+% Yorug=\d+$/.test(L[0].trim()) ? [true, L[0].trim()] : [false, 'format: «T=26.4 H=55.0 Tuproq=45% Yorug=612»; olingan: «' + L[0].trim() + '»']; }},
+      {nom: 'Soil calibrated correctly (45% → ~45%)', until: 7000, events: base(1), check: function(rt){ var m = /Tuproq=(\d+)%/.exec(rt.serial); return m && Math.abs(+m[1] - 45) <= 3 ? [true, 'Tuproq=' + m[1] + '%'] : [false, 'expected ~45%, got ' + (m ? m[1] : '—')]; }},
+      {nom: 'Dry and wet limits (0% and 100%)', until: 7000, events: base(1).concat([S(1, 1000, 'soil', 0), S(1, 3000, 'soil', 100)]), check: function(rt){ var v = (rt.serial.match(/Tuproq=(\d+)%/g) || []).map(function(x){ return +x.replace(/\D/g, ''); }); return v.indexOf(0) >= 0 && v.indexOf(100) >= 0 ? [true, '0% and 100% appeared (constrain works)'] : [false, 'expected 0% dry and 100% wet; got: ' + v.join(', ')]; }},
+      {nom: 'The light sensor is read', until: 7000, events: base(1), check: function(rt){ var m = /Yorug=(\d+)/.exec(rt.serial); return m && +m[1] > 500 && +m[1] < 700 ? [true, 'Yorug=' + m[1]] : [false, 'analogRead from A1 expected (60% → ~590)']; }}]);
     mk(2, '2. LCD 16×2', [
-      {nom: '1-qator: T va H', until: 4000, events: base(2), check: function(rt, b){ var r = b.lcdRow(0); return /^T:2\d\.\dC H:5\d% *$/.test(r) ? [true, '«' + r.trim() + '»'] : [false, '«T:26.4C H:55%» kutilgan; LCD: «' + r + '»']; }},
-      {nom: '2-qator: tuproq', until: 4000, events: base(2), check: function(rt, b){ var r = b.lcdRow(1); return /^Tuproq: 4\d% *$/.test(r) ? [true, '«' + r.trim() + '»'] : [false, '«Tuproq: 45%» kutilgan; LCD: «' + r + '»']; }},
-      {nom: 'No more old characters', until: 6000, events: base(2).concat([S(2, 2500, 'soil', 100), S(2, 4000, 'soil', 5)]), check: function(rt, b){ var r = b.lcdRow(1); return /^Tuproq: \d% *$/.test(r) ? [true, '100% → 5%: «' + r.trim() + '»'] : [false, 'When you go from 100% to 5% , the old number is left in the row:' + r + '»']; }}]);
+      {nom: 'Row 1: T and H', until: 4000, events: base(2), check: function(rt, b){ var r = b.lcdRow(0); return /^T:2\d\.\dC H:5\d% *$/.test(r) ? [true, '«' + r.trim() + '»'] : [false, 'expected “T:26.4C H:55%”; LCD: “' + r + '»']; }},
+      {nom: 'Line 2: soil', until: 4000, events: base(2), check: function(rt, b){ var r = b.lcdRow(1); return /^Tuproq: 4\d% *$/.test(r) ? [true, '«' + r.trim() + '»'] : [false, 'expected “Tuproq: 45%”; LCD: “' + r + '»']; }},
+      {nom: 'No old characters remain', until: 6000, events: base(2).concat([S(2, 2500, 'soil', 100), S(2, 4000, 'soil', 5)]), check: function(rt, b){ var r = b.lcdRow(1); return /^Tuproq: \d% *$/.test(r) ? [true, '100% → 5%: «' + r.trim() + '»'] : [false, 'going from 100% to 5% an old digit stayed in the row: “' + r + '»']; }}]);
     var ev3 = base(3).concat([snap(3, 1500, 'a', function(b){ return b.st.pins[7] || 0; }), S(3, 2000, 'soil', 20), snap(3, 3000, 'b', function(b){ return b.st.pins[7] || 0; }), S(3, 3500, 'soil', 45), snap(3, 4500, 'c', function(b){ return b.st.pins[7] || 0; }), S(3, 5000, 'soil', 70), snap(3, 6000, 'd', function(b){ return b.st.pins[7] || 0; })]);
-    mk(3, '3. Nasos gisterezisi', [
-      {nom: '45% — o‘chiq, 20% — yonadi', until: 6500, events: ev3, check: function(rt){ return rt.a === 0 && rt.b === 1 ? [true, 'to‘g‘ri'] : [false, 'Expected LOW at 45%, HIGH at 20%']; }},
-      {nom: '45% will remain warm (hysteresis)', until: 6500, events: ev3, check: function(rt){ return rt.b === 1 && rt.c === 1 ? [true, 'holat saqlandi'] : [false, 'The pump should maintain its condition in the range of 3060%']; }},
-      {nom: '70% — o‘chadi, xabarlar', until: 6500, events: ev3, check: function(rt){ return rt.d === 0 && /Nasos: YONIQ[\s\S]*Nasos: O‘CHIQ/.test(rt.serial) && (rt.serial.match(/Nasos:/g) || []).length === 2 ? [true, 'exactly 2 messages'] : [false, 'LOW at 70% and only 2 messages expected on change']; }}]);
+    mk(3, '3. Pump hysteresis', [
+      {nom: '45% off, 20% on', until: 6500, events: ev3, check: function(rt){ return rt.a === 0 && rt.b === 1 ? [true, 'correct'] : [false, 'LOW expected at 45%, HIGH at 20%']; }},
+      {nom: 'at 45% stays on (hysteresis)', until: 6500, events: ev3, check: function(rt){ return rt.b === 1 && rt.c === 1 ? [true, 'state saved'] : [false, 'in the 30–60% range the pump must keep its state']; }},
+      {nom: '70% switches off, messages', until: 6500, events: ev3, check: function(rt){ return rt.d === 0 && /Nasos: YONIQ[\s\S]*Nasos: O‘CHIQ/.test(rt.serial) && (rt.serial.match(/Nasos:/g) || []).length === 2 ? [true, 'exactly 2 messages'] : [false, 'LOW expected at 70% and 2 messages only on changes']; }}]);
     var ev4 = base(4).concat([S(4, 0, 't', 26), snap(4, 1800, 'a', function(b){ return b.st.servo; }), S(4, 2000, 't', 31), snap(4, 3500, 'b', function(b){ return b.st.servo; }), S(4, 4000, 't', 28), snap(4, 5500, 'c', function(b){ return b.st.servo; }), S(4, 6000, 't', 25), snap(4, 7500, 'd', function(b){ return b.st.servo; })]);
-    mk(4, '4. Deraza servosi', [
-      {nom: '26 °C yopiq, 31 °C ochiladi', until: 8000, events: ev4, check: function(rt){ return rt.a === 0 && rt.b === 90 ? [true, '0° → 90°'] : [false, '0° at 26 °C, 90° expected at 31 °C (' + rt.a + '°, ' + rt.b + '°)']; }},
-      {nom: '28 °C remains open, 25 °C is closed', until: 8000, events: ev4, check: function(rt){ return rt.c === 90 && rt.d === 0 ? [true, 'gisterezis ishlayapti'] : [false, '90° at 28 °C and 0° at 25 °C are expected (' + rt.c + '°, ' + rt.d + '°)']; }},
-      {nom: 'write() faqat holat o‘zgarganda', until: 8000, events: ev4, check: function(rt){ var n = rt.log.filter(function(x){ return x.k === 'servo'; }).length; return n <= 4 ? [true, n + ' marta write()'] : [false, n + ' marta write() — har siklda yozmang']; }}]);
+    mk(4, '4. Window servo', [
+      {nom: 'closed at 26 °C, opens at 31 °C', until: 8000, events: ev4, check: function(rt){ return rt.a === 0 && rt.b === 90 ? [true, '0° → 90°'] : [false, '0° expected at 26 °C, 90° at 31 °C (' + rt.a + '°, ' + rt.b + '°)']; }},
+      {nom: 'stays open at 28 °C, closes at 25 °C', until: 8000, events: ev4, check: function(rt){ return rt.c === 90 && rt.d === 0 ? [true, 'hysteresis is working'] : [false, '90° expected at 28 °C, 0° at 25 °C (' + rt.c + '°, ' + rt.d + '°)']; }},
+      {nom: 'write() only when the state changes', until: 8000, events: ev4, check: function(rt){ var n = rt.log.filter(function(x){ return x.k === 'servo'; }).length; return n <= 4 ? [true, n + ' write() calls'] : [false, n + ' write() calls: do not write on every loop']; }}]);
     var ev5 = base(5).concat([S(5, 0, 'light', 10), snap(5, 900, 'a', function(b){ return b.st.pwm[6]; }), S(5, 1000, 'light', 90), snap(5, 1900, 'b', function(b){ return b.st.pwm[6]; })]);
     mk(5, '5. PWM yoritish', [
-      {nom: 'Qorong‘ida yorqin', until: 2200, events: ev5, check: function(rt){ return rt.a > 190 ? [true, 'PWM = ' + rt.a] : [false, 'yorug‘lik 10% da PWM > 190 kutilgan (' + rt.a + ')']; }},
-      {nom: 'Yorug‘da xira', until: 2200, events: ev5, check: function(rt){ return rt.b != null && rt.b < 60 ? [true, 'PWM = ' + rt.b] : [false, 'yorug‘lik 90% da PWM < 60 kutilgan (' + rt.b + ')']; }}]);
+      {nom: 'Bright in the dark', until: 2200, events: ev5, check: function(rt){ return rt.a > 190 ? [true, 'PWM = ' + rt.a] : [false, 'PWM > 190 expected at 10% light (' + rt.a + ')']; }},
+      {nom: 'Dim in the light', until: 2200, events: ev5, check: function(rt){ return rt.b != null && rt.b < 60 ? [true, 'PWM = ' + rt.b] : [false, 'PWM < 60 expected at 90% light (' + rt.b + ')']; }}]);
     var ev6 = base(6).concat([S(6, 1000, 't', 40), snap(6, 2000, 'a', function(b){ return b.st.tone; }), {t: 3000, fn: function(){ I[6].board.press(1); }}, {t: 3200, fn: function(){ I[6].board.press(0); }}, snap(6, 3600, 'b', function(b){ return b.st.tone; }), snap(6, 5000, 'c', function(b){ return b.st.tone; }), S(6, 5500, 't', 30), S(6, 7000, 't', 40), snap(6, 8000, 'd', function(b){ return b.st.tone; }), {t: 8500, fn: function(){ I[6].board.env.off = true; }}, S(6, 8500, 't', 30), snap(6, 9500, 'e', function(b){ return b.st.tone; })]);
     mk(6, '6. Signalizatsiya', [
-      {nom: '40 °C — buzzer chaladi', until: 10000, events: ev6, check: function(rt){ return rt.a === 1000 ? [true, '1000 Gs'] : [false, 'tone(8, 1000) kutilgan']; }},
-      {nom: 'Button silent mode, won\'t play again during alarm', until: 10000, events: ev6, check: function(rt){ return rt.b === 0 && rt.c === 0 ? [true, 'jim'] : [false, 'the buzzer should remain open after pressing']; }},
-      {nom: 'Replays in case of new threats and WHO error', until: 10000, events: ev6, check: function(rt){ return rt.d === 1000 && rt.e === 1000 ? [true, 'Quiet regime was abolished, the heat also held'] : [false, 'After 30 °C , again at 40 °C and the signal is expected when the DHT breaks']; }}]);
+      {nom: 'at 40 °C the buzzer sounds', until: 10000, events: ev6, check: function(rt){ return rt.a === 1000 ? [true, '1000 Gs'] : [false, 'tone(8, 1000) expected']; }},
+      {nom: 'Button: silent mode, no repeat while the danger lasts', until: 10000, events: ev6, check: function(rt){ return rt.b === 0 && rt.c === 0 ? [true, 'jim'] : [false, 'after the button the buzzer must stay off']; }},
+      {nom: 'Sounds again on a new danger and on a DHT error', until: 10000, events: ev6, check: function(rt){ return rt.d === 1000 && rt.e === 1000 ? [true, 'silent mode was cancelled, isnan was caught too'] : [false, 'a signal was expected again at 40 °C after 30 °C and when the DHT is disconnected']; }}]);
     var ev7 = base(7).concat([
       S(7, 2000, 'soil', 20), snap(7, 3500, 'p1', function(b){ return b.st.pins[7] || 0; }), S(7, 4000, 'soil', 45), snap(7, 5500, 'p2', function(b){ return b.st.pins[7] || 0; }),
       S(7, 4500, 't', 31), snap(7, 6000, 's1', function(b){ return b.st.servo; }), S(7, 6500, 't', 28), snap(7, 8000, 's2', function(b){ return b.st.servo; }),
@@ -1752,10 +1752,10 @@ return {translate: translate, Runner: Runner, IDE: IDE, edges: edges, toggles: t
       S(7, 11000, 'light', 10), snap(7, 12500, 'l1', function(b){ return b.st.pwm[6]; }),
       snap(7, 1500, 'r0', function(b){ return b.lcdRow(0) + '|' + b.lcdRow(1); }), snap(7, 4500, 'r1', function(b){ return b.lcdRow(0) + '|' + b.lcdRow(1); })]);
     mk(7, 'Boss: smart greenhouse', [
-      {nom: 'Pump and window gears simultaneously', until: 13000, events: ev7, check: function(rt){ return rt.p1 === 1 && rt.p2 === 1 && rt.s1 === 90 && rt.s2 === 90 ? [true, 'pump left on (45%), window left open (28 °C)'] : [false, 'nasos: ' + rt.p1 + '/' + rt.p2 + ', deraza: ' + rt.s1 + '°/' + rt.s2 + '°']; }},
-      {nom: 'Signal and button respond fast', until: 13000, events: ev7, check: function(rt){ return rt.z1 === 1000 && rt.z2 === 0 ? [true, 'button detected within 0.3 s'] : [false, 'signal or button not working (any reason?)']; }},
-      {nom: 'Yoritish PWM', until: 13000, events: ev7, check: function(rt){ return rt.l1 > 190 ? [true, 'PWM = ' + rt.l1] : [false, 'qorong‘ida PWM > 190 kutilgan']; }},
-      {nom: 'Replaces the LCD pages', until: 13000, events: ev7, check: function(rt){ var a = rt.r0 || '', b = rt.r1 || ''; var p1 = /T:\d+\.\dC/.test(a) || /T:\d+\.\dC/.test(b), p2 = /Nasos: (YONIQ|O'CHIQ)/.test(a + b) && /Deraza: (OCHIQ|YOPIQ)/.test(a + b); return p1 && p2 ? [true, 'Pages 1 and 2 displayed'] : [false, '1,5 s da: «' + a.replace('|', ' / ') + '», 4,5 s da: «' + b.replace('|', ' / ') + '»']; }}]);
+      {nom: 'Pump and window hysteresis at once', until: 13000, events: ev7, check: function(rt){ return rt.p1 === 1 && rt.p2 === 1 && rt.s1 === 90 && rt.s2 === 90 ? [true, 'the pump stayed on (45%), the window stayed open (28 °C)'] : [false, 'nasos: ' + rt.p1 + '/' + rt.p2 + ', window: ' + rt.s1 + '°/' + rt.s2 + '°']; }},
+      {nom: 'Signal and button respond quickly', until: 13000, events: ev7, check: function(rt){ return rt.z1 === 1000 && rt.z2 === 0 ? [true, 'the button was detected within 0.3 s'] : [false, 'the signal or button did not work (is there a delay?)']; }},
+      {nom: 'Lighting PWM', until: 13000, events: ev7, check: function(rt){ return rt.l1 > 190 ? [true, 'PWM = ' + rt.l1] : [false, 'PWM > 190 expected in the dark']; }},
+      {nom: 'LCD pages alternate', until: 13000, events: ev7, check: function(rt){ var a = rt.r0 || '', b = rt.r1 || ''; var p1 = /T:\d+\.\dC/.test(a) || /T:\d+\.\dC/.test(b), p2 = /Nasos: (YONIQ|O'CHIQ)/.test(a + b) && /Deraza: (OCHIQ|YOPIQ)/.test(a + b); return p1 && p2 ? [true, 'pages 1 and 2 were shown'] : [false, '1,5 s da: «' + a.replace('|', ' / ') + '», 4,5 s da: «' + b.replace('|', ' / ') + '»']; }}]);
   })();
   </script>
 </section>
@@ -1763,11 +1763,11 @@ return {translate: translate, Runner: Runner, IDE: IDE, edges: edges, toggles: t
 <section class="sec" data-toc="Reinforcement" data-sub="Exercises">
   <h2>Reinforcement</h2>
   <div class="w-quiz" data-title="5 questions"><script type="application/json">
-  [{"q":"Soil density is 800 on land and 350 in the air.","o":["constrain(map(x, 800, 350, 0, 100), 0, 100)","map(x, 0, 1023, 0, 100)","map(x, 350, 800, 0, 100)","x / 10"],"a":0,"e":"Dry → 0%, wet → 100%, is restricted outside the boundary."},
-   {"q":"The pump is burning at 30 percent, it's shutting down at 60 percent.","o":["Returns to the previous state","Albatta yonadi","Albatta o‘chadi","Tasodifiy"],"a":0,"e":"during hysteresis."},
-   {"q":"On which pins does analogWrite not work when using the Servo library in Uno?","o":["D9 va D10","D5 va D6","D3 va D11","A4 va A5"],"a":0,"e":"The servo is engaging Timer1."},
-   {"q":"Why does 5%% appear after 45% on LCD?","o":["Row not filled with space","LCD buzilgan","I2C manzil xato","Kontrast past"],"a":0,"e":"Old characters cannot be deleted Write with a space."},
-   {"q":"When the servo moves, Uno reloads.","o":["Separate 5 V source for the servo and total GND","delay() ni oshirish","Connecting the power supply to A0","Turn off the LCD"],"a":0,"e":"The peak current will drown the 5V line."}]
+  [{"q":"A capacitive soil sensor gives 800 when dry and 350 when wet. The correct way to convert to percent?","o":["constrain(map(x, 800, 350, 0, 100), 0, 100)","map(x, 0, 1023, 0, 100)","map(x, 350, 800, 0, 100)","x / 10"],"a":0,"e":"Dry → 0%, wet → 100%, values beyond the limits are clamped."},
+   {"q":"The pump starts at 30% and stops at 60%. With moisture at 45%, what state is the pump in?","o":["It keeps its previous state","It definitely switches on","It definitely switches off","Random"],"a":0,"e":"Within the hysteresis range the state does not change."},
+   {"q":"On which Uno pins does analogWrite not work when the Servo library is used?","o":["D9 and D10","D5 and D6","D3 and D11","A4 and A5"],"a":0,"e":"Servo occupies Timer1."},
+   {"q":"Why does writing “5%” after “45%” on the LCD show “5%%”?","o":["The line was not padded with spaces","The LCD is broken","Wrong I2C address","Low contrast"],"a":0,"e":"Old characters are not erased: write spaces over them."},
+   {"q":"The Uno reboots when the servo moves. The best solution?","o":["A separate 5 V supply for the servo and a common GND","Increase delay()","Connect the servo to A0","Switch off the LCD"],"a":0,"e":"The current peak makes the 5 V line sag."}]
   </script></div>
 </section>
 
@@ -1788,7 +1788,7 @@ return {translate: translate, Runner: Runner, IDE: IDE, edges: edges, toggles: t
   <h2>Independent work</h2>
   <p>Independent study topic from the course syllabus: <b>«Completing a final integration project based on sensor and IoT technologies.»</b> (6 hours). Redesign the system from this lab for your variant and add an IoT part (ESP32 + MQTT/Blynk/ThingSpeak or a web server). At the project defense: a 3-minute presentation and a live demonstration.</p>
   <div class="w-variant" data-title="Individual assignment"><script type="application/json">
-  ["Smart greenhouse: this is the lab system + ThingSpeak graphics and Telegram/Blynk alerts.","The smart home includes temperature, PIR, lighting, air conditioning relay, LCD and web panel.","Parking: 2 HC-SR04, shlagbaum service, spaces are on the LCD and in Blynk.","The school bell and the classroom monitor: a buzzer for the schedule, the classroom temperature, an LCD and a CMT.","Farm water pump: water level, soil moisture, pump, LCD and remote control.","The poultry farm: temperature/humidity, heating, ventilation, emergency signals and the cloud.","Monitoring of the warehouse: temperature, door knob, siren, LCD and daily report.","The model of the grape mail machine: Serial/web code instead of a keyboard, servo lock, LCD, opening log.","A model of a subway turnstile: button instead of card, servo, traffic light LEDs, number of passes in the cloud.","There is a pedestrian switch, car counter (HC-SR04), night mode, control of the MQTT.","The aquarium has water temperature, PWM lighting table, feeding servo, and a web panel.","The server room: temperature, humidity, ventilator, siren, door knocker and the MQTT alarm."]
+  ["Smart greenhouse: this lab system + ThingSpeak graphs and a Telegram/Blynk warning.","Smart home: temperature, motion (PIR), lighting, air conditioner relay, LCD and web panel.","Car park: 2 HC-SR04s, a barrier servo, free spaces on the LCD and in Blynk.","School bell and class monitor: buzzer by schedule, classroom temperature, LCD and MQTT.","Farm water pump: water level, soil moisture, pump, LCD and remote control.","Poultry farm: temperature/humidity, heater, fan, emergency signal and sending to the cloud.","Warehouse monitoring: temperature, door sensor, siren, LCD and a daily report.","Uzum parcel locker model: a Serial/web code instead of a keypad, servo lock, LCD, a log of openings.","Metro turnstile model: a button instead of a card, servo, traffic light LEDs, number of passages in the cloud.","Crossroads traffic light: pedestrian button, vehicle counter (HC-SR04), night mode, MQTT control.","Aquarium: water temperature, lighting schedule (PWM), feeding servo, web panel.","Server room: temperature, humidity, fan, siren, door sensor and an MQTT warning."]
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (individual assignment)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
@@ -2008,7 +2008,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Key terms','Click a card to see its definition');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>click — definition</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' opened';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Expand all'), b=el('button','btn sm','Collapse all'), s=el('button','btn sm','↻ Shuffle'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};
@@ -2020,7 +2020,7 @@ $$('.w-kbd').forEach(function(w){
   var data=readJSON(w); if(!data||data.length<2) return; var id=shell(w,'Trenajyor','Memorize the keyboard shortcuts');
   var box=el('div'); w.appendChild(box); var right=0, total=0, streak=0, best=0, pool=[];
   var stats=el('div','kt-stats'); w.appendChild(stats);
-  var tbl=el('details','acc','<summary>All keyboard shortcuts</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Action</th><th>Key</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' yoki ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
+  var tbl=el('details','acc','<summary>All keyboard shortcuts</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Action</th><th>Key</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' or ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
   w.appendChild(tbl);
   function next(){ if(!pool.length) pool=shuffle(data.map(function(d,i){return i;})); var i=pool.pop(); var d=data[i];
     var others=shuffle(data.filter(function(x,j){return j!==i && x.k!==d.k;})).slice(0,3).map(function(x){return x.k;}); var opts=shuffle([d.k].concat(others));
@@ -2131,7 +2131,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Experiments</span><span class="w-title">'+esc(w.dataset.title||'Try it and explain')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Run each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All your marks are saved in this browser.';
+  desc.innerHTML=w.dataset.desc||'Carry out each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All marks are saved in this browser.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Expand all</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

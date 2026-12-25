@@ -664,7 +664,7 @@ var out=[],m,line=1,pre=''; TOKRE.lastIndex=0;
 while((m=TOKRE.exec(src))){
 var v=m[0],k=m[1]!=null?'ws':m[2]!=null?'cm':m[3]!=null?'str':m[4]!=null?'chr':m[5]!=null?'num':m[6]!=null?'id':'p';
 if(k==='ws'||k==='cm'){ pre+=v; }
-else { if(k==='str'&&/\n/.test(v)) throw new CErr('The row (s) is not closed.',line); out.push({k:k,v:v,l:line,pre:pre}); pre=''; }
+else { if(k==='str'&&/\n/.test(v)) throw new CErr('A string (quotation mark) is not closed.',line); out.push({k:k,v:v,l:line,pre:pre}); pre=''; }
 line+=(v.match(/\n/g)||[]).length;
 }
 return {S:out,tail:pre};
@@ -675,13 +675,13 @@ var lines=src.replace(/\r/g,'').split('\n').map(function(L,i){
 var s=L.trim(); if(s.charAt(0)!=='#') return L; var m;
 if((m=s.match(/^#\s*include\s*[<"]([^>"]+)[>"]/))){ inc[m[1]]=1; return ''; }
 if((m=s.match(/^#\s*define\s+([A-Za-z_]\w*)(\()?\s*(.*)$/))){
-if(m[2]) throw new CErr('The #define macro with parameters is not supported in this simulator Write a simple function.',i+1);
+if(m[2]) throw new CErr('A parameterised #define macro is not supported in this simulator: write an ordinary function.',i+1);
 var val=m[3].replace(/\/\/.*$/,'').replace(/;\s*$/,'').trim(); if(!val) return '';
 var ty=/^"/.test(val)?'String':(/\d\.\d|\d[eE][-+]?\d|^\.\d/.test(val)&&!/^0[xX]/.test(val)?'float':'long');
 return 'const '+ty+' '+m[1]+' = '+val+';';
 }
 if(/^#\s*(if|ifdef|ifndef|endif|else|elif|pragma|undef|error|warning)\b/.test(s)) return '';
-throw new CErr('Unknown preprocessor command: '+s,i+1);
+throw new CErr('Unknown preprocessor directive: '+s,i+1);
 });
 return {src:lines.join('\n'),inc:inc};
 }
@@ -692,11 +692,11 @@ S.forEach(function(t){
 if(t.k!=='p') return;
 if(OPN[t.v]) st.push(t);
 else if(CLS[t.v]){
-if(!st.length) throw new CErr('Ortiqcha yopuvchi «'+t.v+'has no corresponding opening parentheses.',t.l);
-var o=st.pop(); if(OPN[o.v]!==t.v) throw new CErr('«'+OPN[o.v]+'was expected, but'+t.v+'» uchradi ('+o.l+'-qatorda ochilgan «'+o.v+'» yopilmagan).',t.l);
+if(!st.length) throw new CErr('Extra closing “'+t.v+'” has no matching opening bracket.',t.l);
+var o=st.pop(); if(OPN[o.v]!==t.v) throw new CErr('«'+OPN[o.v]+'” was expected, but “'+t.v+'” was found ('+o.l+'(line): opened here “'+o.v+'” is not closed).',t.l);
 }
 });
-if(st.length){ var o=st.pop(); throw new CErr(o.l+'-qatorda ochilgan «'+o.v+'» yopilmagan.',o.l); }
+if(st.length){ var o=st.pop(); throw new CErr(o.l+'(line): opened here “'+o.v+'” is not closed.',o.l); }
 var byL={},depth=0,endDepth={},bst=[],idp=0,pv=null;
 S.forEach(function(t){ (byL[t.l]=byL[t.l]||[]).push(t); if(t.v==='('||t.v==='[') depth++; if(t.v===')'||t.v===']') depth--;
 if(t.v==='{'){ var ini=pv&&(pv.v==='='||(idp>0&&(pv.v===','||pv.v==='{'))); bst.push(ini?1:0); if(ini) idp++; } if(t.v==='}'){ if(bst.pop()) idp--; }
@@ -710,7 +710,7 @@ if(last.k==='p'&&last.v!==')'&&last.v!==']'&&!(last.v==='++'||last.v==='--')) co
 if(/^(if|for|while|else|switch|do)$/.test(first.v)&&first.k==='id') continue;
 if(last.v==='else'||last.v==='do') continue;
 if(nxt&&nxt.k==='p'&&CONT[nxt.v]) continue;
-throw new CErr('Qator oxirida «;» tushib qolgan (yoki qavs yopilmagan).',ls[n]);
+throw new CErr('A “;” is missing at the end of the line (or a bracket is not closed).',ls[n]);
 }
 }
 function translate(src){
@@ -721,9 +721,9 @@ var fns={},floatV={},charV={},strV={},arrE={},varE={};
 // check includes for classes / Wire / SPI
 S.forEach(function(t,i){
 if(t.k!=='id') return;
-if(CLASSES[t.v]&&S[i+1]&&S[i+1].k==='id'&&!P.inc[CLASSES[t.v]]) throw new CErr(t.v+' ishlatilgan, lekin «#include <'+CLASSES[t.v]+'>» yozilmagan.',t.l);
-if(NEEDINC[t.v]&&S[i+1]&&S[i+1].v==='.'&&!P.inc[NEEDINC[t.v]]&&!P.inc['LiquidCrystal_I2C.h']&&!P.inc['Adafruit_SSD1306.h']) throw new CErr(t.v+' ishlatilgan, lekin «#include <'+NEEDINC[t.v]+'>» yozilmagan.',t.l);
-if(t.v==='->') throw new CErr('Ko‘rsatkich (->) bu simulyatorda qo‘llanmaydi.',t.l);
+if(CLASSES[t.v]&&S[i+1]&&S[i+1].k==='id'&&!P.inc[CLASSES[t.v]]) throw new CErr(t.v+' is used, but “#include <'+CLASSES[t.v]+'>» yozilmagan.',t.l);
+if(NEEDINC[t.v]&&S[i+1]&&S[i+1].v==='.'&&!P.inc[NEEDINC[t.v]]&&!P.inc['LiquidCrystal_I2C.h']&&!P.inc['Adafruit_SSD1306.h']) throw new CErr(t.v+' is used, but “#include <'+NEEDINC[t.v]+'>» yozilmagan.',t.l);
+if(t.v==='->') throw new CErr('The pointer operator (->) is not supported in this simulator.',t.l);
 });
 // prescan: functions + typed names
 var bd=0;
@@ -733,7 +733,7 @@ if(t.v==='{') bd++; if(t.v==='}') bd--;
 if(isT(t)&&!isT(S[i-1])){
 var j=i,base='i',cls=false; while(isT(S[j])){ if(TYPES[S[j].v]&&S[j].v!=='unsigned'&&S[j].v!=='signed') base=TYPES[S[j].v]; if(CLASSES[S[j].v]) cls=true; j++; }
 if(S[i].v==='unsigned'&&!TYPES[S[i+1]&&S[i+1].v]) base='i';
-if(S[j]&&S[j].v==='*'&&!cls) throw new CErr('Indicators (*) are not supported in this simulator Use a massive or simple variable.',S[j].l);
+if(S[j]&&S[j].v==='*'&&!cls) throw new CErr('Pointers (*) are not supported in this simulator: use an array or an ordinary variable.',S[j].l);
 if(!S[j]||S[j].k!=='id') continue;
 if(bd===0&&S[j+1]&&S[j+1].v==='('&&!cls){ fns[S[j].v]=base; var q=j+2,pb2=null; while(q<S.length&&S[q].v!==')'){ if(TYPES[S[q].v]&&S[q].v!=='unsigned') pb2=TYPES[S[q].v]; else if(S[q].k==='id'&&!isT(S[q])){ if(pb2==='f') floatV[S[q].v]=1; if(pb2==='c') charV[S[q].v]=1; if(pb2==='s') strV[S[q].v]=1; varE[S[q].v]=ESZ[pb2]||2; } if(S[q].v===',') pb2=null; q++; } continue; }
 if(cls) continue;
@@ -800,22 +800,22 @@ else out+=tr(a,e);
 out+=tr(e,k)+S[k].pre+')';
 return {s:out,n:k+1};
 }
-function chrStr(t){ var s=t.v.slice(1,-1); var m={'n':'\n','t':'\t','r':'\r','0':'\0','\\':'\\','\'':'\'','"':'"'}; if(s.charAt(0)==='\\'){ if(m[s.charAt(1)]==null) throw new CErr('Noma’lum belgi: '+t.v,t.l); s=m[s.charAt(1)]; } if(s.length!==1) throw new CErr('Each appendage can have only one character: '+t.v+' (matn uchun "…" ishlating).',t.l); return s; }
+function chrStr(t){ var s=t.v.slice(1,-1); var m={'n':'\n','t':'\t','r':'\r','0':'\0','\\':'\\','\'':'\'','"':'"'}; if(s.charAt(0)==='\\'){ if(m[s.charAt(1)]==null) throw new CErr('Unknown character: '+t.v,t.l); s=m[s.charAt(1)]; } if(s.length!==1) throw new CErr('Single quotes may hold only one character: '+t.v+' (use "…" for text).',t.l); return s; }
 function decl(i,constant){
 // i: first type token
 var j=i,base='i',cls=null,stat=false,w16=false; while(isT(S[j])){ if(S[j].v==='int16_t'||S[j].v==='short') w16=true; if(TYPES[S[j].v]&&S[j].v!=='unsigned'&&S[j].v!=='signed') base=TYPES[S[j].v]; if(CLASSES[S[j].v]) cls=S[j].v; if(S[j].v==='static') stat=true; if(S[j].v==='const') constant=true; j++; }
-if(stat&&bdep>0) throw new CErr('A static variable inside a function is not supported in this simulator Declare it global (outside the function).',S[i].l);
+if(stat&&bdep>0) throw new CErr('A static variable inside a function is not supported in this simulator: declare it globally (outside the function).',S[i].l);
 var out=S[i].pre;
 var nm=S[j];
-if(!nm||nm.k!=='id') throw new CErr('A name change was expected after the tour.',S[i].l);
+if(!nm||nm.k!=='id') throw new CErr('A variable name was expected after the type.',S[i].l);
 if(S[j+1]&&S[j+1].v==='('&&bdep===0&&!cls){
 var k=matchF(j+1), aft=S[k+1];
 if(aft&&aft.v===';') return {s:out,n:k+2};
-if(!aft||aft.v!=='{') throw new CErr('Funksiya sarlavhasidan keyin «{» kutilgan edi.',nm.l);
+if(!aft||aft.v!=='{') throw new CErr('“{” was expected after the function header.',nm.l);
 var ps=[],a=j+2; var chunks=[],cur=[];
 for(var q=a;q<k;q++){ if(S[q].v===','){ chunks.push(cur); cur=[]; } else cur.push(q); }
 chunks.push(cur);
-chunks.forEach(function(c){ if(!c.length) return; if(c.length===1&&S[c[0]].v==='void') return; var eq=-1; c.forEach(function(q,ix){ if(S[q].v==='='&&eq<0) eq=ix; }); var body=eq>=0?c.slice(0,eq):c; var nmq=null,pb='i'; body.forEach(function(q){ if(S[q].k==='id'&&!isT(S[q])) nmq=S[q].v; else if(TYPES[S[q].v]&&S[q].v!=='unsigned') pb=TYPES[S[q].v]; }); if(!nmq) throw new CErr('Parameter name not found.',nm.l); if(pb==='f') floatV[nmq]=1; if(pb==='c') charV[nmq]=1; if(pb==='s') strV[nmq]=1; ps.push(nmq+(eq>=0?' = '+tr(c[eq]+1,c[c.length-1]+1):'')); });
+chunks.forEach(function(c){ if(!c.length) return; if(c.length===1&&S[c[0]].v==='void') return; var eq=-1; c.forEach(function(q,ix){ if(S[q].v==='='&&eq<0) eq=ix; }); var body=eq>=0?c.slice(0,eq):c; var nmq=null,pb='i'; body.forEach(function(q){ if(S[q].k==='id'&&!isT(S[q])) nmq=S[q].v; else if(TYPES[S[q].v]&&S[q].v!=='unsigned') pb=TYPES[S[q].v]; }); if(!nmq) throw new CErr('No parameter name was found.',nm.l); if(pb==='f') floatV[nmq]=1; if(pb==='c') charV[nmq]=1; if(pb==='s') strV[nmq]=1; ps.push(nmq+(eq>=0?' = '+tr(c[eq]+1,c[c.length-1]+1):'')); });
 return {s:out+'async function '+nm.v+'('+ps.join(', ')+')',n:k+1};
 }
 if(cls){
@@ -834,7 +834,7 @@ if(S[k]&&S[k].v==='='){
 if(dims.length&&S[k+1]&&S[k+1].v==='{'){ var m=matchF(k+1); out+=S[k].pre+'= '+initList(k+1,m); k=m+1; }
 else { var e=exprEnd(k+1); out+=S[k].pre+'='+(w16?' __i16(':'')+tr(k+1,e)+(w16?')':''); k=e; }
 } else if(S[k]&&S[k].v==='('&&!dims.length){ var m=matchF(k); out+=' = '+tr(k+1,m); k=m+1; }
-else if(dims.length){ if(dims.some(function(d){return !d.trim();})) throw new CErr('The array size is unspecified and the initial value is missing.',nmt.l); out+=' = __arr(['+dims.join(',')+'], '+(base==='s'?'""':'0')+')'; }
+else if(dims.length){ if(dims.some(function(d){return !d.trim();})) throw new CErr('The array size is not given and there is no initial value.',nmt.l); out+=' = __arr(['+dims.join(',')+'], '+(base==='s'?'""':'0')+')'; }
 else out+=' = '+(base==='s'?'""':'0');
 if(S[k]&&S[k].v===','&&S[k+1]&&S[k+1].k==='id'&&!isT(S[k+1])){ out+=S[k].pre+','; k++; continue; }
 break;
@@ -856,7 +856,7 @@ if(t.v==='while'&&closedDo){ closedDo=false; o+=t.pre+t.v; i++; continue; }
 var k=matchF(i+1); o+=t.pre+t.v+tr(i+1,k+1); var n=S[k+1];
 if(n&&n.v==='{'){ o+=n.pre+'{ await __g();'; bdep++; i=k+2; continue; }
 if(n&&n.v===';'){ o+=n.pre+'{ await __g(); }'; i=k+2; continue; }
-var e=k+1; if(S[e]&&(S[e].v==='if'||S[e].v==='for'||S[e].v==='while')) throw new CErr('Sikl tanasini { } ichiga oling.',S[e].l);
+var e=k+1; if(S[e]&&(S[e].v==='if'||S[e].v==='for'||S[e].v==='while')) throw new CErr('Put the loop body inside { }.',S[e].l);
 e=exprEnd(k+1); o+=' { await __g();'+tr(k+1,e+1)+' }'; i=e+1; continue;
 }
 if(t.v==='do'&&nx&&nx.v==='{'){ o+=t.pre+'do'+nx.pre+'{ await __g();'; doStack.push(bdep); bdep++; i+=2; continue; }
@@ -878,7 +878,7 @@ if(t.v==='&'&&prev&&(prev.v==='('||prev.v===',')&&nx&&nx.k==='id'){ o+=t.pre; i+
 if(t.v==='+='&&prev&&prev.k==='id'&&strV[prev.v]){ var e=exprEnd(i+1); if(e===i+2&&nx.k==='chr'){ o+=t.pre+'+='+nx.pre+JSON.stringify(chrStr(nx)); i=e; continue; } if(e===i+2&&nx.k==='id'&&charV[nx.v]){ o+=t.pre+'+='+nx.pre+'__chr('+nx.v+')'; i=e; continue; } }
 if(t.v==='{') bdep++;
 if(t.v==='}'){ bdep--; if(doStack.length&&doStack[doStack.length-1]===bdep){ doStack.pop(); o+=t.pre+'}'; i++; closedDo=true; continue; } }
-if(t.v==='::') throw new CErr(':: is not supported in this simulator.',t.l);
+if(t.v==='::') throw new CErr('“::” is not supported in this simulator.',t.l);
 o+=t.pre+t.v; i++;
 }
 return o;
@@ -922,7 +922,7 @@ if(rt.scen) rt.scen(rt.io,rt.t);
 if(rt.fast){
 if(rt.t>=rt.tEnd) return Promise.reject(DONE);
 rt.ops++;
-if((rt.ops&1023)===0){ if(performance.now()-rt.wall0>6000) return Promise.reject(new RtErr('Checking took too long (possibly infinite cycles).')); return new Promise(function(r){ setTimeout(r,0); }); }
+if((rt.ops&1023)===0){ if(performance.now()-rt.wall0>6000) return Promise.reject(new RtErr('The check took too long (there may be an endless loop).')); return new Promise(function(r){ setTimeout(r,0); }); }
 return Promise.resolve();
 }
 var target=rt.t/rt.speed, now=performance.now()-rt.real0;
@@ -938,18 +938,18 @@ A.HIGH=1;A.LOW=0;A.INPUT=0;A.OUTPUT=1;A.INPUT_PULLUP=2;A.LED_BUILTIN=isEsp?2:13;
 for(var k=0;k<8;k++) A['A'+k]=isEsp?[36,39,34,35,32,33,25,26][k]:14+k;
 A.HEX=16;A.DEC=10;A.BIN=2;A.OCT=8;A.MSBFIRST=1;A.LSBFIRST=0;A.PI=Math.PI;A.SPI_MODE0=0;A.SPI_MODE1=1;A.SPI_MODE2=2;A.SPI_MODE3=3;
 A.SSD1306_SWITCHCAPVCC=2;A.SSD1306_EXTERNALVCC=1;A.SSD1306_WHITE=1;A.SSD1306_BLACK=0;A.SSD1306_INVERSE=2;A.WHITE=1;A.BLACK=0;A.INVERSE=2;A.LCD_5x8DOTS=0;A.LOWER=0;A.UPPER=1;
-function chkPin(p,fn){ if(typeof p!=='number'||isNaN(p)) throw new RtErr(fn+'(): pin raqami noto‘g‘ri ('+p+').'); }
+function chkPin(p,fn){ if(typeof p!=='number'||isNaN(p)) throw new RtErr(fn+'(): the pin number is wrong ('+p+').'); }
 A.pinMode=function(p,m){ chkPin(p,'pinMode'); rt.pre(); rt.P(p).mode=m; if(m===1) rt.pinChange(p,rt.P(p).out); };
-A.digitalWrite=function(p,v){ chkPin(p,'digitalWrite'); var o=rt.P(p); v=v?1:0; rt.pre(); if(o.mode!==1){ if(o.mode===-1||o.mode===0||o.mode===2){ rt.note('D'+p+' pini OUTPUT qilinmagan: pinMode('+p+', OUTPUT) yozing.'); o.pull=v; return; } } o.pwm=-1; if(o.out!==v){ o.out=v; rt.pinChange(p,v); } };
-A.digitalRead=function(p){ chkPin(p,'digitalRead'); var o=rt.P(p); if(o.mode===1) return o.out; if(o.inp!=null) return o.inp; if(o.mode===2) return 1; if(o.idle!=null) return o.idle; if(o.mode===-1) rt.note('D'+p+' uchun pinMode() yozilmagan.'); return 0; };
+A.digitalWrite=function(p,v){ chkPin(p,'digitalWrite'); var o=rt.P(p); v=v?1:0; rt.pre(); if(o.mode!==1){ if(o.mode===-1||o.mode===0||o.mode===2){ rt.note('D'+p+' pin is not set to OUTPUT: pinMode('+p+', OUTPUT) — add this.'); o.pull=v; return; } } o.pwm=-1; if(o.out!==v){ o.out=v; rt.pinChange(p,v); } };
+A.digitalRead=function(p){ chkPin(p,'digitalRead'); var o=rt.P(p); if(o.mode===1) return o.out; if(o.inp!=null) return o.inp; if(o.mode===2) return 1; if(o.idle!=null) return o.idle; if(o.mode===-1) rt.note('D'+p+' : no pinMode() is written for it.'); return 0; };
 A.analogReadResolution=function(b){ rt.ares=b; };
 A.analogRead=function(p){ chkPin(p,'analogRead'); if(!isEsp&&p>=0&&p<=5) p+=14; var o=rt.P(p); var v=o.ain!=null?o.ain:0; var max=isEsp?4095:1023; if(rt.ares) max=(1<<rt.ares)-1; return Math.max(0,Math.min(max,Math.round(v*max))); };
-A.analogWrite=function(p,v){ chkPin(p,'analogWrite'); var o=rt.P(p); v=Math.max(0,Math.min(255,Math.round(v))); if(o.mode!==1) rt.note('analogWrite('+p+'): pinMode('+p+', OUTPUT) is recommended.'); o.mode=1; if(!isEsp&&[3,5,6,9,10,11].indexOf(p)<0){ rt.note('Arduino Uno’da D'+p+' PWM is not a pin (PWM: 3, 5, 6, 9, 10, 11) analogWrite only returns 0/1.'); A.digitalWrite(p,v>=128?1:0); return; } o.pwm=v; o.out=v>0?1:0; rt.pinChange(p,v>0?1:0); };
+A.analogWrite=function(p,v){ chkPin(p,'analogWrite'); var o=rt.P(p); v=Math.max(0,Math.min(255,Math.round(v))); if(o.mode!==1) rt.note('analogWrite('+p+'): pinMode('+p+', OUTPUT) is recommended.'); o.mode=1; if(!isEsp&&[3,5,6,9,10,11].indexOf(p)<0){ rt.note('On the Arduino Uno D'+p+' is not a PWM pin (PWM: 3, 5, 6, 9, 10, 11): analogWrite gives only 0/1.'); A.digitalWrite(p,v>=128?1:0); return; } o.pwm=v; o.out=v>0?1:0; rt.pinChange(p,v>0?1:0); };
 A.delay=function(ms){ ms=+ms||0; if(ms<0) ms=0; rt.t+=ms; return rt.sync(); };
 A.delayMicroseconds=function(us){ rt.t+=(+us||0)/1000; return rt.sync(); };
 A.millis=function(){ return Math.floor(rt.t); };
 A.micros=function(){ return Math.floor(rt.t*1000); };
-A.map=function(x,a,b,c,d){ if(b===a) throw new RtErr('map(): diapazon nolga teng.'); return Math.trunc((x-a)*(d-c)/(b-a))+c; };
+A.map=function(x,a,b,c,d){ if(b===a) throw new RtErr('map(): the range is zero.'); return Math.trunc((x-a)*(d-c)/(b-a))+c; };
 A.constrain=function(x,a,b){ return x<a?a:x>b?b:x; };
 A.min=function(a,b){return a<b?a:b;}; A.max=function(a,b){return a>b?a:b;}; A.abs=function(a){return a<0?-a:a;}; A.sq=function(a){return a*a;};
 ['sqrt','pow','sin','cos','tan','atan','atan2','log','log10','exp','round','floor','ceil'].forEach(function(n){ A[n]=Math[n]; }); A.fabs=Math.abs;
@@ -963,7 +963,7 @@ A.shiftIn=function(){ return 0; };
 A.bitRead=function(x,n){ return (x>>n)&1; }; A.bitSet=function(x,n){ return x|(1<<n); }; A.bitClear=function(x,n){ return x&~(1<<n); }; A.bitWrite=function(x,n,b){ return b?(x|(1<<n)):(x&~(1<<n)); }; A.bit=function(n){ return 1<<n; };
 A.lowByte=function(x){ return x&255; }; A.highByte=function(x){ return (x>>8)&255; };
 A.isDigit=function(c){ return c>=48&&c<=57; }; A.isAlpha=function(c){ return (c>=65&&c<=90)||(c>=97&&c<=122); }; A.isSpace=function(c){ return c===32||(c>=9&&c<=13); };
-A.__g=function(){ rt.t+=0.004; rt.gn++; if(rt.fast&&rt.gn>4e6) return Promise.reject(new RtErr('Infinite loop: the while/for loop is not ending.')); if((rt.gn&1023)===0) return rt.sync(); return Promise.resolve(); };
+A.__g=function(){ rt.t+=0.004; rt.gn++; if(rt.fast&&rt.gn>4e6) return Promise.reject(new RtErr('Endless loop: the while/for loop does not end.')); if((rt.gn&1023)===0) return rt.sync(); return Promise.resolve(); };
 A.__int=function(x){ if(typeof x==='string') return parseInt(x,10)||0; return Math.trunc(Number(x))||0; };
 A.__i16=function(x){ x=(Math.trunc(Number(x))||0)&0xFFFF; return x>32767?x-65536:x; };
 A.__byte=function(x){ return (Math.trunc(Number(x))||0)&255; };
@@ -972,15 +972,15 @@ A.__chr=function(x){ return typeof x==='string'?x:String.fromCharCode(x&255); };
 A.__bool=function(x){ return !!x; };
 A.__fp=function(x){ return (typeof x==='number')?{__f:x,valueOf:function(){return x;},toString:function(){return x.toFixed(2);}}:x; };
 A.__S=function(x,d){ if(x&&x.__f!=null) return d!=null?fmtNum(x.__f,d,true):x.__f.toFixed(2); if(typeof x==='number') return d!=null?fmtNum(x,d):fmtNum(x); if(typeof x==='boolean') return x?'1':'0'; return x==null?'':String(x); };
-A.__idiv=function(a,b){ if(a&&a.__f!=null) a=a.__f; if(b&&b.__f!=null) b=b.__f; if(b===0||b===false) throw new RtErr('Division by zero .'); var q=a/b; return (Number.isInteger(a)&&Number.isInteger(b))?Math.trunc(q):q; };
-A.__arr=function(d,f){ function mk(k){ var n=d[k]|0; if(n<=0||n>10000) throw new RtErr('The array size is incorrect: '+d[k]); var a=new Array(n); for(var i=0;i<n;i++) a[i]=k+1<d.length?mk(k+1):f; return a; } return mk(0); };
+A.__idiv=function(a,b){ if(a&&a.__f!=null) a=a.__f; if(b&&b.__f!=null) b=b.__f; if(b===0||b===false) throw new RtErr('Division by zero.'); var q=a/b; return (Number.isInteger(a)&&Number.isInteger(b))?Math.trunc(q):q; };
+A.__arr=function(d,f){ function mk(k){ var n=d[k]|0; if(n<=0||n>10000) throw new RtErr('Wrong array size: '+d[k]); var a=new Array(n); for(var i=0;i<n;i++) a[i]=k+1<d.length?mk(k+1):f; return a; } return mk(0); };
 A.__sizeof=function(x,es){ function cnt(a){ return Array.isArray(a)?a.length*(a.length?cnt(a[0]):0):1; } if(typeof x==='string') return x.length+1; return Array.isArray(x)?cnt(x)*es:es; };
 // Serial
 function sp(v,a){ return fmtNum(v,a); }
 A.Serial={
 begin:function(b){ rt.baud=b; }, end:function(){},
-print:function(v,a){ if(!rt.baud) rt.note('Serial.begin() chaqirilmagan — Serial Monitor’da hech narsa ko‘rinmaydi.'); else rt.out(sp(v,a)); return 1; },
-println:function(v,a){ if(!rt.baud){ rt.note('Serial.begin() chaqirilmagan — Serial Monitor’da hech narsa ko‘rinmaydi.'); return 1; } rt.out((v===undefined?'':sp(v,a))+'\n'); return 1; },
+print:function(v,a){ if(!rt.baud) rt.note('Serial.begin() has not been called: nothing is visible in Serial Monitor.'); else rt.out(sp(v,a)); return 1; },
+println:function(v,a){ if(!rt.baud){ rt.note('Serial.begin() has not been called: nothing is visible in Serial Monitor.'); return 1; } rt.out((v===undefined?'':sp(v,a))+'\n'); return 1; },
 write:function(v){ if(!rt.baud) return 0; rt.out(typeof v==='string'?v:String.fromCharCode(v&255)); return 1; },
 available:function(){ return rt.sin.length; },
 read:function(){ if(!rt.sin.length) return -1; var c=rt.sin.charCodeAt(0); rt.sin=rt.sin.slice(1); return c; },
@@ -995,8 +995,8 @@ flush:function(){}, setTimeout:function(){}
 var tx=null, rxb=[];
 A.Wire={
 begin:function(){ rt.wireOn=true; }, setClock:function(f){ rt.i2cClk=f; },
-beginTransmission:function(a){ if(!rt.wireOn) rt.note('Wire.begin() chaqirilmagan.'); tx={addr:a,data:[]}; },
-write:function(b){ if(!tx){ rt.note('Wire.write() — avval Wire.beginTransmission(manzil) chaqiring.'); return 0; } if(typeof b==='string'){ for(var i=0;i<b.length;i++) tx.data.push(b.charCodeAt(i)&255); return b.length; } if(Array.isArray(b)){ var n=arguments[1]!=null?arguments[1]:b.length; for(var i=0;i<n;i++) tx.data.push(b[i]&255); return n; } tx.data.push(b&255); return 1; },
+beginTransmission:function(a){ if(!rt.wireOn) rt.note('Wire.begin() was not called.'); tx={addr:a,data:[]}; },
+write:function(b){ if(!tx){ rt.note('Wire.write() — call Wire.beginTransmission(address) first.'); return 0; } if(typeof b==='string'){ for(var i=0;i<b.length;i++) tx.data.push(b.charCodeAt(i)&255); return b.length; } if(Array.isArray(b)){ var n=arguments[1]!=null?arguments[1]:b.length; for(var i=0;i<n;i++) tx.data.push(b[i]&255); return n; } tx.data.push(b&255); return 1; },
 endTransmission:function(){ if(!tx) return 4; var d=rt.i2c[tx.addr]; var ack=!!d; rt.i2cLog.push({t:rt.t,addr:tx.addr,rw:0,data:tx.data.slice(),ack:ack}); if(rt.i2cLog.length>500) rt.i2cLog.shift(); rt.t+=(tx.data.length+1)*0.09; if(d&&d.write&&tx.data.length) d.write(tx.data,rt); tx=null; return ack?0:2; },
 requestFrom:function(a,n){ n=n|0; var d=rt.i2c[a]; rxb=[]; if(d&&d.read){ rxb=d.read(n,rt).slice(0,n); } rt.i2cLog.push({t:rt.t,addr:a,rw:1,data:rxb.slice(),ack:!!d}); if(rt.i2cLog.length>500) rt.i2cLog.shift(); rt.t+=(n+1)*0.09; return rxb.length; },
 available:function(){ return rxb.length; },
@@ -1009,10 +1009,10 @@ A.SPI={
 begin:function(){ rt.spiOn=true; var ss=isEsp?5:10; if(rt.P(ss).mode!==1) rt.P(ss).mode=1; },
 end:function(){}, beginTransaction:function(s){ if(s) spiSet=s; }, endTransaction:function(){},
 setBitOrder:function(o){ spiSet.order=o; }, setDataMode:function(m){ spiSet.mode=m; }, setClockDivider:function(){},
-transfer:function(b){ if(!rt.spiOn) rt.note('SPI.begin() chaqirilmagan.'); b&=255; var miso=0xFF; for(var i=0;i<rt.parts.length;i++){ var pt=rt.parts[i]; if(pt.onSpi){ var r=pt.onSpi(b,rt,spiSet); if(r!=null) miso=r; } } rt.spiLog.push({t:rt.t,mosi:b,miso:miso,mode:spiSet.mode,order:spiSet.order}); if(rt.spiLog.length>2000) rt.spiLog.shift(); rt.t+=8/(spiSet.clk||4e6)*1000; return miso; },
+transfer:function(b){ if(!rt.spiOn) rt.note('SPI.begin() was not called.'); b&=255; var miso=0xFF; for(var i=0;i<rt.parts.length;i++){ var pt=rt.parts[i]; if(pt.onSpi){ var r=pt.onSpi(b,rt,spiSet); if(r!=null) miso=r; } } rt.spiLog.push({t:rt.t,mosi:b,miso:miso,mode:spiSet.mode,order:spiSet.order}); if(rt.spiLog.length>2000) rt.spiLog.shift(); rt.t+=8/(spiSet.clk||4e6)*1000; return miso; },
 transfer16:function(w){ var h=A.SPI.transfer((w>>8)&255), l=A.SPI.transfer(w&255); return (h<<8)|l; }
 };
-A.__new=function(cls){ var args=Array.prototype.slice.call(arguments,1); var f=rt.classes[cls]||CLASSF[cls]; if(!f) throw new RtErr(cls+' There is no class in this simulator.'); return f(rt,args,A); };
+A.__new=function(cls){ var args=Array.prototype.slice.call(arguments,1); var f=rt.classes[cls]||CLASSF[cls]; if(!f) throw new RtErr(cls+' class is not available in this simulator.'); return f(rt,args,A); };
 return A;
 };
 function rev8(v){ var r=0; for(var i=0;i<8;i++) if(v&(1<<i)) r|=1<<(7-i); return r; }
@@ -1020,21 +1020,21 @@ var CLASSF={};
 CLASSF.SPISettings=function(rt,a){ return {clk:a[0],order:a[1],mode:a[2]}; };
 CLASSF.TwoWire=function(){ return {}; };
 function findPart(rt,type,f){ for(var i=0;i<rt.parts.length;i++){ var p=rt.parts[i]; if(p.type===type&&(!f||f(p))) return p; } return null; }
-CLASSF.LiquidCrystal_I2C=function(rt,a){ var p=findPart(rt,'lcd',function(p){return p.cfg.i2c===a[0];}); if(!p){ var q=findPart(rt,'lcd'); rt.note('LCD: '+hex2(a[0])+' no device at the address'+(q&&q.cfg.i2c!=null?' (sxemadagi LCD manzili '+hex2(q.cfg.i2c)+')':'')+' The screen is empty.'); } return lcdApi(rt,p,a[1]||16,a[2]||2,true); };
-CLASSF.LiquidCrystal=function(rt,a){ var p=findPart(rt,'lcd',function(p){ return p.cfg.pins&&p.cfg.pins.join(',')===a.join(','); }); if(!p){ var q=findPart(rt,'lcd'); rt.note('LCD pins are not schematic'+(q&&q.cfg.pins?' (sxemada: LiquidCrystal lcd('+q.cfg.pins.join(', ')+'))':'')+' The screen is empty.'); } return lcdApi(rt,p,16,2,false); };
+CLASSF.LiquidCrystal_I2C=function(rt,a){ var p=findPart(rt,'lcd',function(p){return p.cfg.i2c===a[0];}); if(!p){ var q=findPart(rt,'lcd'); rt.note('LCD: '+hex2(a[0])+' : there is no device at this address'+(q&&q.cfg.i2c!=null?' (LCD address in the schematic '+hex2(q.cfg.i2c)+')':'')+' : the screen stays blank.'); } return lcdApi(rt,p,a[1]||16,a[2]||2,true); };
+CLASSF.LiquidCrystal=function(rt,a){ var p=findPart(rt,'lcd',function(p){ return p.cfg.pins&&p.cfg.pins.join(',')===a.join(','); }); if(!p){ var q=findPart(rt,'lcd'); rt.note('The LCD pins do not match the circuit'+(q&&q.cfg.pins?' (sxemada: LiquidCrystal lcd('+q.cfg.pins.join(', ')+'))':'')+' : the screen stays blank.'); } return lcdApi(rt,p,16,2,false); };
 function hex2(n){ return '0x'+(n<16?'0':'')+Number(n).toString(16).toUpperCase(); }
 function lcdApi(rt,p,cols,rows,i2c){
 var S=p?p.st:{dd:[[],[]],cg:[],addr:0,bl:1,on:1,shift:0,cur:0,blink:0,init:0}; var dummy=!p;
 function put(c){ var row=S.addr>=0x40?1:0, col=S.addr&0x3F; if(col<40){ S.dd[row][col]=c; } S.addr++; if(row===0&&S.addr>0x27&&S.addr<0x40) S.addr=0x40; if(row===1&&S.addr>0x67) S.addr=0; if(p) p.dirty=1; }
 function str(v,a){ var s=fmtNum(v,a); for(var i=0;i<s.length;i++){ var c=s.charCodeAt(i); put(c>255?63:c); } return s.length; }
-function need(){ if(!S.init) rt.note(i2c?'lcd.init() (yoki lcd.begin()) chaqirilmagan.':'lcd.begin(16, 2) chaqirilmagan.'); }
+function need(){ if(!S.init) rt.note(i2c?'lcd.init() (or lcd.begin()) has not been called.':'lcd.begin(16, 2) was not called.'); }
 rt.t+=0;
 return {
 begin:function(c,r){ S.init=1; S.cols=c||cols; if(p) p.dirty=1; }, init:function(){ S.init=1; if(p) p.dirty=1; },
 backlight:function(){ S.bl=1; if(p) p.dirty=1; }, noBacklight:function(){ S.bl=0; if(p) p.dirty=1; }, setBacklight:function(v){ S.bl=v?1:0; if(p) p.dirty=1; },
 clear:function(){ need(); S.dd=[[],[]]; S.addr=0; S.shift=0; rt.t+=1.6; if(p) p.dirty=1; }, home:function(){ S.addr=0; S.shift=0; rt.t+=1.6; if(p) p.dirty=1; },
-setCursor:function(c,r){ need(); if(r>=rows||r<0) rt.note('setCursor(): qator raqami 0 yoki '+(rows-1)+' should be (count from 0).'); S.addr=(r?0x40:0)+Math.max(0,Math.min(39,c|0)); },
-print:function(v,a){ need(); return str(v,a); }, println:function(v,a){ need(); var n=str(v===undefined?'':v,a); put(13); put(10); rt.note('LCD’da println() ishlatmang: \\r\\n belgilari «axlat» belgi bo‘lib chiqadi — print() va setCursor() ishlating.'); return n+2; },
+setCursor:function(c,r){ need(); if(r>=rows||r<0) rt.note('setCursor(): the row number must be 0 or '+(rows-1)+' (counting from 0).'); S.addr=(r?0x40:0)+Math.max(0,Math.min(39,c|0)); },
+print:function(v,a){ need(); return str(v,a); }, println:function(v,a){ need(); var n=str(v===undefined?'':v,a); put(13); put(10); rt.note('Do not use println() on the LCD: the \\r\\n characters appear as garbage, so use print() and setCursor().'); return n+2; },
 write:function(c){ need(); put(typeof c==='string'?c.charCodeAt(0):c&255); return 1; },
 createChar:function(n,arr){ S.cg[n&7]=(arr||[]).slice(0,8).map(function(x){return x&31;}); if(p) p.dirty=1; },
 cursor:function(){ S.cur=1; }, noCursor:function(){ S.cur=0; }, blink:function(){ S.blink=1; }, noBlink:function(){ S.blink=0; },
@@ -1051,7 +1051,7 @@ me.render=function(rt){ var o=rt.pins[cfg.pin], v=0; if(o&&o.mode===1){ v=o.pwm>
 me.val=function(rt){ var o=rt.pins[cfg.pin]; return o&&o.mode===1?(o.pwm>=0?o.pwm/255:o.out):0; };
 return me; };
 PARTS.btn=function(cfg){ var me={type:'btn',cfg:cfg}; var pull=cfg.pull||'up';
-me.el=svgEl('<div class="ap-part ap-btn"><button type="button" class="ap-push" aria-label="'+esc(cfg.label||'Tugma')+'"><i></i></button><span>'+esc(cfg.label||('Tugma D'+cfg.pin))+'</span></div>');
+me.el=svgEl('<div class="ap-part ap-btn"><button type="button" class="ap-push" aria-label="'+esc(cfg.label||'Button')+'"><i></i></button><span>'+esc(cfg.label||('Button D'+cfg.pin))+'</span></div>');
 var b=me.el.querySelector('button'); me.rt=null;
 function set(d){ if(!me.rt) return; var o=me.rt.P(cfg.pin); o.inp=d?(pull==='up'?0:1):null; o.idle=pull==='down'?0:null; b.classList.toggle('on',!!d); me.rt.pinChange(cfg.pin,'in'); }
 b.addEventListener('pointerdown',function(e){ e.preventDefault(); set(true); }); ['pointerup','pointerleave','pointercancel'].forEach(function(ev){ b.addEventListener(ev,function(){ if(b.classList.contains('on')) set(false); }); });
@@ -1088,7 +1088,7 @@ me.byte=function(k){ var v=0; for(var i=0;i<8;i++) if(me.q[(k||0)*8+i]) v|=1<<i;
 me.render=function(){ if(!me.dirty) return; me.dirty=0; for(var i=0;i<8*n;i++) me.el.querySelector('.q'+i).classList.toggle('on',!!me.q[i]); };
 return me; };
 PARTS.i2c=function(cfg){ var me={type:'i2c',cfg:cfg}; var K=cfg.dev;
-var info={lm75:{n:'LM75A temperature sensor is',u:'°C',min:-20,max:60,v:24.5,st:0.5},bh1750:{n:'BH1750 light sensor',u:'lx',min:0,max:5000,v:350,st:1},mpu6050:{n:'MPU-6050 Accelerometer or gyroscope',u:'° og‘ish',min:-90,max:90,v:0,st:1}}[K];
+var info={lm75:{n:'LM75A temperature sensor',u:'°C',min:-20,max:60,v:24.5,st:0.5},bh1750:{n:'BH1750 light sensor',u:'lx',min:0,max:5000,v:350,st:1},mpu6050:{n:'MPU-6050 accelerometer/gyroscope',u:'° tilt',min:-90,max:90,v:0,st:1}}[K];
 var val=cfg.val!=null?cfg.val:info.v;
 me.el=svgEl('<div class="ap-part ap-i2c"><label><span>'+esc(info.n)+' · '+hex2(cfg.addr)+'</span><input type="range" min="'+info.min+'" max="'+info.max+'" step="'+info.st+'" value="'+val+'"><b></b></label></div>');
 var r=me.el.querySelector('input'), o=me.el.querySelector('b');
@@ -1101,19 +1101,19 @@ if(K==='mpu6050'){ reg[0x6B]=0x40; reg[0x75]=0x68; }
 function i16(v){ v=Math.round(v); if(v>32767) v=32767; if(v<-32768) v=-32768; return [(v>>8)&255,v&255]; }
 rt.i2c[cfg.addr]={name:info.n,
 write:function(d,rt){ if(K==='lm75'){ ptr=d[0]&3; if(d.length>1&&ptr===1) cfgReg=d[1]; }
-else if(K==='bh1750'){ var c=d[0]; if(c===0x00) mode=0; else if(c===0x01){ if(!mode) mode=1; } else if(c===0x07){} else if(c===0x10||c===0x11||c===0x13||c===0x20||c===0x21||c===0x23){ if(mode===0) rt.note('BH1750: It is recommended to send power on (0x01) before measurement.'); mode=c; mt=rt.t; } }
+else if(K==='bh1750'){ var c=d[0]; if(c===0x00) mode=0; else if(c===0x01){ if(!mode) mode=1; } else if(c===0x07){} else if(c===0x10||c===0x11||c===0x13||c===0x20||c===0x21||c===0x23){ if(mode===0) rt.note('BH1750: it is recommended to send power on (0x01) before measuring.'); mode=c; mt=rt.t; } }
 else if(K==='mpu6050'){ ptr=d[0]&127; for(var i=1;i<d.length;i++){ reg[(ptr+i-1)&127]=d[i]; } } },
 read:function(n,rt){ var out=[],i;
 if(K==='lm75'){ var raw; if(ptr===0){ raw=Math.round(val/0.125)<<5; } else if(ptr===2) raw=75<<8; else if(ptr===3) raw=80<<8; else { return [cfgReg]; } raw&=0xFFFF; out=[(raw>>8)&255,raw&255]; while(out.length<n) out.push(out[out.length%2]); return out; }
-if(K==='bh1750'){ var raw=0; if(mode>=0x10&&mt>=0&&rt.t-mt>=(mode===0x13||mode===0x23?24:180)) raw=Math.min(65535,Math.round(val*1.2)); else if(mode>=0x10) rt.note('BH1750: Wait for the measurement to finish (~120180 ms in high-precision mode).'); out=[(raw>>8)&255,raw&255]; return out.slice(0,n); }
+if(K==='bh1750'){ var raw=0; if(mode>=0x10&&mt>=0&&rt.t-mt>=(mode===0x13||mode===0x23?24:180)) raw=Math.min(65535,Math.round(val*1.2)); else if(mode>=0x10) rt.note('BH1750: wait for the measurement to finish (~120–180 ms in high resolution mode).'); out=[(raw>>8)&255,raw&255]; return out.slice(0,n); }
 if(K==='mpu6050'){ var asleep=reg[0x6B]&0x40; var th=val*Math.PI/180; var ax=asleep?0:Math.sin(th)*16384, az=asleep?0:Math.cos(th)*16384; var tr=asleep?0:(25-36.53)*340; var b=[].concat(i16(ax),i16(0),i16(az),i16(tr),i16(0),i16(0),i16(0)); for(i=0;i<14;i++) reg[0x3B+i]=b[i]; for(i=0;i<n;i++){ out.push(reg[(ptr+i)&127]); } ptr=(ptr+n)&127; return out; }
 return out; } };
 };
 return me; };
 PARTS.la=function(cfg){ var me={type:'la',cfg:cfg}; var n=-1;
-me.el=svgEl('<div class="ap-part ap-la" style="width:100%;align-items:stretch"><span>'+esc(cfg.label||('Mantiqiy analizator · '+cfg.bus.toUpperCase()+' · oxirgi tranzaksiya'))+'</span><canvas class="wv" style="height:120px"></canvas><code class="la-t" style="font-size:.72rem;white-space:pre-wrap;color:var(--text-2)"></code></div>');
+me.el=svgEl('<div class="ap-part ap-la" style="width:100%;align-items:stretch"><span>'+esc(cfg.label||('Logic analyzer · '+cfg.bus.toUpperCase()+' · last transaction'))+'</span><canvas class="wv" style="height:120px"></canvas><code class="la-t" style="font-size:.72rem;white-space:pre-wrap;color:var(--text-2)"></code></div>');
 var cv=me.el.querySelector('canvas'), tx=me.el.querySelector('.la-t');
-me.attach=function(){ n=-1; tx.textContent='(hali tranzaksiya yo‘q)'; var c=cv.getContext('2d'); c.clearRect(0,0,cv.width,cv.height); };
+me.attach=function(){ n=-1; tx.textContent='(no transaction yet)'; var c=cv.getContext('2d'); c.clearRect(0,0,cv.width,cv.height); };
 me.render=function(rt){ var L=cfg.bus==='i2c'?rt.i2cLog:rt.spiLog; if(L.length===n) return; n=L.length; if(!n) return;
 if(cfg.bus==='i2c'){ var e=L[n-1]; var acks=e.data.map(function(){ return true; }); var all=[e.ack].concat(acks); if(e.rw) all[all.length-1]=false; var w=i2cLanes(e.addr,e.rw,e.data.slice(0,4),e.ack?all:[false]); if(!e.ack) w=i2cLanes(e.addr,e.rw,[],[false]); waveCanvas(cv,w.lanes,{t0:0,t1:w.end,lh:44}); tx.textContent=L.slice(-4).map(function(x){ return (x.rw?'R ':'W ')+hex2(x.addr)+(x.ack?' ACK':' NACK')+(x.data.length?' ['+x.data.map(hex2).join(' ')+']':''); }).join('\n'); }
 else { var k=Math.max(0,n-2), b=L.slice(k).map(function(x){return x.mosi;}), m=L.slice(k).map(function(x){return x.miso;}); var w=spiLanes(b,m,L[n-1].mode||0,L[n-1].order==null?1:L[n-1].order); waveCanvas(cv,w.lanes,{t0:0,t1:w.end,lh:30}); tx.textContent='MOSI: '+L.slice(-8).map(function(x){return hex2(x.mosi);}).join(' ')+'\nMISO: '+L.slice(-8).map(function(x){return hex2(x.miso);}).join(' '); } };
@@ -1124,13 +1124,13 @@ cv.width=W*dpr; cv.height=H*dpr; cv.style.height=H+'px'; var c=cv.getContext('2d
 var bgc=getComputedStyle(cv).getPropertyValue('--wave-bg')||'#08100b'; c.fillStyle='#08100b'; c.fillRect(0,0,W,H);
 var L=opts.left||58, R=W-8, T0=opts.t0||0, T1=opts.t1||1; function X(t){ return L+(t-T0)/(T1-T0)*(R-L); }
 c.strokeStyle='rgba(74,222,128,.08)'; c.lineWidth=1; for(var gx=L;gx<R;gx+=Math.max(20,(R-L)/24)){ c.beginPath(); c.moveTo(gx,top); c.lineTo(gx,H-(opts.foot||18)); c.stroke(); }
-lanes.forEach(function(ln,i){ var y0=top+i*LH, hi=y0+6, lo=y0+LH-8; c.fillStyle='#9fd7b0'; c.font='11px "Space Mono",monospace This is a list of users'; c.fillText(ln.name,4,y0+LH/2+4);
+lanes.forEach(function(ln,i){ var y0=top+i*LH, hi=y0+6, lo=y0+LH-8; c.fillStyle='#9fd7b0'; c.font='11px "Space Mono",monospace'; c.fillText(ln.name,4,y0+LH/2+4);
 c.strokeStyle=ln.color||'#4ADE80'; c.lineWidth=2; c.beginPath(); var pts=ln.pts; var v=pts.length?pts[0][1]:1; c.moveTo(X(T0),v?hi:lo);
 for(var k=0;k<pts.length;k++){ var x=X(pts[k][0]), nv=pts[k][1]; c.lineTo(x,v?hi:lo); c.lineTo(x,nv?hi:lo); v=nv; } c.lineTo(X(T1),v?hi:lo); c.stroke();
-(ln.labels||[]).forEach(function(lb){ var x0=X(lb[0]),x1=X(lb[1]); if(lb[3]){ c.fillStyle=lb[3]; c.globalAlpha=.16; c.fillRect(x0,y0+2,x1-x0,LH-6); c.globalAlpha=1; } c.fillStyle=lb[4]||'#FBBF24'; c.font=(opts.lf||'10px')+' This is the "Space Mono", monospace.'; var tw=c.measureText(lb[2]).width; if(tw<x1-x0+6) c.fillText(lb[2],(x0+x1)/2-tw/2,y0+LH/2+4); });
+(ln.labels||[]).forEach(function(lb){ var x0=X(lb[0]),x1=X(lb[1]); if(lb[3]){ c.fillStyle=lb[3]; c.globalAlpha=.16; c.fillRect(x0,y0+2,x1-x0,LH-6); c.globalAlpha=1; } c.fillStyle=lb[4]||'#FBBF24'; c.font=(opts.lf||'10px')+' "Space Mono",monospace'; var tw=c.measureText(lb[2]).width; if(tw<x1-x0+6) c.fillText(lb[2],(x0+x1)/2-tw/2,y0+LH/2+4); });
 (ln.marks||[]).forEach(function(m){ c.fillStyle=m[2]||'#60A5FA'; c.beginPath(); c.arc(X(m[0]),m[1]?hi:lo,3,0,7); c.fill(); });
 });
-if(opts.foot!==0&&opts.unit){ c.fillStyle='#6E8F78'; c.font='10px "Space Mono",monospace This is a list of files in the .'; c.fillText(opts.unit,L,H-4); }
+if(opts.foot!==0&&opts.unit){ c.fillStyle='#6E8F78'; c.font='10px "Space Mono",monospace'; c.fillText(opts.unit,L,H-4); }
 return {X:X};
 }
 function uartPts(bytes,o){ o=o||{}; var bt=o.bit||1, t=0, pts=[[0,1]], labels=[]; t+=bt*(o.idle||1);
@@ -1171,10 +1171,10 @@ function boardSvg(board,used){
 if(board==='esp32'){ var pins=used&&used.length?used:[2,4,5,13,14,18,19,21,22,23,25,26,27,32,33]; var w=40+pins.length*30; var h='<svg viewBox="0 0 '+w+' 96"><rect x="1" y="1" width="'+(w-2)+'" height="94" rx="8" fill="#1c1c22" stroke="#3a3a48"/><rect x="'+(w/2-40)+'" y="30" width="80" height="40" rx="3" fill="#b8bcc4"/><text x="'+(w/2)+'" y="54" font-size="10" text-anchor="middle" fill="#222" font-family="monospace">ESP32-WROOM</text>';
 pins.forEach(function(p,i){ h+='<rect class="pn" data-p="'+p+'" x="'+(24+i*30)+'" y="8" width="16" height="12" rx="2"/><text x="'+(32+i*30)+'" y="30" font-size="8" text-anchor="middle" fill="#c9d2dc" font-family="monospace">'+p+'</text>'; });
 return h+'<circle class="ld" cx="16" cy="80" r="4"/><text x="24" y="84" font-size="8" fill="#9aa" font-family="monospace">GPIO2</text><text x="'+(w-10)+'" y="88" font-size="9" fill="#9aa" text-anchor="end" font-family="monospace">ESP32 DevKit</text></svg>'; }
-var h='<svg viewBox="0 0 520 120"><rect x="1" y="1" width="518" height="118" rx="10" fill="#0e5a6b" stroke="#2b8ca0"/><rect x="0" y="44" width="34" height="34" fill="#9aa3ad"/><rect x="0" y="86" width="26" height="24" fill="#222"/><text x="300" y="70" font-size="18" fill="#cfeff5" font-family="Space Grotesk,sans-serif" font-weight="700">Arduino UNO is</text><text x="300" y="86" font-size="9" fill="#9fd6e0" font-family="monospace">This is ATmega328P · 16 MHz</text><rect x="190" y="56" width="90" height="26" rx="2" fill="#1a1a1a"/>';
+var h='<svg viewBox="0 0 520 120"><rect x="1" y="1" width="518" height="118" rx="10" fill="#0e5a6b" stroke="#2b8ca0"/><rect x="0" y="44" width="34" height="34" fill="#9aa3ad"/><rect x="0" y="86" width="26" height="24" fill="#222"/><text x="300" y="70" font-size="18" fill="#cfeff5" font-family="Space Grotesk,sans-serif" font-weight="700">ARDUINO UNO</text><text x="300" y="86" font-size="9" fill="#9fd6e0" font-family="monospace">ATmega328P · 16 MHz</text><rect x="190" y="56" width="90" height="26" rx="2" fill="#1a1a1a"/>';
 for(var d=13;d>=0;d--){ var x=150+(13-d)*25; h+='<rect class="pn" data-p="'+d+'" x="'+x+'" y="8" width="14" height="12" rx="2"/><text x="'+(x+7)+'" y="31" font-size="8.5" text-anchor="middle" fill="#cfeff5" font-family="monospace">'+([3,5,6,9,10,11].indexOf(d)>=0?'~':'')+d+'</text>'; }
 for(var a=0;a<6;a++){ var x=360+a*25; h+='<rect class="pn" data-p="'+(14+a)+'" x="'+x+'" y="100" width="14" height="12" rx="2"/><text x="'+(x+7)+'" y="96" font-size="8.5" text-anchor="middle" fill="#cfeff5" font-family="monospace">A'+a+'</text>'; }
-h+='<text x="200" y="108" font-size="8.5" fill="#cfeff5" font-family="monospace">GND of 5V</text><circle class="ld" cx="120" cy="40" r="4"/><text x="104" y="43" font-size="8" fill="#cfeff5" font-family="monospace">L is</text><circle class="tx" cx="120" cy="54" r="4"/><text x="98" y="57" font-size="8" fill="#cfeff5" font-family="monospace">TX</text><circle cx="120" cy="68" r="4" fill="#4ADE80"/><text x="98" y="71" font-size="8" fill="#cfeff5" font-family="monospace">ON</text>';
+h+='<text x="200" y="108" font-size="8.5" fill="#cfeff5" font-family="monospace">5V GND</text><circle class="ld" cx="120" cy="40" r="4"/><text x="104" y="43" font-size="8" fill="#cfeff5" font-family="monospace">L</text><circle class="tx" cx="120" cy="54" r="4"/><text x="98" y="57" font-size="8" fill="#cfeff5" font-family="monospace">TX</text><circle cx="120" cy="68" r="4" fill="#4ADE80"/><text x="98" y="71" font-size="8" fill="#cfeff5" font-family="monospace">ON</text>';
 return h+'</svg>'; }
 function mount(id,cfg){
 css(); var root=typeof id==='string'?document.getElementById(id):id; if(!root) return;
@@ -1183,9 +1183,9 @@ var code0=(kodS?kodS.textContent:'').replace(/^\s*\n/,'').replace(/\s+$/,'')+'\n
 var key='mk26:'+(root.id||'ard'); var saved=null; try{ saved=localStorage.getItem(key); }catch(e){}
 var rt=new Runtime(cfg.board); if(cfg.classes) for(var k in cfg.classes) rt.classes[k]=cfg.classes[k];
 root.classList.add('ard');
-var html='<div class="a-head"><span class="a-badge">'+(cfg.badge||(cfg.board==='esp32'?'ESP32 simulyatori':'Arduino simulyatori'))+'</span><span class="a-title">'+(cfg.title||'')+'</span></div>'+(cfg.desc?'<p class="a-desc">'+cfg.desc+'</p>':'')+
-'<div class="a-grid"><div><textarea spellcheck="false" aria-label="Arduino kodi" rows="'+(cfg.rows||16)+'"></textarea></div><div class="a-hw">'+(cfg.noBoard?'':'<div class="a-board">'+boardSvg(cfg.board,cfg.espPins)+'</div>')+'<div class="a-parts"></div>'+(cfg.serial===false?'':'<div class="a-ser"><div class="a-sh">:ik-terminal: Serial Monitor <span class="a-baud"></span><button type="button" class="btn sm a-clr" style="margin-left:auto;padding:2px 8px">Tozalash</button></div><pre></pre>'+(cfg.serialIn?'<div class="a-sin"><input type="text" placeholder="Plataga yuboriladigan matn…" aria-label="Serial kiritish"><button type="button" class="btn sm a-send">Yuborish</button></div>':'')+'</div>')+'</div></div>'+
-'<div class="a-bar"><button type="button" class="btn sm primary a-run">:ik-ijro: Ishga tushirish</button><button type="button" class="btn sm a-stop" disabled>:ik-toxta: To‘xtatish</button>'+(cfg.tests?'<button type="button" class="btn sm a-chk">:ik-tekshir: Tekshirish</button>':'')+(yS?'<button type="button" class="btn sm a-sol">:ik-yechim: Yechim</button>':'')+'<button type="button" class="btn sm a-rst">:ik-takror: Asl kod</button><span class="a-time"></span></div><div class="a-notes"></div><div class="a-st">Kodni o‘zgartiring va «Ishga tushirish» tugmasini bosing.</div><div class="a-tests"></div>';
+var html='<div class="a-head"><span class="a-badge">'+(cfg.badge||(cfg.board==='esp32'?'ESP32 simulator':'Arduino simulator'))+'</span><span class="a-title">'+(cfg.title||'')+'</span></div>'+(cfg.desc?'<p class="a-desc">'+cfg.desc+'</p>':'')+
+'<div class="a-grid"><div><textarea spellcheck="false" aria-label="Arduino kodi" rows="'+(cfg.rows||16)+'"></textarea></div><div class="a-hw">'+(cfg.noBoard?'':'<div class="a-board">'+boardSvg(cfg.board,cfg.espPins)+'</div>')+'<div class="a-parts"></div>'+(cfg.serial===false?'':'<div class="a-ser"><div class="a-sh">:ik-terminal: Serial Monitor <span class="a-baud"></span><button type="button" class="btn sm a-clr" style="margin-left:auto;padding:2px 8px">Clear</button></div><pre></pre>'+(cfg.serialIn?'<div class="a-sin"><input type="text" placeholder="Plataga yuboriladigan matn…" aria-label="Serial kiritish"><button type="button" class="btn sm a-send">Send</button></div>':'')+'</div>')+'</div></div>'+
+'<div class="a-bar"><button type="button" class="btn sm primary a-run">:ik-ijro: Run</button><button type="button" class="btn sm a-stop" disabled>:ik-toxta: Stop</button>'+(cfg.tests?'<button type="button" class="btn sm a-chk">:ik-tekshir: Check</button>':'')+(yS?'<button type="button" class="btn sm a-sol">:ik-yechim: Solution</button>':'')+'<button type="button" class="btn sm a-rst">:ik-takror: Original code</button><span class="a-time"></span></div><div class="a-notes"></div><div class="a-st">Change the code and press “Run”.</div><div class="a-tests"></div>';
 var kods=Array.prototype.slice.call(root.querySelectorAll('script'));
 root.innerHTML=html; kods.forEach(function(s){ root.appendChild(s); });
 var ta=root.querySelector('textarea'); ta.value=saved||code0;
@@ -1202,18 +1202,18 @@ if(pre){ var s=rt.ser; if(pre.textContent.length!==s.length){ pre.textContent=s.
 tm.textContent='millis() = '+Math.floor(rt.t); if(cfg.onRender) cfg.onRender(rt,api); }
 function loopRender(){ render(); if(running) raf=requestAnimationFrame(loopRender); }
 function errMsg(e,js){
-if(e instanceof CErr) return ':ik-xato: <b>Kompilyatsiya xatosi'+(e.line?' ('+e.line+'-qator)':'')+':</b> '+esc(e.msg);
+if(e instanceof CErr) return ':ik-xato: <b>Compilation error'+(e.line?' ('+e.line+'row)':'')+':</b> '+esc(e.msg);
 var m=String(e&&e.message||e), ln='';
-var mm=/<anonymous>:(\d+):/.exec(e&&e.stack||''); if(mm&&LINEOFF!=null){ var L=+mm[1]-LINEOFF-USER_OFF; if(L>0) ln=' ('+L+'-qator)'; }
-if(e instanceof RtErr) return ':ik-xato: <b>Ishlash vaqtidagi xato'+ln+':</b> '+esc(e.msg);
+var mm=/<anonymous>:(\d+):/.exec(e&&e.stack||''); if(mm&&LINEOFF!=null){ var L=+mm[1]-LINEOFF-USER_OFF; if(L>0) ln=' ('+L+'row)'; }
+if(e instanceof RtErr) return ':ik-xato: <b>Runtime error'+ln+':</b> '+esc(e.msg);
 var r;
-if((r=/^(\w+) is not defined/.exec(m))) return ':ik-xato: <b>Xato'+ln+':</b> «'+esc(r[1])+'not announced. Check the name (case and lower case are different) or declare a variable. This simulator supports basic Arduino functions and classroom libraries.';
-if((r=/(\S+) is not a function/.exec(m))) return ':ik-xato: <b>Xato'+ln+':</b> «'+esc(r[1])+'is not a function/method or it doesn\'t exist in the simulator.';
-if(/Cannot read prop|undefined \(reading/.test(m)) return ':ik-xato: <b>Xato'+ln+':</b> mavjud bo‘lmagan qiymatga murojaat (massiv chegarasidan chiqish yoki obyekt yaratilmagan bo‘lishi mumkin).';
-if(/already been declared/.test(m)) return ':ik-xato: <b>Kompilyatsiya xatosi:</b> bitta nom ikki marta e’lon qilingan: '+esc(m.replace(/^Identifier /,'').replace(/ has already been declared/,''));
-if(e instanceof SyntaxError) return ':ik-xato: <b>Sintaksis xatosi:</b> kod tuzilishini tekshiring (qavslar, «;», operatorlar, funksiya sarlavhasi). Tafsilot: '+esc(m);
-if(/Assignment to constant/.test(m)) return ':ik-xato: <b>Xato'+ln+':</b> const o‘zgaruvchi qiymatini o‘zgartirib bo‘lmaydi.';
-return ':ik-xato: <b>Xato'+ln+':</b> '+esc(m);
+if((r=/^(\w+) is not defined/.exec(m))) return ':ik-xato: <b>Wrong'+ln+':</b> «'+esc(r[1])+'” is not declared. Check the name (it is case-sensitive) or declare the variable. This simulator supports the main Arduino functions and the libraries of the lesson.';
+if((r=/(\S+) is not a function/.exec(m))) return ':ik-xato: <b>Wrong'+ln+':</b> «'+esc(r[1])+'” is not a function/method or does not exist in this simulator.';
+if(/Cannot read prop|undefined \(reading/.test(m)) return ':ik-xato: <b>Wrong'+ln+':</b> access to a value that does not exist (possibly out of array bounds or an object not created).';
+if(/already been declared/.test(m)) return ':ik-xato: <b>Compilation error:</b> one name is declared twice: '+esc(m.replace(/^Identifier /,'').replace(/ has already been declared/,''));
+if(e instanceof SyntaxError) return ':ik-xato: <b>Syntax error:</b> check the code structure (brackets, “;”, operators, function header). Details: '+esc(m);
+if(/Assignment to constant/.test(m)) return ':ik-xato: <b>Wrong'+ln+':</b> the value of a const variable cannot be changed.';
+return ':ik-xato: <b>Wrong'+ln+':</b> '+esc(m);
 }
 var USER_OFF=3;
 async function exec(fast,tEnd,scen){
@@ -1231,28 +1231,28 @@ while(true){ rt.gn=0; await fns.loop(); rt.t+=0.01; n++; if(fast&&rt.t>=rt.tEnd)
 async function run(){
 if(running) stop(); var myRt=rt;
 running=true; root.querySelector('.a-run').disabled=true; root.querySelector('.a-stop').disabled=false; tests.innerHTML='';
-status(':ik-ijro: Ishlamoqda… (kod real vaqtda bajariladi; tugma, slayderlar bilan o‘zaro ta’sir qiling)');
+status(':ik-ijro: Running… (the code executes in real time; interact with the buttons and sliders)');
 raf=requestAnimationFrame(loopRender);
-try{ await exec(false); status(':ik-ok: Dastur tugadi.','ok'); }
-catch(e){ if(e===STOP) status('To‘xtatildi. millis() = '+Math.floor(rt.t)+' ms.'); else { status(errMsg(e),'err'); if(!(e instanceof CErr||e instanceof RtErr||e instanceof SyntaxError||e instanceof ReferenceError||e instanceof TypeError)) console.error(e); } }
+try{ await exec(false); status(':ik-ok: The program has finished.','ok'); }
+catch(e){ if(e===STOP) status('Stopped. millis() = '+Math.floor(rt.t)+' ms.'); else { status(errMsg(e),'err'); if(!(e instanceof CErr||e instanceof RtErr||e instanceof SyntaxError||e instanceof ReferenceError||e instanceof TypeError)) console.error(e); } }
 running=false; root.querySelector('.a-run').disabled=false; root.querySelector('.a-stop').disabled=true; cancelAnimationFrame(raf); render();
 }
 function stop(){ rt.stopped=true; }
 async function check(){
 if(running){ stop(); await new Promise(function(r){ setTimeout(r,60); }); }
-var T=cfg.tests||[], ok=0, h=''; root.querySelector('.a-chk').disabled=true; status(':ik-kutish: Tekshirilmoqda (virtual vaqtda tez ishga tushiriladi)…'); tests.innerHTML='';
+var T=cfg.tests||[], ok=0, h=''; root.querySelector('.a-chk').disabled=true; status(':ik-kutish: Checking (run quickly in virtual time)…'); tests.innerHTML='';
 for(var i=0;i<T.length;i++){
 var t=T[i], res;
 try{ if(t.pre) t.pre(api); await exec(true,t.ms||3000,t.scen); res=t.check(api); }
-catch(e){ if(e===DONE){ try{ res=t.check(api); }catch(e2){ res='Tekshiruvda xato: '+e2.message; } } else { res=errMsg(e).replace(/:ik-xato: /,''); } }
+catch(e){ if(e===DONE){ try{ res=t.check(api); }catch(e2){ res='Check error: '+e2.message; } } else { res=errMsg(e).replace(/:ik-xato: /,''); } }
 render();
 if(typeof res!=="string"&&res){ ok++; h+='<div class="p">✓ '+esc(t.nom)+'</div>'; } else h+='<div class="f">✗ '+esc(t.nom)+(typeof res==='string'?' — '+res:'')+'</div>';
 tests.innerHTML=h;
 }
 root.querySelector('.a-chk').disabled=false;
-if(ok===T.length){ status(':ik-tabrik: Barcha talablar bajarildi! '+(cfg.xp?'<span class="xp">+'+cfg.xp+' XP</span>':''),'ok'); }
-else status(':ik-ogoh: '+ok+'/'+T.length+' Read the messages, fix the code and check again.','err');
-try{ if(window.KG&&window.KG.setScore) window.KG.setScore('ard-'+(root.id||''),ok,T.length,cfg.title?String(cfg.title).replace(/<[^>]+>/g,''):'Arduino topshiriq'); }catch(e){}
+if(ok===T.length){ status(':ik-tabrik: All requirements are met! '+(cfg.xp?'<span class="xp">+'+cfg.xp+' XP</span>':''),'ok'); }
+else status(':ik-ogoh: '+ok+'/'+T.length+' requirements met. Read the messages, fix the code and check again.','err');
+try{ if(window.KG&&window.KG.setScore) window.KG.setScore('ard-'+(root.id||''),ok,T.length,cfg.title?String(cfg.title).replace(/<[^>]+>/g,''):'Arduino task'); }catch(e){}
 }
 var api={ rt:rt, get t(){ return rt.t; }, get ser(){ return rt.ser; }, part:function(type,i){ var c=0; for(var k=0;k<rt.parts.length;k++){ if(rt.parts[k].type===type){ if(c===(i||0)) return rt.parts[k]; c++; } } return null; },
 lcd:function(r){ var p=api.part('lcd'); return p?p.text(r):''; }, pin:function(p){ var o=rt.pins[p]; return o?o.out:0; }, mode:function(p){ var o=rt.pins[p]; return o?o.mode:-1; }, pwm:function(p){ var o=rt.pins[p]; return o?o.pwm:-1; },
@@ -1261,9 +1261,9 @@ press:function(p,d){ var o=rt.P(p); var bt=null; rt.parts.forEach(function(q){ i
 analog:function(p,v){ rt.P(p).ain=v/1023; }, send:function(x){ rt.sin+=x; }, i2cLog:function(){ return rt.i2cLog; }, spiLog:function(){ return rt.spiLog; }, notes:function(){ return rt.notes; } };
 root.querySelector('.a-run').addEventListener('click',function(){ run(); });
 root.querySelector('.a-stop').addEventListener('click',stop);
-root.querySelector('.a-rst').addEventListener('click',function(){ if(confirm('Do you want to revert the code back to its original state? Your changes will be deleted.')){ ta.value=code0; try{ localStorage.removeItem(key); }catch(e){} } });
+root.querySelector('.a-rst').addEventListener('click',function(){ if(confirm('Restore the original code? Your changes will be lost.')){ ta.value=code0; try{ localStorage.removeItem(key); }catch(e){} } });
 var cb=root.querySelector('.a-chk'); if(cb) cb.addEventListener('click',check);
-var sb=root.querySelector('.a-sol'); if(sb) sb.addEventListener('click',function(){ if(confirm('Try it yourself first! Do you want to see the solution anyway? (Your code will be replaced.)')){ ta.value=yS.textContent.replace(/^\s*\n/,'').replace(/\s+$/,'')+'\n'; try{ localStorage.setItem(key,ta.value); }catch(e){} } });
+var sb=root.querySelector('.a-sol'); if(sb) sb.addEventListener('click',function(){ if(confirm('Try it yourself first! Show the solution anyway? (Your code will be replaced.)')){ ta.value=yS.textContent.replace(/^\s*\n/,'').replace(/\s+$/,'')+'\n'; try{ localStorage.setItem(key,ta.value); }catch(e){} } });
 var cl=root.querySelector('.a-clr'); if(cl) cl.addEventListener('click',function(){ rt.ser=''; if(pre) pre.textContent=''; });
 var snd=root.querySelector('.a-send'); if(snd){ var inp=root.querySelector('.a-sin input'); function send(){ rt.sin+=inp.value+'\n'; rt.out(''); inp.value=''; } snd.addEventListener('click',send); inp.addEventListener('keydown',function(e){ if(e.key==='Enter') send(); }); }
 attach(); render();
@@ -1278,16 +1278,16 @@ window[NS]={tokenize:tokenize,mount:mount,translate:translate,PARTS:PARTS,CLASSF
   <p class="lead-p">First try to recall the meaning of the term yourself, then click the card to check.</p>
   <div class="w-flip" data-title="10 key terms"><script type="application/json">
   [
-   {"t":"Sequential connection (serial)","d":"Bitlar bitta liniya orqali birin-ketin uzatiladi. Sim kam, masofa uzoqroq; mikrokontrollerlarda asosiy usul."},
-   {"t":"Sinxron / asinxron","d":"Synchronous communication has a separate clock line (SPI, I2C). Asynchronous communication does not have a clock mutually agreed upon rate (UART)."},
-   {"t":"Baud rate","d":"Bir soniyada uzatiladigan signal birliklari soni. UART’da 1 baud = 1 bit/s. Masalan, 9600 baud — bir bit ≈104 µs."},
-   {"t":"UART","d":"Universal Asynchronous Receiver-Transmitter: TX and RX lines, starting bit + 59 data bit + paired + stop bit."},
-   {"t":"SPI","d":"Serial Peripheral Interface: SCLK, MOSI, MISO, CS. Fast, full duplex, with one master and several slaves."},
-   {"t":"I2C (TWI)","d":"Inter-Integrated Circuit: SDA and SCL two wires. Each device has a 7-bit address, dozens of devices on one circuit."},
-   {"t":"Master / Slave","d":"The device that controls the connection and the device that responds to it. In newer documentation, this is called a controller/peripheral (target)."},
-   {"t":"ACK / NACK","d":"In I2C, the confirmation bit after each byte is ACK (accepted) if the receiver pulls SDA down; otherwise NACK."},
-   {"t":"Pull-up rezistor","d":"A resistor that keeps the line HIGH at rest. It is mandatory in I2C (usually 4.7 kΩ) because outputs are open-drain."},
-   {"t":"Mantiqiy analizator","d":"A measuring instrument that records several lines of digits simultaneously and displays protocol bits and bytes."}
+   {"t":"Serial communication","d":"Bits are sent one after another over one line. Fewer wires and longer distance; the main method in microcontrollers."},
+   {"t":"Synchronous / asynchronous","d":"Synchronous communication has a separate clock line (SPI, I2C). Asynchronous has no clock: both sides agree on the speed in advance (UART)."},
+   {"t":"Baud rate","d":"The number of signal units sent per second. In UART 1 baud = 1 bit/s. For example, at 9600 baud one bit ≈104 µs."},
+   {"t":"UART","d":"Universal Asynchronous Receiver-Transmitter: TX and RX lines, start bit + 5–9 data bits + parity + stop bit."},
+   {"t":"SPI","d":"Serial Peripheral Interface: SCLK, MOSI, MISO, CS. Fast, full duplex, one master and several slaves."},
+   {"t":"I2C (TWI)","d":"Inter-Integrated Circuit: SDA and SCL, two wires. Each device has a 7-bit address; dozens of devices on one bus."},
+   {"t":"Master / Slave","d":"The device that controls communication (supplies the clock) and the device that responds to it. Newer documents say controller / peripheral (target)."},
+   {"t":"ACK / NACK","d":"The acknowledge bit after each byte in I2C: if the receiver pulls SDA low it is ACK (received), if not it is NACK."},
+   {"t":"Pull-up resistor","d":"A resistor that holds the line HIGH by default. It is mandatory in I2C (usually 4.7 kΩ) because the outputs are open-drain."},
+   {"t":"Logic analyzer","d":"A measuring instrument that records several digital lines at once and shows protocol bits and bytes."}
   ]
   </script></div>
 </section>
@@ -1330,9 +1330,9 @@ window[NS]={tokenize:tokenize,mount:mount,translate:translate,PARTS:PARTS,CLASSF
   </tbody></table></div>
 
   <div class="w-tf" data-title="Quick check: Topic 10.1"><script type="application/json">
-  [{"s":"UART is a synchronous protocol because it has its own clock line.","a":false,"e":"UART is asynchronous: there are no clock lines, the parties agree on a baud rate in advance."},
-   {"s":"In I2C, the device is selected by its address, while in SPI it's selected via a separate CS line.","a":true,"e":"That's why I2C doesn't need an extra wire to connect multiple devices, whereas SPI needs a CS for each slave."},
-   {"s":"On Arduino Uno, pins D0 and D1 can also be used with a Serial Monitor via USB.","a":true,"e":"So if another device connects to them, the code upload and Serial Monitor can interfere."}]
+  [{"s":"UART is a synchronous protocol because it has a separate clock line.","a":false,"e":"UART is asynchronous: there is no clock line and the sides agree on the baud rate in advance."},
+   {"s":"In I2C a device is selected by address, in SPI by a separate CS line.","a":true,"e":"That is why adding many devices to I2C needs no extra wires, while SPI needs a CS for each slave."},
+   {"s":"On the Arduino Uno pins D0 and D1 are also used with Serial Monitor over USB.","a":true,"e":"So if another device is connected to them, code upload and Serial Monitor may be disturbed."}]
   </script></div>
 </section>
 
@@ -1378,12 +1378,12 @@ window[NS]={tokenize:tokenize,mount:mount,translate:translate,PARTS:PARTS,CLASSF
       var step=bitT/8; while(tt<end){ if(lv(tt)===0){ var c=0; for(var i=0;i<8;i++){ if(lv(tt+bitT*(1.5+i))) c|=1<<i; } var stopAt=tt+bitT*(9.5+(o.parity?1:0)); var fe=lv(stopAt)!==1; out.push({c:c,fe:fe}); tt=stopAt+bitT*0.5; if(fe){ while(tt<end&&lv(tt)===0) tt+=step; } } else tt+=step; } return out; }
     function upd(){
       var txt=t.value||'A', bytes=[].map.call(txt,function(ch){ return ch.charCodeAt(0)&255; }), baud=+b.value, o={bit:1,parity:p.value,stop:+s.value,idle:1};
-      var U=A.wave.uart(bytes,o); A.wave.canvas(cv,[{name:'TX',pts:U.pts,labels:U.labels}],{t0:0,t1:U.end,lh:56,unit:'1 bo‘lak = 1 bit = '+(1e6/baud).toFixed(2)+' µs'});
+      var U=A.wave.uart(bytes,o); A.wave.canvas(cv,[{name:'TX',pts:U.pts,labels:U.labels}],{t0:0,t1:U.end,lh:56,unit:'1 slot = 1 bit = '+(1e6/baud).toFixed(2)+' µs'});
       var nb=1+8+(o.parity?1:0)+o.stop, us=1e6/baud;
-      info.innerHTML=bytes.map(function(c){ var bn=c.toString(2); while(bn.length<8) bn='0'+bn; return '«'+String.fromCharCode(c)+'» = '+h2(c)+' = 0b'+bn+' → line (LSB first): '+bn.split('').reverse().join(''); }).join('<br>')+'<br>Kadr: '+nb+' bit · time '+us.toFixed(2)+' µs · bayt vaqti '+(nb*us/1000).toFixed(3)+' ms · maximum speed ≈ '+Math.floor(baud/nb)+' bayt/s';
+      info.innerHTML=bytes.map(function(c){ var bn=c.toString(2); while(bn.length<8) bn='0'+bn; return '«'+String.fromCharCode(c)+'» = '+h2(c)+' = 0b'+bn+' → on the line (LSB first): '+bn.split('').reverse().join(''); }).join('<br>')+'<br>Frame: '+nb+' bits · bit time '+us.toFixed(2)+' µs · byte time '+(nb*us/1000).toFixed(3)+' ms · maximum speed ≈ '+Math.floor(baud/nb)+' bytes/s';
       var ratio=baud/(+r.value); var D=decode(U.pts,U.end,ratio,o);
-      if(ratio===1) rx.innerHTML=':ik-ok: Qabul qilindi: «'+D.map(function(d){ return String.fromCharCode(d.c); }).join('')+'» — tezliklar mos.';
-      else rx.innerHTML=':ik-xato: Qabul qiluvchi '+r.value+' listening in baud → received bytes: '+(D.length?D.map(function(d){ return h2(d.c)+(d.fe?'(kadr xatosi)':''); }).join(' '):'hech narsa')+' — «'+D.map(function(d){ var c=d.c; return c>=32&&c<127?String.fromCharCode(c):'?'; }).join('')+'. Here are some weird signs!';
+      if(ratio===1) rx.innerHTML=':ik-ok: Received: “'+D.map(function(d){ return String.fromCharCode(d.c); }).join('')+'”: the speeds match.';
+      else rx.innerHTML=':ik-xato: Receiver '+r.value+' listening at this baud → bytes received: '+(D.length?D.map(function(d){ return h2(d.c)+(d.fe?'(framing error)':''); }).join(' '):'nothing')+' — «'+D.map(function(d){ var c=d.c; return c>=32&&c<127?String.fromCharCode(c):'?'; }).join('')+'”. There are your “strange characters”!';
     }
     [t,b,p,s,r].forEach(function(e){ e.addEventListener('input',upd); e.addEventListener('change',upd); });
     upd(); window.addEventListener('resize',upd);
@@ -1486,14 +1486,14 @@ void loop() {
   <script>
   (function(){ var A=window.m10ARD; if(!A) return;
     function seq(list){ var k=0; return function(io,t){ while(k<list.length&&t>=list[k][0]){ io.send(list[k][1]); k++; } }; }
-    A.mount('m10-ser',{title:'Serial commands: ON / OFF / HOLD',serialIn:true,xp:20,rows:24,
-      parts:[{t:'led',pin:13,color:'#FBBF24',label:'Chiroq (D13)'}],
+    A.mount('m10-ser',{title:'Serial commands: ON / OFF / HOLAT',serialIn:true,xp:20,rows:24,
+      parts:[{t:'led',pin:13,color:'#FBBF24',label:'Lamp (D13)'}],
       tests:[
-        {nom:'The ON command turns the light on',ms:800,pre:function(){ this.scen=seq([[200,'ON\n']]); },scen:null,check:function(io){ return io.pin(13)===1||'D13 LOW qoldi'; }},
-        {nom:'The OFF command turns off the light',ms:800,pre:function(){ this.scen=seq([[100,'ON\n'],[300,'OFF\n']]); },check:function(io){ return io.pin(13)===0||'D13 HIGH qoldi'; }},
-        {nom:'HOLAT → LED: ON (when on)',ms:800,pre:function(){ this.scen=seq([[100,'ON\n'],[300,'HOLAT\n']]); },check:function(io){ return io.ser.indexOf('LED: ON')>=0||'LED: No ON in the reply'; }},
-        {nom:'HOLAT → LED: OFF (on or off)',ms:800,pre:function(){ this.scen=seq([[300,'HOLAT\n']]); },check:function(io){ return io.ser.indexOf('LED: OFF')>=0||'LED: No OFF in the reply'; }},
-        {nom:'Reply to unknown command',ms:800,pre:function(){ this.scen=seq([[300,'SALOM\n']]); },check:function(io){ return io.ser.indexOf('Noma')>=0||'No response to unknown command'; }}
+        {nom:'The ON command switches the light on',ms:800,pre:function(){ this.scen=seq([[200,'ON\n']]); },scen:null,check:function(io){ return io.pin(13)===1||'D13 stayed LOW'; }},
+        {nom:'The OFF command switches the light off',ms:800,pre:function(){ this.scen=seq([[100,'ON\n'],[300,'OFF\n']]); },check:function(io){ return io.pin(13)===0||'D13 stayed HIGH'; }},
+        {nom:'HOLAT → “LED: ON” (when it is on)',ms:800,pre:function(){ this.scen=seq([[100,'ON\n'],[300,'HOLAT\n']]); },check:function(io){ return io.ser.indexOf('LED: ON')>=0||'the reply has no “LED: ON”'; }},
+        {nom:'HOLAT → “LED: OFF” (when it is off)',ms:800,pre:function(){ this.scen=seq([[300,'HOLAT\n']]); },check:function(io){ return io.ser.indexOf('LED: OFF')>=0||'the reply has no “LED: OFF”'; }},
+        {nom:'Reply to an unknown command',ms:800,pre:function(){ this.scen=seq([[300,'SALOM\n']]); },check:function(io){ return io.ser.indexOf('Noma')>=0||'no reply to an unknown command'; }}
       ]});
   })();
   </script>
@@ -1554,7 +1554,7 @@ print(f"Maksimal tezlik: {baud // bitlar} bayt/s")
     var mo=w.querySelector('.sp-mo'), mi=w.querySelector('.sp-mi'), md=w.querySelector('.sp-md'), or=w.querySelector('.sp-or'), cv=w.querySelector('.sp-cv'), inf=w.querySelector('.sp-i');
     function num(s){ s=String(s).trim(); var v=/^0x/i.test(s)?parseInt(s,16):/^0b/i.test(s)?parseInt(s.slice(2),2):parseInt(s,10); return isNaN(v)?0:v&255; }
     function upd(){ var a=num(mo.value), b=num(mi.value), m=+md.value, o=+or.value; var W=A.wave.spi([a],[b],m,o); A.wave.canvas(cv,W.lanes,{t0:0,t1:W.end,lh:34});
-      inf.innerHTML='The yellow dots are the sampling fronts. <b>'+A.hex2(a)+'</b>, at the same time accepted: <b>'+A.hex2(b)+'</b> → <code>byte javob = SPI.transfer('+A.hex2(a)+');</code> javob = '+A.hex2(b)+'.'; }
+      inf.innerHTML='The yellow dots are the sampling edges. The master sent: <b>'+A.hex2(a)+'</b>, and at the same time received: <b>'+A.hex2(b)+'</b> → <code>byte javob = SPI.transfer('+A.hex2(a)+');</code> javob = '+A.hex2(b)+'.'; }
     [mo,mi,md,or].forEach(function(e){ e.addEventListener('input',upd); e.addEventListener('change',upd); });
     upd(); window.addEventListener('resize',upd);
   })();
@@ -1618,10 +1618,10 @@ void loop() {
   (function(){ var A=window.m10ARD; if(!A) return;
     var lg=[]; function rec(io,t){ lg.push([t,io.part('sr595').byte(0)]); }
     function at(x){ for(var i=0;i<lg.length;i++) if(lg[i][0]>=x) return lg[i][1]; return -1; }
-    A.mount('m10-sr',{title:'SPI shift register: binary counter',xp:20,rows:20,serial:false,
+    A.mount('m10-sr',{title:'SPI shift register: a binary counter',xp:20,rows:20,serial:false,
       parts:[{t:'sr595',data:11,clock:13,latch:10},{t:'la',bus:'spi'}],
-      tests:[{nom:'Values are 0, 1, 2, 3 ... (every 100 ms)',ms:1250,pre:function(){ lg=[]; },scen:rec,check:function(){ for(var k=0;k<12;k++){ var v=at(k*100+50); if(v!==k) return (k*100)+'–'+(k*100+100)+' ms oralig‘ida '+v+' (kutilgan '+k+')'; } return true; }},
-             {nom:'Returns to 0 after 255',ms:25800,pre:function(){ lg=[]; },scen:rec,check:function(){ var a=at(25550), b=at(25650); return (a===255&&b===0)||('25,5 s da '+a+', keyin '+b+' (255 → 0 kutilgan)'); }}]});
+      tests:[{nom:'Values 0, 1, 2, 3 … (every 100 ms)',ms:1250,pre:function(){ lg=[]; },scen:rec,check:function(){ for(var k=0;k<12;k++){ var v=at(k*100+50); if(v!==k) return (k*100)+'–'+(k*100+100)+' ms interval: '+v+' (expected '+k+')'; } return true; }},
+             {nom:'after 255 it returns to 0',ms:25800,pre:function(){ lg=[]; },scen:rec,check:function(){ var a=at(25550), b=at(25650); return (a===255&&b===0)||('25,5 s da '+a+', then '+b+' (255 → 0 expected)'); }}]});
   })();
   </script>
 
@@ -1650,13 +1650,13 @@ void loop() {
   <script>
   (function(){
     var w=document.getElementById('m10-i2c'), A=window.m10ARD; if(!w||!A) return;
-    var DEV={0x27:'LCD adapter (PCF8574) is also available .',0x3C:'OLED SSD1306',0x48:'LM75 temperature sensor is',0x68:'MPU-6050'};
+    var DEV={0x27:'LCD adapter (PCF8574)',0x3C:'OLED SSD1306',0x48:'LM75 temperature sensor',0x68:'MPU-6050'};
     var a=w.querySelector('.ic-a'), rw=w.querySelector('.ic-rw'), d=w.querySelector('.ic-d'), cv=w.querySelector('.ic-cv'), inf=w.querySelector('.ic-i');
     function num(s){ s=String(s).trim(); var v=/^0x/i.test(s)?parseInt(s,16):parseInt(s,10); return isNaN(v)?0:v; }
     function upd(){ var ad=num(a.value)&127, r=+rw.value, bytes=d.value.split(/[\s,]+/).filter(Boolean).slice(0,3).map(function(x){ return num(x)&255; });
       if(r) bytes=ad===0x48?[0x18,0xA0]:[0x00]; var ok=!!DEV[ad]; var acks=[ok].concat(bytes.map(function(_,i){ return r?(i<bytes.length-1):true; }));
       var W=A.wave.i2c(ad,r,ok?bytes:[],ok?acks:[false]); A.wave.canvas(cv,W.lanes,{t0:0,t1:W.end,lh:46,lf:'9px'});
-      var first=(ad<<1)|r; inf.innerHTML='First byte: location '+A.hex2(ad)+' ≪ 1 | R/W('+r+') = <b>'+A.hex2(first)+'</b><br>'+(ok?':ik-ok: '+A.hex2(ad)+' — '+DEV[ad]+' ACK berdi.'+(r?(ad===0x48?' LM75 javobi 0x18 0xA0 → (0x18A0 ≫ 5) × 0,125 = <b>'+(((0x18A0)>>5)*0.125)+' and °C</b>. Master returns NACK after the last byte enough.':' The master returns NACK after the last byte.'):' Arduino’da: Wire.beginTransmission('+A.hex2(ad)+'); Wire.write(…); Wire.endTransmission(); → 0'):':ik-xato: '+A.hex2(ad)+' manzilda qurilma yo‘q — NACK. Wire.endTransmission() 2 qaytaradi.'); }
+      var first=(ad<<1)|r; inf.innerHTML='First byte: the address '+A.hex2(ad)+' ≪ 1 | R/W('+r+') = <b>'+A.hex2(first)+'</b><br>'+(ok?':ik-ok: '+A.hex2(ad)+' — '+DEV[ad]+' returned an ACK.'+(r?(ad===0x48?' LM75 javobi 0x18 0xA0 → (0x18A0 ≫ 5) × 0,125 = <b>'+(((0x18A0)>>5)*0.125)+' °C</b>. After the last byte the master sends NACK: “enough”.':' The master sends NACK after the last byte.'):' In Arduino: Wire.beginTransmission('+A.hex2(ad)+'); Wire.write(…); Wire.endTransmission(); → 0'):':ik-xato: '+A.hex2(ad)+' is an address with no device: NACK. Wire.endTransmission() returns 2.'); }
     [a,rw,d].forEach(function(e){ e.addEventListener('input',upd); e.addEventListener('change',upd); });
     upd(); window.addEventListener('resize',upd);
   })();
@@ -1722,10 +1722,10 @@ void loop() {
   </div>
   <script>
   (function(){ var A=window.m10ARD; if(!A) return;
-    A.mount('m10-scan',{title:'I2C skaner',xp:15,rows:24,
+    A.mount('m10-scan',{title:'I2C scanner',xp:15,rows:24,
       parts:[{t:'lcd',i2c:0x27},{t:'i2c',dev:'lm75',addr:0x48},{t:'i2c',dev:'mpu6050',addr:0x68},{t:'la',bus:'i2c'}],
-      tests:[{nom:'3 devices found',ms:400,check:function(io){ return /Jami: 3/.test(io.ser)||'«Jami: 3» chiqmadi'; }},
-             {nom:'Addresses and names: 0x27 LCD, 0x48 LM75, 0x68 MPU6050',ms:400,check:function(io){ var s=io.ser; var m=['0x27 LCD','0x48 LM75','0x68 MPU6050'].filter(function(x){ return s.indexOf(x)<0; }); return !m.length||('topilmadi: '+m.join(', ')); }}]});
+      tests:[{nom:'3 devices found',ms:400,check:function(io){ return /Jami: 3/.test(io.ser)||'“Jami: 3” was not printed'; }},
+             {nom:'Addresses and names: 0x27 LCD, 0x48 LM75, 0x68 MPU6050',ms:400,check:function(io){ var s=io.ser; var m=['0x27 LCD','0x48 LM75','0x68 MPU6050'].filter(function(x){ return s.indexOf(x)<0; }); return !m.length||('not found: '+m.join(', ')); }}]});
   })();
   </script>
 
@@ -1756,17 +1756,17 @@ print("Odatiy tanlov 4.7 kOm (100 kHz) yoki 2.2 kOm (400 kHz)")
     <tr><td>Typical devices</td><td>computer (USB-Serial), GPS, GSM, Bluetooth HC-05</td><td>SD card, TFT display, MAX7219, RFID RC522, LoRa</td><td>LCD adapter, OLED, BME280, MPU-6050, DS3231 clock</td></tr>
   </tbody></table></div>
   <div class="grid c3">
-    <div class="feature"><div class="ic">It is</div><h4>Choose UART if…</h4><p>two devices (computer, GPS, another board) talk to each other and there is no clock wire.</p></div>
-    <div class="feature"><div class="ic">S is</div><h4>Choose SPI if…</h4><p>speed matters: images to a display, a log to an SD card, a radio module.</p></div>
-    <div class="feature"><div class="ic">I to</div><h4>Choose I2C if…</h4><p>pins are few and there are many slow sensors: temperature, humidity, light, clock, display.</p></div>
+    <div class="feature"><div class="ic">U</div><h4>Choose UART if…</h4><p>two devices (computer, GPS, another board) talk to each other and there is no clock wire.</p></div>
+    <div class="feature"><div class="ic">S</div><h4>Choose SPI if…</h4><p>speed matters: images to a display, a log to an SD card, a radio module.</p></div>
+    <div class="feature"><div class="ic">I</div><h4>Choose I2C if…</h4><p>pins are few and there are many slow sensors: temperature, humidity, light, clock, display.</p></div>
   </div>
   <div class="w-match" data-title="Which protocol does the device use?"><script type="application/json">
-  [["Serial Monitor with Computer","UART"],["microSD card module included","SPI"],["DS3231 real time clock","I2C"],["The MAX7219 LED matrix","SPI"],["The NEO-6M GPS module is","UART"],["BH1750 light sensor","I2C"]]
+  [["Serial Monitor with a computer","UART"],["microSD card module","SPI"],["DS3231 real-time clock","I2C"],["MAX7219 LED matrix","SPI"],["NEO-6M GPS module","UART"],["BH1750 light sensor","I2C"]]
   </script></div>
   <div class="w-trials" data-title="Predict: protocol problems"><script type="application/json">
-  [{"t":"Two I2C devices have the same address","task":"<p>Two identical BH1750s (both 0x23) were attached to the frame.</p>","predict":{"q":"Nima bo‘ladi?","o":["Both work","They're both responding at the same time, so data is corrupted.","The Arduino itself gives you a new address","The board turns off and the Arduino reboots"],"a":1},"result":"Ma’lumotlar to‘qnashadi.","why":"In I2C, the device is only differentiated by its location. Most daters have a pin that switches between addresses: ADDR → 0x5C in BH1750.","more":"An I2C multiplexer (e.g., TCA9548A) is used if the address does not change."},
-   {"t":"Connect TX to TX","task":"<p>Arduino TX → GPS TX, and Arduino RX → GPS RX.</p>","predict":{"q":"Natija?","o":["Ishlaydi","Nothing is coming","The data comes twice as fast","Arduino only sends"],"a":1},"result":"Aloqa yo‘q.","why":"The two transmitters are facing each other, and the two receivers are facing each other.","more":"In addition, the GND must be common and voltage levels (5 V / 3.3 V) compatible."},
-   {"t":"Forget the CS in SPI","task":"<p>Kodda <code>digitalWrite(CS, LOW)</code> yo‘q, faqat <code>SPI.transfer(0x55)</code>.</p>","predict":{"q":"What does Slave do?","o":["Accepts bytes","E’tibor bermaydi","Sends the response twice","Qayta yuklanadi"],"a":1},"result":"If slave is not selected it ignores the byte, and MISO will be in a high impedance state.","why":"The SPI slave only sounds when CS is LOW.","more":"For many modules, the elevated front of the CS is also important: for example, the 74HC595 and MAX7219 use data received at that moment."}]
+  [{"t":"Two I2C devices have the same address","task":"<p>Two identical BH1750s (both 0x23) were connected to the bus.</p>","predict":{"q":"What happens?","o":["Both work","Both respond at the same time and the data is corrupted","Arduino assigns a new address by itself","The bus shuts off and the Arduino reboots"],"a":1},"result":"The data collides.","why":"In I2C devices are told apart only by address. Many sensors have a pin that changes it: ADDR on the BH1750 → 0x5C.","more":"If the address cannot be changed, an I2C multiplexer (for example TCA9548A) is used."},
+   {"t":"Connecting TX to TX","task":"<p>Arduino TX → GPS TX, Arduino RX → GPS RX.</p>","predict":{"q":"Result?","o":["Works","Nothing arrives","Data arrives twice as fast","Only the Arduino transmits"],"a":1},"result":"There is no communication.","why":"The two transmitters face each other, and so do the two receivers. Correct: TX → RX, RX ← TX.","more":"Besides, GND must be common and the voltage levels (5 V / 3.3 V) must match."},
+   {"t":"Forgetting CS in SPI","task":"<p>The code has no <code>digitalWrite(CS, LOW)</code>, only <code>SPI.transfer(0x55)</code>.</p>","predict":{"q":"What does the slave do?","o":["It receives the byte","It ignores it","It sends the reply twice","It reboots"],"a":1},"result":"The slave is not selected: it ignores the byte and MISO stays in high impedance.","why":"In SPI a slave “listens” only while CS is LOW.","more":"For many modules the rising edge of CS also matters: for example, the 74HC595 and MAX7219 apply the received data exactly then."}]
   </script></div>
 </section>
 
@@ -1799,27 +1799,27 @@ print("Odatiy tanlov 4.7 kOm (100 kHz) yoki 2.2 kOm (400 kHz)")
     <div><span class="e">:ik-mashina:</span><b>Car</b>Sensors and control units talk over serial buses such as CAN and LIN: the idea is exactly the same.</div>
   </div>
   <div class="w-tf" data-title="True or false?"><script type="application/json">
-  [{"s":"In UART, data bits are sent starting with the largest bit (MSB).","a":false,"e":"LSB is first in UART. MSB is first in I2C and (usually) SPI."},
-   {"s":"In SPI, the master receives a byte from the slave at the same time as it sends a byte.","a":true,"e":"Full duplex: one bit is exchanged through MOSI and MISO at each beat."},
-   {"s":"I2C lines work reliably without pull-up resistors.","a":false,"e":"Open-drain chiqishlar liniyani faqat pastga tortadi; HIGH holatni pull-up ta’minlaydi. Ko‘p modullarda pull-up plataning o‘zida bor."},
-   {"s":"The first byte when writing to a 0x27-addressed device is 0x4E.","a":true,"e":"0x27 ≪ 1 = 0x4E, oxirgi bit W = 0. O‘qishda 0x4F."},
-   {"s":"At 115200 baud, you can transmit about 11,520 bytes per second in 8N1 mode.","a":true,"e":"115200 / 10 = 11520 bayt/s."}]
+  [{"s":"In UART the data bits are sent starting from the most significant bit (MSB).","a":false,"e":"In UART the LSB goes first. In I2C and (usually) SPI the MSB goes first."},
+   {"s":"In SPI, while the master is sending a byte it simultaneously receives a byte from the slave.","a":true,"e":"Full duplex: on every clock one bit is exchanged on each of MOSI and MISO."},
+   {"s":"I2C lines work reliably even without pull-up resistors.","a":false,"e":"Open-drain outputs only pull the line low; the pull-up provides the HIGH level. Many modules have pull-ups on the board itself."},
+   {"s":"When writing to a device with address 0x27 the first byte is 0x4E.","a":true,"e":"0x27 ≪ 1 = 0x4E, the last bit W = 0. When reading it is 0x4F."},
+   {"s":"At 115200 baud in 8N1 mode about 11 520 bytes/s can be sent.","a":true,"e":"115200 / 10 = 11520 bytes/s."}]
   </script></div>
 </section>
 
 <section class="sec" data-toc="Final test" data-sub="Assessment">
   <h2>Final test</h2>
   <div class="w-quiz" data-title="Final test for Lecture 10"><script type="application/json">
-  [{"q":"Which protocol is asynchronous ?","o":["UART","SPI","I2C","Barchasi sinxron"],"a":0,"e":"In UART, the parties agree on a baud rate; there's no clock."},
-   {"q":"In 8N1, how many bits does one byte take?","o":["10","8","9","11"],"a":0,"e":"Start 1 + ma’lumot 8 + stop 1 = 10."},
-   {"q":"One bit at 9600 bytes is approximately:","o":["104 µs","9,6 ms","1 µs","960 µs"],"a":0,"e":"1 / 9600 ≈ 104,17 µs."},
-   {"q":"Correctly connect UART devices:","o":["TX → RX, RX ← TX, GND overall","TX → TX, RX → RX","TX → RX only","TX → SCL, RX → SDA"],"a":0,"e":"The transmitter is common to the receiver, of course."},
-   {"q":"When is a slave selected in SPI?","o":["When the CS line is LOW","When the CS line is HIGH","Address matches","When MISO is HIGH"],"a":0,"e":"CS (SS) active low ."},
-   {"q":"The MOSI pin of the SPI on Arduino Uno is:","o":["D11","D13","D12","A4"],"a":0,"e":"D11 MOSI, D12 MISO, D13 SCK, D10 SS."},
-   {"q":"How do you create a START state in I2C?","o":["SDA 1 → 0 when SCL is HIGH","SDA 0 → 1 when SCL is LOW","SCL 1 → 0 when SDA is HIGH","When CS is LOW"],"a":0,"e":"STOP is SCL HIGH while SDA is 0 → 1."},
-   {"q":"If you don't know the location of an I2C device, the fastest way is to:","o":["Run the I2C scanner program","Manually write all 256 addresses","Remove the pull-up resistor","Changing the baud rate"],"a":0,"e":"The scanner looks at each address and produces an ACK."},
-   {"q":"Wire.endTransmission() 2 qaytardi. Bu nimani bildiradi?","o":["NACK arrived at the destination Device did not respond","Hammasi yaxshi","Bufer to‘ldi","NACK has arrived at the data byte"],"a":0,"e":"0 is success, 2 is NACK to destination, 3 is NACK to data."},
-   {"q":"What protocol is typically chosen for TFT displays and SD cards where speed is important?","o":["SPI","I2C","UART","Hech qaysi"],"a":0,"e":"SPI operates at a clock rate of MHz and is fully duplex."}]
+  [{"q":"Which protocol is asynchronous (without a clock line)?","o":["UART","SPI","I2C","All are synchronous"],"a":0,"e":"In UART the sides agree on the baud rate; there is no clock wire."},
+   {"q":"How many bits are sent for one byte in 8N1 format?","o":["10","8","9","11"],"a":0,"e":"Start 1 + data 8 + stop 1 = 10."},
+   {"q":"At 9600 baud one bit lasts about:","o":["104 µs","9,6 ms","1 µs","960 µs"],"a":0,"e":"1 / 9600 ≈ 104,17 µs."},
+   {"q":"The correct way to connect UART devices:","o":["TX → RX, RX ← TX, common GND","TX → TX, RX → RX","Only TX → RX","TX → SCL, RX → SDA"],"a":0,"e":"The transmitter goes to the receiver, and GND must be common."},
+   {"q":"When is a slave considered selected in SPI?","o":["When the CS line is LOW","When the CS line is HIGH","When the address matches","When MISO is HIGH"],"a":0,"e":"CS (SS) is active low."},
+   {"q":"The MOSI pin of SPI on the Arduino Uno:","o":["D11","D13","D12","A4"],"a":0,"e":"D11 MOSI, D12 MISO, D13 SCK, D10 SS."},
+   {"q":"How is the START condition formed in I2C?","o":["SDA 1 → 0 while SCL is HIGH","SDA 0 → 1 while SCL is LOW","SCL 1 → 0 while SDA is HIGH","When CS is LOW"],"a":0,"e":"STOP is SDA 0 → 1 while SCL is HIGH."},
+   {"q":"If you do not know an I2C device’s address, the fastest way:","o":["Run an I2C scanner sketch","Try all 256 addresses by hand","Remove the pull-up resistor","Change the baud rate"],"a":0,"e":"The scanner addresses each address and prints those that answer ACK."},
+   {"q":"Wire.endTransmission() returned 2. What does that mean?","o":["NACK on the address: the device did not answer","Everything is fine","The buffer is full","NACK on a data byte"],"a":0,"e":"0 means success, 2 NACK on the address, 3 NACK on data."},
+   {"q":"Which protocol is usually chosen for speed-critical TFT displays and SD cards?","o":["SPI","I2C","UART","None of them"],"a":0,"e":"SPI runs with a clock in the MHz range and is full duplex."}]
   </script></div>
 </section>
 
@@ -1849,7 +1849,7 @@ print("Odatiy tanlov 4.7 kOm (100 kHz) yoki 2.2 kOm (400 kHz)")
     <li>Using the “Logic Analyzer” part in Wokwi, record one UART or I2C transaction and explain its picture.</li>
   </ol>
   <div class="w-variant" data-title="Individual assignment"><script type="application/json">
-  ["Issiqxona: I2C LCD + harorat datchigi; Serial’dan «LIMIT 30» buyrug‘i bilan ogohlantirish chegarasini o‘zgartirish.","Aqlli uy: I2C OLED’da xonalar holati; Serial buyruqlari «XONA1 ON», «XONA2 OFF» bilan 2 ta LED.","Avtoturargoh: 74HC595 (SPI) orqali 8 ta joy LED’i; Serial’dan «BAND 3» / «BOSH 3» buyruqlari.","Maktab qo‘ng‘irog‘i: I2C LCD’da dars raqami; Serial’dan «VAQT 08:30» kiritiladi, buzzer jiringlaydi.","The grape postcode is verified by OLED (I2C) and Serial KOD 4827 → OPENED.","Fermer nasosi: tuproq namligi (analog) + I2C LCD; Serial’dan «AVTO» / «QO‘LDA» rejimlar.","Metro turnstile: Enter the card ID from the serial, green/red arrows through 74HC595.","Svetofor: 74HC595 (SPI) orqali 6 ta LED (ikki yo‘nalish); Serial’dan «TUNGI» rejim (sariq miltillash).","Laboratory thermometer: reading from LM75 (I2C), CSV series per second to Serial time, temperature.","Sports counter: +1 / -1 from the series, result in a 4-digit indicator (MAX7219, SPI).","Library: The number of available seats in the I2C OLED, from Serial IN/OUT.","Pharmacy refrigerator: If the temperature is above I2C, OGOH will appear on the serial and a flashing LCD."]
+  ["Greenhouse: I2C LCD + temperature sensor; change the warning threshold with the Serial command “LIMIT 30”.","Smart home: room states on an I2C OLED; 2 LEDs controlled by the Serial commands “XONA1 ON” and “XONA2 OFF”.","Car park: 8 space LEDs via a 74HC595 (SPI); Serial commands “BAND 3” / “BOSH 3”.","School bell: lesson number on an I2C LCD; “VAQT 08:30” is entered through Serial and the buzzer rings.","Grape parcel locker: OLED (I2C) and code check through Serial “KOD 4827” → “OCHILDI”.","Farm pump: soil moisture (analog) + I2C LCD; “AVTO” / “QO‘LDA” modes set through Serial.","Metro turnstile: a card ID is entered through Serial; green/red arrows via a 74HC595.","Traffic light: 6 LEDs (two directions) via a 74HC595 (SPI); “TUNGI” mode (blinking yellow) set through Serial.","Lab thermometer: read from an LM75 (I2C) and print a CSV line “vaqt,harorat” to Serial every second.","Sports counter: “+1” / “-1” from Serial, result on a 4-digit indicator (MAX7219, SPI).","Library: number of free seats on an I2C OLED; “KIRDI” / “CHIQDI” from Serial.","Pharmacy refrigerator: when the temperature (I2C) leaves the limits, print “OGOH” to Serial and show a blinking message on the LCD."]
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (individual assignment)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
@@ -2069,7 +2069,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Key terms','Click a card to see its definition');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>click — definition</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' opened';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Expand all'), b=el('button','btn sm','Collapse all'), s=el('button','btn sm','↻ Shuffle'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};
@@ -2192,7 +2192,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Experiments</span><span class="w-title">'+esc(w.dataset.title||'Try it and explain')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Run each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All your marks are saved in this browser.';
+  desc.innerHTML=w.dataset.desc||'Carry out each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All marks are saved in this browser.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Expand all</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

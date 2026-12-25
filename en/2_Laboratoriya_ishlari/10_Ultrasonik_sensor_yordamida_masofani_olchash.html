@@ -650,14 +650,14 @@ code{color:var(--accent)}
   <h2>Key terms</h2>
   <div class="w-flip" data-title="8 terms"><script type="application/json">
   [
-   {"t":"Ultratovush (ultrasound)","d":"A frequency of more than 20 kHz that the human ear cannot hear. <b>40 kHz or more</b> da ishlaydi."},
-   {"t":"The sound of echoes","d":"A sound wave that hits the barrier and is picked up by a sensor on the receiving (R) horn."},
-   {"t":"TRIG (trigger)","d":"The input of the sensor is called the output. <b>10 μs</b> If you give a continuous HIGH pulse, the sensor sends out eight 40 kHz waves."},
-   {"t":"ECHO","d":"Sensor output: HIGH as the sound travels. pulse width (μs) of the sound <b>two-way</b> travel time."},
-   {"t":"pulseIn()","d":"Pin HIGH (yoki LOW) holatda qancha mikrosoniya turganini o‘lchaydigan Arduino funksiyasi: <code>pulseIn(ECHO, HIGH, timeout)</code>."},
-   {"t":"Timeout (time out)","d":"pulseIn() impulsni eng ko‘pi bilan shuncha µs kutadi, kelmasa 0 qaytaradi. Sukut bo‘yicha 1 000 000 µs = 1 s."},
-   {"t":"Mediana filtri","d":"It's better than the average to pick a few measurements and take the middle one."},
-   {"t":"Harorat kompensatsiyasi","d":"The speed of sound is temperature dependent: <code>v ≈ 331,3 + 0,606·T</code> Heat travels the speed of sound."}
+   {"t":"Ultrasound","d":"Sound above 20 kHz that the human ear cannot hear. The HC-SR04 works at <b>40 kHz</b>."},
+   {"t":"Echo","d":"A sound wave reflected back from an obstacle. The sensor “hears” it with its receiver (R) capsule."},
+   {"t":"TRIG (trigger)","d":"The sensor's “fire” input. Given a HIGH pulse lasting at least <b>10 µs</b>, the sensor sends 8 waves at 40 kHz."},
+   {"t":"ECHO","d":"The sensor's output: it stays HIGH while the sound travels there and back. The pulse width (µs) is the sound's <b>round-trip</b> time."},
+   {"t":"pulseIn()","d":"The Arduino function that measures how many microseconds a pin stays HIGH (or LOW): <code>pulseIn(ECHO, HIGH, timeout)</code>."},
+   {"t":"Timeout (waiting limit)","d":"pulseIn() waits for a pulse for at most this many µs and returns 0 if none arrives. The default is 1,000,000 µs = 1 s."},
+   {"t":"Median filter","d":"Sorting several measurements and taking the middle one. It removes random “jumps” (noise) better than averaging."},
+   {"t":"Temperature compensation","d":"The speed of sound depends on temperature: <code>v ≈ 331.3 + 0.606·T</code> m/s. Sound travels faster in warm air."}
   ]
   </script></div>
 </section>
@@ -696,10 +696,10 @@ code{color:var(--accent)}
   </tbody></table></div>
   <div class="callout warn"><span class="ct">When connecting to an ESP32</span><p>The ECHO output of an ordinary HC-SR04 gives <b>5 V</b>, but ESP32 pins are designed for <b>3.3 V</b>. When connecting to an ESP32, put a voltage divider on ECHO (for example, 2.2 kΩ and 3.3 kΩ) or use the <b>HC-SR04P</b> version that runs at 3.3 V.</p></div>
   <div class="w-tf" data-title="Warm-up: 4 ideas"><script type="application/json">
-  [{"s":"The amplitude of the ECHO pulse is equal to the time it takes for sound to travel only through the barrier.","a":false,"e":"Going + going back, so we're dividing by 2 in the formula."},
-   {"s":"HC-SR04 masofani analog kuchlanish ko‘rinishida beradi, uni analogRead() bilan o‘qish kerak.","a":false,"e":"Raqamli impuls beradi — uning davomiyligi <code>pulseIn()</code> bilan o‘lchanadi."},
-   {"s":"An ECHO pulse of 5830 μs corresponds to a distance of about 1 meter.","a":true,"e":"5830 / 58,3 ≈ 100 sm."},
-   {"s":"The same time in summer (+40 °C) and winter (−10 °C) means the same distance.","a":false,"e":"The speed of sound depends on the temperature: ~355.5 m/s at 40 °C, ~325.2 m/s at −10 °C difference ~9%."}]
+  [{"s":"The ECHO pulse width equals only the time the sound takes to reach the obstacle.","a":false,"e":"It is there and back. That is why the formula divides by 2."},
+   {"s":"The HC-SR04 gives distance as an analog voltage that must be read with analogRead().","a":false,"e":"It gives a digital pulse whose duration is measured with <code>pulseIn()</code>."},
+   {"s":"An ECHO pulse of 5830 µs corresponds to a distance of about 1 metre.","a":true,"e":"5830 / 58,3 ≈ 100 sm."},
+   {"s":"In summer (+40 °C) and winter (−10 °C) the same time means the same distance.","a":false,"e":"The speed of sound depends on temperature: about 355.5 m/s at 40 °C and 325.2 m/s at −10 °C, a difference of about 9%."}]
   </script></div>
 </section>
 
@@ -801,10 +801,10 @@ for T in [-10, 0, 10, 20, 30, 40]:
   <h3>Test cases: predict first, then check</h3>
   <p>Carry out each test in the virtual lab above (change the code or move the slider).</p>
   <div class="w-trials" data-title="Say the result in advance"><script type="application/json">
-  [{"t":"Object is too far away","task":"<p>The distance slider <b>430 cm and</b> to (outside the sensor range).</p>","predict":{"q":"What is displayed on the Serial Monitor?","o":["430.00 sm","0.00 sm","About 650 cm incorrectly large number","Hech narsa"],"a":2},"result":"<code>t = 38000 us … masofa = 651.70 sm</code>","why":"Aks-sado kelmasa, ko‘p HC-SR04 modullari ECHO ni ~38 ms HIGH ushlab, keyin tushiradi. pulseIn() shu kenglikni o‘lchaydi — natija «uydirma» 650 sm.","more":"Yechim: timeout bilan <code>pulseIn(ECHO, HIGH, 30000)</code> — 30 ms dan uzoq impuls 0 deb qaytadi, 0 ni esa «diapazondan tashqari» deb talqin qilamiz."},
-   {"t":"There is no TRIG pulse","task":"<p>Kodda <code>digitalWrite(TRIG, HIGH);</code> qatorini izohga oling (<code>//</code>) va ishga tushiring.</p>","predict":{"q":"Nima bo‘ladi?","o":["Distance appears as before","Har 1 soniyada masofa = 0.00","The plate will be frozen","Kompilyatsiya xatosi"],"a":1},"result":"Har ~1,2 s da <code>t = 0 us masofa = 0.00 sm</code>","why":"Sensor «otish» buyrug‘ini olmadi, ECHO hech qachon ko‘tarilmaydi. pulseIn() sukut bo‘yicha 1 s kutib, 0 qaytaradi — dastur sekinlashadi.","more":"That's why in real projects, there is always a timeout."},
-   {"t":"pinMode xatosi","task":"<p><code>pinMode(ECHO, INPUT)</code> ni <code>pinMode(ECHO, OUTPUT)</code> ga almashtiring.</p>","predict":{"q":"Natija?","o":["O‘zgarish yo‘q","Masofa doim 0","The distance is doubled","Warning, but working correctly"],"a":1},"result":"<code>masofa = 0.00 sm</code>","why":"A pin in the output mode does not \"hear\" an external signal, but reads the level that the microcontroller has given it. In a real circuit board this can even cause vibration with the sensor's output, causing excessive noise.","more":"Input is INPUT, output is OUTPUT. This is a basic rule in the GPIO lesson (Lecture 5)."},
-   {"t":"Calculate with integer","task":"<p>Formulani <code>long sm = t / 58;</code> ga almashtiring va masofani 33 sm ga qo‘ying.</p>","predict":{"q":"Nima chiqadi?","o":["33.48","33","34","0"],"a":1},"result":"<code>33</code>","why":"<code>long</code> Whole number: the fraction is discarded (not included). Sufficient for a parking lot, but not for accurate measurement <code>float</code> I need to.","more":"Unknown <code>float</code> It's slower than a whole number (the device doesn't have an FPU), but it won't be noticeable in 200 ms cycles."}]
+  [{"t":"The object is very far away","task":"<p>Set the distance slider to <b>430 cm</b> (beyond the sensor's range).</p>","predict":{"q":"What appears in Serial Monitor?","o":["430.00 sm","0.00 sm","About 650 cm, a wrongly large number","Nothing"],"a":2},"result":"<code>t = 38000 us … masofa = 651.70 sm</code>","why":"With no echo, many HC-SR04 modules hold ECHO HIGH for ~38 ms and then drop it. pulseIn() measures that width, giving a “made-up” 650 cm.","more":"Solution: <code>pulseIn(ECHO, HIGH, 30000)</code> with a timeout: a pulse longer than 30 ms returns 0, and we treat 0 as “out of range”."},
+   {"t":"No TRIG pulse","task":"<p>Comment out the line <code>digitalWrite(TRIG, HIGH);</code> in the code (<code>//</code>) and run it.</p>","predict":{"q":"What happens?","o":["The distance is shown as before","masofa = 0.00 every 1 second","The board freezes","Compile error"],"a":1},"result":"Every ~1.2 s <code>t = 0 us masofa = 0.00 sm</code>","why":"The sensor got no “fire” command, so ECHO never goes high. By default pulseIn() waits 1 s and returns 0, slowing the program down.","more":"That is why a timeout is always given in real projects."},
+   {"t":"pinMode error","task":"Replace <p><code>pinMode(ECHO, INPUT)</code> with <code>pinMode(ECHO, OUTPUT)</code>.</p>","predict":{"q":"Result?","o":["No change","Distance is always 0","The distance doubles","A warning, but it works correctly"],"a":1},"result":"<code>masofa = 0.00 sm</code>","why":"A pin in output mode does not “hear” an external signal: the microcontroller reads the level it set itself. On a real board this even leads to a “tug-of-war” with the sensor's output and excess current.","more":"Inputs are INPUT, outputs are OUTPUT. This is the basic rule from the GPIO lesson (Lecture 5)."},
+   {"t":"Integer arithmetic","task":"<p>Replace the formula with <code>long sm = t / 58;</code> and set the distance to 33 cm.</p>","predict":{"q":"What will be output?","o":["33.48","33","34","0"],"a":1},"result":"<code>33</code>","why":"<code>long</code> is an integer: the fraction is dropped (not rounded). Enough for parking, but precise measurement needs <code>float</code>.","more":"On the Uno <code>float</code> arithmetic is slower than integer (there is no hardware FPU), but in a 200 ms loop this is not noticeable."}]
   </script></div>
 
   <h3>Repeating it in Wokwi and on a real board</h3>
@@ -1177,7 +1177,7 @@ t = int(input())
 T = float(input())
 # v = 331.3 + 0.606 * T  (m/s);  masofa = t * v / 10000 / 2  (sm)
   </script>
-  <script type="application/json" class="testlar">[{"in":"2915\n20","out":"Masofa: 50.1 sm","nom":"20 C, ~50 sm"},{"in":"11348\n35","out":"Masofa: 200.0 sm","nom":"35 C, 2 m"},{"in":"1166\n0","out":"Masofa: 19.3 sm","nom":"0 C"},{"in":"23000\n25","out":"Masofa: 398.4 sm","nom":"chegara yonida"},{"in":"30000\n20","out":"Diapazondan tashqari","nom":"juda uzoq"},{"in":"0\n20","out":"Diapazondan tashqari","nom":"timeout (0)"}]</script>
+  <script type="application/json" class="testlar">[{"in":"2915\n20","out":"Masofa: 50.1 sm","nom":"20 C, ~50 sm"},{"in":"11348\n35","out":"Masofa: 200.0 sm","nom":"35 C, 2 m"},{"in":"1166\n0","out":"Masofa: 19.3 sm","nom":"0 C"},{"in":"23000\n25","out":"Masofa: 398.4 sm","nom":"next to the boundary"},{"in":"30000\n20","out":"Diapazondan tashqari","nom":"too far"},{"in":"0\n20","out":"Diapazondan tashqari","nom":"timeout (0)"}]</script>
   <script type="text/plain" class="yechim">
 t = int(input())
 T = float(input())
@@ -1357,11 +1357,11 @@ void loop() {
 <section class="sec" data-toc="Reinforcement" data-sub="Exercises">
   <h2>Reinforcement</h2>
   <div class="w-quiz" data-title="5 questions"><script type="application/json">
-  [{"q":"The ECHO pulse lasted 1166 μs (20 °C).","o":["20 sm","40 sm","10 sm","117 sm"],"a":0,"e":"1166 / 58,3 ≈ 20 sm."},
-   {"q":"Why is it divisible by 2 in the formula?","o":["The sound goes to a stop and then comes back","The sensor has 2 speakers","TRIG is 2 μs LOW","Arduino with two cores"],"a":0,"e":"ECHO width two-way travel time."},
-   {"q":"<code>pulseIn(ECHO, HIGH, 30000)</code> dagi 30000 nimani bildiradi?","o":["Do not wait longer than 30 ms (timeout)","30 sm chegara","30 kHz chastota","30 ta o‘lchov"],"a":0,"e":"Timeout in μs: returns 0 if the pulse does not end within 30 ms."},
-   {"q":"How is the median filter better than the mean?","o":["One large break does not affect the result","Tezroq hisoblanadi","Requires no memory","Calculates the temperature"],"a":0,"e":"A single error of 650 centimeters dramatically increases the mean, but does not affect the median."},
-   {"q":"What to look for when connecting HC-SR04 to ESP32?","o":["ECHO gives 5 V You need a voltage divider or HC-SR04P","A 220 Ω resistor is required for a TRIG","ESP32 da pulseIn() yo‘q","Sensor needs to be supplied with 12 V"],"a":0,"e":"The ESP32 pins are designed for 3.3 V."}]
+  [{"q":"The ECHO pulse lasted 1166 µs (20 °C). About what is the distance?","o":["20 sm","40 sm","10 sm","117 sm"],"a":0,"e":"1166 / 58,3 ≈ 20 sm."},
+   {"q":"Why does the formula divide by 2?","o":["The sound travels to the obstacle and back","The sensor has 2 capsules","TRIG is LOW for 2 µs","Arduino is dual-core"],"a":0,"e":"The ECHO width is the round-trip travel time."},
+   {"q":"What does 30000 mean in <code>pulseIn(ECHO, HIGH, 30000)</code>?","o":["do not wait longer than 30 ms (timeout)","30 cm threshold","Frequency of 30 kHz","30 measurements"],"a":0,"e":"The timeout is in µs: if the pulse does not finish within 30 ms, 0 is returned."},
+   {"q":"How is a median filter better than the arithmetic mean?","o":["A single large “jump” does not spoil the result","It is computed faster","It needs no memory","It accounts for temperature"],"a":0,"e":"One wrong reading of 650 cm raises the mean sharply but does not affect the median."},
+   {"q":"What must you watch out for when connecting an HC-SR04 to an ESP32?","o":["ECHO gives 5 V, so a voltage divider or HC-SR04P is needed","A 220 Ω resistor on TRIG is mandatory","ESP32 has no pulseIn()","The sensor must be powered from 12 V"],"a":0,"e":"ESP32 pins are designed for 3.3 V."}]
   </script></div>
 </section>
 
@@ -1384,18 +1384,18 @@ void loop() {
   <h2>Independent work</h2>
   <p>Independent work topic from the course syllabus: <b>“Developing a parking assistant device with an ultrasonic sensor.”</b> (6 hours). Assemble your variant's device in Wokwi (or on a real board), write its code, and draw up a connection table and a measurement table with at least 5 points.</p>
   <div class="w-variant" data-title="Individual assignment"><script type="application/json">
-  ["Avtoturargoh: 3 ta LED (yashil/sariq/qizil) va buzzer, chegaralar 150 / 60 / 20 sm. Buzzer ritmi masofaga proporsional (map() bilan).",
-   "Garaj: mashina devorga 25 sm qolganda qizil LED yonib, buzzer 1 s davomida chalinadi; keyin 30 s o‘tib LED avtomatik o‘chadi.",
-   "Suv minorasi: sensor 3 m balandlikdagi idish tepasida. Suv sathini (sm va %) Serial’ga chiqaring; 20% dan kam bo‘lsa — «Nasosni yoqing».",
-   "Grape mail: the display light (LED) with PWM lights up slowly (0 → 255) when a person is approaching 50 cm, and dims slowly if they are moving away.",
-   "The \"Silence\" button next to the school bell: If someone walks more than 3 feet in a hallway, count how many people are walking by and go to Serial.",
-   "Model of a metro turnstile: Entry (green LED 2 s) if the object is closer than 15 cm, counter +1.",
-   "Robot pilesos: If a barrier is detected at 20 cm, type Turn and use 2 LEDs to indicate left/right turn (sequentially).",
-   "Bo‘y o‘lchagich: sensor eshik tepasida (220 sm). Tagida turgan odam bo‘yini hisoblab chiqaring; 5 ta o‘lchov medianasi bilan.",
-   "Greenhouse: As the temperature constant varies between 0...45 °C, draw a table that calculates the distance for the same time at 5 temperatures (Serial).",
-   "Velosiped «ko‘r zona» ogohlantirgichi: orqadan obyekt 2 m dan tez yaqinlashsa (tezlik = Δd/Δt), qizil LED miltillaydi.",
-   "Conveyor: Measure the height of boxes (sensor 100 cm at the top) and divide into 3 categories: low&lt;20), medium (2040), high (&gt;40). Count the number of each category.",
-   "Teremin (musiqa asbobi): qo‘l masofasi 5–50 sm oralig‘ida buzzer chastotasini 200–2000 Hz ga o‘zgartiradi (map())."]
+  ["Car park: 3 LEDs (green/yellow/red) and a buzzer, thresholds 150 / 60 / 20 cm. The buzzer rhythm is proportional to distance (with map()).",
+   "Garage: when the car is 25 cm from the wall, the red LED lights and the buzzer sounds for 1 s; after 30 s the LED goes out automatically.",
+   "Water tower: the sensor is above a 3 m tank. Print the water level (cm and %) to Serial; below 20% print “Nasosni yoqing”.",
+   "Uzum parcel locker: when a person comes within 50 cm, the screen light (LED) fades up with PWM (0 → 255) and fades out as they move away.",
+   "“Silence” sensor by the school bell: if someone passes closer than 1 m in the corridor, count the passers-by and print to Serial.",
+   "Metro turnstile model: an object closer than 15 cm gives “Kirish” (green LED for 2 s) and counter +1. A short signal every 10 people.",
+   "Robot vacuum: when an obstacle is detected at 20 cm, print “Burilish” and show left/right turns with 2 LEDs (alternately).",
+   "Height meter: the sensor is above a door (220 cm). Compute and print the height of the person standing below, using the median of 5 readings.",
+   "Greenhouse: assuming the temperature constant varies from 0 to 45 °C, print (to Serial) a table of distances for the same time at 5 temperatures.",
+   "Bicycle blind-spot warning: if an object approaches from behind faster than 2 m (speed = Δd/Δt), the red LED blinks.",
+   "Conveyor: measure box height (sensor 100 cm above) and sort into 3 classes: low (&lt;20), medium (20–40), tall (&gt;40). Count each class.",
+   "Theremin (a musical instrument): a hand distance of 5–50 cm changes the buzzer frequency over 200–2000 Hz (map())."]
   </script></div>
   <div class="table-wrap"><div class="cap">Assessment criteria (individual assignment)</div>
   <table><thead><tr><th>Criterion</th><th>Points</th></tr></thead><tbody>
@@ -1456,7 +1456,7 @@ void loop() {
 /* ===== Arduino C++ (xavfsiz qism to‘plami) -> JS tarjimon va virtual plata. Darsga xos nusxa: a10 ===== */
 var ARD=(function(){
   var TY='unsigned\\s+long\\s+long|unsigned\\s+long\\s+int|unsigned\\s+long|unsigned\\s+int|unsigned\\s+char|unsigned\\s+short|signed\\s+char|long\\s+long|long\\s+int|short\\s+int|unsigned|int|long|short|char|byte|bool|boolean|float|double|word|String|uint8_t|int8_t|uint16_t|int16_t|uint32_t|int32_t|uint64_t|int64_t|size_t';
-  var KIND={'int':'s16','short':'s16','short int':'s16','int16_t':'s16','unsigned int':'u16','unsigned':'u16','unsigned short':'u16','word':'u16','uint16_t':'u16','size_t':'u16','long':'s32','long int':'s32','int32_t':'s32','unsigned long':'u32','unsigned long':'u32','uint32_t':'u32','long long':'n','unsigned long':'n','uint64_t':'n','int64_t':'n','byte':'u8','uint8_t':'u8','unsigned char':'u8','int8_t':'s8','signed char':'s8','char':'c','bool':'b','boolean':'b','float':'f','double':'f','String':'str'};
+  var KIND={'int':'s16','short':'s16','short int':'s16','int16_t':'s16','unsigned int':'u16','unsigned':'u16','unsigned short':'u16','word':'u16','uint16_t':'u16','size_t':'u16','long':'s32','long int':'s32','int32_t':'s32','unsigned long':'u32','unsigned long int':'u32','uint32_t':'u32','long long':'n','unsigned long long':'n','uint64_t':'n','int64_t':'n','byte':'u8','uint8_t':'u8','unsigned char':'u8','int8_t':'s8','signed char':'s8','char':'c','bool':'b','boolean':'b','float':'f','double':'f','String':'str'};
   var SIZE={s8:1,u8:1,b:1,c:1,s16:2,u16:2,s32:4,u32:4,f:4,n:8,str:6};
   var INTK={s8:1,u8:1,s16:1,u16:1,s32:1,u32:1,n:1};
   var RES=' var let function in of new delete typeof yield await arguments eval with this instanceof export import enum interface package private protected public implements debugger finally try catch throw null undefined NaN Infinity ';
@@ -1517,14 +1517,14 @@ var ARD=(function(){
     while(i<n){
       var ch=src[i], nx=src[i+1], j, s;
       if(ch==='/'&&nx==='/'){ while(i<n&&src[i]!=='\n') i++; continue; }
-      if(ch==='/'&&nx==='*'){ var l0=line; i+=2; while(i<n&&!(src[i]==='*'&&src[i+1]==='/')){ if(src[i]==='\n'){ out+='\n'; line++; } i++; } if(i>=n) err(l0,'/* … */ izohi yopilmagan'); i+=2; continue; }
+      if(ch==='/'&&nx==='*'){ var l0=line; i+=2; while(i<n&&!(src[i]==='*'&&src[i+1]==='/')){ if(src[i]==='\n'){ out+='\n'; line++; } i++; } if(i>=n) err(l0,'The /* … */ comment is not closed'); i+=2; continue; }
       if(ch==='"'){ j=i+1; s=''; while(j<n&&src[j]!=='"'&&src[j]!=='\n'){ if(src[j]==='\\'){ s+=src[j]+(src[j+1]||''); j+=2; continue; } s+=src[j]; j++; }
-        if(src[j]!=='"') err(line,'Qo‘shtirnoq (") yopilmagan');
+        if(src[j]!=='"') err(line,'A quotation mark (") is not closed');
         s=s.replace(/\\([0-7]{1,3})/g,function(_,o){ var v=parseInt(o,8); return '\\x'+(v<16?'0':'')+v.toString(16); });
         S.push({t:'s',v:s}); out+='\u0001'+(S.length-1)+'\u0001'; i=j+1; continue; }
       if(ch==="'"){ j=i+1; s=''; while(j<n&&src[j]!=="'"&&src[j]!=='\n'){ if(src[j]==='\\'){ s+=src[j]+(src[j+1]||''); j+=2; continue; } s+=src[j]; j++; }
-        if(src[j]!=="'") err(line,"Belgi (') yopilmagan");
-        var cc=charCode(s); if(cc<0){ err(line,"'"+s+"' — bitta qo‘shtirnoq ichida faqat BITTA belgi bo‘ladi. Matn uchun \"…\" ishlating"); cc=0; }
+        if(src[j]!=="'") err(line,"The quote (') is not closed");
+        var cc=charCode(s); if(cc<0){ err(line,"'"+s+"' — single quotes hold only ONE character. Use \"…\" for text"); cc=0; }
         S.push({t:'c',v:cc,r:s}); out+='\u0002'+(S.length-1)+'\u0002'; i=j+1; continue; }
       if(ch==='\n') line++;
       out+=ch; i++;
@@ -1537,30 +1537,30 @@ var ARD=(function(){
         var kw=m[1], ex=m[2];
         if(kw==='ifdef') stack.push(defs[ex.trim()]!==undefined); else if(kw==='ifndef') stack.push(defs[ex.trim()]===undefined);
         else if(kw==='if'){ var e2=ex.replace(/defined\s*\(?\s*(\w+)\s*\)?/g,function(_,a){ return defs[a]!==undefined?'1':'0'; }).replace(/[A-Za-z_]\w*/g,function(a){ return defs[a]!==undefined?('('+defs[a]+')'):'0'; }); var vv=false; try{ vv=!!(new Function('return ('+e2+');'))(); }catch(e){ err(k+1,'#if ifodasi tushunarsiz'); } stack.push(vv); }
-        else if(kw==='else'||kw==='elif'){ if(!stack.length) err(k+1,'#'+kw+' # no if for'); else stack[stack.length-1]=!stack[stack.length-1]; }
+        else if(kw==='else'||kw==='elif'){ if(!stack.length) err(k+1,'#'+kw+' : there is no matching #if'); else stack[stack.length-1]=!stack[stack.length-1]; }
         else { if(!stack.length) err(k+1,'#endif ortiqcha'); else stack.pop(); }
         L[k]=''; continue;
       }
       if(!act){ L[k]=''; continue; }
       if(/^#\s*include\b/.test(t)){ L[k]=''; continue; }
       if(m=t.match(/^#\s*define\s+([A-Za-z_]\w*)\(([^)]*)\)\s*(.*)$/)){ fmac.push(m[1]); defs[m[1]]='1'; L[k]='const '+m[1]+' = async ('+m[2]+') => ('+(m[3].replace(/;\s*$/,'')||'0')+');'; continue; }
-      if(m=t.match(/^#\s*define\s+([A-Za-z_]\w*)\s*(.*)$/)){ var dv=m[2].replace(/;\s*$/,''); if(/;\s*$/.test(m[2])) wrn(k+1,'#define oxiriga ; qo‘yilmaydi'); defs[m[1]]=dv||'1'; L[k]='const '+m[1]+' = ('+(dv||'1')+');'; continue; }
+      if(m=t.match(/^#\s*define\s+([A-Za-z_]\w*)\s*(.*)$/)){ var dv=m[2].replace(/;\s*$/,''); if(/;\s*$/.test(m[2])) wrn(k+1,'No ; is put at the end of #define'); defs[m[1]]=dv||'1'; L[k]='const '+m[1]+' = ('+(dv||'1')+');'; continue; }
       if(/^#\s*(pragma|undef|error|warning)/.test(t)){ L[k]=''; continue; }
-      if(/^#/.test(t)){ err(k+1,'Noma’lum direktiva: '+vis(t)); L[k]=''; }
+      if(/^#/.test(t)){ err(k+1,'Unknown directive: '+vis(t)); L[k]=''; }
     }
-    if(stack.length) err(L.length,'#if/#ifdef uchun #endif yetishmayapti');
+    if(stack.length) err(L.length,'#endif is missing for #if/#ifdef');
     var c=L.join('\n').replace(/\bPROGMEM\b/g,'');
     /* --- qavslar va «;» tekshiruvi (kompilyator kabi) --- */
     var bs=[], ps=[], initEnd={}, parEnd={}, ln=1;
     for(i=0;i<c.length;i++){
       var q=c[i];
       if(q==='{'){ var pj=i-1; while(pj>=0&&/\s/.test(c[pj])) pj--; var pc=c[pj]; bs.push({t:(pc==='='||pc===','||(pc==='{'&&bs.length&&bs[bs.length-1].t==='i')||pc==='(')?'i':'b',l:ln}); }
-      else if(q==='}'){ if(!bs.length) err(ln,'Ortiqcha «}» — ochilmagan blok yopilyapti'); else bs.pop(); }
-      else if(q==='('){ ps.push(ln); } else if(q===')'){ if(!ps.length) err(ln,'Ortiqcha «)»'); else ps.pop(); }
+      else if(q==='}'){ if(!bs.length) err(ln,'Extra “}” — closing a block that was never opened'); else bs.pop(); }
+      else if(q==='('){ ps.push(ln); } else if(q===')'){ if(!ps.length) err(ln,'Extra “)”'); else ps.pop(); }
       else if(q==='\n'){ initEnd[ln]=bs.length&&bs[bs.length-1].t==='i'; parEnd[ln]=ps.length>0; ln++; }
     }
-    if(bs.length) err(bs[bs.length-1].l,'«{» ochilgan, lekin «}» bilan yopilmagan');
-    if(ps.length) err(ps[ps.length-1],'( open, but not closed by )');
+    if(bs.length) err(bs[bs.length-1].l,'“{” is opened but not closed with “}”');
+    if(ps.length) err(ps[ps.length-1],'“(” is opened but not closed with “)”');
     var CL=c.split('\n'), reSig=new RegExp('^(?:(?:static|inline)\\s+)*(?:void|'+TY+')\\s+\\*?\\s*[A-Za-z_]\\w*\\s*\\(.*\\)$');
     for(k=0;k<CL.length;k++){
       t=CL[k].trim(); if(!t||initEnd[k+1]||parEnd[k+1]) continue;
@@ -1570,18 +1570,18 @@ var ARD=(function(){
       if(reSig.test(t)) continue;
       var nk=k+1; while(nk<CL.length&&!CL[nk].trim()) nk++;
       if(nk<CL.length&&/^[{.?:)\]&|+\-*\/%=<>]/.test(CL[nk].trim())) continue;
-      err(k+1,'«;» (nuqtali vergul) yetishmayapti: '+vis(t));
+      err(k+1,'“;” (semicolon) is missing: '+vis(t));
     }
     for(k=0;k<CL.length;k++){ t=CL[k];
-      if(/\b(if|while)\s*\([^()]*[^=!<>()]=[^=][^()]*\)/.test(t)) wrn(k+1,'shart ichida «=» (tayinlash) bor — taqqoslash uchun «==» yoziladi: '+vis(t.trim()));
-      if(/\bif\s*\(.*\)\s*;\s*$/.test(t)) wrn(k+1,'if (...) dan keyin «;» — shart bo‘sh qoldi, keyingi blok har doim bajariladi');
-      if(/->/.test(t)) err(k+1,'«->» (ko‘rsatkich) simulyatorda qo‘llab-quvvatlanmaydi');
-      if(/\b(struct|class|template|typedef|enum)\b/.test(t)) err(k+1,'struct/class/enum is not supported in the simulator (it works on Arduino IDE)');
+      if(/\b(if|while)\s*\([^()]*[^=!<>()]=[^=][^()]*\)/.test(t)) wrn(k+1,'there is “=” (assignment) inside the condition; comparison is written as “==”: '+vis(t.trim()));
+      if(/\bif\s*\(.*\)\s*;\s*$/.test(t)) wrn(k+1,'“;” after if (...): the condition is left empty and the next block always runs');
+      if(/->/.test(t)) err(k+1,'“->” (pointer) is not supported in the simulator');
+      if(/\b(struct|class|template|typedef|enum)\b/.test(t)) err(k+1,'struct/class/enum are not supported in the simulator (they work in Arduino IDE)');
     }
-    if(!/\bvoid\s+setup\s*\(\s*\)/.test(c)) err(1,'void setup() funksiyasi topilmadi');
-    if(!/\bvoid\s+loop\s*\(\s*\)/.test(c)) err(1,'void loop() funksiyasi topilmadi');
+    if(!/\bvoid\s+setup\s*\(\s*\)/.test(c)) err(1,'The void setup() function was not found');
+    if(!/\bvoid\s+loop\s*\(\s*\)/.test(c)) err(1,'The void loop() function was not found');
     var known=Object.keys(classes).concat(['String','Serial','EEPROM']);
-    c.replace(/(^|[\n;{}])\s*([A-Z][A-Za-z0-9_]*)\s+([a-z_]\w*)\s*[(;=]/g,function(_,a,T){ if(known.indexOf(T)<0&&!/^(HIGH|LOW|INPUT|OUTPUT)$/.test(T)) err(1,'Unknown type or library: '+T+' (bu simulyatorda faqat: '+(Object.keys(classes).join(', ')||'—')+')'); return _; });
+    c.replace(/(^|[\n;{}])\s*([A-Z][A-Za-z0-9_]*)\s+([a-z_]\w*)\s*[(;=]/g,function(_,a,T){ if(known.indexOf(T)<0&&!/^(HIGH|LOW|INPUT|OUTPUT)$/.test(T)) err(1,'Unknown type or library: '+T+' (this simulator has only: '+(Object.keys(classes).join(', ')||'—')+')'); return _; });
     if(errs.length) return {errs:errs,warns:warns};
     /* --- obyektlar (kutubxona sinflari) --- */
     var cn=Object.keys(classes);
@@ -1591,7 +1591,7 @@ var ARD=(function(){
     c=c.replace(new RegExp('(^|[\\n;}])([ \\t]*)(?:(?:static|inline)\\s+)*(void|'+TY+')\\s+\\*?\\s*([A-Za-z_]\\w*)\\s*\\(([^()]*)\\)(\\s*)(\\{|;)','g'),function(_,a,sp,rt,nm,pr,ws,end){
       if(end===';') return a+sp+ws.replace(/[^\n]/g,'');
       fns[nm]=kindOf(rt);
-      var pl=(pr.trim()===''||pr.trim()==='void')?[]:splitTop(pr).map(function(p){ var dm=p.match(/=([\s\S]*)$/), df=dm?' = '+dm[1].trim():''; p=p.replace(/=[\s\S]*$/,'').trim(); if(/&/.test(p)) err(1,nm+'() parametrida «&» (havola) — simulyatorda qo‘llab-quvvatlanmaydi, qiymatni return bilan qaytaring');
+      var pl=(pr.trim()===''||pr.trim()==='void')?[]:splitTop(pr).map(function(p){ var dm=p.match(/=([\s\S]*)$/), df=dm?' = '+dm[1].trim():''; p=p.replace(/=[\s\S]*$/,'').trim(); if(/&/.test(p)) err(1,nm+'(): “&” (reference) in a parameter is not supported in the simulator; return the value with return');
         var mm=p.match(/([A-Za-z_]\w*)\s*((?:\[[^\]]*\]\s*)*)$/); var pn=mm?mm[1]:'_p'; var tp=p.slice(0,mm?mm.index:0).replace(/\bconst\b/g,'').replace(/[*&]/g,'').trim(); if(tp){ if(mm&&mm[2]){ vars[pn]='arr'; ak[pn]=kindOf(tp); } else vars[pn]=kindOf(tp); } return pn+df; });
       return a+sp+'async function '+nm+'\u0003('+pl.join(', ')+')'+ws+'{';
     });
@@ -1604,13 +1604,13 @@ var ARD=(function(){
       var p1=c.indexOf('\u0004',p0+1), hd=c.slice(p0+1,p1), isC=hd[0]==='C', isS=hd[1]==='S', kd=hd.slice(2), st0=p1+1, d=0, e=st0;
       for(;e<c.length;e++){ var z=c[e]; if('([{'.indexOf(z)>=0) d++; else if(')]}'.indexOf(z)>=0){ if(d===0) break; d--; } else if(z===';'&&d===0) break; }
       var D=c.slice(st0,e), bd=0; for(var bi=0;bi<p0;bi++){ if(c[bi]==='{') bd++; else if(c[bi]==='}') bd--; }
-      if(isS&&bd>0) err(lineAt(p0),'static variable within a function is not supported in the simulator declare it global (outside of the function)');
+      if(isS&&bd>0) err(lineAt(p0),'a static variable inside a function is not supported in the simulator; declare it globally (outside the function)');
       var parts=splitTop(D).map(function(dd){
         var mm=dd.match(/^\s*([*&]?)\s*([A-Za-z_]\w*)\s*((?:\[[^\]]*\]\s*)*)(?:=\s*([\s\S]*))?$/);
-        if(!mm){ err(lineAt(p0),'e’lon tushunarsiz: '+vis(dd.trim())); return dd; }
+        if(!mm){ err(lineAt(p0),'unclear declaration: '+vis(dd.trim())); return dd; }
         var ptr=mm[1], nm=mm[2], dims=mm[3].trim(), ini=mm[4]!==undefined?mm[4].trim():null;
-        if(ptr==='*'){ if(ini&&/^\u0001\d+\u0001$/.test(ini)){ vars[nm]='str'; return nm+' = '+ini; } err(lineAt(p0),'ko‘rsatkich (*'+nm+') simulyatorda qo‘llab-quvvatlanmaydi'); return nm; }
-        if(ptr==='&') err(lineAt(p0),'havola (&'+nm+') simulyatorda qo‘llab-quvvatlanmaydi');
+        if(ptr==='*'){ if(ini&&/^\u0001\d+\u0001$/.test(ini)){ vars[nm]='str'; return nm+' = '+ini; } err(lineAt(p0),'the pointer (*'+nm+') is not supported in the simulator'); return nm; }
+        if(ptr==='&') err(lineAt(p0),'reference (&'+nm+') is not supported in the simulator');
         if(dims){ vars[nm]='arr'; ak[nm]=kd;
           if(ini!==null){ if(/^\u0001\d+\u0001$/.test(ini)){ vars[nm]='str'; return nm+' = '+ini; } return nm+' = '+ini.replace(/\{/g,'[').replace(/\}/g,']'); }
           var ds=dims.match(/\[([^\]]*)\]/g).map(function(x){ return x.slice(1,-1).trim()||'0'; });
@@ -1706,9 +1706,9 @@ var ARD=(function(){
     function g(){ T+=1; gc++; if(gc%2000===0){ return (async function(){ chk(); if(fast){ tick(); if(gc>4e6&&loops===0) throw new Error('__INF'); await yieldNow(); } else { await syncReal(); tick(); await sleep(0); } chk(); })(); } }
     function pin(p,fn){ if(typeof p!=='number'||!isFinite(p)||p<0||p>19||Math.floor(p)!==p) throw new Error('__PIN:'+fn+':'+p); return p; }
     function out(txt){
-      if(!st.ser){ warn('ser','Serial.begin() chaqirilmagan — Serial Monitor’ga hech narsa chiqmaydi. setup() ichida Serial.begin(9600); yozing.'); return; }
+      if(!st.ser){ warn('ser','Serial.begin() has not been called: nothing is printed to Serial Monitor. Write Serial.begin(9600); inside setup().'); return; }
       var mb=o.monBaud?o.monBaud():st.baud;
-      if(mb&&st.baud&&mb!==st.baud){ var gb='', A='ÿþ¿ñ¶xÆ#ð¤§'; for(var q=0;q<txt.length;q++) gb+=txt[q]==='\n'?'\n':A[(txt.charCodeAt(q)*7+q)%A.length]; txt=gb; warn('baud','Monitor tezligi ('+mb+') va Serial.begin('+st.baud+'characters are broken.'); }
+      if(mb&&st.baud&&mb!==st.baud){ var gb='', A='ÿþ¿ñ¶xÆ#ð¤§'; for(var q=0;q<txt.length;q++) gb+=txt[q]==='\n'?'\n':A[(txt.charCodeAt(q)*7+q)%A.length]; txt=gb; warn('baud','Monitor speed ('+mb+') and Serial.begin('+st.baud+') do not match: the characters will be garbled.'); }
       st.ser_out+=txt; if(st.ser_out.length>60000) st.ser_out=st.ser_out.slice(-40000); st.slog.push([T/1000,txt]); if(o.onSerial) o.onSerial(txt);
     }
     async function waitData(cond){ var t0=T; while(!cond()){ if(T-Math.max(t0,st.lastIn)>=st.sto*1000) return false; await advance(1000); } return true; }
@@ -1747,11 +1747,11 @@ var ARD=(function(){
     var api={
       HIGH:1,LOW:0,INPUT:0,OUTPUT:1,INPUT_PULLUP:2,LED_BUILTIN:13,A0:14,A1:15,A2:16,A3:17,A4:18,A5:19,DEC:10,HEX:16,BIN:2,OCT:8,RISING:3,FALLING:2,CHANGE:1,
       DHT11:11,DHT22:22,DHT21:21,AM2302:22,PI:Math.PI,TWO_PI:2*Math.PI,HALF_PI:Math.PI/2,LSBFIRST:0,MSBFIRST:1,
-      pinMode:function(p,m){ pin(p,'pinMode'); st.mode[p]=m; if(p<=1&&st.ser) warn('p01','Pins 0 and 1 are for Serial (RX/TX) band Do not attach any other device to them.'); if(hw.mode) hw.mode(p,m,st); if(o.onState&&!fast) o.onState(st); },
-      digitalWrite:function(p,v){ pin(p,'digitalWrite'); v=(+v)?1:0; if(st.mode[p]!==1){ warn('pm'+p,'pinMode('+p+', OUTPUT) is not an uncalled pin output: the LED will light very dimly (only by internal pull-up).'); st.dim[p]=1; } else st.dim[p]=0; st.out[p]=v; st.pwm[p]=null; if(hw.write) hw.write(p,v,st,R); ev(p,v); },
+      pinMode:function(p,m){ pin(p,'pinMode'); st.mode[p]=m; if(p<=1&&st.ser) warn('p01','Pins 0 and 1 are taken by Serial (RX/TX): do not connect other devices to them.'); if(hw.mode) hw.mode(p,m,st); if(o.onState&&!fast) o.onState(st); },
+      digitalWrite:function(p,v){ pin(p,'digitalWrite'); v=(+v)?1:0; if(st.mode[p]!==1){ warn('pm'+p,'pinMode('+p+', OUTPUT) has not been called: the pin is not an output, so the LED glows very dimly (only through the internal pull-up).'); st.dim[p]=1; } else st.dim[p]=0; st.out[p]=v; st.pwm[p]=null; if(hw.write) hw.write(p,v,st,R); ev(p,v); },
       digitalRead:function(p){ pin(p,'digitalRead'); if(st.mode[p]===1) return st.out[p]?1:0; var r=hw.read?hw.read(p,st,T/1000,R):null; if(r===undefined||r===null){ if(st.mode[p]===2) return 1; return Math.random()<0.5?1:0; } return r?1:0; },
-      analogRead:function(p){ if(p>=0&&p<=5) p+=14; pin(p,'analogRead'); if(p<14) warn('ar'+p,'analogRead only works on A0A5 pins (Uno).'); var v=hw.analog?hw.analog(p,st,T/1000,R):0; return Math.max(0,Math.min(1023,Math.round(+v||0))); },
-      analogWrite:function(p,v){ pin(p,'analogWrite'); v=Math.max(0,Math.min(255,Math.trunc(+v||0))); if(!PWM[p]){ warn('pw'+p,p+'-pin is not PWM (PWM: 3, 5, 6, 9, 10, 11) becomes 0 or 1.'); v=v>=128?255:0; } st.pwm[p]=v; st.out[p]=v>0?1:0; if(hw.write) hw.write(p,st.out[p],st,R); ev(p,v,'pwm'); },
+      analogRead:function(p){ if(p>=0&&p<=5) p+=14; pin(p,'analogRead'); if(p<14) warn('ar'+p,'analogRead works only on pins A0–A5 (Uno).'); var v=hw.analog?hw.analog(p,st,T/1000,R):0; return Math.max(0,Math.min(1023,Math.round(+v||0))); },
+      analogWrite:function(p,v){ pin(p,'analogWrite'); v=Math.max(0,Math.min(255,Math.trunc(+v||0))); if(!PWM[p]){ warn('pw'+p,p+'-pin is not PWM (PWM on the Uno: 3, 5, 6, 9, 10, 11): the value turns into 0 or 1.'); v=v>=128?255:0; } st.pwm[p]=v; st.out[p]=v>0?1:0; if(hw.write) hw.write(p,st.out[p],st,R); ev(p,v,'pwm'); },
       delay:function(ms){ return advance((+ms||0)*1000); }, delayMicroseconds:function(us){ return advance(+us||0); },
       millis:function(){ return Math.floor(T/1000)>>>0; }, micros:function(){ return Math.floor(T)>>>0; },
       pulseIn:async function(p,lv,to){ pin(p,'pulseIn'); to=to===undefined?1000000:+to; var r=hw.pulseIn?hw.pulseIn(p,lv,to,st,T/1000,R):null; if(!r||(r.wait||0)+r.width>to){ await advance(to); return 0; } await advance((r.wait||0)+r.width); return Math.round(r.width); },
@@ -1766,7 +1766,7 @@ var ARD=(function(){
       attachInterrupt:function(nr,fn,md){ var p=nr===0?2:nr===1?3:nr; st.isr[p]={fn:fn,mode:md,last:api.digitalRead(p)}; }, detachInterrupt:function(nr){ delete st.isr[nr===0?2:nr===1?3:nr]; },
       digitalPinToInterrupt:function(p){ return p===2?0:p===3?1:-1; }, interrupts:function(){}, noInterrupts:function(){},
       Serial:Serial, EEPROM:EEPROM, F:function(s){ return s; }, isNaN:function(x){ return isNaN(+x); }, __isinf:function(x){ return !isFinite(+x)&&!isNaN(+x); },
-      __idiv:function(x,y){ x=+x; y=+y; if(y===0){ warn('div0','Divide by zero! Check that the result is random in true AVR.'); return -1; } return Math.trunc(x/y); },
+      __idiv:function(x,y){ x=+x; y=+y; if(y===0){ warn('div0','Division by zero! On a real AVR the result is random (no error is raised), so check the divisor.'); return -1; } return Math.trunc(x/y); },
       __g:g, __cv:cv, __C:C, __pf:function(v){ return new Fl(+v); }, __sw:function(v){ return (v instanceof Ch)?v.c:(typeof v==='string'&&v.length===1)?v.charCodeAt(0):v; },
       __String:function(v,f){ if(v===undefined) return ''; if(typeof v==='number'&&f===undefined&&!Number.isInteger(v)) return ardFloat(v,2); return fmt(v,f); },
       __sadd:function(s,v){ return String(s)+((v instanceof Ch)?v.s:(typeof v==='number'&&!Number.isInteger(v))?ardFloat(v,2):fmt(v)); },
@@ -1779,7 +1779,7 @@ var ARD=(function(){
       if(tr.errs.length) return res;
       var AF=Object.getPrototypeOf(async function(){}).constructor, fn;
       try{ fn=new AF(names.join(','),'"use strict";\n{\n'+tr.js+'\n;return {setup: typeof setup==="function"?setup:null, loop: typeof loop==="function"?loop:null};\n}'); }
-      catch(e){ res.error='Kompilyatsiya xatosi: '+e.message+' (sintaksisni — qavslar, operatorlar, tiplarni tekshiring; simulyator Arduino C++ ning bir qismini qo‘llab-quvvatlaydi)'; res.js=tr.js; return res; }
+      catch(e){ res.error='Compilation error: '+e.message+' (check the syntax: brackets, operators, types; the simulator supports part of Arduino C++)'; res.js=tr.js; return res; }
       try{
         if(hw.reset) hw.reset(st,R);
         var u=await fn.apply(null,vals); if(!u.setup||!u.loop) throw new Error('__SL');
@@ -1799,17 +1799,17 @@ var ARD=(function(){
   }
   var APIN='pinMode digitalWrite digitalRead analogRead analogWrite delay delayMicroseconds millis micros pulseIn tone noTone map constrain random Serial EEPROM'.split(' ');
   function human(e){ var m=String(e&&e.message||e);
-    if(m==='__SL') return 'setup() yoki loop() topilmadi.';
-    if(m==='__INF') return 'setup() ichidagi sikl tugamayapti (vaqt o‘tmayapti) — cheksiz sikl? while/for shartini tekshiring.';
-    if(m==='__EESTR') return 'EEPROM.put() String obyektini saqlay olmaydi — sonlarni yoki belgilarni alohida saqlang.';
-    var q=m.match(/^__PIN:(\w+):(.*)$/); if(q) return q[1]+'() ga noto‘g‘ri pin berildi: '+q[2]+' (Uno: 0–13 va A0–A5).';
-    q=m.match(/^__EE:(.*)$/); if(q) return 'The EEPROM address is outside the range: '+q[1]+' (ATmega328P: 0–1023).';
-    q=m.match(/^__CLS:(.*)$/); if(q) return q[1]+' The library is not present in this simulator.';
-    q=m.match(/^(\w+) is not defined/); if(q){ var nm=q[1], s=''; APIN.forEach(function(a){ if(a.toLowerCase()===nm.toLowerCase()&&a!==nm) s=' Balki «'+a+'What do you mean by ""?'; }); return 'Noma’lum nom: «'+nm+'An undeclared variable or function.'+s; }
-    q=m.match(/^(?:\w+\.)?(\w+) is not a function/); if(q) return '«'+q[1]+'is not a function or it\'s not supported in the simulator.';
-    q=m.match(/Cannot access '(\w+)' before initialization/); if(q) return '«'+q[1]+'used before publication.';
-    if(/Maximum call stack/.test(m)) return 'The stack is full (infinite recursion) On the actual board, this causes SRAM to be filled and reloaded.';
-    return 'Bajarilish xatosi: '+m; }
+    if(m==='__SL') return 'setup() or loop() was not found.';
+    if(m==='__INF') return 'A loop inside setup() is not ending (time is not passing): an endless loop? Check the while/for condition.';
+    if(m==='__EESTR') return 'EEPROM.put() cannot store a String object: save numbers or characters separately.';
+    var q=m.match(/^__PIN:(\w+):(.*)$/); if(q) return q[1]+'() was given a wrong pin: '+q[2]+' (Uno: 0–13 and A0–A5).';
+    q=m.match(/^__EE:(.*)$/); if(q) return 'EEPROM address out of range: '+q[1]+' (ATmega328P: 0–1023).';
+    q=m.match(/^__CLS:(.*)$/); if(q) return q[1]+' library is not available in this simulator.';
+    q=m.match(/^(\w+) is not defined/); if(q){ var nm=q[1], s=''; APIN.forEach(function(a){ if(a.toLowerCase()===nm.toLowerCase()&&a!==nm) s=' Maybe “'+a+'” — is that what you meant? (case matters)'; }); return 'Unknown name: “'+nm+'”: an undeclared variable or function.'+s; }
+    q=m.match(/^(?:\w+\.)?(\w+) is not a function/); if(q) return '«'+q[1]+'”: not a function or not supported in this simulator.';
+    q=m.match(/Cannot access '(\w+)' before initialization/); if(q) return '«'+q[1]+'” was used before it was declared.';
+    if(/Maximum call stack/.test(m)) return 'Stack overflow (endless recursion): on a real board this fills up SRAM and causes a reboot.';
+    return 'Execution error: '+m; }
   return {translate:translate, run:run, newEE:newEE, fmt:fmt, ardFloat:ardFloat};
 })();
 
@@ -1819,55 +1819,55 @@ function ARDUI(root,o){
   var q=function(s){ return root.querySelector(s); };
   root.classList.add('a10-sim');
   root.innerHTML='<div class="a10-sg"><div class="a10-ed"><div class="a10-edh"><b>sketch.ino</b><span class="a10-ln"></span></div><textarea class="a10-ta" spellcheck="false" rows="'+(o.rows||14)+'" aria-label="Arduino kodi"></textarea>'+
-    '<div class="a10-bar"><button class="btn sm primary a10-run" type="button">▶ Starting</button><button class="btn sm a10-stop" type="button" disabled>■ Stop</button>'+
-    (o.ee?'<button class="btn sm a10-pw" type="button" title="SRAM tozalanadi, EEPROM saqlanadi">↻ Quvvatni o‘chirib-yoqish</button>':'')+
-    (o.missions&&o.missions.length?'<button class="btn sm a10-chk" type="button">:ik-tekshir: Tekshirish</button>':'')+
-    (o.sol?'<button class="btn sm a10-sol" type="button">:ik-yechim: Yechim</button>':'')+
-    '<button class="btn sm a10-rst" type="button">The original code</button><select class="a10-spd" aria-label="Tezlik"><option value="1">× 1 real time</option><option value="5">× 5 fast</option><option value="20">× 20 fast</option></select></div>'+
+    '<div class="a10-bar"><button class="btn sm primary a10-run" type="button">▶ Run</button><button class="btn sm a10-stop" type="button" disabled>■ Stop</button>'+
+    (o.ee?'<button class="btn sm a10-pw" type="button" title="SRAM tozalanadi, EEPROM saqlanadi">↻ Power off and on</button>':'')+
+    (o.missions&&o.missions.length?'<button class="btn sm a10-chk" type="button">:ik-tekshir: Check</button>':'')+
+    (o.sol?'<button class="btn sm a10-sol" type="button">:ik-yechim: Solution</button>':'')+
+    '<button class="btn sm a10-rst" type="button">↺ Original code</button><select class="a10-spd" aria-label="Tezlik"><option value="1">×1 real time</option><option value="5">×5 fast</option><option value="20">×20 fast</option></select></div>'+
     '<div class="a10-msg"></div><div class="a10-res"></div></div>'+
     '<div class="a10-rt"><div class="a10-brd"></div><div class="a10-mon"><div class="a10-mh"><b>Serial Monitor</b><select class="a10-baud" aria-label="Baud"><option>9600</option><option>115200</option><option>4800</option><option>19200</option><option>57600</option></select><button class="btn sm a10-clr" type="button">:ik-axlat:</button></div><pre class="a10-out"></pre>'+
-    '<div class="a10-in"><input type="text" placeholder="Platanga yuborish (Enter)" aria-label="Serial kiritish"><select class="a10-le" aria-label="Qator oxiri"><option value="\n">The Newline</option><option value="">No line ending</option><option value="\r">Carriage return</option><option value="\r\n">Both NL &amp; CR</option></select><button class="btn sm a10-send" type="button">Sending</button></div></div></div></div>';
+    '<div class="a10-in"><input type="text" placeholder="Platanga yuborish (Enter)" aria-label="Serial kiritish"><select class="a10-le" aria-label="Qator oxiri"><option value="\n">Newline</option><option value="">No line ending</option><option value="\r">Carriage return</option><option value="\r\n">Both NL &amp; CR</option></select><button class="btn sm a10-send" type="button">Send</button></div></div></div></div>';
   var ta=q('.a10-ta'), outEl=q('.a10-out'), msg=q('.a10-msg'), resEl=q('.a10-res'), ee=o.eeShared||ARD.newEE(), cur=null, hw=o.hwMake(q('.a10-brd'),ee), baudSel=q('.a10-baud');
   ta.value=o.code.replace(/^\n/,''); if(o.baud) baudSel.value=String(o.baud);
   ta.addEventListener('keydown',function(e){ if(e.key==='Tab'){ e.preventDefault(); var s=ta.selectionStart; ta.value=ta.value.slice(0,s)+'  '+ta.value.slice(ta.selectionEnd); ta.selectionStart=ta.selectionEnd=s+2; } if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){ e.preventDefault(); start(); } });
-  function lnInfo(){ q('.a10-ln').textContent=ta.value.split('\n').length+' qator'; } ta.addEventListener('input',lnInfo); lnInfo();
+  function lnInfo(){ q('.a10-ln').textContent=ta.value.split('\n').length+' line(s)'; } ta.addEventListener('input',lnInfo); lnInfo();
   function say(h,cls){ msg.className='a10-msg '+(cls||''); msg.innerHTML=h; }
   function esc(s){ return String(s).replace(/[&<>]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c]; }); }
-  function showErr(r){ var h=''; if(r.errs&&r.errs.length) h+='<b>Compilation error occurred</b> (The Arduino IDE also stops like this):<br>'+r.errs.slice(0,6).map(function(e){ return (e.line?e.line+'-qator: ':'')+esc(e.msg); }).join('<br>');
-    if(r.error) h+=(h?'<br>':'')+'<b>Xato:</b> '+esc(r.error); return h; }
+  function showErr(r){ var h=''; if(r.errs&&r.errs.length) h+='<b>Compilation error</b> (Arduino IDE stops the same way):<br>'+r.errs.slice(0,6).map(function(e){ return (e.line?e.line+'(line): ':'')+esc(e.msg); }).join('<br>');
+    if(r.error) h+=(h?'<br>':'')+'<b>Error:</b> '+esc(r.error); return h; }
   var pend='', ptm=0; function serOut(t){ pend+=t; if(!ptm) ptm=setTimeout(function(){ ptm=0; outEl.textContent=(outEl.textContent+pend).slice(-8000); pend=''; outEl.scrollTop=outEl.scrollHeight; },60); }
   function stopCur(){ if(cur){ cur.stop(); } }
   function start(){
-    stopCur(); outEl.textContent=''; resEl.innerHTML=''; say('Kompilyatsiya…');
+    stopCur(); outEl.textContent=''; resEl.innerHTML=''; say('Compiling…');
     var wl=[];
     cur=ARD.run(ta.value,{hw:hw,fast:false,speed:+q('.a10-spd').value,ee:ee,onSerial:serOut,monBaud:function(){ return +baudSel.value; },
-      onWarn:function(m){ wl.push(m); say(':ik-ijro: Ishlayapti…<br><span class="a10-w">Ogohlantirish: '+esc(m)+'</span>','run'); },onState:function(st){ if(hw.render) hw.render(st); },onTime:hw.onTime?function(ms,st,R){ hw.onTime(ms,st,R); }:null});
+      onWarn:function(m){ wl.push(m); say(':ik-ijro: Running…<br><span class="a10-w">Warning: '+esc(m)+'</span>','run'); },onState:function(st){ if(hw.render) hw.render(st); },onTime:hw.onTime?function(ms,st,R){ hw.onTime(ms,st,R); }:null});
     var c0=cur;
     if(c0.res.errs.length){ say(showErr(c0.res),'bad'); cur=null; return; }
-    var ww=c0.res.warns.map(function(w){ return '<span class="a10-w">Ogohlantirish ('+w.line+'-qator): '+esc(w.msg)+'</span>'; }).join('<br>');
-    say(':ik-ijro: Ishlayapti… (to‘xtatish uchun ■)'+(ww?'<br>'+ww:''),'run'); q('.a10-stop').disabled=false; q('.a10-run').textContent='↻ Again';
+    var ww=c0.res.warns.map(function(w){ return '<span class="a10-w">Warnings ('+w.line+'-row): '+esc(w.msg)+'</span>'; }).join('<br>');
+    say(':ik-ijro: Running… (■ to stop)'+(ww?'<br>'+ww:''),'run'); q('.a10-stop').disabled=false; q('.a10-run').textContent='↻ Again';
     if(o.onStart) o.onStart(c0);
     c0.done.then(function(r){ if(cur===c0){ cur=null; } q('.a10-stop').disabled=true; q('.a10-run').textContent='▶ Run';
-      if(r.error||r.errs.length) say(showErr(r),'bad'); else if(r.stopped) say('■ Stopped Virtual time: '+(r.T/1000).toFixed(2)+' s'+(wl.length?'<br><span class="a10-w">'+esc(wl.join(' | '))+'</span>':''));
+      if(r.error||r.errs.length) say(showErr(r),'bad'); else if(r.stopped) say('■ Stopped. Virtual time: '+(r.T/1000).toFixed(2)+' s'+(wl.length?'<br><span class="a10-w">'+esc(wl.join(' | '))+'</span>':''));
       if(hw.render) hw.render(r.st); if(hw.stopped) hw.stopped(r.st); });
   }
   q('.a10-run').addEventListener('click',start);
   q('.a10-stop').addEventListener('click',function(){ stopCur(); });
-  q('.a10-rst').addEventListener('click',function(){ stopCur(); ta.value=o.code.replace(/^\n/,''); lnInfo(); say('Original code returned.'); });
-  if(o.sol) q('.a10-sol').addEventListener('click',function(){ if(!confirm('Let\'s show you the solution.')) return; stopCur(); ta.value=o.sol.replace(/^\n/,''); lnInfo(); say('Sample solution set Run and analyze the code.'); });
-  if(o.ee) q('.a10-pw').addEventListener('click',function(){ var was=!!cur; stopCur(); setTimeout(function(){ say('Power off: SRAM is cleared, EEPROM is saved.'); if(hw.powerCycle) hw.powerCycle(); setTimeout(start,350); },60); });
+  q('.a10-rst').addEventListener('click',function(){ stopCur(); ta.value=o.code.replace(/^\n/,''); lnInfo(); say('The original code has been restored.'); });
+  if(o.sol) q('.a10-sol').addEventListener('click',function(){ if(!confirm('Show the solution? It is better to try it yourself first.')) return; stopCur(); ta.value=o.sol.replace(/^\n/,''); lnInfo(); say('The sample solution is inserted: run it and study the code.'); });
+  if(o.ee) q('.a10-pw').addEventListener('click',function(){ var was=!!cur; stopCur(); setTimeout(function(){ say('Power off: SRAM (variables) cleared, EEPROM kept. Switching on again…'); if(hw.powerCycle) hw.powerCycle(); setTimeout(start,350); },60); });
   q('.a10-clr').addEventListener('click',function(){ outEl.textContent=''; });
-  function send(){ var inp=q('.a10-in input'); var t=inp.value+q('.a10-le').value; if(cur){ cur.R.pushIn(t); serOut(''); } else say('First run the sketch open to the board.','bad'); inp.value=''; }
+  function send(){ var inp=q('.a10-in input'); var t=inp.value+q('.a10-le').value; if(cur){ cur.R.pushIn(t); serOut(''); } else say('Run the sketch first: the board is off.','bad'); inp.value=''; }
   q('.a10-send').addEventListener('click',send); q('.a10-in input').addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); send(); } });
   if(o.missions&&o.missions.length) q('.a10-chk').addEventListener('click',async function(){
-    stopCur(); var btn=this; btn.disabled=true; resEl.innerHTML='<div class="a10-ri">Tekshirilmoqda…</div>'; var rows=[], okAll=true;
+    stopCur(); var btn=this; btn.disabled=true; resEl.innerHTML='<div class="a10-ri">Checking…</div>'; var rows=[], okAll=true;
     for(var k=0;k<o.missions.length;k++){ var M=o.missions[k], hh=o.hwMake(null,null), ee2=M.ee?M.ee():ARD.newEE();
       var r=await ARD.run(ta.value,{hw:hh,fast:true,limitMs:M.ms||5000,ee:ee2,inputs:(M.inputs||[]).slice(),monBaud:function(){ return 0; },onTime:M.scen?function(ms,st,R){ M.scen(ms,st,R,hh); }:(hh.onTime?function(ms,st,R){ hh.onTime(ms,st,R); }:null)}).done;
       var r2=null; if(M.again&&!(r.errs.length||r.error)){ var A=M.again, hh2=o.hwMake(null,null); r2=await ARD.run(ta.value,{hw:hh2,fast:true,limitMs:A.ms||3000,ee:ee2,inputs:(A.inputs||[]).slice(),monBaud:function(){ return 0; },onTime:A.scen?function(ms,st,R){ A.scen(ms,st,R,hh2); }:null}).done; if(r2.error) r=r2; }
-      var v; if(r.errs.length||r.error){ v={ok:false,m:showErr(r).replace(/<br>/g,' ')}; } else { try{ v=M.check(r,hh,r2); }catch(e){ v={ok:false,m:'Tekshiruvda xato: '+e.message}; } }
+      var v; if(r.errs.length||r.error){ v={ok:false,m:showErr(r).replace(/<br>/g,' ')}; } else { try{ v=M.check(r,hh,r2); }catch(e){ v={ok:false,m:'Check error: '+e.message}; } }
       if(!v.ok) okAll=false; rows.push('<div class="a10-ri '+(v.ok?'ok':'bad')+'">'+(v.ok?'✓':'✗')+' <b>'+M.n+'</b>'+(v.m?' — '+v.m:'')+'</div>');
       if(r.errs.length||r.error) break; }
-    resEl.innerHTML=rows.join('')+(okAll?'<div class="a10-ri ok big">:ik-kubok: Barcha tekshiruvlardan o‘tdi! Endi Wokwi yoki haqiqiy platada takrorlang.</div>':'');
+    resEl.innerHTML=rows.join('')+(okAll?'<div class="a10-ri ok big">:ik-kubok: All checks passed! Now repeat it in Wokwi or on a real board.</div>':'');
     btn.disabled=false; if(okAll&&o.onPass) o.onPass(); });
   return {ta:ta, hw:hw, ee:ee, start:start, stop:stopCur};
 }
@@ -1901,7 +1901,7 @@ function board(n){
   led(350,'#22C55E','a10-lg',3)+led(395,'#FACC15','a10-ly',4)+led(440,'#EF4444','a10-lr',5)+
   '<g class="a10-bz"><circle cx="520" cy="236" r="18" fill="#111827" stroke="#374151" stroke-width="2"/><circle cx="520" cy="236" r="4" fill="#374151"/><text x="520" y="208" font-size="9" fill="#A8C7B2" text-anchor="middle">D8 buzzer</text><path class="a10-bzw" d="M544 224 q8 12 0 24 M552 218 q12 18 0 36" fill="none" stroke="#A78BFA" stroke-width="2" opacity="0"/></g>'+
   '<g class="a10-waves" opacity="0"><path d="M444 26 q10 14 0 28 M454 20 q14 20 0 40 M464 14 q18 26 0 52" fill="none" stroke="#4ADE80" stroke-width="2"/></g>'+
-  '<g class="a10-obj"><rect x="0" y="6" width="16" height="74" rx="3" fill="#94A3B8" stroke="#CBD5E1"/><text x="8" y="94" font-size="8" fill="#CBD5E1" text-anchor="middle">to‘siq</text></g>'+
+  '<g class="a10-obj"><rect x="0" y="6" width="16" height="74" rx="3" fill="#94A3B8" stroke="#CBD5E1"/><text x="8" y="94" font-size="8" fill="#CBD5E1" text-anchor="middle">obstacle</text></g>'+
   '<path class="a10-dl" d="M442 104 H500" stroke="#FBBF24" stroke-width="1.2" stroke-dasharray="4 3"/><text class="a10-dt" x="520" y="118" font-size="11" fill="#FBBF24" text-anchor="middle">50 sm</text>'+
   '</g></svg>';
 }
@@ -1923,11 +1923,11 @@ function makeHw(el){
   hw.stopped=function(st){ hw.tone(BUZ,0); S.st=st; draw(); };
   if(!el) return hw;
   NB++;
-  el.innerHTML=board(NB)+'<div class="a10-ctl"><label>Distance from</label><input type="range" min="0" max="450" value="50" class="a10-sd" aria-label="Masofa"><output class="a10-od">50 cm or more</output><label>The temperature</label><input type="range" min="-10" max="45" value="20" class="a10-st" aria-label="Harorat"><output class="a10-ot">20 °C or more</output></div><div class="a10-ck"><label><input type="checkbox" class="a10-cn"> Noise (jumps)</label><label><input type="checkbox" class="a10-cs"> The buzzer</label></div><canvas class="a10-scope" width="600" height="130"></canvas>';
+  el.innerHTML=board(NB)+'<div class="a10-ctl"><label>Distance</label><input type="range" min="0" max="450" value="50" class="a10-sd" aria-label="Masofa"><output class="a10-od">50 cm</output><label>Temperature</label><input type="range" min="-10" max="45" value="20" class="a10-st" aria-label="Harorat"><output class="a10-ot">20 °C</output></div><div class="a10-ck"><label><input type="checkbox" class="a10-cn"> Noise (jumps)</label><label><input type="checkbox" class="a10-cs"> Sound (buzzer)</label></div><canvas class="a10-scope" width="600" height="130"></canvas>';
   var q=function(s){ return el.querySelector(s); }, sd=q('.a10-sd'), stp=q('.a10-st'), cv=q('.a10-scope');
   el.classList.add('a10-brd');
   function upd(){ sd.value=Math.min(450,S.d); q('.a10-od').textContent=Math.round(S.d)+' sm'; stp.value=S.temp; q('.a10-ot').textContent=S.temp+' °C'; q('.a10-cn').checked=S.noise;
-    var x=448+Math.min(S.d,450)/450*170; q('.a10-obj').setAttribute('transform','translate('+x+',0)'); q('.a10-dl').setAttribute('d','M442 104 H'+x); q('.a10-dt').setAttribute('x',Math.min(600,(442+x)/2+10)); q('.a10-dt').textContent=Math.round(S.d)+' sm'+(S.d>400?' (diapazondan tashqari)':''); }
+    var x=448+Math.min(S.d,450)/450*170; q('.a10-obj').setAttribute('transform','translate('+x+',0)'); q('.a10-dl').setAttribute('d','M442 104 H'+x); q('.a10-dt').setAttribute('x',Math.min(600,(442+x)/2+10)); q('.a10-dt').textContent=Math.round(S.d)+' sm'+(S.d>400?' (out of range)':''); }
   sd.addEventListener('input',function(){ S.d=+sd.value; upd(); });
   stp.addEventListener('input',function(){ S.temp=+stp.value; upd(); });
   q('.a10-cn').addEventListener('change',function(){ S.noise=this.checked; });
@@ -1943,13 +1943,13 @@ function makeHw(el){
   function scope(){ var c=cv.getContext('2d'), W=cv.width, H=cv.height; c.clearRect(0,0,W,H); c.fillStyle='#04100A'; c.fillRect(0,0,W,H);
     c.strokeStyle='rgba(74,222,128,.12)'; c.lineWidth=1; for(var gx=0;gx<=10;gx++){ c.beginPath(); c.moveTo(gx*W/10,0); c.lineTo(gx*W/10,H); c.stroke(); } for(var gy=0;gy<=4;gy++){ c.beginPath(); c.moveTo(0,gy*H/4); c.lineTo(W,gy*H/4); c.stroke(); }
     c.font='12px Space Mono, monospace'; var L=S.last;
-    if(!L){ c.fillStyle='#A8C7B2'; c.fillText('Oscillograph: Run the sketch TRIG and ECHO are drawn here',12,H/2); return; }
+    if(!L){ c.fillStyle='#A8C7B2'; c.fillText('Oscilloscope: run the sketch and TRIG and ECHO will be drawn here',12,H/2); return; }
     var t0=L.trig-0.15, span=Math.max(1.2,(L.at+L.w/1000)-t0+0.4), X=function(t){ return 50+(t-t0)/span*(W-60); };
     c.fillStyle='#FBBF24'; c.fillText('TRIG',6,38); c.fillStyle='#60A5FA'; c.fillText('ECHO',6,98);
     c.strokeStyle='#FBBF24'; c.lineWidth=2; c.beginPath(); c.moveTo(50,45); var a=X(L.trig), b=Math.max(a+2,X(L.trig+L.tw/1000)); c.lineTo(a,45); c.lineTo(a,20); c.lineTo(b,20); c.lineTo(b,45); c.lineTo(W-10,45); c.stroke();
     c.strokeStyle='#60A5FA'; c.beginPath(); c.moveTo(50,108); var e1=X(L.at), e2=X(L.at+L.w/1000); c.lineTo(e1,108); c.lineTo(e1,78); c.lineTo(e2,78); c.lineTo(e2,108); c.lineTo(W-10,108); c.stroke();
-    c.fillStyle='#E8F6EC'; var us=Math.round(L.w); c.fillText('ECHO = '+us+' µs  →  '+us+' / 58,3 ≈ '+(us/58.3).toFixed(1)+' sm (20 °C formulasi)',e1>W/2?60:e1+6,72);
-    c.fillStyle='#A8C7B2'; c.fillText('oyna: '+span.toFixed(1)+' ms · TRIG '+Math.round(L.tw)+' µs',W-250,H-6); }
+    c.fillStyle='#E8F6EC'; var us=Math.round(L.w); c.fillText('ECHO = '+us+' µs  →  '+us+' / 58,3 ≈ '+(us/58.3).toFixed(1)+' cm (formula for 20 °C)',e1>W/2?60:e1+6,72);
+    c.fillStyle='#A8C7B2'; c.fillText('window: '+span.toFixed(1)+' ms · TRIG '+Math.round(L.tw)+' µs',W-250,H-6); }
   upd(); draw();
   return hw;
 }
@@ -1963,22 +1963,22 @@ function near(arr,x,tol){ return arr.some(function(v){ return Math.abs(v-x)<=tol
 function ph(list){ return function(ms,st,R,hh){ var cur=list[0][1]; list.forEach(function(p){ if(ms>=p[0]) cur=p[1]; }); hh.S.d=cur; }; }
 var M={
   demo:[],
-  t1:[{n:'Distance at 30 cm and 150 cm',ms:3000,scen:ph([[0,30],[1500,150]]),check:function(r){ var a=nums(ser(r,600,1500)), b=nums(ser(r,2100,3000)); if(!a.length&&!b.length) return {ok:false,m:'Serial’ga hech qanday son chiqmadi (Serial.begin? pinMode?)'}; if(!near(a,30,1.5)) return {ok:false,m:'Expected number not found at 30 cm. '+a.slice(0,4).join(', ')}; if(!near(b,150,1.5)) return {ok:false,m:'Expected number not found at 150 cm. '+b.slice(0,4).join(', ')}; return {ok:true,m:'30 → '+a[a.length-1]+', 150 → '+b[b.length-1]}; }}],
-  t2:[{n:'100 sm = 39,37 dyuym',ms:2000,scen:ph([[0,100]]),check:function(r){ var a=nums(ser(r,500,2000)); if(!near(a,100,1.5)) return {ok:false,m:'centimeter value (≈ 100) not found'}; if(!near(a,39.37,0.7)) return {ok:false,m:'dyuym qiymati (≈39,4) topilmadi — sm / 2.54'}; return {ok:true}; }}],
-  t3:[{n:'Red LED lights up at 12 cm',ms:1500,scen:ph([[0,12]]),check:function(r){ return pinAt(r,LR,1400)?{ok:true}:{ok:false,m:'D5 HIGH bo‘lmadi (pinMode(5, OUTPUT)? shart sm < 20?)'}; }},
-      {n:'Red LED turns off at 35 cm',ms:1500,scen:ph([[0,35]]),check:function(r){ return !pinAt(r,LR,1400)?{ok:true}:{ok:false,m:'LED still on at 35 cm'}; }},
-      {n:'yaqinlashib-uzoqlashganda almashadi',ms:3000,scen:ph([[0,50],[1000,8],[2000,60]]),check:function(r){ var a=pinAt(r,LR,900),b=pinAt(r,LR,1900),c=pinAt(r,LR,2900); return (!a&&b&&!c)?{ok:true}:{ok:false,m:'50 → '+a+', 8 → '+b+', 60 → '+c+' (kutilgan 0, 1, 0)'}; }}],
-  t4:[{n:'100 cm is the number',ms:1500,scen:ph([[0,100]]),check:function(r){ return near(nums(ser(r,300,1500)),100,1.5)?{ok:true}:{ok:false,m:'≈100 soni topilmadi'}; }},
-      {n:'430 cm Except for the range',ms:2500,scen:ph([[0,430]]),check:function(r){ var s=ser(r,300,2500), big=nums(s).filter(function(v){ return v>400; }); if(big.length) return {ok:false,m:'The output value is: '+big[0]+' — timeout va sm > 400 shartini tekshiring'}; if(!/tashqari/i.test(s)) return {ok:false,m:'Out of range entry failed'}; var tt=r.st.slog.filter(function(x){ return /tashqari/i.test(x[1]); }); if(tt.length<3) return {ok:false,m:'Very small measurement pulseIn timeout (30000) unspecified, waiting 1 s each time'}; return {ok:true}; }}],
-  t5:[{n:'median 7783 cm in the noise',ms:6000,scen:function(ms,st,R,hh){ hh.S.d=80; hh.S.noise='det'; },check:function(r){ var L=lines(r,500,6000).map(function(x){ var n=nums(x); return n.length?n[0]:null; }).filter(function(v){ return v!==null; }); if(L.length<4) return {ok:false,m:'Very low value returned ('+L.length+')'}; var bad=L.filter(function(v){ return v<77||v>83; }); return bad.length?{ok:false,m:bad.length+' ta outside the range: '+bad.slice(0,3).join(', ')+' is the sorting correct, does it output a[2]?'}:{ok:true,m:L.length+' value, all stable'}; }}],
-  t6:[{n:'35 °C da 200 sm',ms:2500,scen:function(ms,st,R,hh){ hh.S.d=200; hh.S.temp=35; },check:function(r){ var a=nums(ser(r,500,2500)); if(!a.length) return {ok:false,m:'son chiqmadi'}; var x=a[a.length-1]; return (x>=198.5&&x<=201.5)?{ok:true,m:'natija '+x}:{ok:false,m:'natija '+x+' sm — '+(x<197?'temperature is not taken into account':'formulani tekshiring')}; }}],
-  bug:[{n:'50 sm',ms:1500,scen:ph([[0,50]]),check:function(r){ return near(nums(ser(r,300,1500)),50,1.5)?{ok:true}:{ok:false,m:'≈50 chiqmadi: '+nums(ser(r,300,1500)).slice(0,3).join(', ')}; }},{n:'120 sm',ms:1500,scen:ph([[0,120]]),check:function(r){ return near(nums(ser(r,300,1500)),120,1.5)?{ok:true}:{ok:false,m:'≈120 chiqmadi'}; }}],
+  t1:[{n:'Distance at 30 cm and 150 cm',ms:3000,scen:ph([[0,30],[1500,150]]),check:function(r){ var a=nums(ser(r,600,1500)), b=nums(ser(r,2100,3000)); if(!a.length&&!b.length) return {ok:false,m:'No number was printed to Serial (Serial.begin? pinMode?)'}; if(!near(a,30,1.5)) return {ok:false,m:'The expected number was not found at 30 cm. Output: '+a.slice(0,4).join(', ')}; if(!near(b,150,1.5)) return {ok:false,m:'The expected number was not found at 150 cm. Output: '+b.slice(0,4).join(', ')}; return {ok:true,m:'30 → '+a[a.length-1]+', 150 → '+b[b.length-1]}; }}],
+  t2:[{n:'100 sm = 39,37 dyuym',ms:2000,scen:ph([[0,100]]),check:function(r){ var a=nums(ser(r,500,2000)); if(!near(a,100,1.5)) return {ok:false,m:'the centimetre value (≈100) was not found'}; if(!near(a,39.37,0.7)) return {ok:false,m:'the inch value (≈39.4) was not found: cm / 2.54'}; return {ok:true}; }}],
+  t3:[{n:'At 12 cm the red LED lights',ms:1500,scen:ph([[0,12]]),check:function(r){ return pinAt(r,LR,1400)?{ok:true}:{ok:false,m:'D5 did not go HIGH (pinMode(5, OUTPUT)? condition sm < 20?)'}; }},
+      {n:'At 35 cm the red LED goes out',ms:1500,scen:ph([[0,35]]),check:function(r){ return !pinAt(r,LR,1400)?{ok:true}:{ok:false,m:'the LED is still lit at 35 cm'}; }},
+      {n:'it switches when approaching and moving away',ms:3000,scen:ph([[0,50],[1000,8],[2000,60]]),check:function(r){ var a=pinAt(r,LR,900),b=pinAt(r,LR,1900),c=pinAt(r,LR,2900); return (!a&&b&&!c)?{ok:true}:{ok:false,m:'50 → '+a+', 8 → '+b+', 60 → '+c+' (expected 0, 1, 0)'}; }}],
+  t4:[{n:'A number is printed at 100 cm',ms:1500,scen:ph([[0,100]]),check:function(r){ return near(nums(ser(r,300,1500)),100,1.5)?{ok:true}:{ok:false,m:'the number ≈100 was not found'}; }},
+      {n:'“Out of range” at 430 cm',ms:2500,scen:ph([[0,430]]),check:function(r){ var s=ser(r,300,2500), big=nums(s).filter(function(v){ return v>400; }); if(big.length) return {ok:false,m:'a “made-up” value appeared: '+big[0]+' : check the timeout and the sm > 400 condition'}; if(!/tashqari/i.test(s)) return {ok:false,m:'The “Out of range” message did not appear'}; var tt=r.st.slog.filter(function(x){ return /tashqari/i.test(x[1]); }); if(tt.length<3) return {ok:false,m:'Too few measurements: no pulseIn timeout (30000) is given, so it waits 1 s each time'}; return {ok:true}; }}],
+  t5:[{n:'with noise the median is 77–83 cm',ms:6000,scen:function(ms,st,R,hh){ hh.S.d=80; hh.S.noise='det'; },check:function(r){ var L=lines(r,500,6000).map(function(x){ var n=nums(x); return n.length?n[0]:null; }).filter(function(v){ return v!==null; }); if(L.length<4) return {ok:false,m:'Too few values appeared ('+L.length+')'}; var bad=L.filter(function(v){ return v<77||v>83; }); return bad.length?{ok:false,m:bad.length+' values are out of range: '+bad.slice(0,3).join(', ')+' : is the sorting correct, is a[2] being returned?'}:{ok:true,m:L.length+' values, all stable'}; }}],
+  t6:[{n:'35 °C da 200 sm',ms:2500,scen:function(ms,st,R,hh){ hh.S.d=200; hh.S.temp=35; },check:function(r){ var a=nums(ser(r,500,2500)); if(!a.length) return {ok:false,m:'son chiqmadi'}; var x=a[a.length-1]; return (x>=198.5&&x<=201.5)?{ok:true,m:'natija '+x}:{ok:false,m:'natija '+x+' sm — '+(x<197?'temperature was not accounted for':'check the formula')}; }}],
+  bug:[{n:'50 sm',ms:1500,scen:ph([[0,50]]),check:function(r){ return near(nums(ser(r,300,1500)),50,1.5)?{ok:true}:{ok:false,m:'≈50 did not appear: '+nums(ser(r,300,1500)).slice(0,3).join(', ')}; }},{n:'120 sm',ms:1500,scen:ph([[0,120]]),check:function(r){ return near(nums(ser(r,300,1500)),120,1.5)?{ok:true}:{ok:false,m:'≈120 did not appear'}; }}],
   boss:[
-    {n:'150 cm: green, silent',ms:2000,scen:ph([[0,150]]),check:function(r){ var g=pinAt(r,LG,1900),y=pinAt(r,LY,1900),q=pinAt(r,LR,1900),b=beeps(r,BUZ,500,2000)+(toneAt(r,BUZ,1900)?1:0); return (g&&!y&&!q&&!b)?{ok:true}:{ok:false,m:'LED: Y='+g+' S='+y+' Q='+q+', pip: '+b}; }},
-    {n:'60 cm: yellow, slow pipe',ms:3000,scen:ph([[0,60]]),check:function(r){ var g=pinAt(r,LG,2900),y=pinAt(r,LY,2900),q=pinAt(r,LR,2900),b=beeps(r,BUZ,500,2900); if(g||!y||q) return {ok:false,m:'LED: Y='+g+' S='+y+' Q='+q}; return (b>=2&&b<=5)?{ok:true,m:b+' ta pip / 2,4 s'}:{ok:false,m:'pip soni '+b+' (2,4 s da 3–4 ta kutilgan)'}; }},
-    {n:'20 cm: red, short pipe',ms:3000,scen:ph([[0,20]]),check:function(r){ var q=pinAt(r,LR,2900),y=pinAt(r,LY,2900),b=beeps(r,BUZ,500,2900); if(!q||y) return {ok:false,m:'red LED not lit or yellow is also on'}; return (b>=8&&b<=16)?{ok:true,m:b+' ta pip / 2,4 s'}:{ok:false,m:'pip soni '+b+' (~12 ta kutilgan)'}; }},
-    {n:'5 cm: continuous sound',ms:2000,scen:ph([[0,5]]),check:function(r){ var on=[800,1200,1600,1900].every(function(t){ return toneAt(r,BUZ,t)>0; }); return (on&&pinAt(r,LR,1900))?{ok:true}:{ok:false,m:'sound is not continuous or red LED on'}; }},
-    {n:'turn off the sound when you move away',ms:3000,scen:ph([[0,5],[1500,150]]),check:function(r){ if(!pinAt(r,LG,2900)) return {ok:false,m:'The green LED did not light up when it returned to 150 cm'}; return !toneAt(r,BUZ,2900)?{ok:true}:{ok:false,m:'150 sm ga qaytganda buzzer hali chalinyapti — noTone()'}; }}]
+    {n:'150 cm: green, silent',ms:2000,scen:ph([[0,150]]),check:function(r){ var g=pinAt(r,LG,1900),y=pinAt(r,LY,1900),q=pinAt(r,LR,1900),b=beeps(r,BUZ,500,2000)+(toneAt(r,BUZ,1900)?1:0); return (g&&!y&&!q&&!b)?{ok:true}:{ok:false,m:'LEDs: Y='+g+' S='+y+' Q='+q+', pip: '+b}; }},
+    {n:'60 cm: yellow, slow beeps',ms:3000,scen:ph([[0,60]]),check:function(r){ var g=pinAt(r,LG,2900),y=pinAt(r,LY,2900),q=pinAt(r,LR,2900),b=beeps(r,BUZ,500,2900); if(g||!y||q) return {ok:false,m:'LEDs: Y='+g+' S='+y+' Q='+q}; return (b>=2&&b<=5)?{ok:true,m:b+' beeps / 2.4 s'}:{ok:false,m:'number of beeps '+b+' (3–4 expected in 2.4 s)'}; }},
+    {n:'20 cm: red, fast beeps',ms:3000,scen:ph([[0,20]]),check:function(r){ var q=pinAt(r,LR,2900),y=pinAt(r,LY,2900),b=beeps(r,BUZ,500,2900); if(!q||y) return {ok:false,m:'the red LED did not light, or yellow is lit too'}; return (b>=8&&b<=16)?{ok:true,m:b+' beeps / 2.4 s'}:{ok:false,m:'number of beeps '+b+' (~12 expected)'}; }},
+    {n:'5 cm: continuous sound',ms:2000,scen:ph([[0,5]]),check:function(r){ var on=[800,1200,1600,1900].every(function(t){ return toneAt(r,BUZ,t)>0; }); return (on&&pinAt(r,LR,1900))?{ok:true}:{ok:false,m:'the sound is not continuous or the red LED is off'}; }},
+    {n:'the sound stops when moving away',ms:3000,scen:ph([[0,5],[1500,150]]),check:function(r){ if(!pinAt(r,LG,2900)) return {ok:false,m:'the green LED did not light on returning to 150 cm'}; return !toneAt(r,BUZ,2900)?{ok:true}:{ok:false,m:'Back at 150 cm the buzzer is still sounding — noTone()'}; }}]
 };
 function init(){
   document.querySelectorAll('.a10-host').forEach(function(h){ if(h.dataset.ok) return; h.dataset.ok=1;
@@ -2186,7 +2186,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Key terms','Click a card to see its definition');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>click — definition</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' opened';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Expand all'), b=el('button','btn sm','Collapse all'), s=el('button','btn sm','↻ Shuffle'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};
@@ -2198,7 +2198,7 @@ $$('.w-kbd').forEach(function(w){
   var data=readJSON(w); if(!data||data.length<2) return; var id=shell(w,'Trenajyor','Memorize the keyboard shortcuts');
   var box=el('div'); w.appendChild(box); var right=0, total=0, streak=0, best=0, pool=[];
   var stats=el('div','kt-stats'); w.appendChild(stats);
-  var tbl=el('details','acc','<summary>All keyboard shortcuts</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Action</th><th>Key</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' yoki ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
+  var tbl=el('details','acc','<summary>All keyboard shortcuts</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Action</th><th>Key</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' or ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
   w.appendChild(tbl);
   function next(){ if(!pool.length) pool=shuffle(data.map(function(d,i){return i;})); var i=pool.pop(); var d=data[i];
     var others=shuffle(data.filter(function(x,j){return j!==i && x.k!==d.k;})).slice(0,3).map(function(x){return x.k;}); var opts=shuffle([d.k].concat(others));
@@ -2309,7 +2309,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Experiments</span><span class="w-title">'+esc(w.dataset.title||'Try it and explain')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Run each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All your marks are saved in this browser.';
+  desc.innerHTML=w.dataset.desc||'Carry out each experiment in the program: first <b>predict</b> the result, then <b>observe</b>, then open the <b>explanation</b> and write your own conclusion. All marks are saved in this browser.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Expand all</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

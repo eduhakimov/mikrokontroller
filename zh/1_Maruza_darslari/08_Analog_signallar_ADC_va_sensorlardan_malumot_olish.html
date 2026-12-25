@@ -612,7 +612,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/mikrokontroller/1_Maruza_darslari/08_Analog_signallar_ADC_va_sensorlardan_malumot_olish.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/mikrokontroller/en/1_Maruza_darslari/08_Analog_signallar_ADC_va_sensorlardan_malumot_olish.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/mikrokontroller/ru/1_Maruza_darslari/08_Analog_signallar_ADC_va_sensorlardan_malumot_olish.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/mikrokontroller/zh/1_Maruza_darslari/08_Analog_signallar_ADC_va_sensorlardan_malumot_olish.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/mikrokontroller/1_Maruza_darslari/08_Analog_signallar_ADC_va_sensorlardan_malumot_olish.html">
 </head>
 <body data-prog="mk">
-<script type="application/json" id="lesson-meta">{"id": "M08", "kind": "maruza", "num": 8, "prog": "mk", "title": "模拟信号、ADC 与传感器数据采集", "lead": "温度、光照、土壤湿度、声音、气体含量——自然界中几乎所有物理量都是<b>模拟量</b>：它们连续变化。而单片机只懂数字。两者之间的“翻译”就是<b>ADC</b>（模数转换器）。本课中你将亲眼看到信号的采样与量化，一步步执行ADC的内部工作过程，读取电位器、光敏电阻和LM35的数据，并对带噪声的传感器信号进行滤波。", "duration": "2 个学时（80 分钟）", "goals": ["区分模拟信号与数字信号，以及采样与量化的概念", "计算ADC的分辨率位数、参考电压和量化步长（LSB）", "解释逐次逼近型（SAR）ADC的工作算法", "用 analogRead() 读取电位器、光敏电阻和 LM35 的数值，并换算为电压和物理量", "通过分压电路（voltage divider）连接电阻式传感器", "用均值、中值、指数滤波器以及滞回处理传感器数据"], "plan": ["模拟信号与数字信号", "ADC（模数转换器，Analog-to-Digital Converter）的工作原理", "读取模拟传感器的数据", "传感器数据的处理与应用"], "file": "08_Analog_signallar_ADC_va_sensorlardan_malumot_olish.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "M08", "kind": "maruza", "num": 8, "prog": "mk", "title": "模拟信号、ADC 与传感器数据采集", "lead": "温度、光照、土壤湿度、声音、气体含量——自然界中几乎所有物理量都是<b>模拟量</b>：它们连续变化。而单片机只懂数字。两者之间的“翻译”就是<b>ADC</b>（模数转换器）。本课中你将亲眼看到信号的采样与量化，一步步执行ADC的内部工作过程，读取电位器、光敏电阻和LM35的数据，并对带噪声的传感器信号进行滤波。", "duration": "2课时（80分钟）", "goals": ["区分模拟信号与数字信号，以及采样与量化的概念", "计算ADC的分辨率位数、参考电压和量化步长（LSB）", "解释逐次逼近型（SAR）ADC的工作算法", "用 analogRead() 读取电位器、光敏电阻和 LM35 的数值，并换算为电压和物理量", "通过分压电路（voltage divider）连接电阻式传感器", "用均值、中值、指数滤波器以及滞回处理传感器数据"], "plan": ["模拟信号与数字信号", "ADC（模数转换器，Analog-to-Digital Converter）的工作原理", "读取模拟传感器的数据", "传感器数据的处理与应用"], "file": "08_Analog_signallar_ADC_va_sensorlardan_malumot_olish.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">µC</span><span>微控制器与编程</span></a>
@@ -651,16 +651,16 @@ code{color:var(--accent)}
   <p class="lead-p">先自己回想术语的含义，再点击卡片核对。</p>
   <div class="w-flip" data-title="10个核心术语"><script type="application/json">
   [
-   {"t":"Analog signal","d":"信号是时间连续的，可以接受温度，声音和光等任何值."},
-   {"t":"Raqamli signal","d":"时间和价值的离散信号：在特定时刻测量并以有限数量的级别圆."},
-   {"t":"Diskretlash (sampling)","d":"在特定时间间隔中测量信号.频率 离散频率f<sub>在</sub>."},
-   {"t":"Kvantlash (quantization)","d":"O‘lchangan qiymatni eng yaqin ruxsat etilgan darajaga yaxlitlash. Darajalar soni = 2<sup>n</sup>."},
-   {"t":"模拟到数字转换器","d":"这是一个将模拟电压转换为整数的设备.ATmega328P是10位 （01023），ESP32是12位 （04095）."},
-   {"t":"Razryadlilik (resolution)","d":"在ADC输出中，位数为10 位 → 1024 次元."},
-   {"t":"LSB （量子化步骤）","d":"一个度是多少伏特：<sub>没有了ref</sub> / 2<sup>在</sup>. 没有 5 V / 1024 ≈ 4.9 mV"},
-   {"t":"支柱应力 （U）<sub>没有了ref</sub>，亚里发）","d":"ADC o‘lchov shkalasining yuqori chegarasi. analogReference() bilan tanlanadi: DEFAULT, INTERNAL (1,1 V), EXTERNAL."},
-   {"t":"Kuchlanish bo‘luvchi","d":"Ikki ketma-ket rezistor: U<sub>chiq</sub> = U<sub>kir</sub> × R2 / (R1 + R2). Rezistiv datchiklarni (LDR, termistor) ulashning asosiy usuli."},
-   {"t":"Filtr","d":"减噪处理：波动平均线，中位数，指数平均线."}
+   {"t":"模拟信号","d":"在时间上连续、可以取任意中间值的信号：温度、声音、光。"},
+   {"t":"数字信号","d":"时间和数值上都离散的信号：在特定时刻测量，并舍入到有限个电平。"},
+   {"t":"采样（sampling）","d":"按一定时间间隔测量信号。其频率即采样频率f<sub>s</sub>。"},
+   {"t":"量化（quantization）","d":"把测得值舍入到最接近的允许电平。电平数＝2<sup>n</sup>。"},
+   {"t":"ADC（模数转换器，Analog-to-Digital Converter）","d":"把模拟电压转换为整数的器件。ATmega328P为10位（0–1023），ESP32为12位（0–4095）。"},
+   {"t":"分辨率（resolution）","d":"ADC输出的位数n。10位 → 1024级。"},
+   {"t":"LSB（量化步长）","d":"一个电平对应多少伏：U<sub>ref</sub> / 2<sup>n</sup>。Uno上5 V / 1024 ≈ 4.9 mV。"},
+   {"t":"参考电压（U<sub>ref</sub>，AREF）","d":"ADC测量量程的上限。用analogReference()选择：DEFAULT、INTERNAL（1.1 V）、EXTERNAL。"},
+   {"t":"分压器","d":"两个串联电阻：U<sub>出</sub> = U<sub>入</sub> × R2 / (R1 + R2)。连接电阻型传感器（LDR、热敏电阻）的主要方法。"},
+   {"t":"过滤器","d":"降噪处理：滑动平均、中值滤波、指数平均。"}
   ]
   </script></div>
 </section>
@@ -688,7 +688,7 @@ code{color:var(--accent)}
     </style>
     <h4 style="margin-top:0">:ik-grafik: 采样与量化实验室</h4>
     <div class="s-row"><span>分辨率位数 n =</span><input type="range" class="s-b" min="1" max="10" value="3" aria-label="位数"><span class="s-v s-bv">3 位</span></div>
-    <div class="s-row"><span>在<sub>在</sub> =</span><input type="range" class="s-f" min="2" max="80" value="30" aria-label="采样频率"><span class="s-v s-fv">30 Hz</span></div>
+    <div class="s-row"><span>f<sub>d</sub> =</span><input type="range" class="s-f" min="2" max="80" value="30" aria-label="采样频率"><span class="s-v s-fv">30 Hz</span></div>
     <canvas width="640" height="230" aria-label="信号图"></canvas>
     <div class="s-st"><div><span>量化级数</span><b class="t-l">8</b></div><div><span>LSB（5 V 时）</span><b class="t-q">625 mV</b></div><div><span>最大量化误差</span><b class="t-e">—</b></div><div><span>f<sub>d</sub> / f<sub>信号</sub></span><b class="t-r">10</b></div></div>
     <p class="s-msg" style="margin:8px 0 0;font-size:.92rem;color:var(--text-2)"></p>
@@ -710,18 +710,18 @@ code{color:var(--accent)}
       g.fillStyle='#FBBF24'; pts.forEach(function(p){ g.beginPath(); g.arc(X(p[0]),Y(p[1]),3,0,7); g.fill(); });
       w.querySelector('.t-l').textContent=L; w.querySelector('.t-q').textContent=(q*1000>=10?Math.round(q*1000):(q*1000).toFixed(1).replace('.',','))+' mV'; w.querySelector('.t-e').textContent='±'+Math.round(me*1000)+' mV'; w.querySelector('.t-r').textContent=(fd/F).toFixed(1).replace('.',',');
       var m=w.querySelector('.s-msg');
-      if(fd<2*F) m.innerHTML=':ik-ogoh: <b>Aliasing!</b> f<sub>d</sub> &lt; 2 · f = 6 Hz — zinapoya asl signalning shaklini emas, butunlay boshqa (sekinroq) to‘lqinni ko‘rsatyapti. Kotelnikov–Naykvist teoremasi: f<sub>d</sub> signaldagi eng yuqori chastotadan kamida 2 marta katta bo‘lishi shart (amalda 5–10 marta).';
-      else if(n<=4) m.innerHTML=':ik-info: Darajalar kam ('+L+' 这是一个粗的梯子，量子错误很大. 乌诺的10位ADC给出了1024度：步幅≈4.9mV.';
-      else m.innerHTML=':ik-ok: Signal yaxshi tiklanmoqda. Razryadni 10 ga qo‘ying — bu ATmega328P ADC si. ESP32 da 12 bit: 4096 daraja.';
+      if(fd<2*F) m.innerHTML=':ik-ogoh: <b>混叠（Aliasing）！</b>f<sub>s</sub> &lt; 2 · f = 6 Hz——阶梯波显示的不是原信号的形状，而是一个完全不同的（更慢的）波。奈奎斯特–科捷利尼科夫采样定理：f<sub>s</sub>必须至少是信号最高频率的2倍（实践中取5–10倍）。';
+      else if(n<=4) m.innerHTML=':ik-info: 电平级数太少（'+L+' 个）——阶梯很粗，量化误差大。Uno的10位ADC提供1024级：步长约4.9 mV。';
+      else m.innerHTML=':ik-ok: 信号还原得很好。把分辨率设为10——这就是ATmega328P的ADC。ESP32为12位：4096级。';
     }
     sb.addEventListener('input',draw); sf.addEventListener('input',draw); draw();
   })();
   </script>
   <div class="w-tf" data-title="快速检测：主题 8.1"><script type="application/json">
-  [{"s":"按是一个模拟触摸器.","a":false,"e":"按有两种状态：已点击/未点击的数字输入."},
-   {"s":"离散频率必须至少是信号频率的2倍.","a":true,"e":"否则，代号会出现错误的频率."},
-   {"s":"随着分辨率的提高，量子误差就会减少.","a":true,"e":"步骤 U<sub>没有了ref</sub> / 2<sup>在</sup> 变小了，误差大约在±LSB/2."},
-   {"s":"数字温度计的读数总是与实际温度完全相同.","a":false,"e":"由于量化和数据错误，结果是近似的."}]
+  [{"s":"按钮是模拟传感器。","a":false,"e":"按钮只有两种状态：按下/未按下——属于数字输入。"},
+   {"s":"采样频率必须至少是信号频率的2倍。","a":true,"e":"否则会发生混叠——出现错误的（虚假的）频率。"},
+   {"s":"分辨率越高，量化误差越小。","a":true,"e":"步长U<sub>ref</sub> / 2<sup>n</sup>变小，误差约为±LSB/2。"},
+   {"s":"数字温度计的读数总是与真实温度完全相等。","a":false,"e":"由于量化和传感器误差，结果只是近似值。"}]
   </script></div>
 </section>
 
@@ -768,15 +768,15 @@ code{color:var(--accent)}
     var w=document.getElementById('m08-sar'); if(!w) return;
     var su=w.querySelector('.a-u'), tb=w.querySelector('tbody'), bits, k, code;
     function n(x,d){ return x.toFixed(d).replace('.',','); }
-    function reset(){ bits=[0,0,0,0,0,0,0,0,0,0]; k=9; code=0; tb.innerHTML=''; w.querySelector('.a-v').textContent=n(+su.value,3)+' V'; draw(); w.querySelector('.a-res').innerHTML='«Qadam» tugmasini bosing. Birinchi savol: «U<sub>kir</sub> ≥ 2,5 V mi?» (bit 9 = 512).'; }
+    function reset(){ bits=[0,0,0,0,0,0,0,0,0,0]; k=9; code=0; tb.innerHTML=''; w.querySelector('.a-v').textContent=n(+su.value,3)+' V'; draw(); w.querySelector('.a-res').innerHTML='按“步进”。第一个问题：“U<sub>入</sub> ≥ 2.5 V吗？”（第9位＝512）。'; }
     function draw(){ var h=''; for(var i=9;i>=0;i--){ h+='<div class="'+(i===k?'cur ':'')+(bits[i]?'one':'')+'"><span>b'+i+' ('+(1<<i)+')</span><b>'+(i>k||bits[i]?bits[i]:(i===k?'?':'·'))+'</b></div>'; } w.querySelector('.a-bits').innerHTML=h; }
     function step(){ if(k<0) return false; var u=+su.value, trial=code|(1<<k), ud=trial*5/1024, ge=u>=ud;
       if(ge){ code=trial; bits[k]=1; }
       tb.insertAdjacentHTML('beforeend','<tr><td>'+(10-k)+'</td><td>'+trial+'</td><td>'+n(ud,4)+' V</td><td>'+n(u,3)+(ge?' ≥ ':' &lt; ')+n(ud,4)+'</td><td>b'+k+' = '+(ge?1:0)+'</td></tr>');
       k--; draw();
       var r=w.querySelector('.a-res');
-      if(k<0){ var ex=Math.min(1023,Math.floor(u*1024/5)); r.innerHTML=':ik-kubok: Tayyor! analogRead() natijasi: <b>'+code+'</b> (ikkilik: '+code.toString(2).padStart(10,'0')+'). Tekshiruv: ⌊'+n(u,3)+' × 1024 / 5⌋ = '+ex+'. Qayta kuchlanish: '+code+' × 5 / 1023 ≈ '+n(code*5/1023,3)+' V.'; }
-      else r.innerHTML='Hozirgi kod: '+code+'. Keyingi savol: bit '+k+' ('+(1<<k)+'） 增加了 DAC '+n((code|(1<<k))*5/1024,4)+' 返回V  U<sub>输入</sub> 比它更大的？';
+      if(k<0){ var ex=Math.min(1023,Math.floor(u*1024/5)); r.innerHTML=':ik-kubok: 完成！analogRead() 结果：<b>'+code+'</b>（二进制： '+code.toString(2).padStart(10,'0')+')。验算：⌊'+n(u,3)+' × 1024 / 5⌋ = '+ex+'。还原电压： '+code+' × 5 / 1023 ≈ '+n(code*5/1023,3)+' V.'; }
+      else r.innerHTML='当前编码： '+code+'。下一个问题：位 '+k+' ('+(1<<k)+'）加上后，DAC输出 '+n((code|(1<<k))*5/1024,4)+' V——U<sub>入</sub>比它大吗？';
       return true; }
     w.querySelector('.a-st').addEventListener('click',step);
     w.querySelector('.a-all').addEventListener('click',function(){ while(step()){} });
@@ -791,7 +791,7 @@ n = int(input())
 uref = float(input())
 kod = int(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"10\n5\n512","out":"U = 2.50 V","nom":"Uno"},{"in":"12\n3.3\n2048","out":"U = 1.65 V","nom":"ESP32"},{"in":"12\n3.3\n4095","out":"U = 3.30 V","nom":"ESP32 maks."},{"in":"10\n1.1\n1023","out":"U = 1.10 V","nom":"INTERNAL 1,1 V"}]</script>
+  <script type="application/json" class="testlar">[{"in":"10\n5\n512","out":"U = 2.50 V","nom":"Uno"},{"in":"12\n3.3\n2048","out":"U = 1.65 V","nom":"ESP32"},{"in":"12\n3.3\n4095","out":"U = 3.30 V","nom":"ESP32 最大值"},{"in":"10\n1.1\n1023","out":"U = 1.10 V","nom":"INTERNAL 1,1 V"}]</script>
   <script type="text/plain" class="yechim">
 n = int(input())
 uref = float(input())
@@ -812,7 +812,7 @@ print(f"U = {u:.2f} V")
     <tr><td>TMP36</td><td>温度</td><td>10 mV/°C，0 °C 时为 0.5 V</td><td><code>T = (U − 0,5) × 100</code></td></tr>
     <tr><td>光敏电阻（LDR）</td><td>光照</td><td>电阻 → 分压电路</td><td>相对值或校准</td></tr>
     <tr><td>NTC热敏电阻</td><td>温度</td><td>电阻 → 分压电路</td><td>Beta（或 Steinhart–Hart）公式</td></tr>
-    <tr><td>土壤湿度（模拟）</td><td>namlik</td><td>电压</td><td>在干/湿两点校准</td></tr>
+    <tr><td>土壤湿度（模拟）</td><td>湿度</td><td>电压</td><td>在干/湿两点校准</td></tr>
     <tr><td>摇杆</td><td>X/Y 偏移</td><td>2 个电位器</td><td>中位 ≈ 512</td></tr>
   </tbody></table></div>
   <figure class="fig">
@@ -834,7 +834,7 @@ print(f"U = {u:.2f} V")
   <script type="text/plain" class="kod">
 r_ldr = int(input())
   </script>
-  <script type="application/json" class="testlar">[{"in":"4700","out":"U = 3.40 V\nADC = 696"},{"in":"1000","out":"U = 4.55 V\nADC = 930","nom":"kuchli yorug‘lik"},{"in":"47000","out":"U = 0.88 V\nADC = 179","nom":"qorong‘i"},{"in":"2200","out":"U = 4.10 V\nADC = 839"}]</script>
+  <script type="application/json" class="testlar">[{"in":"4700","out":"U = 3.40 V\nADC = 696"},{"in":"1000","out":"U = 4.55 V\nADC = 930","nom":"强光"},{"in":"47000","out":"U = 0.88 V\nADC = 179","nom":"黑暗"},{"in":"2200","out":"U = 4.10 V\nADC = 839"}]</script>
   <script type="text/plain" class="yechim">
 r_ldr = int(input())
 u = 5 * 10000 / (10000 + r_ldr)
@@ -876,10 +876,10 @@ if(m[0]==='/') return m[1]==='*'?m.replace(/[^\n]/g,' '):'';
 if(m[0]==="'") return String(chr(m));
 S.push(m); return '\u0001'+(S.length-1)+'\u0002';});
 var L=s.split('\n'), i, j, m;
-for(i=0;i<L.length;i++){ if(/["']/.test(L[i])) throw uerr((i+1)+'-这行没有关闭副词.'); if(/\/\*/.test(L[i])) throw uerr((i+1)+'-行中的 /*注释 */ 没有关闭.'); }
+for(i=0;i<L.length;i++){ if(/["']/.test(L[i])) throw uerr((i+1)+'行：引号未闭合。'); if(/\/\*/.test(L[i])) throw uerr((i+1)+'行：/* 注释 */未闭合。'); }
 var cnt=function(a,b){return [(s.match(a)||[]).length,(s.match(b)||[]).length];};
-var c1=cnt(/\{/g,/\}/g); if(c1[0]!==c1[1]) throw uerr('Figurali qavslar soni teng emas: «{» — '+c1[0]+' ta, «}» — '+c1[1]+' ta.');
-var c2=cnt(/\(/g,/\)/g); if(c2[0]!==c2[1]) throw uerr('不等数的普通括号： （ '+c2[0]+' ta, «)» — '+c2[1]+' ta.');
+var c1=cnt(/\{/g,/\}/g); if(c1[0]!==c1[1]) throw uerr('花括号数量不匹配：“{” 有 '+c1[0]+' ta, «}» — '+c1[1]+' ta.');
+var c2=cnt(/\(/g,/\)/g); if(c2[0]!==c2[1]) throw uerr('圆括号数量不匹配：“(” 有 '+c2[0]+' ta, «)» — '+c2[1]+' ta.');
 for(i=0;i<L.length;i++){
 var ln=L[i].trim(); if(!ln||ln[0]==='#') continue;
 if(!/([\w\)\]]|\+\+|--)$/.test(ln)) continue;
@@ -888,7 +888,7 @@ j=i+1; while(j<L.length&&!L[j].trim()) j++;
 var nx=j<L.length?L[j].trim():'';
 if(nx[0]==='}'&&!(/(\)|\+\+|--)$/.test(ln)||/=/.test(ln)||/^return\b/.test(ln))) continue;
 if(nx[0]==='{'||nx[0]===')'||/^(&&|\|\||[+\-*\/%?:.,])/.test(nx)) continue;
-throw uerr((i+1)+'-qator oxirida nuqta-vergul (;) yo‘q: «'+ln.replace(/\u0001\d+\u0002/g,'"…"')+'.Arduino编译器将此视为一个错误.');
+throw uerr((i+1)+'行末尾缺少分号（;）：“'+ln.replace(/\u0001\d+\u0002/g,'"…"')+'”。Arduino编译器会认为这是错误。');
 }
 var info={servo:false,funcs:[],ints:{},floats:{},bytes:{},chars:{},types:{}};
 function rec(t,n){ info.types[n]=t; if(/float|double/.test(t)) info.floats[n]=1; else if(/bool|String/.test(t)) {} else if(/^char/.test(t)) {info.chars[n]=1;info.ints[n]=1;} else if(/byte|uint8_t|unsigned\s+char/.test(t)) {info.bytes[n]=1;} else info.ints[n]=1; }
@@ -960,17 +960,17 @@ var NAMES=['HIGH','LOW','INPUT','OUTPUT','INPUT_PULLUP','LED_BUILTIN','A0','A1',
 function compile(src){
 var t=translate(src), f;
 try{ f=new AF(NAMES.join(','),'"use strict";\n'+t.js+'\n;return {setup:(typeof setup==="function")?setup:null, loop:(typeof loop==="function")?loop:null};'); }
-catch(e){ throw uerr('Sintaksis xatosi: '+e.message+'. Qavslar, nuqta-vergul va kalit so‘zlarni tekshiring (simulyator C++ ning soddalashtirilgan qismini tushunadi).'); }
+catch(e){ throw uerr('语法错误： '+e.message+'。请检查括号、分号和关键字（模拟器只能识别C++的简化子集）。'); }
 return {f:f,info:t.info,js:t.js};
 }
 function uzErr(e){
 if(e&&e.uz) return e.message;
 var m=String(e&&e.message||e), r;
-if((r=/^(\w+) is not defined/.exec(m))) return '«'+r[1]+'无法找到名称：未声明变量，错误拼写或模拟器中不存在该函数.';
-if((r=/(\S+) is not a function/.exec(m))) return '«'+r[1]+'不是函数或在模拟器中不支持.';
-if(/Assignment to constant/.test(m)) return '不能更改 const （或 #define） 的值.';
-if(/before initialization/.test(m)) return '在声明变量之前使用： '+m;
-return '运行时间错误： '+m;
+if((r=/^(\w+) is not defined/.exec(m))) return '«'+r[1]+'”未找到：变量未声明、名称拼错，或模拟器中没有该函数。';
+if((r=/(\S+) is not a function/.exec(m))) return '«'+r[1]+'”——不是函数，或模拟器不支持。';
+if(/Assignment to constant/.test(m)) return 'const（或#define）的值不能修改。';
+if(/before initialization/.test(m)) return '变量在声明之前就被使用了： '+m;
+return '运行时错误： '+m;
 }
 function makeRT(B, opt){
 var rt={T:0,stop:false,k:0,ops:0,loops:0,fast:!!opt.fast,speed:opt.speed||1,mode:[],val:[],pwm:[],log:[],ser:'',serOn:false,baud:0,sin:[],warn:{},maxT:opt.maxT||1e15,script:(opt.script||[]).slice().sort(function(a,b){return a.t-b.t;}),servos:[]};
@@ -985,7 +985,7 @@ var tg=t0+rt.T/rt.speed, now=performance.now();
 if(tg-now>3){ await sleep(Math.min(tg-now,250)); } else if(++rt.k%60===0){ await sleep(0); }
 chk(); }
 function W(key,msg){ if(rt.warn[key]) return; rt.warn[key]=1; B.note(msg); }
-function pinOk(p){ p=Number(p); if(!(p>=0&&p<20&&Math.floor(p)===p)) throw uerr('没有这样的引脚： '+p+' (Uno’da 0–13 raqamli va A0–A5 analog pinlar bor).'); return p; }
+function pinOk(p){ p=Number(p); if(!(p>=0&&p<20&&Math.floor(p)===p)) throw uerr('没有这个引脚： '+p+' （Uno有数字引脚0–13和模拟引脚A0–A5）。'); return p; }
 function lg(p,k,v){ rt.log.push({t:rt.T,p:p,k:k,v:v}); if(rt.log.length>60000) rt.log.splice(0,10000); }
 function fmt(x,f){
 if(x&&x.__f!==undefined){ return Number(x.__f).toFixed(f===undefined?2:f); }
@@ -993,7 +993,7 @@ if(x&&x.__c!==undefined){ return String.fromCharCode(x.__c); }
 if(typeof x==='number'){ if(f===2||f===8||f===16){ if(Number.isInteger(x)) return (x>>>0).toString(f).toUpperCase(); } if(f===10&&Number.isInteger(x)) return String(x); if(!Number.isInteger(x)||f!==undefined) return x.toFixed(f===undefined?2:f); return String(x); }
 if(typeof x==='boolean') return x?'1':'0';
 return String(x); }
-function sout(t){ if(!rt.serOn){ W('ser','Serial.begin() chaqirilmagan — haqiqiy platada Serial Monitor’da hech narsa chiqmaydi. setup() ichiga Serial.begin(9600); yozing.'); return; }
+function sout(t){ if(!rt.serOn){ W('ser','未调用Serial.begin()——在真实开发板上Serial Monitor不会显示任何内容。请在setup()中写上Serial.begin(9600);。'); return; }
 rt.ser+=t; if(rt.ser.length>40000) rt.ser=rt.ser.slice(-30000); B.serial(t); rt.T+=t.length*10000/(rt.baud||9600); }
 var Serial={begin:function(b){rt.serOn=true;rt.baud=b||9600;},end:function(){rt.serOn=false;},
 print:function(x,f){sout(fmt(x,f));},println:function(x,f){sout((x===undefined?'':fmt(x,f))+'\r\n');},write:function(c){sout(typeof c==='number'?String.fromCharCode(c):String(c));},
@@ -1003,19 +1003,19 @@ readStringUntil:function(t){scr();var s='';while(rt.sin.length){var c=rt.sin.shi
 readString:function(){scr();var s='';while(rt.sin.length)s+=String.fromCharCode(rt.sin.shift());return s;},flush:function(){},setTimeout:function(){}};
 function Servo(){this.pin=-1;this.a=90;this.mn=544;this.mx=2400;}
 Servo.prototype.attach=function(p,mn,mx){this.pin=pinOk(p);if(mn)this.mn=mn;if(mx)this.mx=mx;rt.mode[this.pin]='SERVO';if(rt.servos.indexOf(this)<0)rt.servos.push(this);lg(this.pin,'s',this.a);return 1;};
-Servo.prototype.write=function(v){v=Number(v); if(v>=200){ this.writeMicroseconds(v); return; } this.a=Math.max(0,Math.min(180,Math.trunc(v))); if(this.pin<0){W('sv','Servo.write() attach() dan oldin chaqirildi — servo hali pinga ulanmagan.');return;} lg(this.pin,'s',this.a);};
+Servo.prototype.write=function(v){v=Number(v); if(v>=200){ this.writeMicroseconds(v); return; } this.a=Math.max(0,Math.min(180,Math.trunc(v))); if(this.pin<0){W('sv','在attach()之前调用了Servo.write()——舵机尚未绑定到引脚。');return;} lg(this.pin,'s',this.a);};
 Servo.prototype.writeMicroseconds=function(us){us=Math.max(this.mn,Math.min(this.mx,Number(us)));this.a=(us-this.mn)*180/(this.mx-this.mn);if(this.pin>=0)lg(this.pin,'s',this.a);};
 Servo.prototype.read=function(){return Math.round(this.a);};
 Servo.prototype.attached=function(){return this.pin>=0;};
 Servo.prototype.detach=function(){if(this.pin>=0){rt.mode[this.pin]='INPUT';lg(this.pin,'s',-1);}this.pin=-1;};
 var api={HIGH:1,LOW:0,INPUT:'INPUT',OUTPUT:'OUTPUT',INPUT_PULLUP:'INPUT_PULLUP',LED_BUILTIN:13,A0:14,A1:15,A2:16,A3:17,A4:18,A5:19,DEC:10,HEX:16,BIN:2,OCT:8,PI:Math.PI,
-pinMode:function(p,m){p=pinOk(p); if(['INPUT','OUTPUT','INPUT_PULLUP'].indexOf(m)<0) throw uerr('pinMode：模式必须是INPUT，OUTPUT或INPUT_PULLUP.'); rt.mode[p]=m; lg(p,'m',m);},
-digitalWrite:function(p,v){p=pinOk(p); v=v?1:0; if(rt.mode[p]==='SERVO') return; if(rt.mode[p]!=='OUTPUT'){ W('dw'+p,p+'-pin OUTPUT qilinmagan (pinMode('+p+'没有） 在真正的电路板上，LED发光非常暗或完全不亮.'); }
+pinMode:function(p,m){p=pinOk(p); if(['INPUT','OUTPUT','INPUT_PULLUP'].indexOf(m)<0) throw uerr('pinMode：模式必须是INPUT、OUTPUT或INPUT_PULLUP。'); rt.mode[p]=m; lg(p,'m',m);},
+digitalWrite:function(p,v){p=pinOk(p); v=v?1:0; if(rt.mode[p]==='SERVO') return; if(rt.mode[p]!=='OUTPUT'){ W('dw'+p,p+'-pin OUTPUT qilinmagan (pinMode('+p+', OUTPUT)缺失）——在真实开发板上LED会非常暗或根本不亮。'); }
 if(rt.val[p]!==v||rt.pwm[p]>=0){ rt.val[p]=v; rt.pwm[p]=-1; lg(p,'d',v); } },
-digitalRead:function(p){p=pinOk(p); scr(); rt.T+=0.004; if(rt.mode[p]==='OUTPUT') return rt.val[p]; var r=B.read(p,rt.mode[p]); if(r===undefined||r===null){ if(rt.mode[p]==='INPUT_PULLUP') return 1; W('fl'+p,p+'-没有任何链接的输入是浮动的，值随机.'); return Math.random()<.5?1:0; } return r?1:0;},
-analogRead:function(p){ p=Number(p); if(p>=0&&p<=5) p+=14; if(!(p>=14&&p<=19)) throw uerr('analogRead只能在 A0A5 引脚上运行 （已提供： '+p+').'); scr(); rt.T+=0.112; var v=B.analog(p-14); return Math.round(Math.max(0,Math.min(1023,v||0)));},
+digitalRead:function(p){p=pinOk(p); scr(); rt.T+=0.004; if(rt.mode[p]==='OUTPUT') return rt.val[p]; var r=B.read(p,rt.mode[p]); if(r===undefined||r===null){ if(rt.mode[p]==='INPUT_PULLUP') return 1; W('fl'+p,p+'号引脚未连接任何东西——输入“悬空”（floating），数值随机。'); return Math.random()<.5?1:0; } return r?1:0;},
+analogRead:function(p){ p=Number(p); if(p>=0&&p<=5) p+=14; if(!(p>=14&&p<=19)) throw uerr('analogRead只能用于A0–A5引脚（给出的是： '+p+').'); scr(); rt.T+=0.112; var v=B.analog(p-14); return Math.round(Math.max(0,Math.min(1023,v||0)));},
 analogWrite:function(p,v){ p=pinOk(p); v=Math.trunc(Number(v)); if(!isFinite(v)) v=0; if(v<0)v=0; if(v>255)v=255; if(rt.mode[p]==='SERVO') return; rt.mode[p]='OUTPUT';
-if(PWMP.indexOf(p)<0){ W('pw'+p,p+'-pin PWM emas (Uno’da PWM: 3, 5, 6, 9, 10, 11). analogWrite bu yerda faqat LOW (<128) yoki HIGH (≥128) beradi.'); var dv=v<128?0:1; if(rt.val[p]!==dv||rt.pwm[p]>=0){rt.val[p]=dv;rt.pwm[p]=-1;lg(p,'d',dv);} return; }
+if(PWMP.indexOf(p)<0){ W('pw'+p,p+'号引脚不是PWM引脚（Uno的PWM引脚：3、5、6、9、10、11）。这里analogWrite只能给出LOW（<128）或HIGH（≥128）。'); var dv=v<128?0:1; if(rt.val[p]!==dv||rt.pwm[p]>=0){rt.val[p]=dv;rt.pwm[p]=-1;lg(p,'d',dv);} return; }
 if(rt.pwm[p]!==v){ rt.pwm[p]=v; rt.val[p]=v>=128?1:0; lg(p,'a',v);} },
 delay:async function(ms){ ms=Number(ms)||0; if(ms<0) ms=0; var end=rt.T+ms; while(rt.T<end){ var st=Math.min(end-rt.T, rt.fast?1e9:40); rt.T+=st; if(rt.fast&&rt.T>=rt.maxT){rt.T=rt.maxT;} await sync(); } },
 delayMicroseconds:async function(us){ rt.T+=Number(us)/1000; await sync(); },
@@ -1075,24 +1075,24 @@ if(!document.getElementById('mkb-css')){var st=document.createElement('style');s
 var parts=cfg.parts||[], B={st:{an:{},btn:{}}}, rt=null, running=false, motorAng={}, last=performance.now(), laWin=4000;
 parts.forEach(function(p){ if(p.t==='pot'||p.t==='ldr'||p.t==='lm35') B.st.an[p.ch]=p.v!==undefined?p.v:512; });
 root.classList.add('mkb');
-var h='<h4>'+(cfg.title||':ik-kompyuter: Virtual Arduino Uno')+'</h4><div class="mkb-top"><div class="mkb-uno">'+unoSVG()+'</div><div class="mkb-parts">';
+var h='<h4>'+(cfg.title||':ik-kompyuter: 虚拟 Arduino Uno')+'</h4><div class="mkb-top"><div class="mkb-uno">'+unoSVG()+'</div><div class="mkb-parts">';
 parts.forEach(function(p,i){ h+='<div class="mkb-part" data-i="'+i+'"><b>'+(p.n||p.t)+'</b>'+partHTML(p)+'</div>'; });
 h+='</div></div><div class="mkb-ed"><div><div class="mkb-bar">'+
-'<button class="btn sm primary mkb-run" type="button">:ik-ijro: Ishga tushirish</button><button class="btn sm mkb-stop" type="button" disabled>:ik-toxta: To‘xtatish</button>'+
-'<select class="mkb-sp" aria-label="Tezlik"><option value="1">1× (real vaqt)</option><option value="4">4×</option><option value="20">20×</option></select>'+
+'<button class="btn sm primary mkb-run" type="button">:ik-ijro: 运行</button><button class="btn sm mkb-stop" type="button" disabled>:ik-toxta: 停止</button>'+
+'<select class="mkb-sp" aria-label="Tezlik"><option value="1">1×（实时）</option><option value="4">4×</option><option value="20">20×</option></select>'+
 '<button class="btn sm mkb-reset" type="button">:ik-takror: Asl kod</button></div>'+
 '<textarea class="mkb-code" spellcheck="false" aria-label="Arduino kodi"></textarea></div><div>'+
 '<div class="mkb-bar"><b style="font-size:.85rem">Serial Monitor</b><span class="mkb-t mkb-v" style="margin-left:auto">t = 0 ms</span><button class="btn sm mkb-clr" type="button">Tozalash</button></div>'+
-'<div class="mkb-ser" aria-live="polite"></div><div class="mkb-in"><input class="mkb-sin" placeholder="Serial’ga yuborish (Enter)" aria-label="Serial kiritish"><button class="btn sm mkb-send" type="button">Yuborish</button></div>'+
-'<canvas class="mkb-la" width="640" height="150" style="height:'+(cfg.plot?160:Math.max(100,30+36*((cfg.la||[]).length||2)))+'px" aria-label="Mantiqiy analizator"></canvas><div class="mkb-v mkb-lal" style="text-align:left">'+(cfg.plot?'串行绘图器：绘制每行中的第一个数字':'逻辑分析器： 最后4秒')+'</div></div></div>'+
-'<div class="mkb-msg" aria-live="polite">点击"启动"按来编辑代码 （Ctrl+Enter也可以）.</div>';
-if(cfg.missions&&cfg.missions.length){ h+='<div class="mkb-ms">'; cfg.missions.forEach(function(m,i){ h+='<div class="mkb-mi" data-m="'+i+'"><span class="mkb-tag">MISSIYA '+(i+1)+'</span> <b>'+m.t+'</b><p>'+m.d+'</p><div class="mkb-bar"><button class="btn sm mkb-load" type="button">:ik-kod: Boshlang‘ich kod</button><button class="btn sm primary mkb-chk" type="button">:ik-tekshir: Tekshirish</button><button class="btn sm mkb-sol" type="button">:ik-yechim: Yechim</button></div></div>'; }); h+='</div>'; }
+'<div class="mkb-ser" aria-live="polite"></div><div class="mkb-in"><input class="mkb-sin" placeholder="Serial’ga yuborish (Enter)" aria-label="Serial kiritish"><button class="btn sm mkb-send" type="button">发送</button></div>'+
+'<canvas class="mkb-la" width="640" height="150" style="height:'+(cfg.plot?160:Math.max(100,30+36*((cfg.la||[]).length||2)))+'px" aria-label="Mantiqiy analizator"></canvas><div class="mkb-v mkb-lal" style="text-align:left">'+(cfg.plot?'Serial Plotter：绘制每行的第一个数':'逻辑分析仪：最近4秒')+'</div></div></div>'+
+'<div class="mkb-msg" aria-live="polite">修改代码后按“运行”（Ctrl+Enter同样可用）。</div>';
+if(cfg.missions&&cfg.missions.length){ h+='<div class="mkb-ms">'; cfg.missions.forEach(function(m,i){ h+='<div class="mkb-mi" data-m="'+i+'"><span class="mkb-tag">MISSIYA '+(i+1)+'</span> <b>'+m.t+'</b><p>'+m.d+'</p><div class="mkb-bar"><button class="btn sm mkb-load" type="button">:ik-kod: 初始代码</button><button class="btn sm primary mkb-chk" type="button">:ik-tekshir: 检查</button><button class="btn sm mkb-sol" type="button">:ik-yechim: 答案</button></div></div>'; }); h+='</div>'; }
 root.innerHTML=h;
 var $=function(c){return root.querySelector(c);}, ta=$('.mkb-code'), ser=$('.mkb-ser'), msg=$('.mkb-msg'), la=$('.mkb-la'), plot=[], pend='', sbuf='';
 ta.value=cfg.code||'';
 ta.addEventListener('keydown',function(e){ if(e.key==='Tab'){e.preventDefault();var a=ta.selectionStart;ta.value=ta.value.slice(0,a)+'  '+ta.value.slice(ta.selectionEnd);ta.selectionStart=ta.selectionEnd=a+2;} if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();start();} });
 function say(t,c){ msg.className='mkb-msg'+(c?' '+c:''); msg.innerHTML=t; }
-B.note=function(t){ ser.insertAdjacentHTML('beforeend','<span style="color:#FBBF24">[simulyator] '+esc(t)+'</span>\n'); ser.scrollTop=ser.scrollHeight; };
+B.note=function(t){ ser.insertAdjacentHTML('beforeend','<span style="color:#FBBF24">[模拟器] '+esc(t)+'</span>\n'); ser.scrollTop=ser.scrollHeight; };
 B.serial=function(t){ if(rt&&rt.fast) return; sbuf+=t; };
 function addPlot(txt){ var ls=(pend+txt).split('\n'); pend=ls.pop(); ls.forEach(function(l){var mm=l.match(/-?\d+(\.\d+)?/); if(mm){plot.push(Number(mm[0])); if(plot.length>300) plot.shift();}}); }
 function flushSer(){ if(!sbuf) return; ser.appendChild(document.createTextNode(sbuf)); if(cfg.plot) addPlot(sbuf); sbuf='';
@@ -1111,10 +1111,10 @@ root.querySelectorAll('.mkb-part').forEach(function(el){ var p=parts[+el.dataset
 if(p.t==='led'){ x=lv(p.pin); var d=el.querySelector('.mkb-led'); d.style.background=x>0.01?p.c:'#2a2a2a'; d.style.opacity=(0.35+0.65*Math.min(1,x*1.3)).toFixed(2); d.style.boxShadow=x>0.01?('0 0 '+Math.round(4+26*x)+'px '+Math.round(2+8*x)+'px '+p.c):'none'; el.querySelector('.mkb-v').textContent=(rt&&rt.pwm[p.pin]>=0)?('PWM '+rt.pwm[p.pin]+'/255'):(x>=1?'HIGH':(x>0?'xira':'LOW')); }
 else if(p.t==='rgb'){ var c=p.pins.map(function(q){return Math.round(255*lv(q));}); var d2=el.querySelector('.mkb-led'); var mx=Math.max(c[0],c[1],c[2]); d2.style.background=mx?'rgb('+c.join(',')+')':'#2a2a2a'; d2.style.boxShadow=mx?('0 0 '+Math.round(6+20*mx/255)+'px rgb('+c.join(',')+')'):'none'; el.querySelector('.mkb-v').textContent='R'+c[0]+' G'+c[1]+' B'+c[2]; }
 else if(p.t==='pot'||p.t==='ldr'||p.t==='lm35'){ var v=B.st.an[p.ch], ad=Math.round(B.analog(p.ch)); el.querySelector('.mkb-v').textContent=(p.t==='pot'?'':p.t==='lm35'?(v+' °C → '):(v+' lx → '))+'A'+p.ch+' ≈ '+ad+' ('+(ad*5/1023).toFixed(2)+' V)'; var kn=el.querySelector('.mkb-kn'); if(kn) kn.setAttribute('transform','rotate('+(-135+270*ad/1023).toFixed(1)+' 30 30)'); var rr=el.querySelector('input[type=range]'); if(rr&&+rr.value!==v) rr.value=v; }
-else if(p.t==='servo'){ var a=null; if(rt) rt.servos.forEach(function(s){ if(s.pin===p.pin) a=s.a; }); var arm=el.querySelector('.mkb-arm'); var aa=(a===null?90:a); arm.setAttribute('transform','rotate('+(-aa).toFixed(1)+' 60 60)'); el.querySelector('.mkb-v').textContent=a===null?'ulanmagan':('burchak: '+Math.round(a)+'°'); }
+else if(p.t==='servo'){ var a=null; if(rt) rt.servos.forEach(function(s){ if(s.pin===p.pin) a=s.a; }); var arm=el.querySelector('.mkb-arm'); var aa=(a===null?90:a); arm.setAttribute('transform','rotate('+(-aa).toFixed(1)+' 60 60)'); el.querySelector('.mkb-v').textContent=a===null?'ulanmagan':('角度： '+Math.round(a)+'°'); }
 else if(p.t==='motor'||p.t==='motorT'){ var sp, dir='';
-if(p.t==='motorT'){ sp=lv(p.pin); dir=sp>0?'aylanmoqda':'to‘xtagan'; }
-else { var e1=p.en===undefined?1:lv(p.en), i1=lv(p.in1)>=0.5, i2=lv(p.in2)>=0.5; if(i1&&!i2){sp=e1;dir='oldinga';} else if(!i1&&i2){sp=-e1;dir='orqaga';} else if(i1&&i2){sp=0;dir='tormoz (IN1=IN2=HIGH)';} else {sp=0;dir='erkin to‘xtash';} if(e1===0&&(i1!==i2)) dir='EN=0, to‘xtagan'; }
+if(p.t==='motorT'){ sp=lv(p.pin); dir=sp>0?'aylanmoqda':'已停止'; }
+else { var e1=p.en===undefined?1:lv(p.en), i1=lv(p.in1)>=0.5, i2=lv(p.in2)>=0.5; if(i1&&!i2){sp=e1;dir='oldinga';} else if(!i1&&i2){sp=-e1;dir='orqaga';} else if(i1&&i2){sp=0;dir='tormoz (IN1=IN2=HIGH)';} else {sp=0;dir='自由停车';} if(e1===0&&(i1!==i2)) dir='EN=0，已停止'; }
 var k=p.n||'m'; motorAng[k]=((motorAng[k]||0)+sp*dt*0.9)%360; el.querySelector('.mkb-rot').setAttribute('transform','rotate('+motorAng[k].toFixed(1)+' 50 50)'); el.querySelector('.mkb-v').textContent=dir+(sp?(' · '+Math.round(Math.abs(sp)*100)+'%'):''); }
 });
 root.querySelectorAll('.mkb-p').forEach(function(c){ var p=+c.getAttribute('data-p'), x=lv(p), m=rt?rt.mode[p]:'INPUT'; c.setAttribute('fill',m==='SERVO'?'#FB923C':(x>0?'rgba(74,222,128,'+(0.3+0.7*x).toFixed(2)+')':(m==='OUTPUT'?'#1f2937':'#111'))); });
@@ -1124,9 +1124,9 @@ drawLA();
 function drawLA(){
 var cw=la.clientWidth|0, chh=la.clientHeight|0; if(cw>0&&(la.width!==cw||la.height!==chh)){la.width=cw;la.height=chh;} var g=la.getContext('2d'), W=la.width, Hh=la.height; g.clearRect(0,0,W,Hh); g.font='11px monospace';
 if(cfg.plot){ g.strokeStyle='rgba(255,255,255,.08)'; for(var y=0;y<=4;y++){g.beginPath();g.moveTo(0,10+y*(Hh-20)/4);g.lineTo(W,10+y*(Hh-20)/4);g.stroke();}
-if(plot.length<2){g.fillStyle='#6E8F78';g.fillText('Serial.println(qiymat) chiqargan sonlar shu yerda chiziladi',10,Hh/2);return;}
+if(plot.length<2){g.fillStyle='#6E8F78';g.fillText('Serial.println(qiymat)输出的数值在此绘图',10,Hh/2);return;}
 var mn=Math.min.apply(null,plot), mx=Math.max.apply(null,plot); if(mx-mn<1){mx+=1;mn-=1;} g.strokeStyle='#4ADE80'; g.lineWidth=2; g.beginPath(); plot.forEach(function(v,i){var x=i*W/299, yy=Hh-10-(v-mn)/(mx-mn)*(Hh-20); if(i)g.lineTo(x,yy);else g.moveTo(x,yy);}); g.stroke(); g.lineWidth=1; g.fillStyle='#A8C7B2'; g.fillText('max '+mx,4,12); g.fillText('min '+mn,4,Hh-3); return; }
-var pins=cfg.la||[]; if(!rt||!pins.length){ g.fillStyle='#6E8F78'; g.fillText('这里绘制了应用程序运行时引脚的位置',10,Hh/2); return; }
+var pins=cfg.la||[]; if(!rt||!pins.length){ g.fillStyle='#6E8F78'; g.fillText('程序运行时引脚状态在此绘出',10,Hh/2); return; }
 var t1=Math.max(rt.T,1), t0=Math.max(0,t1-laWin), rowH=(Hh-14)/pins.length;
 var X=function(t){return 40+(t-t0)/(t1-t0||1)*(W-46);};
 pins.forEach(function(p,ri){ var y0=2+ri*rowH, yH=y0+5, yL=y0+rowH-5; g.fillStyle='#6E8F78'; g.fillText(p>=14?('A'+(p-14)):('D'+p),2,y0+rowH/2+3);
@@ -1146,42 +1146,42 @@ var raf=0; function loopUI(){ flushSer(); upd(); if(running) raf=requestAnimatio
 async function start(){
 if(running) return; var prog;
 try{ prog=compile(ta.value); }catch(e){ say(':ik-xato: '+esc(uzErr(e)),'bad'); return; }
-ser.textContent=''; plot=[]; pend=''; laWin=4000; lal('逻辑分析器： 最后4秒');
-rt=makeRT(B,{speed:+$('.mkb-sp').value}); running=true; $('.mkb-run').disabled=true; $('.mkb-stop').disabled=false; say(':ik-ijro: Dastur ishlayapti… To‘xtatish uchun «To‘xtatish» tugmasini bosing.');
+ser.textContent=''; plot=[]; pend=''; laWin=4000; lal('逻辑分析仪：最近4秒');
+rt=makeRT(B,{speed:+$('.mkb-sp').value}); running=true; $('.mkb-run').disabled=true; $('.mkb-stop').disabled=false; say(':ik-ijro: 程序运行中……按“停止”按钮可停止。');
 loopUI();
-try{ await rt.go(prog); if(!rt.stop) say(':ik-ok: Dastur tugadi.','ok'); else say(':ik-toxta: To‘xtatildi. Virtual vaqt: '+(rt.T/1000).toFixed(2)+' s.'); }
+try{ await rt.go(prog); if(!rt.stop) say(':ik-ok: 程序结束。','ok'); else say(':ik-toxta: 已停止。虚拟时间： '+(rt.T/1000).toFixed(2)+' s.'); }
 catch(e){ say(':ik-xato: '+esc(uzErr(e)),'bad'); }
 running=false; $('.mkb-run').disabled=false; $('.mkb-stop').disabled=true; flushSer(); upd();
 }
 $('.mkb-run').addEventListener('click',start);
 $('.mkb-stop').addEventListener('click',function(){ if(rt) rt.stop=true; });
 $('.mkb-sp').addEventListener('change',function(){ if(rt) rt.setSpeed(+this.value); });
-$('.mkb-reset').addEventListener('click',function(){ ta.value=cfg.code||''; say('返回了原始代码'); });
+$('.mkb-reset').addEventListener('click',function(){ ta.value=cfg.code||''; say('已恢复原始代码。'); });
 $('.mkb-clr').addEventListener('click',function(){ ser.textContent=''; plot=[]; drawLA(); });
-var send=function(){ var v=$('.mkb-sin').value; if(rt&&running){ for(var i=0;i<v.length;i++) rt.sin.push(v.charCodeAt(i)); rt.sin.push(10); ser.insertAdjacentHTML('beforeend','<span style="color:#60A5FA">&gt; '+esc(v)+'</span>\n'); } else say('首先运行该应用程序，然后将其发送到Serial.'); $('.mkb-sin').value=''; };
+var send=function(){ var v=$('.mkb-sin').value; if(rt&&running){ for(var i=0;i<v.length;i++) rt.sin.push(v.charCodeAt(i)); rt.sin.push(10); ser.insertAdjacentHTML('beforeend','<span style="color:#60A5FA">&gt; '+esc(v)+'</span>\n'); } else say('请先运行程序，再向Serial发送。'); $('.mkb-sin').value=''; };
 $('.mkb-send').addEventListener('click',send); $('.mkb-sin').addEventListener('keydown',function(e){ if(e.key==='Enter') send(); });
 async function mission(i){
 var M=cfg.missions[i]; if(running){ if(rt) rt.stop=true; await sleep(80); }
 var prog; try{ prog=compile(ta.value); }catch(e){ say(':ik-xato: '+esc(uzErr(e)),'bad'); return; }
 var save=JSON.stringify(B.st); if(M.st){ var a, b; for(a in (M.st.an||{})) B.st.an[a]=M.st.an[a]; for(b in (M.st.btn||{})) B.st.btn[b]=M.st.btn[b]; }
-say(':ik-kutish: Tekshirilmoqda: dastur virtual '+(M.dur/1000)+' 在加速模式下运行...');
+say(':ik-kutish: 正在检查：程序正以加速模式运行，虚拟时长 '+(M.dur/1000)+' 秒……');
 ser.textContent='';
 var r=makeRT(B,{fast:true,maxT:M.dur,script:M.script}), er=null;
 try{ await r.go(prog); }catch(e){ er=e; }
 B.st=JSON.parse(save); rt=r; ser.appendChild(document.createTextNode(r.ser.slice(-6000))); ser.scrollTop=ser.scrollHeight; plot=[]; pend=''; if(cfg.plot) addPlot(r.ser.slice(-8000));
-laWin=Math.max(1000,M.dur); lal('逻辑分析器：整个检查 '+(M.dur/1000)+' soniyasi');
+laWin=Math.max(1000,M.dur); lal('逻辑分析仪：整个检查时段， '+(M.dur/1000)+' soniyasi');
 upd();
 if(er){ say(':ik-xato: '+esc(uzErr(er)),'bad'); return; }
-var res; try{ res=M.check(helpers(r)); }catch(e){ res={ok:false,m:'Tekshiruvda xato: '+e.message}; }
+var res; try{ res=M.check(helpers(r)); }catch(e){ res={ok:false,m:'检查出错： '+e.message}; }
 if(res===true) res={ok:true}; if(res===false||!res) res={ok:false};
 var el=root.querySelector('.mkb-mi[data-m="'+i+'"]');
-if(res.ok){ el.classList.add('done'); say(':ik-kubok: Missiya '+(i+1)+' bajarildi! '+(res.m||''),'ok'); }
-else say(':ik-xato: Hali emas. '+(res.m||'再读一遍这些要求.'),'bad');
+if(res.ok){ el.classList.add('done'); say(':ik-kubok: 任务 '+(i+1)+' 已完成！ '+(res.m||''),'ok'); }
+else say(':ik-xato: 还不行。 '+(res.m||'请重新阅读要求。'),'bad');
 }
 root.querySelectorAll('.mkb-mi').forEach(function(el){ var i=+el.dataset.m, M=cfg.missions[i];
-el.querySelector('.mkb-load').addEventListener('click',function(){ ta.value=M.start||cfg.code||''; say('Missiya '+(i+1)+' 已加载源代码'); });
+el.querySelector('.mkb-load').addEventListener('click',function(){ ta.value=M.start||cfg.code||''; say('Missiya '+(i+1)+' 的初始代码已加载。'); });
 el.querySelector('.mkb-chk').addEventListener('click',function(){ mission(i); });
-el.querySelector('.mkb-sol').addEventListener('click',function(){ ta.value=M.sol; say(':ik-yechim: Namunaviy yechim yuklandi. Avval o‘zingiz urinib ko‘rganingizga ishonch hosil qiling!'); }); });
+el.querySelector('.mkb-sol').addEventListener('click',function(){ ta.value=M.sol; say(':ik-yechim: 已加载参考答案。请确认你已经先自己尝试过！'); }); });
 upd();
 return {B:B,start:start,code:function(c){ta.value=c;},getRT:function(){return rt;},mission:mission};
 }
@@ -1190,9 +1190,9 @@ if(p.t==='led'||p.t==='rgb') return '<div class="mkb-led"></div><div class="mkb-
 if(p.t==='pot'||p.t==='ldr'||p.t==='lm35'){ var mn=0,mx=1023; if(p.t==='ldr'){mn=1;mx=1000;} if(p.t==='lm35'){mn=-10;mx=60;} var v=p.v!==undefined?p.v:512;
 return (p.t==='pot'?'<svg viewBox="0 0 60 60" width="46" height="46" style="display:block;margin:0 auto"><circle cx="30" cy="30" r="24" fill="#1e3a8a" stroke="#93c5fd" stroke-width="2"/><g class="mkb-kn"><line x1="30" y1="30" x2="30" y2="10" stroke="#fff" stroke-width="4" stroke-linecap="round"/></g></svg>':'')+
 '<input type="range" min="'+mn+'" max="'+mx+'" step="1" value="'+v+'" aria-label="'+(p.n||p.t)+'"><div class="mkb-v"></div>'; }
-if(p.t==='btn') return '<button class="mkb-btn" type="button" aria-label="'+(p.n||'tugma')+'"></button><div class="mkb-v">'+(p.pull==='up'?'INPUT_ PULLUP： 如果按下LOW':(p.pull==='down'?'拉下 10 kΩ： 在按下时 HIGH':'bosib turing'))+'</div>';
-if(p.t==='servo') return '<svg viewBox="0 0 120 80" width="100%" height="80"><rect x="30" y="40" width="60" height="34" rx="5" fill="#1d4ed8"/><circle cx="60" cy="60" r="9" fill="#e5e7eb"/><g class="mkb-arm"><rect x="58" y="57" width="46" height="6" rx="3" fill="#f8fafc"/></g><text x="60" y="78" font-size="8" fill="#cbd5e1" text-anchor="middle">SG90</text></svg><div class="mkb-v">ulanmagan</div>';
-if(p.t==='motor'||p.t==='motorT') return '<svg viewBox="0 0 100 100" width="84" height="84" style="display:block;margin:0 auto"><circle cx="50" cy="50" r="40" fill="#334155" stroke="#94a3b8" stroke-width="3"/><g class="mkb-rot"><path d="M50 50 L50 14 A10 10 0 0 1 60 22 Z M50 50 L86 50 A10 10 0 0 1 78 60 Z M50 50 L50 86 A10 10 0 0 1 40 78 Z M50 50 L14 50 A10 10 0 0 1 22 40 Z" fill="#FBBF24"/></g><circle cx="50" cy="50" r="6" fill="#e2e8f0"/></svg><div class="mkb-v">to‘xtagan</div>';
+if(p.t==='btn') return '<button class="mkb-btn" type="button" aria-label="'+(p.n||'tugma')+'"></button><div class="mkb-v">'+(p.pull==='up'?'INPUT_PULLUP：按下为LOW':(p.pull==='down'?'10 kΩ下拉电阻：按下为HIGH':'按住'))+'</div>';
+if(p.t==='servo') return '<svg viewBox="0 0 120 80" width="100%" height="80"><rect x="30" y="40" width="60" height="34" rx="5" fill="#1d4ed8"/><circle cx="60" cy="60" r="9" fill="#e5e7eb"/><g class="mkb-arm"><rect x="58" y="57" width="46" height="6" rx="3" fill="#f8fafc"/></g><text x="60" y="78" font-size="8" fill="#cbd5e1" text-anchor="middle">SG90</text></svg><div class="mkb-v">未连接</div>';
+if(p.t==='motor'||p.t==='motorT') return '<svg viewBox="0 0 100 100" width="84" height="84" style="display:block;margin:0 auto"><circle cx="50" cy="50" r="40" fill="#334155" stroke="#94a3b8" stroke-width="3"/><g class="mkb-rot"><path d="M50 50 L50 14 A10 10 0 0 1 60 22 Z M50 50 L86 50 A10 10 0 0 1 78 60 Z M50 50 L50 86 A10 10 0 0 1 40 78 Z M50 50 L14 50 A10 10 0 0 1 22 40 Z" fill="#FBBF24"/></g><circle cx="50" cy="50" r="6" fill="#e2e8f0"/></svg><div class="mkb-v">已停止</div>';
 return '';
 }
 function unoSVG(){
@@ -1214,33 +1214,33 @@ return {board:board,compile:compile,translate:translate,makeRT:makeRT,helpers:he
     var noisy=(function(){ var a=[], s=7; for(var t=0;t<1500;t+=0.5){ s=(s*1103515245+12345)%2147483648; a.push({t:t,an:{0:480+Math.floor(s/2147483648*81)}}); } return a; })();
     function has(H,re,val,tol){ return H.lines.some(function(l){ if(!re.test(l)) return false; var m=l.match(/-?\d+(\.\d+)?/g); return m&&m.some(function(x){return Math.abs(Number(x)-val)<=tol;}); }); }
     K.board(document.getElementById('m08-b1'),{
-      title:':ik-kompyuter: Virtual Uno: potensiometr (A0), fotorezistor (A1), LM35 (A2), LED (13)',
-      parts:[{t:'pot',ch:0,v:512,n:'Potensiometr (A0)'},{t:'ldr',ch:1,v:200,n:'Fotorezistor (A1), lyuks'},{t:'lm35',ch:2,v:25,n:'LM35 (A2), °C'},{t:'led',pin:13,c:'#FDE68A',n:'Chiroq LED (13)'}],
+      title:':ik-kompyuter: 虚拟 Uno：电位器（A0）、光敏电阻（A1）、LM35（A2）、LED（13）',
+      parts:[{t:'pot',ch:0,v:512,n:'电位器（A0）'},{t:'ldr',ch:1,v:200,n:'光敏电阻（A1），勒克斯'},{t:'lm35',ch:2,v:25,n:'LM35 (A2), °C'},{t:'led',pin:13,c:'#FDE68A',n:'灯 LED（13）'}],
       plot:true,
       code:"void setup() {\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  int x = analogRead(A0);\n  float u = x * 5.0 / 1023;\n  Serial.print(x);\n  Serial.print(\"  \");\n  Serial.println(u);\n  delay(200);\n}\n",
       missions:[
-        {t:'Voltmetr',d:'A0 kuchlanishini Serial Monitor’ga «U = 2.50 V» ko‘rinishida (2 xona) chiqaring. Tekshiruv: A0 = 0, 512, 1023.',dur:1600,script:[{t:0,an:{0:0}},{t:500,an:{0:512}},{t:1000,an:{0:1023}}],
+        {t:'Voltmetr',d:'把A0电压以“U = 2.50 V”的格式（2位小数）输出到Serial Monitor。检查：A0 = 0、512、1023。',dur:1600,script:[{t:0,an:{0:0}},{t:500,an:{0:512}},{t:1000,an:{0:1023}}],
          start:"void setup() {\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  int x = analogRead(A0);\n  // kuchlanishni hisoblang va chiqaring\n  delay(100);\n}\n",
          sol:"void setup() {\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  int x = analogRead(A0);\n  float u = x * 5.0 / 1023;\n  Serial.print(\"U = \");\n  Serial.print(u);\n  Serial.println(\" V\");\n  delay(100);\n}\n",
-         check:function(H){ var n=['U = 0.00 V','U = 2.50 V','U = 5.00 V']; for(var i=0;i<3;i++) if(H.lines.indexOf(n[i])<0) return {ok:false,m:'«'+n[i]+'» qatori topilmadi.'+(H.lines.indexOf('U = 2 V')>=0||H.lines.indexOf('U = 2.00 V')>=0?' Butun sonli bo‘lish: 5 o‘rniga 5.0 yozing.':'')};
-           return {ok:true,m:'0,00 / 2,50 / 5,00 V — voltmetr aniq.'}; }},
-        {t:'LM35 termometri',d:'A2 dagi LM35 dan haroratni hisoblang (T = U × 100) va «T = 24.9 C» ko‘rinishida bir xona aniqlikda chiqaring. Tekshiruv: 25 °C, 40 °C, 10 °C.',dur:1600,script:[{t:0,an:{2:25}},{t:500,an:{2:40}},{t:1000,an:{2:10}}],
+         check:function(H){ var n=['U = 0.00 V','U = 2.50 V','U = 5.00 V']; for(var i=0;i<3;i++) if(H.lines.indexOf(n[i])<0) return {ok:false,m:'«'+n[i]+'”——未找到这一行。'+(H.lines.indexOf('U = 2 V')>=0||H.lines.indexOf('U = 2.00 V')>=0?' 整数除法：请把5写成5.0。':'')};
+           return {ok:true,m:'0.00 / 2.50 / 5.00 V——电压表读数准确。'}; }},
+        {t:'LM35 termometri',d:'根据A2上的LM35计算温度（T = U × 100），以“T = 24.9 C”格式保留一位小数输出。检查：25 °C、40 °C、10 °C。',dur:1600,script:[{t:0,an:{2:25}},{t:500,an:{2:40}},{t:1000,an:{2:10}}],
          start:"void setup() {\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  int x = analogRead(A2);\n  // U = ?, T = ?\n  delay(100);\n}\n",
          sol:"void setup() {\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  int x = analogRead(A2);\n  float u = x * 5.0 / 1023;\n  float t = u * 100;\n  Serial.print(\"T = \");\n  Serial.print(t, 1);\n  Serial.println(\" C\");\n  delay(100);\n}\n",
-         check:function(H){ var e=[[24.9,'25'],[40.1,'40'],[9.8,'10']]; for(var i=0;i<3;i++) if(!has(H,/T/,e[i][0],0.25)) return {ok:false,m:e[i][1]+' °C da ≈ '+e[i][0]+' （由于ADC的量子化 ， '+e[i][1]+' emas).'};
-           return {ok:true,m:'24.9 / 40.1 / 9.8 °C  在0.5°C的量子化误差.'}; }},
-        {t:'催眠式夜灯',d:'LED （13）： A1 显示 < 300 bo‘lsa yonsin, A1 > 400 减去，保持前面的 300400. 检查将亮度变为 1000 → 20 → 60 → 1000 → 60 卢克斯.',dur:2600,script:[{t:0,an:{1:1000}},{t:500,an:{1:20}},{t:1000,an:{1:60}},{t:1500,an:{1:1000}},{t:2000,an:{1:60}}],
+         check:function(H){ var e=[[24.9,'25'],[40.1,'40'],[9.8,'10']]; for(var i=0;i<3;i++) if(!has(H,/T/,e[i][0],0.25)) return {ok:false,m:e[i][1]+' °C da ≈ '+e[i][0]+' 应当被输出（由于ADC量化，并非恰好是 '+e[i][1]+' ）。'};
+           return {ok:true,m:'24.9 / 40.1 / 9.8 °C——量化误差在0.5 °C以内。'}; }},
+        {t:'带滞回的小夜灯',d:'LED（13）：A1 < 300 bo‘lsa yonsin, A1 > 400时熄灭，在300–400区间保持原状态。检查把光照依次设为1000 → 20 → 60 → 1000 → 60勒克斯。',dur:2600,script:[{t:0,an:{1:1000}},{t:500,an:{1:20}},{t:1000,an:{1:60}},{t:1500,an:{1:1000}},{t:2000,an:{1:60}}],
          start:"bool yoniq = false;\n\nvoid setup() {\n  pinMode(13, OUTPUT);\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  int x = analogRead(A1);\n  Serial.println(x);\n  // ikki chegara: 300 va 400\n  digitalWrite(13, yoniq ? HIGH : LOW);\n  delay(50);\n}\n",
          sol:"bool yoniq = false;\n\nvoid setup() {\n  pinMode(13, OUTPUT);\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  int x = analogRead(A1);\n  Serial.println(x);\n  if (x < 300) yoniq = true;\n  if (x > 400) yoniq = false;\n  digitalWrite(13, yoniq ? HIGH : LOW);\n  delay(50);\n}\n",
-         check:function(H){ var s=[[450,0],[950,255],[1450,255],[1950,0],[2450,0]], nm=['kunduz (853)','qorong‘i (184)','间隔 （354） 必须保持空白','kunduz','间隔 （354） 必须保持开放'];
-           for(var i=0;i<5;i++){ if(H.at(13,s[i][0])!==s[i][1]) return {ok:false,m:(s[i][0]/1000).toFixed(2)+' s: '+nm[i]+' — LED '+(s[i][1]?'yoniq':'o‘chiq')+' bo‘lishi kerak.'}; }
-           return {ok:true,m:'催眠作用：保持状态的距离.'}; }},
-        {t:'平均噪声减损',d:'A0 signali shovqinli (480–560 oralig‘ida sakraydi). 20 ta o‘lchovning o‘rtachasini (har biri orasida delay(1)) «O‘rtacha: 520» ko‘rinishida chiqaring. Oxirgi 5 ta natija 505–535 oralig‘ida bo‘lishi kerak.',dur:1500,script:noisy,
+         check:function(H){ var s=[[450,0],[950,255],[1450,255],[1950,0],[2450,0]], nm=['白天（853）','黑暗（184）','中间区间（354）——应保持点亮','kunduz','中间区间（354）——应保持熄灭'];
+           for(var i=0;i<5;i++){ if(H.at(13,s[i][0])!==s[i][1]) return {ok:false,m:(s[i][0]/1000).toFixed(2)+' s: '+nm[i]+' — LED '+(s[i][1]?'yoniq':'已删除')+' 是应有的状态。'}; }
+           return {ok:true,m:'滞回控制生效：中间区间保持原状态。'}; }},
+        {t:'用平均值消除噪声',d:'A0信号有噪声（在480–560间跳动）。把20次测量（每次之间delay(1)）的平均值以“O‘rtacha: 520”的格式输出。最后5个结果应在505–535之间。',dur:1500,script:noisy,
          start:"void setup() {\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  int x = analogRead(A0);\n  Serial.println(x);\n  delay(50);\n}\n",
          sol:"void setup() {\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  long yig = 0;\n  for (int i = 0; i < 20; i++) {\n    yig += analogRead(A0);\n    delay(1);\n  }\n  int ortacha = yig / 20;\n  Serial.print(\"O‘rtacha: \");\n  Serial.println(ortacha);\n  delay(50);\n}\n",
-         check:function(H){ var v=H.nums().filter(function(a){return a.length;}).map(function(a){return a[0];}); if(v.length<5) return {ok:false,m:'这样至少可以得到5个结果.'};
-           var l=v.slice(-5); if(l.some(function(x){return x<505||x>535;})) return {ok:false,m:'Oxirgi natijalar: '+l.join(', ')+' — hali shovqinli.'};
-           return {ok:true,m:'Oxirgi natijalar: '+l.join(', ')+' — barqaror!'}; }}
+         check:function(H){ var v=H.nums().filter(function(a){return a.length;}).map(function(a){return a[0];}); if(v.length<5) return {ok:false,m:'至少应输出5个结果。'};
+           var l=v.slice(-5); if(l.some(function(x){return x<505||x>535;})) return {ok:false,m:'最近的结果： '+l.join(', ')+' ——仍有噪声。'};
+           return {ok:true,m:'最近的结果： '+l.join(', ')+' ——稳定了！'}; }}
       ]});
   })();
   </script>
@@ -1252,7 +1252,7 @@ return {board:board,compile:compile,translate:translate,makeRT:makeRT,helpers:he
   <p class="lead-p">原始 ADC 值还不是“信息”。要让它有用，需经过四个阶段：<b>滤波</b>（降低噪声）、<b>校准</b>（换算为实际单位）、<b>决策</b>（阈值、滞回）和<b>应用</b>（执行器、显示屏、网络）。</p>
   <div class="grid c2">
     <div class="card"><h4 style="margin-top:0;color:var(--accent)">滤波器</h4><p style="margin:0"><b>滑动平均</b>（最近 N 个值）简单，但有滞后。<b>中值</b>滤波能很好地消除孤立的“跳变”（脉冲噪声）。<b>指数</b>滤波：<code>y = y + α·(x − y)</code>，占用内存少，α 越小越平滑。</p></div>
-    <div class="card"><h4 style="margin-top:0;color:var(--accent)">校准</h4><p style="margin:0">两点校准：干土中测得 820，湿土中测得 410 → <code>namlik = map(x, 820, 410, 0, 100)</code>，再用 <code>constrain(…, 0, 100)</code>。每个传感器个体略有差异，所以需要校准。</p></div>
+    <div class="card"><h4 style="margin-top:0;color:var(--accent)">校准</h4><p style="margin:0">两点校准：干土中测得 820，湿土中测得 410 → <code>湿度 = map(x, 820, 410, 0, 100)</code>，再用 <code>constrain(…, 0, 100)</code>。每个传感器个体略有差异，所以需要校准。</p></div>
   </div>
 
   <h3>滤波与滞回实验室</h3>
@@ -1267,7 +1267,7 @@ return {board:board,compile:compile,translate:translate,makeRT:makeRT,helpers:he
       #m08-flt .f-res.ok{border:1px solid var(--ok)}#m08-flt .f-res.bad{border:1px solid var(--bad)}
     </style>
     <h4 style="margin-top:0">:ik-sozlama: 滤波与迟滞</h4>
-    <div class="f-row"><label>滤波器： <select class="f-t" aria-label="滤波器类型"><option value="raw">filtrsiz</option><option value="sma">滑动平均</option><option value="med">中值（5）</option><option value="ema">eksponensial</option></select></label>
+    <div class="f-row"><label>滤波器： <select class="f-t" aria-label="滤波器类型"><option value="raw">无滤波</option><option value="sma">滑动平均</option><option value="med">中值（5）</option><option value="ema">指数</option></select></label>
       <label class="f-pl">N / α: <input type="range" class="f-p" min="2" max="20" value="8" aria-label="滤波器参数"> <b class="f-pv">8</b></label></div>
     <div class="f-row"><label>阈值： <select class="f-h" aria-label="阈值类型"><option value="one">单阈值：450</option><option value="hys">滞回：400 / 500</option></select></label><button class="btn sm f-new" type="button">:ik-aralash: 新噪声</button></div>
     <canvas width="640" height="240" aria-label="信号与滤波图"></canvas>
@@ -1293,8 +1293,8 @@ return {board:board,compile:compile,translate:translate,makeRT:makeRT,helpers:he
       var on=false, sw=0, yb=H-30; g.fillStyle='#6E8F78'; g.fillText('chiroq',2,yb+12);
       f.forEach(function(v,i){ var n=on; if(hy){ if(v<th[0]) n=true; else if(v>th[1]) n=false; } else n=v<th[0]; if(n!==on){ sw++; on=n; } g.fillStyle=on?'#FDE68A':'rgba(255,255,255,.08)'; g.fillRect(X(i),yb,(W-x0-8)/239+0.6,16); });
       var r=w.querySelector('.f-res'), lag=0; for(var i=110;i<240;i++){ var vv=f[i]; if((hy&&vv<th[0])||(!hy&&vv<th[0])){ lag=i-110; break; } }
-      if(sw===1){ r.className='f-res ok'; r.innerHTML=':ik-ok: Chiroq <b>1 marta</b> almashdi — barqaror! Kechikish ≈ '+lag+' o‘lchov. '+(t==='sma'&&p>14?'但N大反应的速度减慢了.':''); }
-      else { r.className='f-res bad'; r.innerHTML=':ik-ogoh: Chiroq <b>'+sw+' 一次</b> 没有 （ideal  1）. '+(t==='raw'?'没有过的噪音会在很多情况下超越这个界限. ':'')+(hy?'':'试着用催产素来治疗. ')+(t==='sma'?'平均跳跃比单人跳跃要好.':''); }
+      if(sw===1){ r.className='f-res ok'; r.innerHTML=':ik-ok: 灯只切换了<b>1次</b>——很稳定！延迟约 '+lag+' 次测量。 '+(t==='sma'&&p>14?'但N较大——反应变慢了。':''); }
+      else { r.className='f-res bad'; r.innerHTML=':ik-ogoh: 灯 <b>'+sw+' 次</b>切换（理想为1次）。 '+(t==='raw'?'不加滤波时，噪声会多次越过阈值。 ':'')+(hy?'':'再试试滞回控制。 ')+(t==='sma'?'对付个别尖峰，中值滤波更好。':''); }
     }
     ['.f-t','.f-p','.f-h'].forEach(function(c){ w.querySelector(c).addEventListener('input',draw); w.querySelector(c).addEventListener('change',draw); });
     w.querySelector('.f-new').addEventListener('click',gen); gen();
@@ -1331,7 +1331,7 @@ for i in range(len(a) - k + 1):
 print(*natija)
   </script></div>
   <div class="w-match" data-title="问题与解决办法"><script type="application/json">
-  [["ADC 值每次测量下降 ± 10","值或指数式平均"],["偶尔会有一个非常大的错误值","median filtr"],["灯在边界周围经常点亮或关闭","两边 （两个边界）"],["每个湿度计都会显示不同的","双点校准"],["01 V 信号测量过粗","analogReference(INTERNAL)"]]
+  [["ADC读数每次测量都有±10的“跳动”","滑动平均或指数平均"],["偶尔出现一个特别大的错误值","中值滤波"],["灯在阈值附近频繁开关","滞回控制（两个阈值）"],["每个湿度传感器的读数各不相同","两点校准"],["0–1 V信号测得很“粗糙”","analogReference(INTERNAL)"]]
   </script></div>
 </section>
 
@@ -1363,27 +1363,27 @@ print(*natija)
     <div><span class="e">:ik-uy:</span><b>智能家居</b>MQ 系列气体传感器的模拟输出：超过阈值即报警并启动通风。</div>
   </div>
   <div class="w-tf" data-title="对还是错？"><script type="application/json">
-  [{"s":"Uno’da <code>analogRead()</code> 0 dan 4095 gacha qiymat qaytaradi.","a":false,"e":"Uno  10位： 01023. 04095  ESP32 （12位） 这里可以看到."},
-   {"s":"如果LM35输出0.30V，温度为30°C.","a":true,"e":"10 mV/°C: 0,30 V × 100 = 30 °C."},
-   {"s":"中间波器会比平均水平更好地吸收单个的突发事件.","a":true,"e":"中位数完全忽略了边缘值，而平均数则跳过了它."},
-   {"s":"这样一来，SAR ADC 能够在 1024 次步骤中找到一个 10 比特的结果.","a":false,"e":"每个比特就有10个步骤."},
-   {"s":"在催化剂中，启动和关闭的边界相同.","a":false,"e":"两个不同的边界之间保持状态."}]
+  [{"s":"在Uno上<code>analogRead()</code>返回0到4095的值。","a":false,"e":"Uno是10位：0–1023。0–4095是ESP32（12位）。"},
+   {"s":"若LM35输出0.30 V，温度为30 °C。","a":true,"e":"10 mV/°C: 0,30 V × 100 = 30 °C."},
+   {"s":"中值滤波比平均值更能消除个别的尖锐跳变。","a":true,"e":"中值完全不计极端值，而平均值会把它“摊开”。"},
+   {"s":"SAR ADC需要1024步才能得到10位结果。","a":false,"e":"每位一步——共10步。"},
+   {"s":"滞回控制中开、关阈值相同。","a":false,"e":"两个不同的阈值——中间区间保持原状态。"}]
   </script></div>
 </section>
 
 <section class="sec" data-toc="总测验" data-sub="考核">
   <h2>总测验</h2>
   <div class="w-quiz" data-title="讲座 8 结业测试"><script type="application/json">
-  [{"q":"这样做是为了让我们知道.","o":["1024","1023","256","4096"],"a":0,"e":"2<sup>10</sup> = 1024 daraja (0 dan 1023 gacha)."},
-   {"q":"Uno’da analogRead(A0) = 307. Kuchlanish taxminan?","o":["1,50 V","3,07 V","0,307 V","4,50 V"],"a":0,"e":"307 × 5 / 1023 ≈ 1,50 V."},
-   {"q":"这是一个 5V 基的 10 位 ADC 的量子化步骤？","o":["≈ 4,9 mV","≈ 1 mV","≈ 20 mV","≈ 0,5 V"],"a":0,"e":"5 / 1024 ≈ 0,00488 V."},
-   {"q":"为了正确数字化 50 Hz 的信号，最小的离散频率是多少？","o":["大于100Hz","50 Hz","25 Hz","10 Hz"],"a":0,"e":"科特尔尼科夫奈克维斯： f<sub>在</sub> &gt; 2 · 50 赫兹"},
-   {"q":"什么是SAR ADC的第一步？","o":["最大位： U ≥ U<sub>没有了ref</sub>/2 mi?","最小位数","U = 0 mi?","tayanch kuchlanish"],"a":0,"e":"一个连续的近距离，从最大位开始."},
-   {"q":"连接光电阻到ADC的正确方法是什么？","o":["与 10 kΩ 电阻的电压分离器","直接在5V和A1之间","仅用于GND","PWM pinga"],"a":0,"e":"电阻的变化会导致电压的变化."},
-   {"q":"<code>float u = x * 5 / 1023;</code> qatorida x = 600 bo‘lsa, u = ?","o":["2.00","2.93","3.00","0.00"],"a":0,"e":"x * 5 / 1023 butun sonlarda: 3000 / 1023 = 2 → u = 2.00. To‘g‘risi: 5.0."},
-   {"q":"当ESP32没有Wi-Fi时，该将模拟传感器连接到哪个ADC块？","o":["ADC1","ADC2","farqi yo‘q","DAC ga"],"a":0,"e":"将ADC2与Wi‐Fi驱动器共享."},
-   {"q":"灯在光线边界附近经常打开和关闭. 最好的解决方案？","o":["filtr + gisterezis","delay(1000)","减少 ADC 的分级","替换一个LED"],"a":0,"e":"过器减轻了噪声，消灭了基底边缘的振动."},
-   {"q":"温度大约是什么？","o":["29,8 °C","61 °C","6,1 °C","30,5 °C"],"a":0,"e":"61 × 5 / 1023 ≈ 0,298 V → × 100 ≈ 29,8 °C."}]
+  [{"q":"10位ADC能区分多少级？","o":["1024","1023","256","4096"],"a":0,"e":"2<sup>10</sup> = 1024级（从0到1023）。"},
+   {"q":"Uno上analogRead(A0) = 307。电压大约是多少？","o":["1,50 V","3,07 V","0,307 V","4,50 V"],"a":0,"e":"307 × 5 / 1023 ≈ 1,50 V."},
+   {"q":"参考电压5 V的10位ADC量化步长是多少？","o":["≈ 4,9 mV","≈ 1 mV","≈ 20 mV","≈ 0,5 V"],"a":0,"e":"5 / 1024 ≈ 0,00488 V."},
+   {"q":"要正确数字化50 Hz信号，最低采样频率是多少？","o":["高于100 Hz","50 Hz","25 Hz","10 Hz"],"a":0,"e":"奈奎斯特–科捷利尼科夫定理：f<sub>s</sub> &gt; 2 · 50 Hz。"},
+   {"q":"SAR ADC第一步检查什么？","o":["最高位：U ≥ U<sub>ref</sub>/2吗？","数值中的最低位","U = 0 mi?","参考电压的大小"],"a":0,"e":"逐次逼近从最高位开始。"},
+   {"q":"把光敏电阻接到ADC的正确方法是什么？","o":["用10 kΩ电阻组成分压器","直接接在5V与A1之间","只接到GND上","接到 PWM 引脚"],"a":0,"e":"在分压器中，电阻变化转化为电压变化。"},
+   {"q":"对于<code>float u = x * 5 / 1023;</code>这一行，当x = 600时u = ?","o":["2.00","2.93","3.00","0.00"],"a":0,"e":"x * 5 / 1023按整数运算：3000 / 1023 = 2 → u = 2.00。正确写法：5.0。"},
+   {"q":"ESP32开启Wi‑Fi时，模拟传感器应接到哪个ADC模块？","o":["ADC1","ADC2","没有区别","DAC ga"],"a":0,"e":"ADC2与Wi‑Fi驱动共用。"},
+   {"q":"灯在光照阈值附近频繁开关。最合适的解决办法是什么？","o":["滤波 + 滞回","delay(1000)","降低ADC的分辨率位数","更换一个新的LED"],"a":0,"e":"滤波降低噪声，滞回控制消除阈值附近的抖动。"},
+   {"q":"使用LM35时ADC读数为61。温度大约是多少？","o":["29,8 °C","61 °C","6,1 °C","30,5 °C"],"a":0,"e":"61 × 5 / 1023 ≈ 0,298 V → × 100 ≈ 29,8 °C."}]
   </script></div>
 </section>
 
@@ -1407,18 +1407,18 @@ print(*natija)
   <h2>自主学习</h2>
   <p>课程大纲中的自主学习题目：<b>“利用温度传感器制作数字温度计”。</b>（6学时）。请按你的题目变体，在本页的虚拟开发板或 Wokwi（NTC 模块）上搭建温度计。报告内容：接线表、公式与校准、代码、Serial Plotter 曲线图和结论。</p>
   <div class="w-variant" data-title="个人任务"><script type="application/json">
-  ["LM35 termometri: haroratni har soniyada «T = 24.9 C» ko‘rinishida chiqaring, 10 ta o‘lchov o‘rtachasi bilan.",
-   "温室控制：温度高于30°C时，红色LED亮起;低于15°C时，蓝色LED亮起 （热1°C）.",
-   "Selsiy va Farengeyt: harorat ikkala shkalada chiqadi; tugma bilan asosiy shkala almashadi.",
-   "最低/最高温度计：记住启动以来的最低和最高温度并发出.",
-   "TMP36 termometri: (U − 0,5) × 100 formulasi; manfiy haroratlar ham to‘g‘ri ko‘rsatilsin.",
-   "NTC termistor (10 kΩ, B = 3950) bilan termometr: Beta formulasi bo‘yicha hisoblash, LM35 ko‘rsatishi bilan solishtirish.",
-   "Aniqroq termometr: analogReference(INTERNAL) bilan LM35 o‘lchash va 5 V shkala natijasi bilan solishtirish.",
-   "温度趋势：在过去的 10 次测量中，温度被表示为\"上升\"\"，下降\"或\"稳定\".",
-   "暖气恒温器：用电位计设置所需的温度 （1535 °C），LED充当\"暖气恒温器\"的角色 （0.5°C歇斯底里）.",
-   "仓库温度计：每5秒测量一次，如果温度低于0°C （结危险），LED就会点亮.",
-   "两个房间：如果差异大于3°C，则会发出警告.",
-   "校准温度计：在两个特定的温度下测量 （比如冰水和室内），然后使用双点调整公式."]
+  ["LM35温度计：每秒以“T = 24.9 C”格式输出温度，取10次测量的平均值。",
+   "温室监控：温度超过30 °C亮红灯，低于15 °C亮蓝灯（滞回1 °C）。",
+   "摄氏与华氏：两种温标同时显示，按钮切换主温标。",
+   "最低/最高温度计：记录并显示开机以来的最低和最高温度。",
+   "TMP36温度计：公式(U − 0.5) × 100；负温度也要正确显示。",
+   "NTC热敏电阻（10 kΩ，B = 3950）温度计：用Beta公式计算，并与LM35读数比较。",
+   "更精确的温度计：用analogReference(INTERNAL)测量LM35，并与5 V量程的结果比较。",
+   "温度趋势：根据最近10次测量输出温度“上升”、“下降”或“稳定”。",
+   "加热器恒温器：用电位器设定目标温度（15–35 °C），LED充当“加热器”（滞回0.5 °C）。",
+   "仓库温度计：每5秒测量一次，低于0 °C（有结冰危险）时LED闪烁。",
+   "两个房间：两个LM35（A2、A3）——温差超过3 °C时发出警告。",
+   "校准温度计：在两个已知温度下（如冰水和室温）测量，应用两点校正公式。"]
   </script></div>
   <div class="table-wrap"><div class="cap">评分标准（个人任务）</div>
   <table><thead><tr><th>评分标准</th><th>分数</th></tr></thead><tbody>
@@ -1616,7 +1616,7 @@ $$('.w-match').forEach(function(w){
 
 /* ---- ORDER ---- */
 $$('.w-order').forEach(function(w){
-  var data=readJSON(w); if(!data) return; var id=shell(w,'排序','排成正确顺序');
+  var data=readJSON(w); if(!data) return; var id=shell(w,'序列','排成正确顺序');
   if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','拖动各项或使用 ↑ ↓ 按钮将其排成正确顺序，然后点击“检查”。'));
   var ul=el('ul','ord-list'); w.appendChild(ul);
   var row=el('div','row'); row.style.marginTop='14px'; var chk=el('button','btn primary sm','检查'), rs=el('button','btn sm','↻ 打乱'); chk.type=rs.type='button'; row.appendChild(chk); row.appendChild(rs); w.appendChild(row);
@@ -1630,7 +1630,7 @@ $$('.w-order').forEach(function(w){
   function clr(){ $$('li',ul).forEach(function(l){l.classList.remove('ok','no');}); fb.className='fb'; }
   chk.addEventListener('click',function(){ var got=0; $$('li',ul).forEach(function(l,i){ var ok=+l.dataset.i===i; if(ok)got++; l.classList.toggle('ok',ok); l.classList.toggle('no',!ok); });
     fb.className='fb show '+(got===data.length?'ok':'no'); fb.innerHTML=got===data.length?'<b>顺序正确！</b> 太棒了。':'<b>'+got+' / '+data.length+'</b> 项位置正确。请重新排列标红的项。';
-    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'排序'); });
+    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'序列'); });
   rs.addEventListener('click',build); build();
 });
 
@@ -1639,7 +1639,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'关键术语','点击卡片查看定义');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>点击查看定义</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' 已打开';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','全部展开'), b=el('button','btn sm','全部收起'), s=el('button','btn sm','↻ 打乱'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};
@@ -1762,7 +1762,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">实验</span><span class="w-title">'+esc(w.dataset.title||'动手试试并解释')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下你自己的结论。所有标记都保存在此浏览器中。';
+  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下自己的结论。所有标记都保存在本浏览器中。';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">全部展开</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

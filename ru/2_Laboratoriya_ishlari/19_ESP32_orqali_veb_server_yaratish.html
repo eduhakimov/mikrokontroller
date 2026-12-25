@@ -650,14 +650,14 @@ code{color:var(--accent)}
   <h2>Ключевые понятия</h2>
   <div class="w-flip" data-title="8 терминов"><script type="application/json">
   [
-   {"t":"Veb-server","d":"HTTP so‘rovlarni qabul qilib, javob (HTML, JSON, matn) qaytaruvchi dastur. ESP32 da: WebServer server(80);"},
-   {"t":"Marshrut (route)","d":"Yo‘l va uni qayta ishlovchi funksiya juftligi: server.on(\"/on\", yoqish);"},
-   {"t":"Handler","d":"So‘rov kelganda chaqiriladigan funksiya. Uning ichida albatta server.send(...) bo‘lishi kerak."},
-   {"t":"server.handleClient()","d":"Kelgan so‘rovlarni tekshirib, mos handlerni chaqiradi. loop() da doim chaqiriladi."},
-   {"t":"Код состояния HTTP","d":"200 успехов, 400 неправильных запросов, 404 не найдены, 500 серверных ошибок."},
-   {"t":"Content-Type","d":"Тип ответа: text/html (страница), application/json (API), text/plain (обычный текст)."},
-   {"t":"So‘rov parametri","d":"Manzildagi ?kalit=qiymat qismi: /nasos?holat=1. ESP32 da server.arg(\"holat\")."},
-   {"t":"JSON API","d":"Boshqa dasturlar uchun mo‘ljallangan javob: {\"t\":26.4,\"h\":55.0}."}
+   {"t":"Веб-сервер","d":"Программа, принимающая HTTP-запросы и возвращающая ответ (HTML, JSON, текст). На ESP32: WebServer server(80);"},
+   {"t":"Маршрут (route)","d":"Пара из пути и обрабатывающей его функции: server.on(\"/on\", yoqish);"},
+   {"t":"Обработчик (Handler)","d":"Функция, вызываемая при поступлении запроса. Внутри обязательно должен быть server.send(...)."},
+   {"t":"server.handleClient()","d":"Проверяет поступившие запросы и вызывает нужный handler. Постоянно вызывается в loop()."},
+   {"t":"Код состояния HTTP","d":"200 — успех, 400 — неверный запрос, 404 — не найдено, 500 — ошибка сервера."},
+   {"t":"Content-Type","d":"Тип ответа: text/html (страница), application/json (API), text/plain (простой текст)."},
+   {"t":"Параметр запроса","d":"Часть адреса ?ключ=значение: /nasos?holat=1. На ESP32 — server.arg(\"holat\")."},
+   {"t":"JSON API","d":"Ответ для других программ: {\"t\":26.4,\"h\":55.0}."}
   ]
   </script></div>
 </section>
@@ -692,10 +692,10 @@ WebServer server(<span class="tn">80</span>);                       <span class=
 }
 <span class="tk">void</span> <span class="tb">loop</span>() { server.<span class="tb">handleClient</span>(); }</pre>
   <div class="w-tf" data-title="Разминка"><script type="application/json">
-  [{"s":"server.begin() chaqirilgach, so‘rovlar handleClient() siz ham avtomatik qayta ishlanadi.","a":false,"e":"WebServer kutubxonasida so‘rovlar faqat handleClient() chaqirilganda qayta ishlanadi."},
-   {"s":"Handler ichida server.send() bo‘lmasa, brauzer javob kutib qoladi.","a":true,"e":"На каждый запрос должен быть отправлен один ответ."},
-   {"s":"Ответ JSON должен быть Content-Type application/json.","a":true,"e":"Чтобы клиентская программа правильно интерпретировала ответ."},
-   {"s":"Телефон может открыть страницу ESP32 из любой сети Wi-Fi.","a":false,"e":"192.168.x.x — mahalliy manzil; telefon ESP32 bilan bir tarmoqda bo‘lishi kerak (yoki SoftAP ga ulanishi)."}]
+  [{"s":"После server.begin() запросы обрабатываются автоматически и без handleClient().","a":false,"e":"В библиотеке WebServer запросы обрабатываются только при вызове handleClient()."},
+   {"s":"Если в handler нет server.send(), браузер так и ждёт ответа.","a":true,"e":"На каждый запрос обязательно отправляется один ответ."},
+   {"s":"Для JSON-ответа Content-Type должен быть «application/json».","a":true,"e":"Чтобы программа-клиент правильно поняла ответ."},
+   {"s":"Телефон может открыть страницу ESP32 из любой сети Wi-Fi.","a":false,"e":"192.168.x.x — локальный адрес; телефон должен быть в одной сети с ESP32 (или подключиться к его SoftAP)."}]
   </script></div>
 </section>
 
@@ -794,9 +794,9 @@ void loop() {
 }
 </script>
   <div class="w-trials" data-title="Эксперименты: сначала прогноз"><script type="application/json">
-  [{"t":"handleClient() yo‘q","task":"<p>Запустив типовой эскиз без изменений, <code>/</code> Откройте.</p>","predict":{"q":"Что происходит в браузере?","o":["Sahifa ochiladi","Ответ отсутствует (ожидается)","404","Перезагрузка ESP32"],"a":1},"result":"Javob yo‘q","why":"Server so‘rovni qabul qilgan, lekin uni hech kim qayta ishlamayapti — handleClient() chaqirilmayapti.","more":"loop() ga server.handleClient(); qo‘shing."},
-   {"t":"Страница отсутствует","task":"<p>В исправленном эскизе <code>/abc</code> Откройте адрес.</p>","predict":{"q":"Какой код возвращается?","o":["200","404","500","301"],"a":1},"result":"<code>404 Not found</code>","why":"Bu yo‘l uchun marshrut yo‘q. onNotFound() bilan o‘z sahifangizni berishingiz mumkin (4-topshiriq).","more":""},
-   {"t":"длинная задержка в handler","task":"<p>handleRoot() boshiga <code>delay(5000);</code> qo‘yildi va ikki telefon bir vaqtda sahifani ochdi.</p>","predict":{"q":"Nima bo‘ladi?","o":["Получить сразу","Второй ждет , пока первый закончится (≈10 с)","Ikkinchisi 404 oladi","ESP32 o‘chadi"],"a":1},"result":"Запросы выполняются в очереди, медленно","why":"WebServer so‘rovlarni ketma-ket qayta ishlaydi; handler qancha uzun bo‘lsa, qolganlar shuncha kutadi.","more":"Handler’lar tez bo‘lsin; datchikni loop() da millis() bilan o‘qib, handler faqat tayyor qiymatni yuborsin."}]
+  [{"t":"Нет handleClient()","task":"<p>Запустите пример скетча без изменений и откройте <code>/</code>.</p>","predict":{"q":"Что произойдёт в браузере?","o":["Страница откроется","Ответа нет (так и ждёт)","404","ESP32 перезагрузится"],"a":1},"result":"Ответа нет","why":"Сервер принял запрос, но его никто не обрабатывает — handleClient() не вызывается.","more":"Добавьте в loop() server.handleClient();."},
+   {"t":"Несуществующая страница","task":"<p>В исправленном скетче откройте адрес <code>/abc</code>.</p>","predict":{"q":"Какой код вернётся?","o":["200","404","500","301"],"a":1},"result":"<code>404 Not found</code>","why":"Для этого пути нет маршрута. Свою страницу можно задать через onNotFound() (задание 4).","more":""},
+   {"t":"Долгий delay внутри handler","task":"<p>В начало handleRoot() добавили <code>delay(5000);</code>, и два телефона одновременно открыли страницу.</p>","predict":{"q":"Что произойдёт?","o":["Оба получат сразу","Второй ждёт окончания первого (≈10 с)","Второй получит 404","ESP32 выключится"],"a":1},"result":"Запросы выполняются по очереди, медленно","why":"WebServer обрабатывает запросы последовательно; чем дольше handler, тем дольше ждут остальные.","more":"Handler должны быть быстрыми: читайте датчик в loop() по millis(), а handler пусть отправляет готовое значение."}]
   </script></div>
 </section>
 
@@ -1302,14 +1302,14 @@ if (k > 0 && e2 > 0){ var raw = src.slice(k+1, e2); strs.push(raw); out += '__S'
 }
 if (c === '"'){
 var s = '', j2 = i+1;
-while (j2 < n && src[j2] !== '"'){ if (src[j2] === '\\'){ s += src[j2] + src[j2+1]; j2 += 2; } else { if (src[j2] === '\n') throw Err('Qo‘shtirnoq yopilmagan: "' + s.slice(0, 20) + '…'); s += src[j2++]; } }
-if (j2 >= n) throw Err('Qo‘shtirnoq yopilmagan: "' + s.slice(0, 20) + '…');
+while (j2 < n && src[j2] !== '"'){ if (src[j2] === '\\'){ s += src[j2] + src[j2+1]; j2 += 2; } else { if (src[j2] === '\n') throw Err('Не закрыта кавычка: "' + s.slice(0, 20) + '…'); s += src[j2++]; } }
+if (j2 >= n) throw Err('Не закрыта кавычка: "' + s.slice(0, 20) + '…');
 strs.push(JSON.parse('"' + s.replace(/\\'/g, "'") + '"')); out += '__S' + (strs.length-1) + '__'; i = j2+1; continue;
 }
 if (c === "'"){
 var j3 = src.indexOf("'", i + (src[i+1] === '\\' ? 3 : 2) - 1 + 1);
 var body = src.slice(i+1, j3);
-if (j3 < 0 || body.length > 2 || body.length === 0) throw Err("Belgi (char) yozuvi xato: bitta belgini '' ichida yozing, matn uchun \"\" ishlating.");
+if (j3 < 0 || body.length > 2 || body.length === 0) throw Err("Неверная запись символа (char): один символ пишите в '', для текста используйте \"\".");
 out += String(charCode(body)); i = j3+1; continue;
 }
 out += c; i++;
@@ -1331,9 +1331,9 @@ function matchParen(code, i){ var d = 0; for (; i < code.length; i++){ if (code[
 function lint(code){
 var L = code.split('\n');
 var ob = (code.match(/\{/g) || []).length, cb = (code.match(/\}/g) || []).length;
-if (ob !== cb) throw Err('Figurali qavslar soni mos emas: «{» — ' + ob + ' ta, «}» — ' + cb + ' ta.');
+if (ob !== cb) throw Err('Число фигурных скобок не совпадает: «{» — ' + ob + ' ta, «}» — ' + cb + ' ta.');
 var op = (code.match(/\(/g) || []).length, cp = (code.match(/\)/g) || []).length;
-if (op !== cp) throw Err('Число простых скобок не соответствует: ( ' + op + ' ta, «)» — ' + cp + ' ta.');
+if (op !== cp) throw Err('Число круглых скобок не совпадает: «(» — ' + op + ' ta, «)» — ' + cp + ' ta.');
 for (var i = 0; i < L.length; i++){
 var t = L[i].trim(); if (!t || t[0] === '#') continue;
 if (/[;{}:,(]$/.test(t) || /(&&|\|\||[+\-*\/%=<>!?&|])$/.test(t)) continue;
@@ -1486,7 +1486,7 @@ t0: performance.now(), calls: 0, pending: [], rtc: {}, wake: null, boots: 0, sle
 self.stopReq = false; self.running = true;
 var info;
 try { info = translate(src, {classes: opt.classes, asyncMethods: opt.asyncMethods, pre: opt.pre}); }
-catch (e){ self.running = false; return Promise.resolve({ok: false, err: e.uz ? e.message : ('Tarjima xatosi: ' + e.message), rt: rt}); }
+catch (e){ self.running = false; return Promise.resolve({ok: false, err: e.uz ? e.message : ('Ошибка трансляции: ' + e.message), rt: rt}); }
 function sleepReal(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
 async function pace(){
 if (self.stopReq) throw STOP;
@@ -1589,15 +1589,15 @@ var rtcSave = info.rtc.map(function(n){ return '__rtc.' + n + ' = ' + n + ';'; }
 var body = 'const {' + keys.join(', ') + '} = __api;\n' + info.js + '\n;return {setup: (typeof setup === "function" ? setup : null), loop: (typeof loop === "function" ? loop : null), __save: function(){ ' + rtcSave + ' }, __fns: {' + fnNames.map(function(n){ return n + ': (typeof ' + n + ' === "function" ? ' + n + ' : null)'; }).join(', ') + '}};';
 var factory;
 try { factory = new Function('__api', 'return (async function(){\n' + body + '\n})();'); }
-catch (e){ self.running = false; return Promise.resolve({ok: false, err: 'Sintaksis xatosi: ' + e.message + '. Qavslar, «;» va operatorlarni tekshiring.', rt: rt, js: info.js}); }
+catch (e){ self.running = false; return Promise.resolve({ok: false, err: 'Синтаксическая ошибка: ' + e.message + '. Проверьте скобки, «;» и операторы.', rt: rt, js: info.js}); }
 function uzErr(e){
 var s = String(e && e.message || e);
-var r = /^(\w+) is not defined/.exec(s); if (r) return '«' + r[1] + 'Не удалось найти имя : не объявлено, неправильно написано или не поддерживается в этом тренажере.';
-r = /([\w.]+) is not a function/.exec(s); if (r) return '«' + r[1] + 'не является функцией или отсутствует в симуляторе.';
-r = /Assignment to constant variable/.exec(s); if (r) return 'const не может быть изменено.';
-r = /Cannot access '(\w+)' before initialization/.exec(s); if (r) return '«' + r[1] + 'использовался до публикации.';
-r = /has already been declared/.exec(s); if (r) return 'Одно имя было объявлено дважды: ' + s;
-return 'Bajarishda xato: ' + s;
+var r = /^(\w+) is not defined/.exec(s); if (r) return '«' + r[1] + '» не найдено: не объявлено, написано с ошибкой или не поддерживается в этом симуляторе.';
+r = /([\w.]+) is not a function/.exec(s); if (r) return '«' + r[1] + '» — не функция или отсутствует в симуляторе.';
+r = /Assignment to constant variable/.exec(s); if (r) return 'Значение const (константы) изменить нельзя.';
+r = /Cannot access '(\w+)' before initialization/.exec(s); if (r) return '«' + r[1] + '» использовано до объявления.';
+r = /has already been declared/.exec(s); if (r) return 'Одно имя объявлено дважды: ' + s;
+return 'Ошибка выполнения: ' + s;
 }
 async function main(){
 var maxLoops = ro.maxLoops || Infinity, loops = 0;
@@ -1619,7 +1619,7 @@ if (e !== SLEEP) throw e;
 prog.__save(); rt.log.push({t: rt.vt, k: 'sleep'});
 if (opt.onSleep) opt.onSleep(true, rt);
 var w = rt.wake; rt.wake = null;
-if (!w) throw Err('Начался сон, но не был настроен источник пробуждения: устройство пало во вечный сон.');
+if (!w) throw Err('Начался сон, но источник пробуждения не настроен — устройство уснуло «навсегда».');
 if (w.t != null){ var tEnd = rt.vt + w.t; while (rt.vt < tEnd){ var st = Math.min(tEnd - rt.vt, rt.fast ? 1000 : 50); rt.vt += st; rt.sleepMs += st; await pace(); } rt.wakeCause = 4; }
 else { while ((B.digitalRead ? (B.digitalRead(w.pin, rt) ? 1 : 0) : 0) !== w.lvl){ rt.vt += rt.fast ? 100 : 20; rt.sleepMs += rt.fast ? 100 : 20; await pace(); } rt.wakeCause = 2; }
 if (opt.onSleep) opt.onSleep(false, rt);
@@ -1639,14 +1639,14 @@ function IDE(root, o){
 var self = this; this.o = o; this.root = root;
 var orig = o.code;
 root.classList.add('a19-ide');
-root.innerHTML = '<div class="a19-top"><b>' + (o.title || 'Sketch') + '</b><span class="a19-st">tayyor</span></div>' +
+root.innerHTML = '<div class="a19-top"><b>' + (o.title || 'Sketch') + '</b><span class="a19-st">готово</span></div>' +
 '<div class="a19-grid"><div class="a19-ed"><textarea spellcheck="false" aria-label="Arduino kodi"></textarea>' +
-'<div class="a19-bar"><button type="button" class="btn sm primary a19-run">▶ Ishga tushirish</button><button type="button" class="btn sm a19-stop">:ik-toxta: To‘xtatish</button>' +
-'<button type="button" class="btn sm a19-rst">:ik-takror: Asl kod</button>' + (o.missions && o.missions.length ? '<button type="button" class="btn sm a19-chk">:ik-tekshir: Tekshirish</button>' : '') +
-(o.yechim ? '<button type="button" class="btn sm a19-sol">:ik-yechim: Yechim</button>' : '') +
-'<label class="a19-spd">tezlik <select><option value="1">1×</option><option value="4">4×</option><option value="20">20×</option></select></label></div></div>' +
-'<div class="a19-side"><div class="a19-board"></div><div class="a19-mon"><div class="a19-mh">Монитор серийный <span class="a19-baud"></span><button type="button" class="a19-clr" aria-label="Tozalash">очистка</button></div><pre class="a19-out"></pre>' +
-(o.serialInput ? '<div class="a19-in"><input type="text" placeholder="Serial’ga yuborish (Enter)" aria-label="Serial kiritish"><button type="button" class="btn sm">Yuborish</button></div>' : '') + '</div></div></div>' +
+'<div class="a19-bar"><button type="button" class="btn sm primary a19-run">▶ Запустить</button><button type="button" class="btn sm a19-stop">:ik-toxta: Остановить</button>' +
+'<button type="button" class="btn sm a19-rst">:ik-takror: Asl kod</button>' + (o.missions && o.missions.length ? '<button type="button" class="btn sm a19-chk">:ik-tekshir: Проверить</button>' : '') +
+(o.yechim ? '<button type="button" class="btn sm a19-sol">:ik-yechim: Решение</button>' : '') +
+'<label class="a19-spd">скорость <select><option value="1">1×</option><option value="4">4×</option><option value="20">20×</option></select></label></div></div>' +
+'<div class="a19-side"><div class="a19-board"></div><div class="a19-mon"><div class="a19-mh">Serial Monitor <span class="a19-baud"></span><button type="button" class="a19-clr" aria-label="Tozalash">очистить</button></div><pre class="a19-out"></pre>' +
+(o.serialInput ? '<div class="a19-in"><input type="text" placeholder="Serial’ga yuborish (Enter)" aria-label="Serial kiritish"><button type="button" class="btn sm">Отправить</button></div>' : '') + '</div></div></div>' +
 '<div class="a19-res"></div>';
 var ta = root.querySelector('textarea'); ta.value = orig; this.ta = ta;
 ta.addEventListener('keydown', function(e){ if (e.key === 'Tab'){ e.preventDefault(); var s = ta.selectionStart; ta.value = ta.value.slice(0, s) + '  ' + ta.value.slice(ta.selectionEnd); ta.selectionStart = ta.selectionEnd = s + 2; } if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)){ e.preventDefault(); self.start(); } });
@@ -1660,10 +1660,10 @@ root.querySelector('.a19-run').onclick = function(){ self.start(); };
 root.querySelector('.a19-stop').onclick = function(){ self.runner.stop(); };
 root.querySelector('.a19-rst').onclick = function(){ ta.value = orig; };
 root.querySelector('.a19-clr').onclick = function(){ self.out.textContent = ''; };
-var sol = root.querySelector('.a19-sol'); if (sol) sol.onclick = function(){ if (confirm('Позвольте мне показать вам решение.')) ta.value = o.yechim; };
+var sol = root.querySelector('.a19-sol'); if (sol) sol.onclick = function(){ if (confirm('Показать решение? Сначала попробуйте сами.')) ta.value = o.yechim; };
 var chk = root.querySelector('.a19-chk'); if (chk) chk.onclick = function(){ self.check(); };
 var inp = root.querySelector('.a19-in input');
-if (inp){ var send = function(){ if (!self.runner.rt || !self.runner.running) { self.status('сначала запустить скетч', 'warn'); return; } var v = inp.value + '\n'; for (var i = 0; i < v.length; i++) self.runner.rt.inq.push(v.charCodeAt(i)); self.serialAdd(''); inp.value = ''; }; inp.addEventListener('keydown', function(e){ if (e.key === 'Enter') send(); }); root.querySelector('.a19-in button').onclick = send; }
+if (inp){ var send = function(){ if (!self.runner.rt || !self.runner.running) { self.status('сначала запустите скетч', 'warn'); return; } var v = inp.value + '\n'; for (var i = 0; i < v.length; i++) self.runner.rt.inq.push(v.charCodeAt(i)); self.serialAdd(''); inp.value = ''; }; inp.addEventListener('keydown', function(e){ if (e.key === 'Enter') send(); }); root.querySelector('.a19-in button').onclick = send; }
 this.spd = root.querySelector('.a19-spd select');
 }
 IDE.prototype.serialAdd = function(s){ if (this.quiet) return; var o = this.out; o.textContent += s; if (o.textContent.length > 6000) o.textContent = o.textContent.slice(-5000); o.scrollTop = o.scrollHeight; };
@@ -1672,19 +1672,19 @@ IDE.prototype.start = function(){
 var self = this;
 if (self.runner.running){ self.runner.stop(); setTimeout(function(){ self.start(); }, 60); return; }
 self.out.textContent = ''; self.res.innerHTML = ''; if (self.board.reset) self.board.reset();
-self.status('ishlayapti…', 'run');
+self.status('работает…', 'run');
 var p = self.runner.run(self.ta.value, {speed: +self.spd.value});
 var bd = self.root.querySelector('.a19-baud');
 setTimeout(function(){ if (self.runner.rt && self.runner.rt.baud) bd.textContent = '· ' + self.runner.rt.baud + ' baud'; }, 300);
 p.then(function(r){
 if (!r.ok){ self.status('xato', 'bad'); self.res.innerHTML = '<div class="a19-err">:ik-xato: ' + esc(r.err) + '</div>'; }
-else self.status(r.stopped ? 'to‘xtatildi' : 'tugadi', '');
+else self.status(r.stopped ? 'остановлено' : 'tugadi', '');
 });
 };
 IDE.prototype.check = async function(){
 var self = this, ms = self.o.missions, got = 0, html = '';
 if (self.runner.running){ self.runner.stop(); await new Promise(function(r){ setTimeout(r, 80); }); }
-self.status('tekshirilmoqda…', 'run'); self.res.innerHTML = '<div class="a19-err" style="border-color:var(--line)">Тесты работают в виртуальном времени в быстром режиме...</div>';
+self.status('проверяется…', 'run'); self.res.innerHTML = '<div class="a19-err" style="border-color:var(--line)">Тесты выполняются в быстром режиме в виртуальном времени…</div>';
 for (var i = 0; i < ms.length; i++){
 var M = ms[i];
 if (self.board.reset) self.board.reset(M.setup);
@@ -1692,15 +1692,15 @@ self.out.textContent = '';
 var r = await self.runner.run(self.ta.value, {fast: true, until: M.until || 5000, events: M.events || []});
 var ok, msg;
 if (!r.ok){ ok = false; msg = r.err; }
-else { try { var c = M.check(r.rt, self.board); ok = c[0]; msg = c[1]; } catch (e){ ok = false; msg = 'Tekshiruvda xato: ' + e.message; } }
+else { try { var c = M.check(r.rt, self.board); ok = c[0]; msg = c[1]; } catch (e){ ok = false; msg = 'Ошибка при проверке: ' + e.message; } }
 if (ok) got++;
 html += '<div class="a19-t ' + (ok ? 'ok' : 'bad') + '">' + (ok ? ':ik-ok: ' : ':ik-yoq: ') + '<b>' + M.nom + '</b> — ' + esc(msg || '') + '</div>';
 if (!r.ok) break;
 }
 if (ms.some(function(m){ return m.setup; }) && self.board.reset) self.board.reset(ms[0].setup || {});
-self.res.innerHTML = html + '<div class="a19-sum">' + got + ' / ' + ms.length + ' test o‘tdi' + (got === ms.length ? ' Отлично, задача выполнена!' : '') + '</div>';
-self.status(got === ms.length ? 'hammasi to‘g‘ri' : 'Попробуйте еще раз', got === ms.length ? 'ok' : 'bad');
-if (window.KG && window.KG.setScore) window.KG.setScore(self.o.id, got, ms.length, self.o.title || 'Sketch topshiriq');
+self.res.innerHTML = html + '<div class="a19-sum">' + got + ' / ' + ms.length + ' — пройдено тестов' + (got === ms.length ? ' — отлично, задание выполнено!' : '') + '</div>';
+self.status(got === ms.length ? 'все верно' : 'попробуйте еще раз', got === ms.length ? 'ok' : 'bad');
+if (window.KG && window.KG.setScore) window.KG.setScore(self.o.id, got, ms.length, self.o.title || 'Задание со скетчем');
 };
 function edges(rt, pin){ return rt.log.filter(function(x){ return x.k === 'dw' && x.p === pin; }); }
 function toggles(rt, pin){ var e = edges(rt, pin), out = [], last = null; e.forEach(function(x){ if (x.v !== last){ out.push(x); last = x.v; } }); return out; }
@@ -1756,7 +1756,7 @@ parts.appendChild(d); p._r = r;
 var dht = null;
 if (cfg.dht){
 dht = {t: cfg.dht.t, h: cfg.dht.h, off: false};
-var d = h('div', 'a19-pnl'); d.innerHTML = '<span>DHT22 · GPIO' + cfg.dht.pin + '</span><span>T <input type="range" min="-10" max="50" step="0.1" value="' + dht.t + '" aria-label="Harorat"><b class="t">' + dht.t + '</b>°C</span><span>H <input type="range" min="0" max="100" step="0.1" value="' + dht.h + '" aria-label="Namlik"><b class="h">' + dht.h + '</b>%</span><label><input type="checkbox"> sensor uzildi</label>';
+var d = h('div', 'a19-pnl'); d.innerHTML = '<span>DHT22 · GPIO' + cfg.dht.pin + '</span><span>T <input type="range" min="-10" max="50" step="0.1" value="' + dht.t + '" aria-label="Harorat"><b class="t">' + dht.t + '</b>°C</span><span>H <input type="range" min="0" max="100" step="0.1" value="' + dht.h + '" aria-label="Влажность"><b class="h">' + dht.h + '</b>%</span><label><input type="checkbox"> датчик отключился</label>';
 var rs = d.querySelectorAll('input[type=range]');
 rs[0].oninput = function(){ dht.t = +rs[0].value; d.querySelector('b.t').textContent = rs[0].value; };
 rs[1].oninput = function(){ dht.h = +rs[1].value; d.querySelector('b.h').textContent = rs[1].value; };
@@ -1771,7 +1771,7 @@ if (p === 2 && led2) led2.setAttribute('fill', v ? '#60A5FA' : '#1E3A8A');
 var L2 = ledEls[p]; if (!L2) return;
 var lvl = pw != null ? pw / 255 : (v ? 1 : 0);
 L2.el.style.background = lvl ? L2.c : '#333'; L2.el.style.opacity = lvl ? (0.35 + 0.65 * lvl) : 1; L2.el.style.boxShadow = lvl ? '0 0 ' + (4 + 10 * lvl) + 'px ' + L2.c : 'none';
-if (L2.kind === 'pump') L2.el.style.animation = lvl ? 'a19spin . 6s линейный infinite' : 'none';
+if (L2.kind === 'pump') L2.el.style.animation = lvl ? 'a19spin .6s linear infinite' : 'none';
 }
 var B = {
 ledBuiltin: 2, a0: 36,
@@ -1805,30 +1805,30 @@ FEAT.wifi = function(B, el, ide, cfg){
 var nets = cfg.nets || [{ssid: 'Issiqxona_WiFi', pass: 'pomidor2026', base: -42, enc: 'WPA2', band: 2.4}, {ssid: 'ADU_Talaba', pass: '', base: -63, enc: 'ochiq', band: 2.4}, {ssid: 'Uy_5G', pass: '12345678', base: -50, enc: 'WPA2', band: 5}, {ssid: 'Uzum_Market_Guest', pass: '', base: -79, enc: 'ochiq', band: 2.4}];
 var W = {router: true, dist: 3}; B.wifi = W;
 var p = h('div', 'a19-pnl'); p.style.cssText += ';padding:8px;border:1px dashed rgba(74,222,128,.35);border-radius:10px;flex-direction:column;align-items:stretch';
-p.innerHTML = '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>:ik-wifi: Router «' + esc(nets[0].ssid) + '»</b><button type="button" class="a19-rt on">включен</button><span>расстояние <input type="range" min="1" max="60" value="3" aria-label="Routergacha masofa"> <b class="d">3</b> м . 1</span></div><div class="a19-ws" style="color:#9FD9B0">ESP32: не подключен</div>';
+p.innerHTML = '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>:ik-wifi: Router «' + esc(nets[0].ssid) + '»</b><button type="button" class="a19-rt on">включен</button><span>расстояние <input type="range" min="1" max="60" value="3" aria-label="Routergacha masofa"> <b class="d">3</b> м</span></div><div class="a19-ws" style="color:#9FD9B0">ESP32: не подключен</div>';
 B.ext.appendChild(p);
 var rb = p.querySelector('.a19-rt'), ws = p.querySelector('.a19-ws'), dr = p.querySelector('input');
-rb.onclick = function(){ W.router = !W.router; rb.textContent = W.router ? 'yoqilgan' : 'o‘chirilgan'; rb.classList.toggle('on', W.router); };
+rb.onclick = function(){ W.router = !W.router; rb.textContent = W.router ? 'yoqilgan' : 'отключено'; rb.classList.toggle('on', W.router); };
 dr.oninput = function(){ W.dist = +dr.value; p.querySelector('b.d').textContent = dr.value; };
-B.setRouter = function(on){ W.router = on; rb.textContent = on ? 'yoqilgan' : 'o‘chirilgan'; rb.classList.toggle('on', on); };
+B.setRouter = function(on){ W.router = on; rb.textContent = on ? 'yoqilgan' : 'отключено'; rb.classList.toggle('on', on); };
 B.setDist = function(d){ W.dist = d; dr.value = d; p.querySelector('b.d').textContent = d; };
 function rssi(n){ var d = n === nets[0] ? W.dist : 1; return Math.round(n.base - 30 * Math.log10(Math.max(1, d)) + (Math.random() - .5) * 3); }
 function visible(n){ if (n.band !== 2.4) return false; if (n === nets[0] && !W.router) return false; return rssi(n) > -92; }
-B.hooks.push(function(su){ ws.textContent = 'ESP32: ulanmagan'; if (su){ B.setRouter(su.router !== false); B.setDist(su.dist || 3); } });
+B.hooks.push(function(su){ ws.textContent = 'ESP32: не подключён'; if (su){ B.setRouter(su.router !== false); B.setDist(su.dist || 3); } });
 B.apis.push(function(api, rt){
 var S = {s: 6, ssid: null, pass: null, at: 0, ip: null, auto: true, scan: [], mode: 1, ap: null};
 rt.wifi = S;
 function ui(){ var w = B.ide.boardEl.querySelector('.a19-wifi'); if (w) w.setAttribute('opacity', S.s === 3 ? 1 : .25); }
 function upd(){
 var n = nets.filter(function(x){ return x.ssid === S.ssid; })[0];
-if (S.s === 3){ if (!n || !visible(n)){ S.s = 5; S.ip = null; rt.log.push({t: rt.vt, k: 'wifi', v: 'lost'}); ws.textContent = 'ESP32: соединение потеряно (WL_CONNECTION_LOST)'; S.at = rt.vt + 2500; ui(); } return; }
+if (S.s === 3){ if (!n || !visible(n)){ S.s = 5; S.ip = null; rt.log.push({t: rt.vt, k: 'wifi', v: 'lost'}); ws.textContent = 'ESP32: связь потеряна (WL_CONNECTION_LOST)'; S.at = rt.vt + 2500; ui(); } return; }
 if (S.ssid == null) return;
 if (S.s === 5 || S.s === 6 || S.s === 1 || S.s === 4){
 if (rt.vt < S.at) return;
 if (S.s === 5 && !S.auto) return;
-if (!n || !visible(n)){ if (S.s !== 5){ S.s = 1; } S.at = rt.vt + 2000; ws.textContent = S.s === 5 ? 'ESP32: соединение потеряно, пытается снова...' : 'ESP32: «' + S.ssid + 'не найдено (WL_NO_SSID_AVAIL)'; return; }
+if (!n || !visible(n)){ if (S.s !== 5){ S.s = 1; } S.at = rt.vt + 2000; ws.textContent = S.s === 5 ? 'ESP32: связь потеряна, повторная попытка…' : 'ESP32: «' + S.ssid + '» не найдена (WL_NO_SSID_AVAIL)'; return; }
 if ((n.pass || '') !== (S.pass || '')){ S.s = 4; S.at = Infinity; ws.textContent = 'ESP32: неверный пароль (WL_CONNECT_FAILED)'; rt.log.push({t: rt.vt, k: 'wifi', v: 'fail'}); return; }
-if (S.s !== 6 || !S.pend){ S.pend = true; S.s = 6; S.at = rt.vt + 1400 + Math.random() * 900; ws.textContent = 'ESP32: «' + S.ssid + '» ga ulanmoqda…'; return; }
+if (S.s !== 6 || !S.pend){ S.pend = true; S.s = 6; S.at = rt.vt + 1400 + Math.random() * 900; ws.textContent = 'ESP32: «' + S.ssid + '» — подключение…'; return; }
 S.pend = false; S.s = 3; S.ip = '192.168.1.' + (100 + (S.ipn = S.ipn || (2 + Math.floor(Math.random() * 90)))); rt.log.push({t: rt.vt, k: 'wifi', v: 'connected'});
 ws.textContent = 'ESP32: подключен · IP ' + S.ip + ' · RSSI ' + rssi(n) + ' dBm'; ui();
 }
@@ -1849,9 +1849,9 @@ encryptionType: function(i){ return S.scan[i] && S.scan[i].enc === 'ochiq' ? 0 :
 channel: function(){ return 6; },
 scanNetworks: function(){ rt.vt += 2200; S.scan = nets.filter(visible).map(function(n){ return {ssid: n.ssid, r: rssi(n), enc: n.enc}; }).sort(function(a, b){ return b.r - a.r; }); rt.log.push({t: rt.vt, k: 'scan', v: S.scan.length}); return S.scan.length; },
 scanDelete: function(){ S.scan = []; },
-disconnect: function(){ S.s = 6; S.ssid = null; S.ip = null; ui(); ws.textContent = 'ESP32: отключение'; rt.log.push({t: rt.vt, k: 'wifi', v: 'disconnect'}); return true; },
+disconnect: function(){ S.s = 6; S.ssid = null; S.ip = null; ui(); ws.textContent = 'ESP32: отключен (disconnect)'; rt.log.push({t: rt.vt, k: 'wifi', v: 'disconnect'}); return true; },
 reconnect: function(){ if (S.ssid){ S.s = 6; S.pend = false; S.at = rt.vt + 300; } return true; },
-softAP: function(ssid, pass){ if (pass && String(pass).length < 8){ ws.textContent = 'Ошибка softAP: пароль WPA2 должен быть не менее 8 символов'; rt.log.push({t: rt.vt, k: 'apfail'}); return false; } S.ap = String(ssid); ws.textContent = 'Точка входа ESP32:' + S.ap + '» · 192.168.4.1'; rt.log.push({t: rt.vt, k: 'ap', v: S.ap}); return true; },
+softAP: function(ssid, pass){ if (pass && String(pass).length < 8){ ws.textContent = 'Ошибка softAP: пароль WPA2 должен содержать не менее 8 символов'; rt.log.push({t: rt.vt, k: 'apfail'}); return false; } S.ap = String(ssid); ws.textContent = 'Точка доступа ESP32: «' + S.ap + '» · 192.168.4.1'; rt.log.push({t: rt.vt, k: 'ap', v: S.ap}); return true; },
 softAPIP: function(){ return ipObj('192.168.4.1'); },
 toString: function(){ return 'WiFi'; }
 };
@@ -1864,8 +1864,8 @@ B.classes.WiFiClient = function(){ return {connected: function(){ return true; }
 //@@F:web
 FEAT.web = function(B, el, ide, cfg){
 var p = h('div', ''); p.style.cssText = 'border:1px solid rgba(255,255,255,.15);border-radius:10px;overflow:hidden;background:#fff';
-p.innerHTML = '<div style="display:flex;gap:6px;align-items:center;padding:5px;background:#E5E7EB"><span style="font:11px var(--f-mono);color:#374151">:ik-globus:</span><input class="a19-url" type="text" value="http://192.168.1.?/" style="flex:1;min-width:0;border:1px solid #CBD5E1;border-radius:6px;padding:3px 6px;font:11px var(--f-mono);color:#111;background:#fff" aria-label="Manzil"><button type="button" class="a19-go" style="border:1px solid #94A3B8;background:#fff;border-radius:6px;font:11px var(--f-mono);padding:2px 8px;cursor:pointer;color:#111">ochish</button></div>' +
-'<iframe class="a19-if" sandbox="allow-same-origin" title="Virtual brauzer" style="width:100%;height:190px;border:0;background:#fff"></iframe><div class="a19-hs" style="font:10px var(--f-mono);color:#374151;padding:3px 6px;background:#F3F4F6">телефонный браузер (в одной сети Wi-Fi с ESP32)</div>';
+p.innerHTML = '<div style="display:flex;gap:6px;align-items:center;padding:5px;background:#E5E7EB"><span style="font:11px var(--f-mono);color:#374151">:ik-globus:</span><input class="a19-url" type="text" value="http://192.168.1.?/" style="flex:1;min-width:0;border:1px solid #CBD5E1;border-radius:6px;padding:3px 6px;font:11px var(--f-mono);color:#111;background:#fff" aria-label="Manzil"><button type="button" class="a19-go" style="border:1px solid #94A3B8;background:#fff;border-radius:6px;font:11px var(--f-mono);padding:2px 8px;cursor:pointer;color:#111">открыть</button></div>' +
+'<iframe class="a19-if" sandbox="allow-same-origin" title="Virtual brauzer" style="width:100%;height:190px;border:0;background:#fff"></iframe><div class="a19-hs" style="font:10px var(--f-mono);color:#374151;padding:3px 6px;background:#F3F4F6">браузер телефона (в одной сети Wi-Fi с ESP32)</div>';
 B.ext.appendChild(p);
 var ifr = p.querySelector('iframe'), url = p.querySelector('.a19-url'), hs = p.querySelector('.a19-hs');
 var WEB = {q: [], busy: null}; B.web = WEB;
@@ -1875,17 +1875,17 @@ B.browse = function(path){
 var rt = B.rt;
 path = String(path).replace(/^https?:\/\/[^\/]+/, '') || '/';
 if (path[0] !== '/') path = '/' + path;
-if (!rt || !ide.runner.running && !rt.fast){ show('<p style="font-family:sans-serif;color:#B91C1C">Невозможно открыть страницу: ESP32 не работает.</p>'); return; }
-if (!rt.wifi || rt.wifi.s !== 3 || !rt.webOn){ show('<p style="font-family:sans-serif;color:#B91C1C">ERR_CONNECTION_REFUSED: не удалось установить ' + (rt.wifi && rt.wifi.s === 3 ? 'server.begin() chaqirilmagan' : 'ESP32 не подключен к сети Wi-Fi') + '.</p>'); rt.log.push({t: rt.vt, k: 'http', path: path, code: 0}); return; }
+if (!rt || !ide.runner.running && !rt.fast){ show('<p style="font-family:sans-serif;color:#B91C1C">Страница не открылась: ESP32 не работает.</p>'); return; }
+if (!rt.wifi || rt.wifi.s !== 3 || !rt.webOn){ show('<p style="font-family:sans-serif;color:#B91C1C">ERR_CONNECTION_REFUSED: ' + (rt.wifi && rt.wifi.s === 3 ? 'server.begin() chaqirilmagan' : 'ESP32 не подключён к сети Wi-Fi') + '.</p>'); rt.log.push({t: rt.vt, k: 'http', path: path, code: 0}); return; }
 url.value = 'http://' + rt.wifi.ip + path;
 var qi = path.indexOf('?'), uri = qi < 0 ? path : path.slice(0, qi), args = {};
 if (qi >= 0) path.slice(qi + 1).split('&').forEach(function(kv){ if (!kv) return; var a = kv.split('='); args[decodeURIComponent(a[0])] = decodeURIComponent((a[1] || '').replace(/\+/g, ' ')); });
-lastPath = path; var req = {uri: uri, args: args, t: rt.vt}; WEB.q.push(req); hs.textContent = 'GET ' + path + ' … javob kutilmoqda';
-setTimeout(function(){ if (!req.done && !rt.fast){ hs.textContent = 'GET ' + path + ' — javob yo‘q: loop() ichida server.handleClient() chaqirilyaptimi?'; } }, 3000);
+lastPath = path; var req = {uri: uri, args: args, t: rt.vt}; WEB.q.push(req); hs.textContent = 'GET ' + path + ' … ожидание ответа';
+setTimeout(function(){ if (!req.done && !rt.fast){ hs.textContent = 'GET ' + path + ' — нет ответа: вызывается ли server.handleClient() внутри loop()?'; } }, 3000);
 };
 p.querySelector('.a19-go').onclick = function(){ B.browse(url.value); };
 url.addEventListener('keydown', function(e){ if (e.key === 'Enter') B.browse(url.value); });
-B.hooks.push(function(){ WEB.q = []; show('<p style="font-family:sans-serif;color:#555">После запуска ESP32, введите / в адресную строку и нажмите "открыть".</p>'); hs.textContent = 'телефонный браузер (в одной сети Wi-Fi с ESP32)'; });
+B.hooks.push(function(){ WEB.q = []; show('<p style="font-family:sans-serif;color:#555">Запустив ESP32, введите «/» в адресной строке и нажмите «открыть».</p>'); hs.textContent = 'браузер телефона (в одной сети Wi-Fi с ESP32)'; });
 B.asyncMethods.push('handleClient');
 B.classes.WebServer = function(args, api, rt){
 B.rt = rt; rt.web = []; var R = {}, nf = null, cur = null;
@@ -1899,11 +1899,11 @@ var req = WEB.q.shift(); cur = req; req.done = true;
 var fn = R[req.uri] || nf;
 if (!fn){ this.send(404, 'text/plain', 'Not found: ' + req.uri); }
 else await fn();
-if (!req.sent){ show('<p style="font-family:sans-serif;color:#B91C1C">Server javob yubormadi: handler ichida server.send(...) yo‘q.</p>'); rt.log.push({t: rt.vt, k: 'http', path: req.uri, code: -1}); }
+if (!req.sent){ show('<p style="font-family:sans-serif;color:#B91C1C">Сервер не отправил ответ: в handler нет server.send(...).</p>'); rt.log.push({t: rt.vt, k: 'http', path: req.uri, code: -1}); }
 cur = null;
 },
 send: function(code, type, body){ if (!cur) return; cur.sent = true; body = body == null ? '' : String(body); rt.web.push({t: rt.vt, uri: cur.uri, args: cur.args, code: code, type: String(type || ''), body: body}); rt.log.push({t: rt.vt, k: 'http', path: cur.uri, code: code});
-hs.textContent = code + ' · ' + type + ' · ' + body.length + ' bayt · ' + cur.uri;
+hs.textContent = code + ' · ' + type + ' · ' + body.length + ' байт · ' + cur.uri;
 if (/html/.test(type)) show(body); else show('<pre style="font:12px monospace;white-space:pre-wrap">' + esc(body) + '</pre>'); },
 arg: function(n){ return cur && cur.args[n] != null ? cur.args[n] : ''; }, hasArg: function(n){ return !!(cur && cur.args[n] != null); },
 uri: function(){ return cur ? cur.uri : ''; }, sendHeader: function(){}, method: function(){ return 1; }, args: function(){ return cur ? Object.keys(cur.args).length : 0; }
@@ -1922,36 +1922,36 @@ return {make: make, matchTopic: matchTopic, boardSvg: boardSvg};
     function W(rt, uri){ return (rt.web || []).filter(function(x){ return x.uri === uri; }); }
     function br(n, t, p){ return {t: t, fn: function(){ I[n].board.browse(p); }}; }
     function snap(n, t, k, pin){ return {t: t, fn: function(api, rt){ rt[k] = I[n].board.st.pins[pin]; }}; }
-    var B1 = {feats: ['wifi', 'web'], leds: [{pin: 2, name: 'LED (plata)', color: '#60A5FA'}]};
+    var B1 = {feats: ['wifi', 'web'], leds: [{pin: 2, name: 'LED (плата)', color: '#60A5FA'}]};
     var BN = {feats: ['wifi', 'web'], dht: {pin: 4, t: 26.4, h: 55}, leds: [{pin: 26, name: 'Nasos / shamollatgich', color: '#4ADE80', kind: 'pump'}]};
-    mk(1, '1. Birinchi sahifa', B1, [
-      {nom: 'Отвечает на запрос /', until: 6000, events: [br(1, 4000, '/')], check: function(rt){ var r = W(rt, '/'); return r.length && r[0].code === 200 ? [true, '200 OK'] : [false, 'javob yo‘q — loop() da server.handleClient() bormi?']; }},
-      {nom: 'HTML и заголовок страницы', until: 6000, events: [br(1, 4000, '/')], check: function(rt){ var r = W(rt, '/'); return r.length && /html/.test(r[0].type) && /<h1>/.test(r[0].body) ? [true, 'text/html, <h1> имеется'] : [false, 'типа text/html <h1> ожидаемая страница']; }}]);
+    mk(1, '1. Первая страница', B1, [
+      {nom: 'На запрос «/» приходит ответ', until: 6000, events: [br(1, 4000, '/')], check: function(rt){ var r = W(rt, '/'); return r.length && r[0].code === 200 ? [true, '200 OK'] : [false, 'ответа нет — есть ли server.handleClient() в loop()?']; }},
+      {nom: 'Страница HTML с заголовком', until: 6000, events: [br(1, 4000, '/')], check: function(rt){ var r = W(rt, '/'); return r.length && /html/.test(r[0].type) && /<h1>/.test(r[0].body) ? [true, 'text/html, <h1> есть'] : [false, 'ожидалась страница типа text/html с <h1>']; }}]);
     var ev2 = [br(2, 4000, '/on'), snap(2, 4600, 's1', 2), br(2, 5000, '/off'), snap(2, 5600, 's2', 2)];
-    mk(2, '2. LED: включение и выключение', B1, [
-      {nom: '/on — LED yonadi', until: 6500, events: ev2, check: function(rt){ var r = W(rt, '/on'); return r.length && r[0].code === 200 && /LED yoqildi/.test(r[0].body) && rt.s1 === 1 ? [true, 'GPIO2 = HIGH, «LED yoqildi»'] : [false, '/on: kod 200, «LED yoqildi» va GPIO2 HIGH kutilgan']; }},
-      {nom: '/off — LED o‘chadi', until: 6500, events: ev2, check: function(rt){ var r = W(rt, '/off'); return r.length && r[0].code === 200 && /LED o‘chirildi/.test(r[0].body) && rt.s2 === 0 ? [true, 'GPIO2 = LOW'] : [false, '/off: «LED o‘chirildi» va GPIO2 LOW kutilgan']; }}]);
+    mk(2, '2. LED: /on и /off', B1, [
+      {nom: '/on — LED загорается', until: 6500, events: ev2, check: function(rt){ var r = W(rt, '/on'); return r.length && r[0].code === 200 && /LED yoqildi/.test(r[0].body) && rt.s1 === 1 ? [true, 'GPIO2 = HIGH, «LED yoqildi»'] : [false, '/on: ожидались код 200, «LED yoqildi» и GPIO2 HIGH']; }},
+      {nom: '/off — LED гаснет', until: 6500, events: ev2, check: function(rt){ var r = W(rt, '/off'); return r.length && r[0].code === 200 && /LED o‘chirildi/.test(r[0].body) && rt.s2 === 0 ? [true, 'GPIO2 = LOW'] : [false, '/off: ожидались «LED o‘chirildi» и GPIO2 LOW']; }}]);
     mk(3, '3. JSON API', BN, [
-      {nom: 'Content-Type: application/json', until: 6000, events: [br(3, 4000, '/api')], check: function(rt){ var r = W(rt, '/api'); return r.length && r[0].type === 'application/json' ? [true, 'tur to‘g‘ri'] : [false, r.length ? 'tur: «' + r[0].type + '»' : 'javob yo‘q']; }},
-      {nom: 'Ответ является действительным JSON, t и h числа', until: 6000, events: [br(3, 4000, '/api')], check: function(rt){ var r = W(rt, '/api'); if (!r.length) return [false, 'javob yo‘q']; try { var j = JSON.parse(r[0].body); return typeof j.t === 'number' && typeof j.h === 'number' && Math.abs(j.t - 26.4) < 1 ? [true, r[0].body] : [false, 't и h должны быть числами: ' + r[0].body]; } catch (e){ return [false, 'JSON emas: ' + r[0].body]; } }}]);
-    mk(4, '4. 404 sahifasi', B1, [
-      {nom: 'Неизвестный путь → 404 и имя пути', until: 6000, events: [br(4, 4000, '/xyz')], check: function(rt){ var r = W(rt, '/xyz'); return r.length && r[0].code === 404 && /Topilmadi: \/xyz/.test(r[0].body) ? [true, '404 «Topilmadi: /xyz»'] : [false, r.length ? 'kod ' + r[0].code + ', matn «' + r[0].body + '»' : 'javob yo‘q']; }},
-      {nom: 'Работает домашняя страница', until: 6000, events: [br(4, 4000, '/')], check: function(rt){ var r = W(rt, '/'); return r.length && r[0].code === 200 ? [true, '200'] : [false, '/ ishlamayapti']; }}]);
+      {nom: 'Content-Type: application/json', until: 6000, events: [br(3, 4000, '/api')], check: function(rt){ var r = W(rt, '/api'); return r.length && r[0].type === 'application/json' ? [true, 'тип верный'] : [false, r.length ? 'tur: «' + r[0].type + '»' : 'ответа нет']; }},
+      {nom: 'Ответ — корректный JSON, t и h числа', until: 6000, events: [br(3, 4000, '/api')], check: function(rt){ var r = W(rt, '/api'); if (!r.length) return [false, 'ответа нет']; try { var j = JSON.parse(r[0].body); return typeof j.t === 'number' && typeof j.h === 'number' && Math.abs(j.t - 26.4) < 1 ? [true, r[0].body] : [false, 't и h должны быть числами: ' + r[0].body]; } catch (e){ return [false, 'не JSON: ' + r[0].body]; } }}]);
+    mk(4, '4. Страница 404', B1, [
+      {nom: 'Неизвестный путь → 404 и имя пути', until: 6000, events: [br(4, 4000, '/xyz')], check: function(rt){ var r = W(rt, '/xyz'); return r.length && r[0].code === 404 && /Topilmadi: \/xyz/.test(r[0].body) ? [true, '404 «Topilmadi: /xyz»'] : [false, r.length ? 'kod ' + r[0].code + ', текст «' + r[0].body + '»' : 'ответа нет']; }},
+      {nom: 'Главная страница работает', until: 6000, events: [br(4, 4000, '/')], check: function(rt){ var r = W(rt, '/'); return r.length && r[0].code === 200 ? [true, '200'] : [false, '/ ishlamayapti']; }}]);
     var ev5 = [br(5, 4000, '/nasos?holat=1'), snap(5, 4500, 's1', 26), br(5, 5000, '/nasos?holat=0'), snap(5, 5500, 's2', 26), br(5, 6000, '/nasos?holat=1'), br(5, 6500, '/nasos?holat=5'), br(5, 7000, '/nasos'), snap(5, 7500, 's3', 26)];
-    mk(5, '5. насос с параметрами', BN, [
-      {nom: 'holat=1 / holat=0 ishlaydi', until: 8000, events: ev5, check: function(rt){ var r = W(rt, '/nasos'); return r.length >= 2 && /Nasos: YONIQ/.test(r[0].body) && /Nasos: O‘CHIQ/.test(r[1].body) && rt.s1 === 1 && rt.s2 === 0 ? [true, 'ЗЕЛЫЙ → ОТКРЫТЫЙ, GPIO26 верный'] : [false, 'holat=1 → «Nasos: YONIQ» va HIGH; holat=0 → «Nasos: O‘CHIQ» va LOW']; }},
-      {nom: 'Noto‘g‘ri parametr → 400', until: 8000, events: ev5, check: function(rt){ var r = W(rt, '/nasos'); return r.length >= 5 && r[3].code === 400 && r[4].code === 400 && /Xato parametr/.test(r[4].body) ? [true, 'holat=5 va parametrsiz — 400'] : [false, 'holat=5 va /nasos (parametrsiz) uchun 400 «Xato parametr» kutilgan']; }},
-      {nom: 'Ошибочный запрос не изменит состояние насоса', until: 8000, events: ev5, check: function(rt){ return rt.s3 === 1 ? [true, 'насос остался ЖЕЛЫМ'] : [false, 'изменилось состояние насоса после ошибочного запроса']; }}]);
+    mk(5, '5. Насос с параметром', BN, [
+      {nom: 'holat=1 / holat=0 ishlaydi', until: 8000, events: ev5, check: function(rt){ var r = W(rt, '/nasos'); return r.length >= 2 && /Nasos: YONIQ/.test(r[0].body) && /Nasos: O‘CHIQ/.test(r[1].body) && rt.s1 === 1 && rt.s2 === 0 ? [true, 'ВКЛ → ВЫКЛ, GPIO26 верно'] : [false, 'holat=1 → «Nasos: YONIQ» и HIGH; holat=0 → «Nasos: O‘CHIQ» и LOW']; }},
+      {nom: 'Неверный параметр → 400', until: 8000, events: ev5, check: function(rt){ var r = W(rt, '/nasos'); return r.length >= 5 && r[3].code === 400 && r[4].code === 400 && /Xato parametr/.test(r[4].body) ? [true, 'holat=5 и без параметра — 400'] : [false, 'для holat=5 и /nasos (без параметра) ожидался 400 «Xato parametr»']; }},
+      {nom: 'Ошибочный запрос не меняет состояние насоса', until: 8000, events: ev5, check: function(rt){ return rt.s3 === 1 ? [true, 'насос остался ВКЛ'] : [false, 'после ошибочного запроса состояние насоса изменилось']; }}]);
     var ev6 = [br(6, 4000, '/'), br(6, 5000, '/on'), snap(6, 5500, 's1', 26), br(6, 6000, '/off'), snap(6, 6500, 's2', 26)];
-    mk(6, '6 . Страница динамического управления', BN, [
-      {nom: 'Температура, состояние и ссылки', until: 7000, events: ev6, check: function(rt){ var r = W(rt, '/'); if (!r.length) return [false, 'javob yo‘q']; var b = r[0].body; return /Harorat: 2\d\.\d °C/.test(b) && /Nasos: O‘CHIQ/.test(b) && /href='\/on'|href="\/on"/.test(b) && /href='\/off'|href="\/off"/.test(b) ? [true, 'hammasi bor'] : [false, '«Harorat: 26.4 °C», «Nasos: O‘CHIQ», /on va /off havolalari kerak']; }},
-      {nom: 'Автоматическое обновление', until: 7000, events: ev6, check: function(rt){ var r = W(rt, '/'); return r.length && /http-equiv=['"]?refresh/.test(r[0].body) ? [true, 'bor'] : [false, '<meta http-equiv=\'refresh\' content=\'5\'> yo‘q']; }},
-      {nom: '/on va /off nasosni boshqaradi va sahifani qaytaradi', until: 7000, events: ev6, check: function(rt){ var a = W(rt, '/on'), b = W(rt, '/off'); return a.length && b.length && /Nasos: YONIQ/.test(a[0].body) && /Nasos: O‘CHIQ/.test(b[0].body) && rt.s1 === 1 && rt.s2 === 0 ? [true, 'правильно показывает состояние страницы'] : [false, '/on dan keyin «Nasos: YONIQ» va HIGH, /off dan keyin «O‘CHIQ» va LOW']; }}]);
+    mk(6, '6. Динамическая страница управления', BN, [
+      {nom: 'Температура, состояние и ссылки', until: 7000, events: ev6, check: function(rt){ var r = W(rt, '/'); if (!r.length) return [false, 'ответа нет']; var b = r[0].body; return /Harorat: 2\d\.\d °C/.test(b) && /Nasos: O‘CHIQ/.test(b) && /href='\/on'|href="\/on"/.test(b) && /href='\/off'|href="\/off"/.test(b) ? [true, 'всё на месте'] : [false, 'нужны «Harorat: 26.4 °C», «Nasos: O‘CHIQ», ссылки /on и /off']; }},
+      {nom: 'Автообновление (meta refresh)', until: 7000, events: ev6, check: function(rt){ var r = W(rt, '/'); return r.length && /http-equiv=['"]?refresh/.test(r[0].body) ? [true, 'bor'] : [false, '<meta http-equiv=\'refresh\' content=\'5\'> отсутствует']; }},
+      {nom: '/on и /off управляют насосом и возвращают страницу', until: 7000, events: ev6, check: function(rt){ var a = W(rt, '/on'), b = W(rt, '/off'); return a.length && b.length && /Nasos: YONIQ/.test(a[0].body) && /Nasos: O‘CHIQ/.test(b[0].body) && rt.s1 === 1 && rt.s2 === 0 ? [true, 'страница верно показывает состояние'] : [false, 'после /on «Nasos: YONIQ» и HIGH, после /off «O‘CHIQ» и LOW']; }}]);
     var ev7 = [{t: 0, fn: function(){ I[7].board.dht.t = 26.4; }}, br(7, 4000, '/chegara?t=30'), {t: 4200, fn: function(){ I[7].board.dht.t = 26; }}, snap(7, 6500, 's1', 26), {t: 7000, fn: function(){ I[7].board.dht.t = 33; }}, snap(7, 9500, 's2', 26), br(7, 9800, '/'), {t: 10500, fn: function(){ I[7].board.dht.t = 26.4; }}];
-    mk(7, 'Boss: умная панель теплицы', BN, [
-      {nom: '/chegara?t=30 qabul qilinadi', until: 11000, events: ev7, check: function(rt){ var r = W(rt, '/chegara'); return r.length && r[0].code === 200 && /Chegara: 30\.0/.test(r[0].body) ? [true, '«Chegara: 30.0»'] : [false, '«Chegara: 30.0» javobi kutilgan']; }},
-      {nom: 'Автоматическое управление: 26 °C открыто, 33 °C закрыто', until: 11000, events: ev7, check: function(rt){ return rt.s1 === 0 && rt.s2 === 1 ? [true, 'по границе прямо'] : [false, '26 °C da LOW, 33 °C da HIGH kutilgan (s1=' + rt.s1 + ', s2=' + rt.s2 + ')']; }},
-      {nom: 'Главная страница: граница, состояние и форма', until: 11000, events: ev7, check: function(rt){ var r = W(rt, '/'); if (!r.length) return [false, 'главная страница не отвечает']; var b = r[0].body; return /Chegara: 30\.0/.test(b) && /Shamollatgich: YONIQ/.test(b) && /<form[^>]*action=['"]?\/chegara/.test(b) && /name=['"]?t['"]?/.test(b) ? [true, 'panel to‘liq'] : [false, 'sahifada «Chegara: 30.0», «Shamollatgich: YONIQ» va /chegara formasi bo‘lishi kerak']; }}]);
+    mk(7, 'Босс: панель умной теплицы', BN, [
+      {nom: '/chegara?t=30 принимается', until: 11000, events: ev7, check: function(rt){ var r = W(rt, '/chegara'); return r.length && r[0].code === 200 && /Chegara: 30\.0/.test(r[0].body) ? [true, '«Chegara: 30.0»'] : [false, 'ожидался ответ «Chegara: 30.0»']; }},
+      {nom: 'Автоуправление: 26 °C — выключено, 33 °C — включено', until: 11000, events: ev7, check: function(rt){ return rt.s1 === 0 && rt.s2 === 1 ? [true, 'по порогу верно'] : [false, 'ожидалось LOW при 26 °C, HIGH при 33 °C (s1=' + rt.s1 + ', s2=' + rt.s2 + ')']; }},
+      {nom: 'Главная страница: порог, состояние и форма', until: 11000, events: ev7, check: function(rt){ var r = W(rt, '/'); if (!r.length) return [false, 'нет ответа главной страницы']; var b = r[0].body; return /Chegara: 30\.0/.test(b) && /Shamollatgich: YONIQ/.test(b) && /<form[^>]*action=['"]?\/chegara/.test(b) && /name=['"]?t['"]?/.test(b) ? [true, 'панель полная'] : [false, 'на странице должны быть «Chegara: 30.0», «Shamollatgich: YONIQ» и форма /chegara']; }}]);
   })();
   </script>
 </section>
@@ -1959,11 +1959,11 @@ return {make: make, matchTopic: matchTopic, boardSvg: boardSvg};
 <section class="sec" data-toc="Закрепление" data-sub="Упражнения">
   <h2>Закрепление</h2>
   <div class="w-quiz" data-title="5 вопросов"><script type="application/json">
-  [{"q":"ESP32 WebServer kutubxonasida kelgan so‘rovni qayta ishlash uchun loop() da nima chaqiriladi?","o":["server.handleClient()","server.begin()","server.on()","WiFi.status()"],"a":0,"e":"handleClient() so‘rovni o‘qiydi va mos handlerni chaqiradi."},
-   {"q":"/nasos?holat=1 so‘rovida «holat» qiymatini qanday olasiz?","o":["server.arg(\"holat\")","server.uri()","server.hasArg(1)","WiFi.arg(\"holat\")"],"a":0,"e":"server.arg() matn qaytaradi; mavjudligini server.hasArg() tekshiradi."},
-   {"q":"Действительный HTTP-код для несуществующей страницы?","o":["404","200","301","500"],"a":0,"e":"404 Not Found."},
-   {"q":"В каком формате и в каком виде отправляется информация для чтения другим приложением?","o":["JSON, приложение/json","HTML, текст/html","Изображение, изображение/png","CSV, текст/html"],"a":0,"e":"Стандарт JSON для API."},
-   {"q":"К чему приводит замедленное прочитывание (или delay) датчика в ручке?","o":["Все запросы замедляются","Sahifa tezlashadi","ESP32 выполняет два запроса параллельно","Hech narsa"],"a":0,"e":"So‘rovlar ketma-ket qayta ishlanadi; handler tez bo‘lishi kerak."}]
+  [{"q":"Что вызывают в loop() для обработки запросов в библиотеке ESP32 WebServer?","o":["server.handleClient()","server.begin()","server.on()","WiFi.status()"],"a":0,"e":"handleClient() читает запрос и вызывает нужный handler."},
+   {"q":"Как получить значение «holat» в запросе /nasos?holat=1?","o":["server.arg(\"holat\")","server.uri()","server.hasArg(1)","WiFi.arg(\"holat\")"],"a":0,"e":"server.arg() возвращает текст; наличие проверяет server.hasArg()."},
+   {"q":"Правильный HTTP-код для несуществующей страницы?","o":["404","200","301","500"],"a":0,"e":"404 Not Found."},
+   {"q":"В каком формате и с каким типом отправляют данные для чтения другой программой?","o":["JSON, application/json","HTML, text/html","Картинка, image/png","CSV, text/html"],"a":0,"e":"Для API стандарт — JSON."},
+   {"q":"К чему приводит медленное чтение датчика (или delay) внутри handler?","o":["Все запросы замедляются","Страница ускоряется","ESP32 выполняет два запроса параллельно","Ничего"],"a":0,"e":"Запросы обрабатываются последовательно; handler должен быть быстрым."}]
   </script></div>
 </section>
 
@@ -1984,7 +1984,7 @@ return {make: make, matchTopic: matchTopic, boardSvg: boardSvg};
   <h2>Самостоятельная работа</h2>
   <p>Тема самостоятельной работы из программы дисциплины: <b>«Разработка модели умной комнаты на основе ESP32.»</b> (6 часов). Создайте модель умной комнаты, управляемую через веб-сервер ESP32: не менее 1 датчика, 2 исполнительных механизмов, страница состояния и JSON API.</p>
   <div class="w-variant" data-title="Индивидуальное задание"><script type="application/json">
-  ["Yotoqxona: DHT22, chiroq (rele), konditsioner modeli (LED); harorat chegarasi formasi.","Класс: LDR, 3 группы огней, кнопка \"Все выключить\" и клавиша.","Кухня: потенциометр вместо газового отвара, вентилятор (DC двигатель PWM), сигнал (бузер).","Гостиница: выбор цвета RGB LED (PWM) с помощью формы, страница состояния.","Студенческая жилая комната: дверной проем (замок), количество фонарей и отверстий на странице.","Лаборатория: температура и влажность, реле нагревателя, автоматические/ручные переключатели.","Комната аквариума: температура воды (потенциометр вместо ДГТ), обогреватель, таблица освещения.","Гараж: серво ворота (/от, /yop), PIR на странице состояния движения.","Тепличная комната: влажность почвы, насос, вентилятор (сервоокно) и граничные формы.","Офис: автоматический сервопривод по световому датчику, страница ручного управления.","Детская комната: ночная лампа PWM, напоминание о времени сна с бузером.","Серверная комната: предупреждение при температуре выше 30 °C (красный на странице), вентиляторное реле."]
+  ["Общежитие: DHT22, лампа (реле), модель кондиционера (LED); форма для порога температуры.","Класс: LDR, 3 группы ламп, кнопка «выключить всё» и /api.","Кухня: потенциометр вместо датчика газа, вентилятор (ШИМ DC motor), сигнал (buzzer).","Гостиница: выбор цвета RGB LED (ШИМ) через форму, страница состояния.","Комната общежития: датчик двери (кнопка), свет и число открытий на странице.","Лаборатория: температура и влажность, реле нагревателя, переключение авто/ручного режима.","Комната с аквариумом: температура воды (потенциометр вместо DHT), нагреватель, график освещения.","Гараж: ворота на сервоприводе (/och, /yop), состояние движения PIR на странице.","Теплица: влажность почвы, насос, вентиляция (окно на сервоприводе) и форма порога.","Офис: жалюзи (сервопривод) автоматически по датчику света, страница ручного управления.","Детская: ночник на ШИМ, напоминание «пора спать» с зуммером.","Серверная: предупреждение при температуре выше 30 °C (на странице красным), реле вентилятора."]
   </script></div>
   <div class="table-wrap"><div class="cap">Критерии оценивания (индивидуальное задание)</div>
   <table><thead><tr><th>Критерий</th><th>Баллы</th></tr></thead><tbody>
@@ -2204,7 +2204,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Ключевые понятия','Нажмите на карточку, чтобы увидеть определение');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>нажмите — определение</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' открыто';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Развернуть все'), b=el('button','btn sm','Свернуть все'), s=el('button','btn sm','↻ Перемешать'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};
@@ -2327,7 +2327,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Опыты</span><span class="w-title">'+esc(w.dataset.title||'Попробуйте и объясните')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, потом откройте <b>пояснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
+  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, после этого откройте <b>объяснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Развернуть все</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

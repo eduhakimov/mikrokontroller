@@ -650,14 +650,14 @@ code{color:var(--accent)}
   <h2>Ключевые понятия</h2>
   <div class="w-flip" data-title="8 терминов"><script type="application/json">
   [
-   {"t":"Транзистор NPN (2N2222, TIP120)","d":"Маленькая база управляет большим коллекторным потоком. в замкнутом режиме: база имеет токи мало, нет открыто."},
-   {"t":"MOSFET логического уровня (IRLZ44N)","d":"Zatvorga 5 V berilganda to‘liq ochiladi; deyarli tok olmaydi va kam qiziydi. PWM uchun qulay."},
-   {"t":"Baza rezistori","d":"Pin va tranzistor bazasi orasidagi rezistor: baza tokini cheklaydi. R = (5 − 0,7) / I<sub>B</sub>."},
-   {"t":"Диод защиты (flyback)","d":"Motorga parallel, teskari yo‘nalishda (katod — «+» tomonda) ulanadi; o‘chirish paytidagi kuchlanish zarbasini so‘ndiradi."},
-   {"t":"L298N / L293D","d":"Двухканальные H-мостовые драйверы: IN1/IN2 направление, EN (ENA) скорость с PWM."},
-   {"t":"Начало работы (инруш)","d":"В момент запуска двигатель получает в несколько раз больше тока, чем рабочий ток источник и переключатель должны быть настроены на это."},
-   {"t":"Umumiy GND","d":"Отрицательные полюса Arduino и источника двигателя соединяются в одну точку - единую опору для сигналов."},
-   {"t":"Gisterezis","d":"Два разных порога включения и выключения (например, 30% включение, 60% отключение) - чтобы насос не часто чирт-чирт."}
+   {"t":"NPN-транзистор (2N2222, TIP120)","d":"Малый ток базы управляет большим током коллектора. В ключевом режиме: есть ток базы — открыт, нет — закрыт."},
+   {"t":"MOSFET логического уровня (IRLZ44N)","d":"Полностью открывается при 5 В на затворе; почти не потребляет ток и мало греется. Удобен для ШИМ."},
+   {"t":"Резистор базы","d":"Резистор между пином и базой транзистора ограничивает ток базы. R = (5 − 0,7) / I<sub>B</sub>."},
+   {"t":"Защитный (flyback) диод","d":"Ставится параллельно мотору в обратном направлении (катод со стороны «+»); гасит выброс напряжения при выключении."},
+   {"t":"L298N / L293D","d":"Драйверы с двумя H-мостами: IN1/IN2 — направление, EN (ENA) — скорость через ШИМ."},
+   {"t":"Пусковой ток (inrush)","d":"В момент пуска мотор потребляет ток в несколько раз больше рабочего — источник и ключ должны быть на это рассчитаны."},
+   {"t":"Общий GND","d":"Минусы источников Arduino и мотора соединяются в одной точке — общая опора для сигналов."},
+   {"t":"Гистерезис","d":"Два разных порога включения и выключения (например, включать при 30%, выключать при 60%), чтобы насос не «щёлкал» то и дело."}
   ]
   </script></div>
 </section>
@@ -733,8 +733,8 @@ print(f"Rb = {rb:.0f} Ohm")
     <h4 style="margin-top:0">:ik-qalqon: Проверка цепи мотора</h4>
     <div class="z-g">
       <label>1. Как подключён мотор?<select class="z-u" aria-label="соединение"><option value="pin">напрямую к выводу 9</option><option value="bjt" selected>через NPN-транзистор (2N2222)</option><option value="mos">через логический MOSFET (IRLZ44N)</option></select></label>
-      <label>2. Резистор между выводом и ключом<select class="z-r1" aria-label="rezistor"><option value="0">нет (провод)</option><option value="220">220 Ω</option><option value="1000" selected>1 кОм</option><option value="100000">100 кОм</option></select></label>
-      <label>3. Защитный диод (1N4007)<select class="z-d" aria-label="diod"><option value="no" selected>нет</option><option value="ok">параллельно мотору, катод на «+»</option><option value="rev">параллельно мотору, анод на «+»</option></select></label>
+      <label>2. Резистор между выводом и ключом<select class="z-r1" aria-label="резистор"><option value="0">нет (провод)</option><option value="220">220 Ω</option><option value="1000" selected>1 кОм</option><option value="100000">100 кОм</option></select></label>
+      <label>3. Защитный диод (1N4007)<select class="z-d" aria-label="диод"><option value="no" selected>нет</option><option value="ok">параллельно мотору, катод на «+»</option><option value="rev">параллельно мотору, анод на «+»</option></select></label>
       <label>4. Питание мотора<select class="z-p" aria-label="питание"><option value="ard">вывод 5V Arduino</option><option value="ext" selected>внешний источник (6 В)</option></select></label>
       <label>5. Соединение GND<select class="z-gn" aria-label="GND"><option value="com" selected>общий («−» источника = Arduino GND)</option><option value="sep">раздельный (не соединён)</option></select></label>
       <div style="display:flex;align-items:end;gap:8px"><button class="btn sm primary z-go" type="button">:ik-ijro: Включение и выключение</button></div>
@@ -751,30 +751,30 @@ print(f"Rb = {rb:.0f} Ohm")
       var W=cv.width, H=cv.height, y0=H-24, sc=(H-40)/50; g.clearRect(0,0,W,H); g.font='12px monospace';
       g.strokeStyle='rgba(74,222,128,.1)'; for(var i=0;i<=10;i++){ g.beginPath(); g.moveTo(40+i*(W-50)/10,10); g.lineTo(40+i*(W-50)/10,H-20); g.stroke(); }
       [0,20,40].forEach(function(u){ g.fillStyle='#6E8F78'; g.fillText(u+' V',4,y0-u*sc+4); });
-      if(kind==='none'){ g.fillStyle='#6E8F78'; g.fillText('напряжение не изменилось цепь не сработала',60,H/2); return; }
+      if(kind==='none'){ g.fillStyle='#6E8F78'; g.fillText('напряжение не изменилось — схема не сработала',60,H/2); return; }
       var X=function(t){return 40+t*(W-50);}; g.strokeStyle='#4ADE80'; g.lineWidth=2.5; g.beginPath();
       g.moveTo(X(0),y0-6*sc); g.lineTo(X(0.2),y0-6*sc); g.lineTo(X(0.2),y0-0.2*sc); g.lineTo(X(0.6),y0-0.2*sc);
       if(kind==='spike'){ g.lineTo(X(0.6),y0-46*sc); g.lineTo(X(0.63),y0-12*sc); g.lineTo(X(0.66),y0-3*sc); g.lineTo(X(0.7),y0-6*sc); }
       else { g.lineTo(X(0.6),y0-6.7*sc); g.lineTo(X(0.66),y0-6.7*sc); g.lineTo(X(0.7),y0-6*sc); }
       g.lineTo(X(1),y0-6*sc); g.stroke(); g.lineWidth=1;
-      g.fillStyle='#A8C7B2'; g.fillText('6 V (manba)',X(0.02),y0-6*sc-6); g.fillText('yoqildi',X(0.2)+4,y0-14); g.fillText('o‘chirildi',X(0.6)+4,y0-14);
-      if(kind==='spike'){ g.fillStyle='#FB7185'; g.fillText('≈ 40+ V zarba!',X(0.6)+8,y0-44*sc); } else { g.fillStyle='#FBBF24'; g.fillText('диод: 6,7 В отключен',X(0.6)+8,y0-9*sc); }
+      g.fillStyle='#A8C7B2'; g.fillText('6 В (источник)',X(0.02),y0-6*sc-6); g.fillText('yoqildi',X(0.2)+4,y0-14); g.fillText('удалено',X(0.6)+4,y0-14);
+      if(kind==='spike'){ g.fillStyle='#FB7185'; g.fillText('Выброс ≈ 40+ В!',X(0.6)+8,y0-44*sc); } else { g.fillStyle='#FBBF24'; g.fillText('диод: погашено на 6,7 В',X(0.6)+8,y0-9*sc); }
     }
     w.querySelector('.z-go').addEventListener('click',function(){
       var u=v('.z-u'), r=+v('.z-r1'), d=v('.z-d'), p=v('.z-p'), gn=v('.z-gn'), bad=[], warn=[], box=w.querySelector('.z-r'), kind='clamp';
-      if(u==='pin'){ bad.push('Двигатель напрямую подключен к пингу: двигатель запрашивает сотни мА, а пин рассчитан на ≈ 20 мА (абсолютный предел 40 мА). Двигатель не включается, порт ATmega328P может быть поврежден.'); kind='spike'; }
+      if(u==='pin'){ bad.push('Мотор подключён прямо к пину: ему нужны сотни мА, а пин рассчитан на ≈ 20 мА (40 мА — абсолютный предел). Мотор не тронется, порт ATmega328P может выйти из строя.'); kind='spike'; }
       else {
-        if(gn==='sep'){ bad.push('ГНД не подключены: база/цикл так, что нет пути обратно ключ не открывается, двигатель не работает.'); kind='none'; }
-        if(u==='bjt'){ if(r===0) bad.push('Никакого базового резистора: база ограничивается только внутренним сопротивлением пин-кода и транзистора перегрузкой пин-кода и транзистора.'); else if(r===220) warn.push('Базовый ток ≈ 19,5 мА на 220 Ом - это предел для пин. 470 Ом 1 кОм достаточно.'); else if(r===100000){ bad.push('При 100 кОч базы ≈ 0,04 мА транзистор не раскрывается полностью, двигатель почти не вращается и транзистор нагрет.'); kind=kind==='none'?'none':'clamp'; } }
-        if(u==='mos'){ if(r===0) warn.push('Zatvor rezistorsiz ham ishlaydi, lekin zatvorni zaryadlash toki cheklanmaydi; 100–220 Ω qo‘yish tavsiya etiladi.'); else if(r===100000) warn.push('100 кΩ последовательного резистора медленно заряжает затвор: в PWM MOSFET нагревается во время переключения.'); }
-        if(d==='rev'){ bad.push('Диодный инверс: при открытии ключа, через диод происходит короткое замыкание источника диод и источник напряжены, двигатель не вращается.'); kind='none'; }
-        else if(d==='no'&&kind!=='none'){ bad.push('Нет защитного диода: в тот момент, когда двигатель выключен, колесо дает обратный удар на десятки вольт (см. Осциллограф).'); kind='spike'; }
-        if(p==='ard'&&kind!=='none') bad.push('Двигатель от Arduino 5V: запуск так, что удар снижает напряжение Arduino перезаряжается (brown-out), защита порта USB может работать.');
+        if(gn==='sep'){ bad.push('GND не соединены: току базы/затвора некуда возвращаться — ключ не открывается, мотор не работает.'); kind='none'; }
+        if(u==='bjt'){ if(r===0) bad.push('Нет резистора базы: ток базы ограничен только внутренним сопротивлением пина и транзистора — оба перегружаются.'); else if(r===220) warn.push('При 220 Ом ток базы ≈ 19,5 мА — на пределе для пина. Достаточно 470 Ом – 1 кОм.'); else if(r===100000){ bad.push('При 100 кОм ток базы ≈ 0,04 мА — транзистор открывается не полностью, мотор едва вращается, а транзистор греется.'); kind=kind==='none'?'none':'clamp'; } }
+        if(u==='mos'){ if(r===0) warn.push('Затвор работает и без резистора, но ток заряда затвора не ограничен; рекомендуется поставить 100–220 Ом.'); else if(r===100000) warn.push('Последовательный резистор 100 кОм медленно заряжает затвор: при ШИМ MOSFET греется во время переключений.'); }
+        if(d==='rev'){ bad.push('Диод перевёрнут: при открытии ключа источник замыкается накоротко через диод — диод и источник перегружаются, мотор не вращается.'); kind='none'; }
+        else if(d==='no'&&kind!=='none'){ bad.push('Нет защитного диода: при выключении мотора обмотка даёт обратный выброс в десятки вольт (смотрите осциллограф). Со временем транзистор пробивается.'); kind='spike'; }
+        if(p==='ard'&&kind!=='none') bad.push('Мотор от пина 5V Arduino: бросок пускового тока просаживает напряжение — Arduino перезагружается (brown-out), может сработать защита USB-порта.');
       }
       scope(kind);
-      if(bad.length){ box.className='z-r bad'; box.innerHTML=':ik-ogoh: <b>Zanjir xavfli yoki ishlamaydi:</b><ul>'+bad.map(function(x){return '<li>'+x+'</li>';}).join('')+'</ul>'+(warn.length?'<ul>'+warn.map(function(x){return '<li>'+x+'</li>';}).join('')+'</ul>':''); }
-      else if(warn.length){ box.className='z-r warn'; box.innerHTML=':ik-info: Motor aylanadi, lekin e’tibor bering:<ul>'+warn.map(function(x){return '<li>'+x+'</li>';}).join('')+'</ul>'; }
-      else { box.className='z-r ok'; box.innerHTML=':ik-ok: <b>To‘g‘ri zanjir!</b> Motor aylanadi, diod o‘chirish zarbasini ≈ U<sub>manba</sub> + 0,7 V da so‘ndiradi, Arduino barqaror ishlaydi.'; }
+      if(bad.length){ box.className='z-r bad'; box.innerHTML=':ik-ogoh: <b>Схема опасна или не работает:</b><ul>'+bad.map(function(x){return '<li>'+x+'</li>';}).join('')+'</ul>'+(warn.length?'<ul>'+warn.map(function(x){return '<li>'+x+'</li>';}).join('')+'</ul>':''); }
+      else if(warn.length){ box.className='z-r warn'; box.innerHTML=':ik-info: Мотор вращается, но обратите внимание:<ul>'+warn.map(function(x){return '<li>'+x+'</li>';}).join('')+'</ul>'; }
+      else { box.className='z-r ok'; box.innerHTML=':ik-ok: <b>Схема верна!</b> Мотор вращается, диод гасит выброс при выключении на уровне ≈ U<sub>пит</sub> + 0,7 В, Arduino работает стабильно.'; }
     });
     scope('none');
   })();
@@ -827,10 +827,10 @@ if(m[0]==='/') return m[1]==='*'?m.replace(/[^\n]/g,' '):'';
 if(m[0]==="'") return String(chr(m));
 S.push(m); return '\u0001'+(S.length-1)+'\u0002';});
 var L=s.split('\n'), i, j, m;
-for(i=0;i<L.length;i++){ if(/["']/.test(L[i])) throw uerr((i+1)+'-в строке не закрыта приставка.'); if(/\/\*/.test(L[i])) throw uerr((i+1)+'/* примечание */ в строке -не закрыто.'); }
+for(i=0;i<L.length;i++){ if(/["']/.test(L[i])) throw uerr((i+1)+'-я строка: не закрыта кавычка.'); if(/\/\*/.test(L[i])) throw uerr((i+1)+'-я строка: комментарий /* */ не закрыт.'); }
 var cnt=function(a,b){return [(s.match(a)||[]).length,(s.match(b)||[]).length];};
-var c1=cnt(/\{/g,/\}/g); if(c1[0]!==c1[1]) throw uerr('Figurali qavslar soni teng emas: «{» — '+c1[0]+' ta, «}» — '+c1[1]+' ta.');
-var c2=cnt(/\(/g,/\)/g); if(c2[0]!==c2[1]) throw uerr('Число простых скобок не равное: ( '+c2[0]+' ta, «)» — '+c2[1]+' ta.');
+var c1=cnt(/\{/g,/\}/g); if(c1[0]!==c1[1]) throw uerr('Число фигурных скобок не совпадает: «{» — '+c1[0]+' ta, «}» — '+c1[1]+' ta.');
+var c2=cnt(/\(/g,/\)/g); if(c2[0]!==c2[1]) throw uerr('Число круглых скобок не совпадает: «(» — '+c2[0]+' ta, «)» — '+c2[1]+' ta.');
 for(i=0;i<L.length;i++){
 var ln=L[i].trim(); if(!ln||ln[0]==='#') continue;
 if(!/([\w\)\]]|\+\+|--)$/.test(ln)) continue;
@@ -839,7 +839,7 @@ j=i+1; while(j<L.length&&!L[j].trim()) j++;
 var nx=j<L.length?L[j].trim():'';
 if(nx[0]==='}'&&!(/(\)|\+\+|--)$/.test(ln)||/=/.test(ln)||/^return\b/.test(ln))) continue;
 if(nx[0]==='{'||nx[0]===')'||/^(&&|\|\||[+\-*\/%?:.,])/.test(nx)) continue;
-throw uerr((i+1)+'-qator oxirida nuqta-vergul (;) yo‘q: «'+ln.replace(/\u0001\d+\u0002/g,'"…"')+'Компилятор Arduino считает это ошибкой.');
+throw uerr((i+1)+'-я строка: в конце нет точки с запятой (;): «'+ln.replace(/\u0001\d+\u0002/g,'"…"')+'». Компилятор Arduino считает это ошибкой.');
 }
 var info={servo:false,funcs:[],ints:{},floats:{},bytes:{},chars:{},types:{}};
 function rec(t,n){ info.types[n]=t; if(/float|double/.test(t)) info.floats[n]=1; else if(/bool|String/.test(t)) {} else if(/^char/.test(t)) {info.chars[n]=1;info.ints[n]=1;} else if(/byte|uint8_t|unsigned\s+char/.test(t)) {info.bytes[n]=1;} else info.ints[n]=1; }
@@ -911,17 +911,17 @@ var NAMES=['HIGH','LOW','INPUT','OUTPUT','INPUT_PULLUP','LED_BUILTIN','A0','A1',
 function compile(src){
 var t=translate(src), f;
 try{ f=new AF(NAMES.join(','),'"use strict";\n'+t.js+'\n;return {setup:(typeof setup==="function")?setup:null, loop:(typeof loop==="function")?loop:null};'); }
-catch(e){ throw uerr('Sintaksis xatosi: '+e.message+'. Qavslar, nuqta-vergul va kalit so‘zlarni tekshiring (simulyator C++ ning soddalashtirilgan qismini tushunadi).'); }
+catch(e){ throw uerr('Синтаксическая ошибка: '+e.message+'. Проверьте скобки, точки с запятой и ключевые слова (симулятор понимает упрощенное подмножество C++).'); }
 return {f:f,info:t.info,js:t.js};
 }
 function uzErr(e){
 if(e&&e.uz) return e.message;
 var m=String(e&&e.message||e), r;
-if((r=/^(\w+) is not defined/.exec(m))) return '«'+r[1]+'Не удалось найти название : переменная не объявлена, имя неправильно написано или эта функция отсутствует в тренажере.';
-if((r=/(\S+) is not a function/.exec(m))) return '«'+r[1]+'не является функцией или не поддерживается в симуляторе.';
-if(/Assignment to constant/.test(m)) return 'const (или #define) не может быть изменено.';
-if(/before initialization/.test(m)) return 'Использование переменной до объявления: '+m;
-return 'Ошибка во время запуска: '+m;
+if((r=/^(\w+) is not defined/.exec(m))) return '«'+r[1]+'» не найдено: переменная не объявлена, имя написано с ошибкой или такой функции нет в симуляторе.';
+if((r=/(\S+) is not a function/.exec(m))) return '«'+r[1]+'» — не функция или не поддерживается симулятором.';
+if(/Assignment to constant/.test(m)) return 'Значение const (или #define) изменить нельзя.';
+if(/before initialization/.test(m)) return 'Переменная использована до объявления: '+m;
+return 'Ошибка во время выполнения: '+m;
 }
 function makeRT(B, opt){
 var rt={T:0,stop:false,k:0,ops:0,loops:0,fast:!!opt.fast,speed:opt.speed||1,mode:[],val:[],pwm:[],log:[],ser:'',serOn:false,baud:0,sin:[],warn:{},maxT:opt.maxT||1e15,script:(opt.script||[]).slice().sort(function(a,b){return a.t-b.t;}),servos:[]};
@@ -936,7 +936,7 @@ var tg=t0+rt.T/rt.speed, now=performance.now();
 if(tg-now>3){ await sleep(Math.min(tg-now,250)); } else if(++rt.k%60===0){ await sleep(0); }
 chk(); }
 function W(key,msg){ if(rt.warn[key]) return; rt.warn[key]=1; B.note(msg); }
-function pinOk(p){ p=Number(p); if(!(p>=0&&p<20&&Math.floor(p)===p)) throw uerr('Такой пин-код отсутствует: '+p+' (Uno’da 0–13 raqamli va A0–A5 analog pinlar bor).'); return p; }
+function pinOk(p){ p=Number(p); if(!(p>=0&&p<20&&Math.floor(p)===p)) throw uerr('Такого вывода нет: '+p+' (на Uno есть цифровые выводы 0–13 и аналоговые A0–A5).'); return p; }
 function lg(p,k,v){ rt.log.push({t:rt.T,p:p,k:k,v:v}); if(rt.log.length>60000) rt.log.splice(0,10000); }
 function fmt(x,f){
 if(x&&x.__f!==undefined){ return Number(x.__f).toFixed(f===undefined?2:f); }
@@ -944,7 +944,7 @@ if(x&&x.__c!==undefined){ return String.fromCharCode(x.__c); }
 if(typeof x==='number'){ if(f===2||f===8||f===16){ if(Number.isInteger(x)) return (x>>>0).toString(f).toUpperCase(); } if(f===10&&Number.isInteger(x)) return String(x); if(!Number.isInteger(x)||f!==undefined) return x.toFixed(f===undefined?2:f); return String(x); }
 if(typeof x==='boolean') return x?'1':'0';
 return String(x); }
-function sout(t){ if(!rt.serOn){ W('ser','Serial.begin() chaqirilmagan — haqiqiy platada Serial Monitor’da hech narsa chiqmaydi. setup() ichiga Serial.begin(9600); yozing.'); return; }
+function sout(t){ if(!rt.serOn){ W('ser','Serial.begin() не вызван — на настоящей плате в Serial Monitor ничего не выведется. Напишите Serial.begin(9600); внутри setup().'); return; }
 rt.ser+=t; if(rt.ser.length>40000) rt.ser=rt.ser.slice(-30000); B.serial(t); rt.T+=t.length*10000/(rt.baud||9600); }
 var Serial={begin:function(b){rt.serOn=true;rt.baud=b||9600;},end:function(){rt.serOn=false;},
 print:function(x,f){sout(fmt(x,f));},println:function(x,f){sout((x===undefined?'':fmt(x,f))+'\r\n');},write:function(c){sout(typeof c==='number'?String.fromCharCode(c):String(c));},
@@ -954,19 +954,19 @@ readStringUntil:function(t){scr();var s='';while(rt.sin.length){var c=rt.sin.shi
 readString:function(){scr();var s='';while(rt.sin.length)s+=String.fromCharCode(rt.sin.shift());return s;},flush:function(){},setTimeout:function(){}};
 function Servo(){this.pin=-1;this.a=90;this.mn=544;this.mx=2400;}
 Servo.prototype.attach=function(p,mn,mx){this.pin=pinOk(p);if(mn)this.mn=mn;if(mx)this.mx=mx;rt.mode[this.pin]='SERVO';if(rt.servos.indexOf(this)<0)rt.servos.push(this);lg(this.pin,'s',this.a);return 1;};
-Servo.prototype.write=function(v){v=Number(v); if(v>=200){ this.writeMicroseconds(v); return; } this.a=Math.max(0,Math.min(180,Math.trunc(v))); if(this.pin<0){W('sv','Servo.write() attach() dan oldin chaqirildi — servo hali pinga ulanmagan.');return;} lg(this.pin,'s',this.a);};
+Servo.prototype.write=function(v){v=Number(v); if(v>=200){ this.writeMicroseconds(v); return; } this.a=Math.max(0,Math.min(180,Math.trunc(v))); if(this.pin<0){W('sv','Servo.write() вызван раньше attach() — сервопривод еще не подключен к выводу.');return;} lg(this.pin,'s',this.a);};
 Servo.prototype.writeMicroseconds=function(us){us=Math.max(this.mn,Math.min(this.mx,Number(us)));this.a=(us-this.mn)*180/(this.mx-this.mn);if(this.pin>=0)lg(this.pin,'s',this.a);};
 Servo.prototype.read=function(){return Math.round(this.a);};
 Servo.prototype.attached=function(){return this.pin>=0;};
 Servo.prototype.detach=function(){if(this.pin>=0){rt.mode[this.pin]='INPUT';lg(this.pin,'s',-1);}this.pin=-1;};
 var api={HIGH:1,LOW:0,INPUT:'INPUT',OUTPUT:'OUTPUT',INPUT_PULLUP:'INPUT_PULLUP',LED_BUILTIN:13,A0:14,A1:15,A2:16,A3:17,A4:18,A5:19,DEC:10,HEX:16,BIN:2,OCT:8,PI:Math.PI,
 pinMode:function(p,m){p=pinOk(p); if(['INPUT','OUTPUT','INPUT_PULLUP'].indexOf(m)<0) throw uerr('pinMode: режим должен быть INPUT, OUTPUT или INPUT_PULLUP.'); rt.mode[p]=m; lg(p,'m',m);},
-digitalWrite:function(p,v){p=pinOk(p); v=v?1:0; if(rt.mode[p]==='SERVO') return; if(rt.mode[p]!=='OUTPUT'){ W('dw'+p,p+'-pin OUTPUT qilinmagan (pinMode('+p+', OUTPUT) нет) на реальном светодиоде светится очень слабо или вообще не горит.'); }
+digitalWrite:function(p,v){p=pinOk(p); v=v?1:0; if(rt.mode[p]==='SERVO') return; if(rt.mode[p]!=='OUTPUT'){ W('dw'+p,p+'-pin OUTPUT qilinmagan (pinMode('+p+', OUTPUT) нет) — на настоящей плате светодиод светит очень тускло или не горит совсем.'); }
 if(rt.val[p]!==v||rt.pwm[p]>=0){ rt.val[p]=v; rt.pwm[p]=-1; lg(p,'d',v); } },
-digitalRead:function(p){p=pinOk(p); scr(); rt.T+=0.004; if(rt.mode[p]==='OUTPUT') return rt.val[p]; var r=B.read(p,rt.mode[p]); if(r===undefined||r===null){ if(rt.mode[p]==='INPUT_PULLUP') return 1; W('fl'+p,p+'-приложение , не связанное ни с чем, является плавающим и имеет произвольное значение.'); return Math.random()<.5?1:0; } return r?1:0;},
-analogRead:function(p){ p=Number(p); if(p>=0&&p<=5) p+=14; if(!(p>=14&&p<=19)) throw uerr('analogRead работает только на пин-коды A0A5 (присвоено: '+p+').'); scr(); rt.T+=0.112; var v=B.analog(p-14); return Math.round(Math.max(0,Math.min(1023,v||0)));},
+digitalRead:function(p){p=pinOk(p); scr(); rt.T+=0.004; if(rt.mode[p]==='OUTPUT') return rt.val[p]; var r=B.read(p,rt.mode[p]); if(r===undefined||r===null){ if(rt.mode[p]==='INPUT_PULLUP') return 1; W('fl'+p,p+'-й вывод ни к чему не подключен — вход «висит» (floating), значение случайно.'); return Math.random()<.5?1:0; } return r?1:0;},
+analogRead:function(p){ p=Number(p); if(p>=0&&p<=5) p+=14; if(!(p>=14&&p<=19)) throw uerr('analogRead работает только на выводах A0–A5 (задан: '+p+').'); scr(); rt.T+=0.112; var v=B.analog(p-14); return Math.round(Math.max(0,Math.min(1023,v||0)));},
 analogWrite:function(p,v){ p=pinOk(p); v=Math.trunc(Number(v)); if(!isFinite(v)) v=0; if(v<0)v=0; if(v>255)v=255; if(rt.mode[p]==='SERVO') return; rt.mode[p]='OUTPUT';
-if(PWMP.indexOf(p)<0){ W('pw'+p,p+'-pin PWM emas (Uno’da PWM: 3, 5, 6, 9, 10, 11). analogWrite bu yerda faqat LOW (<128) yoki HIGH (≥128) beradi.'); var dv=v<128?0:1; if(rt.val[p]!==dv||rt.pwm[p]>=0){rt.val[p]=dv;rt.pwm[p]=-1;lg(p,'d',dv);} return; }
+if(PWMP.indexOf(p)<0){ W('pw'+p,p+'-й вывод не PWM (на Uno PWM: 3, 5, 6, 9, 10, 11). Здесь analogWrite дает только LOW (<128) или HIGH (≥128).'); var dv=v<128?0:1; if(rt.val[p]!==dv||rt.pwm[p]>=0){rt.val[p]=dv;rt.pwm[p]=-1;lg(p,'d',dv);} return; }
 if(rt.pwm[p]!==v){ rt.pwm[p]=v; rt.val[p]=v>=128?1:0; lg(p,'a',v);} },
 delay:async function(ms){ ms=Number(ms)||0; if(ms<0) ms=0; var end=rt.T+ms; while(rt.T<end){ var st=Math.min(end-rt.T, rt.fast?1e9:40); rt.T+=st; if(rt.fast&&rt.T>=rt.maxT){rt.T=rt.maxT;} await sync(); } },
 delayMicroseconds:async function(us){ rt.T+=Number(us)/1000; await sync(); },
@@ -1026,24 +1026,24 @@ if(!document.getElementById('mkb-css')){var st=document.createElement('style');s
 var parts=cfg.parts||[], B={st:{an:{},btn:{}}}, rt=null, running=false, motorAng={}, last=performance.now(), laWin=4000;
 parts.forEach(function(p){ if(p.t==='pot'||p.t==='ldr'||p.t==='lm35') B.st.an[p.ch]=p.v!==undefined?p.v:512; });
 root.classList.add('mkb');
-var h='<h4>'+(cfg.title||':ik-kompyuter: Virtual Arduino Uno')+'</h4><div class="mkb-top"><div class="mkb-uno">'+unoSVG()+'</div><div class="mkb-parts">';
+var h='<h4>'+(cfg.title||':ik-kompyuter: Виртуальная Arduino Uno')+'</h4><div class="mkb-top"><div class="mkb-uno">'+unoSVG()+'</div><div class="mkb-parts">';
 parts.forEach(function(p,i){ h+='<div class="mkb-part" data-i="'+i+'"><b>'+(p.n||p.t)+'</b>'+partHTML(p)+'</div>'; });
 h+='</div></div><div class="mkb-ed"><div><div class="mkb-bar">'+
-'<button class="btn sm primary mkb-run" type="button">:ik-ijro: Ishga tushirish</button><button class="btn sm mkb-stop" type="button" disabled>:ik-toxta: To‘xtatish</button>'+
-'<select class="mkb-sp" aria-label="Tezlik"><option value="1">1× (real vaqt)</option><option value="4">4×</option><option value="20">20×</option></select>'+
+'<button class="btn sm primary mkb-run" type="button">:ik-ijro: Запустить</button><button class="btn sm mkb-stop" type="button" disabled>:ik-toxta: Остановить</button>'+
+'<select class="mkb-sp" aria-label="Tezlik"><option value="1">1× (реальное время)</option><option value="4">4×</option><option value="20">20×</option></select>'+
 '<button class="btn sm mkb-reset" type="button">:ik-takror: Asl kod</button></div>'+
 '<textarea class="mkb-code" spellcheck="false" aria-label="Arduino kodi"></textarea></div><div>'+
 '<div class="mkb-bar"><b style="font-size:.85rem">Serial Monitor</b><span class="mkb-t mkb-v" style="margin-left:auto">t = 0 ms</span><button class="btn sm mkb-clr" type="button">Tozalash</button></div>'+
-'<div class="mkb-ser" aria-live="polite"></div><div class="mkb-in"><input class="mkb-sin" placeholder="Serial’ga yuborish (Enter)" aria-label="Serial kiritish"><button class="btn sm mkb-send" type="button">Yuborish</button></div>'+
-'<canvas class="mkb-la" width="640" height="150" style="height:'+(cfg.plot?160:Math.max(100,30+36*((cfg.la||[]).length||2)))+'px" aria-label="Mantiqiy analizator"></canvas><div class="mkb-v mkb-lal" style="text-align:left">'+(cfg.plot?'Serial Plotter: первое число в каждой строке':'Логический анализатор: последние 4 секунды')+'</div></div></div>'+
-'<div class="mkb-msg" aria-live="polite">Нажмите кнопку " Запустить " , чтобы изменить код (также работает Ctrl+Enter).</div>';
-if(cfg.missions&&cfg.missions.length){ h+='<div class="mkb-ms">'; cfg.missions.forEach(function(m,i){ h+='<div class="mkb-mi" data-m="'+i+'"><span class="mkb-tag">MISSIYA '+(i+1)+'</span> <b>'+m.t+'</b><p>'+m.d+'</p><div class="mkb-bar"><button class="btn sm mkb-load" type="button">:ik-kod: Boshlang‘ich kod</button><button class="btn sm primary mkb-chk" type="button">:ik-tekshir: Tekshirish</button><button class="btn sm mkb-sol" type="button">:ik-yechim: Yechim</button></div></div>'; }); h+='</div>'; }
+'<div class="mkb-ser" aria-live="polite"></div><div class="mkb-in"><input class="mkb-sin" placeholder="Serial’ga yuborish (Enter)" aria-label="Serial kiritish"><button class="btn sm mkb-send" type="button">Отправить</button></div>'+
+'<canvas class="mkb-la" width="640" height="150" style="height:'+(cfg.plot?160:Math.max(100,30+36*((cfg.la||[]).length||2)))+'px" aria-label="Mantiqiy analizator"></canvas><div class="mkb-v mkb-lal" style="text-align:left">'+(cfg.plot?'Serial Plotter: строится первое число каждой строки':'Логический анализатор: последние 4 секунды')+'</div></div></div>'+
+'<div class="mkb-msg" aria-live="polite">Измените код и нажмите «Запустить» (работает и Ctrl+Enter).</div>';
+if(cfg.missions&&cfg.missions.length){ h+='<div class="mkb-ms">'; cfg.missions.forEach(function(m,i){ h+='<div class="mkb-mi" data-m="'+i+'"><span class="mkb-tag">MISSIYA '+(i+1)+'</span> <b>'+m.t+'</b><p>'+m.d+'</p><div class="mkb-bar"><button class="btn sm mkb-load" type="button">:ik-kod: Начальный код</button><button class="btn sm primary mkb-chk" type="button">:ik-tekshir: Проверить</button><button class="btn sm mkb-sol" type="button">:ik-yechim: Решение</button></div></div>'; }); h+='</div>'; }
 root.innerHTML=h;
 var $=function(c){return root.querySelector(c);}, ta=$('.mkb-code'), ser=$('.mkb-ser'), msg=$('.mkb-msg'), la=$('.mkb-la'), plot=[], pend='', sbuf='';
 ta.value=cfg.code||'';
 ta.addEventListener('keydown',function(e){ if(e.key==='Tab'){e.preventDefault();var a=ta.selectionStart;ta.value=ta.value.slice(0,a)+'  '+ta.value.slice(ta.selectionEnd);ta.selectionStart=ta.selectionEnd=a+2;} if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();start();} });
 function say(t,c){ msg.className='mkb-msg'+(c?' '+c:''); msg.innerHTML=t; }
-B.note=function(t){ ser.insertAdjacentHTML('beforeend','<span style="color:#FBBF24">[simulyator] '+esc(t)+'</span>\n'); ser.scrollTop=ser.scrollHeight; };
+B.note=function(t){ ser.insertAdjacentHTML('beforeend','<span style="color:#FBBF24">[симулятор] '+esc(t)+'</span>\n'); ser.scrollTop=ser.scrollHeight; };
 B.serial=function(t){ if(rt&&rt.fast) return; sbuf+=t; };
 function addPlot(txt){ var ls=(pend+txt).split('\n'); pend=ls.pop(); ls.forEach(function(l){var mm=l.match(/-?\d+(\.\d+)?/); if(mm){plot.push(Number(mm[0])); if(plot.length>300) plot.shift();}}); }
 function flushSer(){ if(!sbuf) return; ser.appendChild(document.createTextNode(sbuf)); if(cfg.plot) addPlot(sbuf); sbuf='';
@@ -1062,10 +1062,10 @@ root.querySelectorAll('.mkb-part').forEach(function(el){ var p=parts[+el.dataset
 if(p.t==='led'){ x=lv(p.pin); var d=el.querySelector('.mkb-led'); d.style.background=x>0.01?p.c:'#2a2a2a'; d.style.opacity=(0.35+0.65*Math.min(1,x*1.3)).toFixed(2); d.style.boxShadow=x>0.01?('0 0 '+Math.round(4+26*x)+'px '+Math.round(2+8*x)+'px '+p.c):'none'; el.querySelector('.mkb-v').textContent=(rt&&rt.pwm[p.pin]>=0)?('PWM '+rt.pwm[p.pin]+'/255'):(x>=1?'HIGH':(x>0?'xira':'LOW')); }
 else if(p.t==='rgb'){ var c=p.pins.map(function(q){return Math.round(255*lv(q));}); var d2=el.querySelector('.mkb-led'); var mx=Math.max(c[0],c[1],c[2]); d2.style.background=mx?'rgb('+c.join(',')+')':'#2a2a2a'; d2.style.boxShadow=mx?('0 0 '+Math.round(6+20*mx/255)+'px rgb('+c.join(',')+')'):'none'; el.querySelector('.mkb-v').textContent='R'+c[0]+' G'+c[1]+' B'+c[2]; }
 else if(p.t==='pot'||p.t==='ldr'||p.t==='lm35'){ var v=B.st.an[p.ch], ad=Math.round(B.analog(p.ch)); el.querySelector('.mkb-v').textContent=(p.t==='pot'?'':p.t==='lm35'?(v+' °C → '):(v+' lx → '))+'A'+p.ch+' ≈ '+ad+' ('+(ad*5/1023).toFixed(2)+' V)'; var kn=el.querySelector('.mkb-kn'); if(kn) kn.setAttribute('transform','rotate('+(-135+270*ad/1023).toFixed(1)+' 30 30)'); var rr=el.querySelector('input[type=range]'); if(rr&&+rr.value!==v) rr.value=v; }
-else if(p.t==='servo'){ var a=null; if(rt) rt.servos.forEach(function(s){ if(s.pin===p.pin) a=s.a; }); var arm=el.querySelector('.mkb-arm'); var aa=(a===null?90:a); arm.setAttribute('transform','rotate('+(-aa).toFixed(1)+' 60 60)'); el.querySelector('.mkb-v').textContent=a===null?'ulanmagan':('burchak: '+Math.round(a)+'°'); }
+else if(p.t==='servo'){ var a=null; if(rt) rt.servos.forEach(function(s){ if(s.pin===p.pin) a=s.a; }); var arm=el.querySelector('.mkb-arm'); var aa=(a===null?90:a); arm.setAttribute('transform','rotate('+(-aa).toFixed(1)+' 60 60)'); el.querySelector('.mkb-v').textContent=a===null?'ulanmagan':('угол: '+Math.round(a)+'°'); }
 else if(p.t==='motor'||p.t==='motorT'){ var sp, dir='';
-if(p.t==='motorT'){ sp=lv(p.pin); dir=sp>0?'aylanmoqda':'to‘xtagan'; }
-else { var e1=p.en===undefined?1:lv(p.en), i1=lv(p.in1)>=0.5, i2=lv(p.in2)>=0.5; if(i1&&!i2){sp=e1;dir='oldinga';} else if(!i1&&i2){sp=-e1;dir='orqaga';} else if(i1&&i2){sp=0;dir='tormoz (IN1=IN2=HIGH)';} else {sp=0;dir='erkin to‘xtash';} if(e1===0&&(i1!==i2)) dir='EN=0, to‘xtagan'; }
+if(p.t==='motorT'){ sp=lv(p.pin); dir=sp>0?'aylanmoqda':'остановлен'; }
+else { var e1=p.en===undefined?1:lv(p.en), i1=lv(p.in1)>=0.5, i2=lv(p.in2)>=0.5; if(i1&&!i2){sp=e1;dir='oldinga';} else if(!i1&&i2){sp=-e1;dir='orqaga';} else if(i1&&i2){sp=0;dir='tormoz (IN1=IN2=HIGH)';} else {sp=0;dir='свободный останов';} if(e1===0&&(i1!==i2)) dir='EN=0, остановлен'; }
 var k=p.n||'m'; motorAng[k]=((motorAng[k]||0)+sp*dt*0.9)%360; el.querySelector('.mkb-rot').setAttribute('transform','rotate('+motorAng[k].toFixed(1)+' 50 50)'); el.querySelector('.mkb-v').textContent=dir+(sp?(' · '+Math.round(Math.abs(sp)*100)+'%'):''); }
 });
 root.querySelectorAll('.mkb-p').forEach(function(c){ var p=+c.getAttribute('data-p'), x=lv(p), m=rt?rt.mode[p]:'INPUT'; c.setAttribute('fill',m==='SERVO'?'#FB923C':(x>0?'rgba(74,222,128,'+(0.3+0.7*x).toFixed(2)+')':(m==='OUTPUT'?'#1f2937':'#111'))); });
@@ -1075,9 +1075,9 @@ drawLA();
 function drawLA(){
 var cw=la.clientWidth|0, chh=la.clientHeight|0; if(cw>0&&(la.width!==cw||la.height!==chh)){la.width=cw;la.height=chh;} var g=la.getContext('2d'), W=la.width, Hh=la.height; g.clearRect(0,0,W,Hh); g.font='11px monospace';
 if(cfg.plot){ g.strokeStyle='rgba(255,255,255,.08)'; for(var y=0;y<=4;y++){g.beginPath();g.moveTo(0,10+y*(Hh-20)/4);g.lineTo(W,10+y*(Hh-20)/4);g.stroke();}
-if(plot.length<2){g.fillStyle='#6E8F78';g.fillText('Serial.println(qiymat) chiqargan sonlar shu yerda chiziladi',10,Hh/2);return;}
+if(plot.length<2){g.fillStyle='#6E8F78';g.fillText('Здесь строятся числа, выведенные Serial.println(qiymat)',10,Hh/2);return;}
 var mn=Math.min.apply(null,plot), mx=Math.max.apply(null,plot); if(mx-mn<1){mx+=1;mn-=1;} g.strokeStyle='#4ADE80'; g.lineWidth=2; g.beginPath(); plot.forEach(function(v,i){var x=i*W/299, yy=Hh-10-(v-mn)/(mx-mn)*(Hh-20); if(i)g.lineTo(x,yy);else g.moveTo(x,yy);}); g.stroke(); g.lineWidth=1; g.fillStyle='#A8C7B2'; g.fillText('max '+mx,4,12); g.fillText('min '+mn,4,Hh-3); return; }
-var pins=cfg.la||[]; if(!rt||!pins.length){ g.fillStyle='#6E8F78'; g.fillText('Здесь будет изображено положение пинов во время работы программы',10,Hh/2); return; }
+var pins=cfg.la||[]; if(!rt||!pins.length){ g.fillStyle='#6E8F78'; g.fillText('Здесь рисуются состояния выводов во время работы программы',10,Hh/2); return; }
 var t1=Math.max(rt.T,1), t0=Math.max(0,t1-laWin), rowH=(Hh-14)/pins.length;
 var X=function(t){return 40+(t-t0)/(t1-t0||1)*(W-46);};
 pins.forEach(function(p,ri){ var y0=2+ri*rowH, yH=y0+5, yL=y0+rowH-5; g.fillStyle='#6E8F78'; g.fillText(p>=14?('A'+(p-14)):('D'+p),2,y0+rowH/2+3);
@@ -1098,41 +1098,41 @@ async function start(){
 if(running) return; var prog;
 try{ prog=compile(ta.value); }catch(e){ say(':ik-xato: '+esc(uzErr(e)),'bad'); return; }
 ser.textContent=''; plot=[]; pend=''; laWin=4000; lal('Логический анализатор: последние 4 секунды');
-rt=makeRT(B,{speed:+$('.mkb-sp').value}); running=true; $('.mkb-run').disabled=true; $('.mkb-stop').disabled=false; say(':ik-ijro: Dastur ishlayapti… To‘xtatish uchun «To‘xtatish» tugmasini bosing.');
+rt=makeRT(B,{speed:+$('.mkb-sp').value}); running=true; $('.mkb-run').disabled=true; $('.mkb-stop').disabled=false; say(':ik-ijro: Программа работает… Чтобы остановить, нажмите «Остановить».');
 loopUI();
-try{ await rt.go(prog); if(!rt.stop) say(':ik-ok: Dastur tugadi.','ok'); else say(':ik-toxta: To‘xtatildi. Virtual vaqt: '+(rt.T/1000).toFixed(2)+' s.'); }
+try{ await rt.go(prog); if(!rt.stop) say(':ik-ok: Программа завершилась.','ok'); else say(':ik-toxta: Остановлено. Виртуальное время: '+(rt.T/1000).toFixed(2)+' s.'); }
 catch(e){ say(':ik-xato: '+esc(uzErr(e)),'bad'); }
 running=false; $('.mkb-run').disabled=false; $('.mkb-stop').disabled=true; flushSer(); upd();
 }
 $('.mkb-run').addEventListener('click',start);
 $('.mkb-stop').addEventListener('click',function(){ if(rt) rt.stop=true; });
 $('.mkb-sp').addEventListener('change',function(){ if(rt) rt.setSpeed(+this.value); });
-$('.mkb-reset').addEventListener('click',function(){ ta.value=cfg.code||''; say('Оригинальный код возвращен.'); });
+$('.mkb-reset').addEventListener('click',function(){ ta.value=cfg.code||''; say('Исходный код восстановлен.'); });
 $('.mkb-clr').addEventListener('click',function(){ ser.textContent=''; plot=[]; drawLA(); });
-var send=function(){ var v=$('.mkb-sin').value; if(rt&&running){ for(var i=0;i<v.length;i++) rt.sin.push(v.charCodeAt(i)); rt.sin.push(10); ser.insertAdjacentHTML('beforeend','<span style="color:#60A5FA">&gt; '+esc(v)+'</span>\n'); } else say('Запустите приложение, а затем отправьте его в Serial.'); $('.mkb-sin').value=''; };
+var send=function(){ var v=$('.mkb-sin').value; if(rt&&running){ for(var i=0;i<v.length;i++) rt.sin.push(v.charCodeAt(i)); rt.sin.push(10); ser.insertAdjacentHTML('beforeend','<span style="color:#60A5FA">&gt; '+esc(v)+'</span>\n'); } else say('Сначала запустите программу, затем отправляйте в Serial.'); $('.mkb-sin').value=''; };
 $('.mkb-send').addEventListener('click',send); $('.mkb-sin').addEventListener('keydown',function(e){ if(e.key==='Enter') send(); });
 async function mission(i){
 var M=cfg.missions[i]; if(running){ if(rt) rt.stop=true; await sleep(80); }
 var prog; try{ prog=compile(ta.value); }catch(e){ say(':ik-xato: '+esc(uzErr(e)),'bad'); return; }
 var save=JSON.stringify(B.st); if(M.st){ var a, b; for(a in (M.st.an||{})) B.st.an[a]=M.st.an[a]; for(b in (M.st.btn||{})) B.st.btn[b]=M.st.btn[b]; }
-say(':ik-kutish: Tekshirilmoqda: dastur virtual '+(M.dur/1000)+' секунды используются в ускоренном режиме...');
+say(':ik-kutish: Проверка: программа выполняется в ускоренном режиме, виртуальное время — '+(M.dur/1000)+' с…');
 ser.textContent='';
 var r=makeRT(B,{fast:true,maxT:M.dur,script:M.script}), er=null;
 try{ await r.go(prog); }catch(e){ er=e; }
 B.st=JSON.parse(save); rt=r; ser.appendChild(document.createTextNode(r.ser.slice(-6000))); ser.scrollTop=ser.scrollHeight; plot=[]; pend=''; if(cfg.plot) addPlot(r.ser.slice(-8000));
-laWin=Math.max(1000,M.dur); lal('Логический анализатор: полная проверка '+(M.dur/1000)+' soniyasi');
+laWin=Math.max(1000,M.dur); lal('Логический анализатор: весь период проверки, '+(M.dur/1000)+' soniyasi');
 upd();
 if(er){ say(':ik-xato: '+esc(uzErr(er)),'bad'); return; }
-var res; try{ res=M.check(helpers(r)); }catch(e){ res={ok:false,m:'Tekshiruvda xato: '+e.message}; }
+var res; try{ res=M.check(helpers(r)); }catch(e){ res={ok:false,m:'Ошибка при проверке: '+e.message}; }
 if(res===true) res={ok:true}; if(res===false||!res) res={ok:false};
 var el=root.querySelector('.mkb-mi[data-m="'+i+'"]');
-if(res.ok){ el.classList.add('done'); say(':ik-kubok: Missiya '+(i+1)+' bajarildi! '+(res.m||''),'ok'); }
-else say(':ik-xato: Hali emas. '+(res.m||'Перечитайте требования.'),'bad');
+if(res.ok){ el.classList.add('done'); say(':ik-kubok: Миссия '+(i+1)+' выполнено! '+(res.m||''),'ok'); }
+else say(':ik-xato: Пока нет. '+(res.m||'Перечитайте требования.'),'bad');
 }
 root.querySelectorAll('.mkb-mi').forEach(function(el){ var i=+el.dataset.m, M=cfg.missions[i];
-el.querySelector('.mkb-load').addEventListener('click',function(){ ta.value=M.start||cfg.code||''; say('Missiya '+(i+1)+' загружен исходный код.'); });
+el.querySelector('.mkb-load').addEventListener('click',function(){ ta.value=M.start||cfg.code||''; say('Missiya '+(i+1)+' — начальный код загружен.'); });
 el.querySelector('.mkb-chk').addEventListener('click',function(){ mission(i); });
-el.querySelector('.mkb-sol').addEventListener('click',function(){ ta.value=M.sol; say(':ik-yechim: Namunaviy yechim yuklandi. Avval o‘zingiz urinib ko‘rganingizga ishonch hosil qiling!'); }); });
+el.querySelector('.mkb-sol').addEventListener('click',function(){ ta.value=M.sol; say(':ik-yechim: Загружено образцовое решение. Убедитесь, что сначала попробовали сами!'); }); });
 upd();
 return {B:B,start:start,code:function(c){ta.value=c;},getRT:function(){return rt;},mission:mission};
 }
@@ -1141,9 +1141,9 @@ if(p.t==='led'||p.t==='rgb') return '<div class="mkb-led"></div><div class="mkb-
 if(p.t==='pot'||p.t==='ldr'||p.t==='lm35'){ var mn=0,mx=1023; if(p.t==='ldr'){mn=1;mx=1000;} if(p.t==='lm35'){mn=-10;mx=60;} var v=p.v!==undefined?p.v:512;
 return (p.t==='pot'?'<svg viewBox="0 0 60 60" width="46" height="46" style="display:block;margin:0 auto"><circle cx="30" cy="30" r="24" fill="#1e3a8a" stroke="#93c5fd" stroke-width="2"/><g class="mkb-kn"><line x1="30" y1="30" x2="30" y2="10" stroke="#fff" stroke-width="4" stroke-linecap="round"/></g></svg>':'')+
 '<input type="range" min="'+mn+'" max="'+mx+'" step="1" value="'+v+'" aria-label="'+(p.n||p.t)+'"><div class="mkb-v"></div>'; }
-if(p.t==='btn') return '<button class="mkb-btn" type="button" aria-label="'+(p.n||'tugma')+'"></button><div class="mkb-v">'+(p.pull==='up'?'INPUT_ PULLUP: LOW при нажатии':(p.pull==='down'?'pull-down 10 кΩ: при нажатии HIGH':'bosib turing'))+'</div>';
-if(p.t==='servo') return '<svg viewBox="0 0 120 80" width="100%" height="80"><rect x="30" y="40" width="60" height="34" rx="5" fill="#1d4ed8"/><circle cx="60" cy="60" r="9" fill="#e5e7eb"/><g class="mkb-arm"><rect x="58" y="57" width="46" height="6" rx="3" fill="#f8fafc"/></g><text x="60" y="78" font-size="8" fill="#cbd5e1" text-anchor="middle">SG90</text></svg><div class="mkb-v">ulanmagan</div>';
-if(p.t==='motor'||p.t==='motorT') return '<svg viewBox="0 0 100 100" width="84" height="84" style="display:block;margin:0 auto"><circle cx="50" cy="50" r="40" fill="#334155" stroke="#94a3b8" stroke-width="3"/><g class="mkb-rot"><path d="M50 50 L50 14 A10 10 0 0 1 60 22 Z M50 50 L86 50 A10 10 0 0 1 78 60 Z M50 50 L50 86 A10 10 0 0 1 40 78 Z M50 50 L14 50 A10 10 0 0 1 22 40 Z" fill="#FBBF24"/></g><circle cx="50" cy="50" r="6" fill="#e2e8f0"/></svg><div class="mkb-v">to‘xtagan</div>';
+if(p.t==='btn') return '<button class="mkb-btn" type="button" aria-label="'+(p.n||'tugma')+'"></button><div class="mkb-v">'+(p.pull==='up'?'INPUT_PULLUP: при нажатии LOW':(p.pull==='down'?'pull-down 10 кОм: при нажатии HIGH':'удерживайте нажатой'))+'</div>';
+if(p.t==='servo') return '<svg viewBox="0 0 120 80" width="100%" height="80"><rect x="30" y="40" width="60" height="34" rx="5" fill="#1d4ed8"/><circle cx="60" cy="60" r="9" fill="#e5e7eb"/><g class="mkb-arm"><rect x="58" y="57" width="46" height="6" rx="3" fill="#f8fafc"/></g><text x="60" y="78" font-size="8" fill="#cbd5e1" text-anchor="middle">SG90</text></svg><div class="mkb-v">не подключён</div>';
+if(p.t==='motor'||p.t==='motorT') return '<svg viewBox="0 0 100 100" width="84" height="84" style="display:block;margin:0 auto"><circle cx="50" cy="50" r="40" fill="#334155" stroke="#94a3b8" stroke-width="3"/><g class="mkb-rot"><path d="M50 50 L50 14 A10 10 0 0 1 60 22 Z M50 50 L86 50 A10 10 0 0 1 78 60 Z M50 50 L50 86 A10 10 0 0 1 40 78 Z M50 50 L14 50 A10 10 0 0 1 22 40 Z" fill="#FBBF24"/></g><circle cx="50" cy="50" r="6" fill="#e2e8f0"/></svg><div class="mkb-v">остановлен</div>';
 return '';
 }
 function unoSVG(){
@@ -1163,8 +1163,8 @@ return {board:board,compile:compile,translate:translate,makeRT:makeRT,helpers:he
   (function(){
     var K=window.a09MK; if(!K) return;
     K.board(document.getElementById('a09-b0'),{
-      title:':ik-kompyuter: Virtual Uno: nasos (~9, tranzistor), L298N motor (ENA ~5, IN1 7, IN2 8), potensiometr, tugmalar',
-      parts:[{t:'motorT',pin:9,n:'Nasos (~9, tranzistor)'},{t:'motor',en:5,in1:7,in2:8,n:'Motor (L298N)'},{t:'pot',ch:0,v:400,n:'Potensiometr (A0)'},{t:'btn',pin:2,pull:'up',n:'Tugma (2)'},{t:'btn',pin:3,pull:'up',n:'Tugma (3)'}],
+      title:':ik-kompyuter: Виртуальный Uno: насос (~9, транзистор), мотор на L298N (ENA ~5, IN1 7, IN2 8), потенциометр, кнопки',
+      parts:[{t:'motorT',pin:9,n:'Насос (~9, транзистор)'},{t:'motor',en:5,in1:7,in2:8,n:'Motor (L298N)'},{t:'pot',ch:0,v:400,n:'Потенциометр (A0)'},{t:'btn',pin:2,pull:'up',n:'Кнопка (2)'},{t:'btn',pin:3,pull:'up',n:'Кнопка (3)'}],
       la:[9,5,7,8],
       code:"const int NASOS = 9;\n\nvoid setup() {\n  pinMode(NASOS, OUTPUT);\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  int x = analogRead(A0);\n  int pwm = map(x, 0, 1023, 0, 255);\n  if (pwm < 50) pwm = 0;\n  analogWrite(NASOS, pwm);\n  Serial.print(\"PWM: \");\n  Serial.println(pwm);\n  delay(100);\n}\n"});
   })();
@@ -1172,10 +1172,10 @@ return {board:board,compile:compile,translate:translate,makeRT:makeRT,helpers:he
 
   <h3>Эксперименты: сначала прогноз, затем проверка</h3>
   <div class="w-trials" data-title="Что делает мотор?"><script type="application/json">
-  [{"t":"Оба ИН одинаковы","task":"<pre class=\"code\">digitalWrite(7, HIGH);\ndigitalWrite(8, HIGH);\nanalogWrite(5, 255);</pre>","predict":{"q":"Что делает двигатель на L298N?","o":["быстро останавливается (тормоза)","полная скорость вперед","orqaga","drayver kuyadi"],"a":0},"result":"motor tormozlanadi","why":"Если оба конца двигателя подключены к одному и тому же потенциалу, то скорость вращения колеса быстро исчезает.","more":"Испытание на виртуальной платформе: состояние двигателя отображается как тормоз."},
-   {"t":"ENA jumperi","task":"<p>L298N da ENA jumperi o‘rnatilgan holda qoldirildi. Kod: <code>analogWrite(5, 60);</code>, IN1 = HIGH, IN2 = LOW.</p>","predict":{"q":"Какая скорость двигателя?","o":["полная скорость jumper подключает ENA всегда на 5 В","≈ 24% tezlik","motor aylanmaydi"],"a":0},"result":"to‘liq tezlik","why":"Jumper подключает ENA к 5 В модуля, а PWM Arduino не влияет на него (или пытается).","more":"Чтобы управлять с помощью PWM, возьмите джампер и подсоедините ENA к ~5-пинг."},
-   {"t":"Потеря напряжения в драйвере","task":"<p>На L298N подключен источник 6 В, двигатель 6 В.</p>","predict":{"q":"Как работает двигатель?","o":["медленнее номинала двигателю хватает около 4 В","nominal tezlikda","umuman ishlamaydi"],"a":0},"result":"sekinroq","why":"Биполярные переключатели L298N теряют в общей сложности около 2 В с обеих сторон. Поэтому источник выбирается немного выше двигателя или используется драйвер MOSFET (например, TB6612FNG).","more":"Измерьте напряжение OUT1OUT2 с помощью мультиметра."},
-   {"t":"Резкое переключение маршрута","task":"<pre class=\"code\">// to‘liq tezlikda oldinga ketayotgan motor:\ndigitalWrite(7, LOW);\ndigitalWrite(8, HIGH);   // darhol orqaga</pre>","predict":{"q":"Что происходит?","o":["большой ток удар: редуктор и источник ослабевают","никаких проблем","двигатель остановится"],"a":0},"result":"ток-удар и механический удар","why":"Aylanayotgan motor generator kabi teskari EYuK beradi; unga qarama-qarshi kuchlanish qo‘yilsa, tok ishga tushish tokidan ham katta bo‘ladi.","more":"Avval to‘xtating (EN = 0), 200–500 ms kuting, keyin yo‘nalishni almashtiring — 5-missiya aynan shu haqida."}]
+  [{"t":"Оба IN одинаковы","task":"<pre class=\"code\">digitalWrite(7, HIGH);\ndigitalWrite(8, HIGH);\nanalogWrite(5, 255);</pre>","predict":{"q":"Что делает мотор на L298N?","o":["быстро останавливается (тормоз)","на полной скорости вперёд","назад","драйвер сгорает"],"a":0},"result":"мотор тормозится","why":"Оба вывода мотора подключаются к одному потенциалу — обмотка замыкается, и энергия вращения быстро гаснет. Логика внутри драйвера не допускает короткого замыкания.","more":"Проверьте на виртуальной плате: состояние мотора показывается как «тормоз»."},
+   {"t":"Джампер ENA","task":"<p>На L298N оставлен джампер ENA. Код: <code>analogWrite(5, 60);</code>, IN1 = HIGH, IN2 = LOW.</p>","predict":{"q":"Какой будет скорость мотора?","o":["полная: джампер постоянно держит ENA на 5 В","≈ 24% скорости","двигатель не вращается"],"a":0},"result":"полная скорость","why":"Джампер соединяет ENA с 5 В модуля, и ШИМ Arduino на него не действует (или «борется» с ним).","more":"Для управления через ШИМ снимите джампер и подключите ENA к пину ~5."},
+   {"t":"Падение напряжения на драйвере","task":"<p>К L298N подключён источник 6 В, мотор тоже на 6 В.</p>","predict":{"q":"Как будет работать мотор?","o":["медленнее номинала: до мотора доходит около 4 В","на номинальной скорости","совсем не работает"],"a":0},"result":"медленнее","why":"Биполярные ключи L298N с двух сторон теряют в сумме около 2 В. Поэтому источник берут чуть выше напряжения мотора или используют драйвер на MOSFET (например, TB6612FNG).","more":"Измерьте мультиметром напряжение между OUT1 и OUT2."},
+   {"t":"Резкая смена направления","task":"<pre class=\"code\">// мотор идёт вперёд на полной скорости:\ndigitalWrite(7, LOW);\ndigitalWrite(8, HIGH);   // сразу назад</pre>","predict":{"q":"Что при этом произойдёт?","o":["большой бросок тока перегружает редуктор и источник","никаких проблем не будет","мотор остановится"],"a":0},"result":"бросок тока и механический удар","why":"Вращающийся мотор, как генератор, даёт противо-ЭДС; если приложить встречное напряжение, ток будет даже больше пускового.","more":"Сначала остановите (EN = 0), подождите 200–500 мс, потом меняйте направление — именно об этом миссия 5."}]
   </script></div>
 
   <h3>Форма отчёта</h3>
@@ -1199,69 +1199,69 @@ return {board:board,compile:compile,translate:translate,makeRT:makeRT,helpers:he
     function M(H,t){ var e=H.at(5,t), a=H.at(7,t)>=128, b=H.at(8,t)>=128; if(e===0||a===b) return 0; return a?e:-e; }
     function near(v,a,t){ return Math.abs(v-a)<=t; }
     K.board(document.getElementById('a09-b1'),{
-      title:':ik-tekshir: Missiyalar platasi',
-      parts:[{t:'motorT',pin:9,n:'Nasos (~9, tranzistor)'},{t:'motor',en:5,in1:7,in2:8,n:'Motor (L298N)'},{t:'pot',ch:0,v:400,n:'Potensiometr (A0)'},{t:'btn',pin:2,pull:'up',n:'Tugma (2)'},{t:'btn',pin:3,pull:'up',n:'Tugma (3)'}],
+      title:':ik-tekshir: Плата миссий',
+      parts:[{t:'motorT',pin:9,n:'Насос (~9, транзистор)'},{t:'motor',en:5,in1:7,in2:8,n:'Motor (L298N)'},{t:'pot',ch:0,v:400,n:'Потенциометр (A0)'},{t:'btn',pin:2,pull:'up',n:'Кнопка (2)'},{t:'btn',pin:3,pull:'up',n:'Кнопка (3)'}],
       la:[9,5,7,8],
       code:"const int EN = 5, IN1 = 7, IN2 = 8, NASOS = 9;\n\nvoid setup() {\n  pinMode(EN, OUTPUT);\n  pinMode(IN1, OUTPUT);\n  pinMode(IN2, OUTPUT);\n  pinMode(NASOS, OUTPUT);\n  Serial.begin(9600);\n}\n\nvoid loop() {\n}\n",
       missions:[
-        {t:'Nasos taymeri',d:'Пусть насос (~9) работает 2 секунды (HIGH или 255), отдохнуть 3 секунды повторить цикл .',dur:6000,
+        {t:'Таймер насоса',d:'Насос (~9) работает 2 секунды (HIGH или 255) и 3 секунды отдыхает — цикл повторяется.',dur:6000,
          start:"const int NASOS = 9;\n\nvoid setup() {\n  pinMode(NASOS, OUTPUT);\n}\n\nvoid loop() {\n  // 2 s ishlash, 3 s dam\n}\n",
          sol:"const int NASOS = 9;\n\nvoid setup() {\n  pinMode(NASOS, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(NASOS, HIGH);\n  delay(2000);\n  digitalWrite(NASOS, LOW);\n  delay(3000);\n}\n",
          check:function(H){ var a=H.at(9,1000), b=H.at(9,3000), c=H.at(9,4800), d=H.at(9,5500);
-           if(a<250) return {ok:false,m:'Насос должен работать через секунду.'}; if(b!==0||c!==0) return {ok:false,m:'Насос должен отдыхать каждые 25 с.'}; if(d<250) return {ok:false,m:'Через 5,5 с должен запуститься новый цикл.'};
-           return {ok:true,m:'2 s ishlash / 3 s dam.'}; }},
-        {t:'Скорость мертвой зоны',d:'Potensiometr nasos tezligini boshqarsin (0–1023 → 0–255), lekin hisoblangan qiymat 50 dan kichik bo‘lsa — 0. Tekshiruv: A0 = 100, 300, 1023.',dur:1600,script:[{t:0,an:{0:100}},{t:500,an:{0:300}},{t:1000,an:{0:1023}}],
+           if(a<250) return {ok:false,m:'На 1 с насос должен работать.'}; if(b!==0||c!==0) return {ok:false,m:'В интервале 2–5 с насос должен отдыхать.'}; if(d<250) return {ok:false,m:'На 5,5 с новый цикл — насос должен работать.'};
+           return {ok:true,m:'2 с работы / 3 с паузы.'}; }},
+        {t:'Скорость с мёртвой зоной',d:'Потенциометр управляет скоростью насоса (0–1023 → 0–255), но если вычисленное значение меньше 50 — 0. Проверка: A0 = 100, 300, 1023.',dur:1600,script:[{t:0,an:{0:100}},{t:500,an:{0:300}},{t:1000,an:{0:1023}}],
          start:"const int NASOS = 9;\n\nvoid setup() {\n  pinMode(NASOS, OUTPUT);\n}\n\nvoid loop() {\n  int pwm = map(analogRead(A0), 0, 1023, 0, 255);\n  // o‘lik zona\n  analogWrite(NASOS, pwm);\n  delay(20);\n}\n",
          sol:"const int NASOS = 9;\n\nvoid setup() {\n  pinMode(NASOS, OUTPUT);\n}\n\nvoid loop() {\n  int pwm = map(analogRead(A0), 0, 1023, 0, 255);\n  if (pwm < 50) pwm = 0;\n  analogWrite(NASOS, pwm);\n  delay(20);\n}\n",
          check:function(H){ var a=H.at(9,450), b=H.at(9,950), c=H.at(9,1450);
-           if(a!==0) return {ok:false,m:'A0 = 100 da hisob 24 — o‘lik zonada, nasos 0 bo‘lishi kerak, bor: '+a+'.'};
-           if(!near(b,74,3)) return {ok:false,m:'A0 = 300 da PWM ≈ 74 kutilgan, bor: '+b+'.'};
-           if(c<250) return {ok:false,m:'A0 = 1023 da 255 kutilgan, bor: '+c+'.'};
+           if(a!==0) return {ok:false,m:'При A0 = 100 получается 24 — мёртвая зона, насос должен быть 0, сейчас: '+a+'.'};
+           if(!near(b,74,3)) return {ok:false,m:'При A0 = 300 ожидалось ШИМ ≈ 74, сейчас: '+b+'.'};
+           if(c<250) return {ok:false,m:'При A0 = 1023 ожидалось 255, сейчас: '+c+'.'};
            return {ok:true,m:'100 → 0, 300 → '+b+', 1023 → '+c+'.'}; }},
-        {t:'Направление и скорость (L298N)',d:'Цикл: 2 секунды вперед с PWM 150, остановка на 1 секунду, 2 секунды назад с PWM 255, остановка на 1 секунд.',dur:6500,
+        {t:'Направление и скорость (L298N)',d:'Цикл: 2 с вперёд с ШИМ 150, 1 с стоп, 2 с назад с ШИМ 255, 1 с стоп.',dur:6500,
          start:"const int EN = 5, IN1 = 7, IN2 = 8;\n\nvoid setup() {\n  pinMode(EN, OUTPUT);\n  pinMode(IN1, OUTPUT);\n  pinMode(IN2, OUTPUT);\n}\n\nvoid loop() {\n  // oldinga 150, to‘xta, orqaga 255, to‘xta\n}\n",
          sol:"const int EN = 5, IN1 = 7, IN2 = 8;\n\nvoid harakat(int in1, int in2, int tezlik, int ms) {\n  digitalWrite(IN1, in1);\n  digitalWrite(IN2, in2);\n  analogWrite(EN, tezlik);\n  delay(ms);\n}\n\nvoid setup() {\n  pinMode(EN, OUTPUT);\n  pinMode(IN1, OUTPUT);\n  pinMode(IN2, OUTPUT);\n}\n\nvoid loop() {\n  harakat(HIGH, LOW, 150, 2000);\n  harakat(LOW, LOW, 0, 1000);\n  harakat(LOW, HIGH, 255, 2000);\n  harakat(LOW, LOW, 0, 1000);\n}\n",
          check:function(H){ var a=M(H,1000), b=M(H,2500), c=M(H,4000), d=M(H,5500), e=M(H,6300);
-           if(!near(a,150,3)) return {ok:false,m:'Вперед за 1 с ожидается 150, есть: '+a+(a<0?' (orqaga)':'')+'.'};
-           if(b!==0) return {ok:false,m:'Ожидается остановка через 2,5 секунды.'};
-           if(c>-250) return {ok:false,m:'Ожидаемое 255 за 4 с, есть: '+c+'.'};
-           if(d!==0) return {ok:false,m:'Ожидается остановка через 5,5 секунд.'};
-           if(!near(e,150,3)) return {ok:false,m:'Ожидается новый цикл (вперед 150) в 6,3 с.'};
+           if(!near(a,150,3)) return {ok:false,m:'На 1 с ожидалось вперёд 150, сейчас: '+a+(a<0?' (назад)':'')+'.'};
+           if(b!==0) return {ok:false,m:'На 2,5 с ожидается остановка.'};
+           if(c>-250) return {ok:false,m:'На 4 с ожидалось назад 255, сейчас: '+c+'.'};
+           if(d!==0) return {ok:false,m:'На 5,5 с ожидается остановка.'};
+           if(!near(e,150,3)) return {ok:false,m:'На 6,3 с ожидается новый цикл (вперёд 150).'};
            return {ok:true,m:'+150 → 0 → −255 → 0.'}; }},
-        {t:'Мягкий старт и остановка',d:'Вперед: повысить EN 0 → 255 не менее чем за 1 с (≥ 10 шагов), остановиться на полной скорости в течение 1 с, затем снизить до 0 не менее чем за 1 s.',dur:4500,
+        {t:'Плавный пуск и остановка',d:'Вперёд: EN растёт 0 → 255 не менее чем за 1 с (≥ 10 шагов), 1 с держится на полной скорости, затем не менее чем за 1 с убывает до 0.',dur:4500,
          start:"const int EN = 5, IN1 = 7, IN2 = 8;\n\nvoid setup() {\n  pinMode(EN, OUTPUT);\n  pinMode(IN1, OUTPUT);\n  pinMode(IN2, OUTPUT);\n  digitalWrite(IN1, HIGH);\n  digitalWrite(IN2, LOW);\n  // tezlanish, ushlab turish, sekinlashish\n}\n\nvoid loop() {\n}\n",
          sol:"const int EN = 5, IN1 = 7, IN2 = 8;\n\nvoid setup() {\n  pinMode(EN, OUTPUT);\n  pinMode(IN1, OUTPUT);\n  pinMode(IN2, OUTPUT);\n  digitalWrite(IN1, HIGH);\n  digitalWrite(IN2, LOW);\n  for (int v = 0; v <= 255; v += 15) {\n    analogWrite(EN, v);\n    delay(70);\n  }\n  analogWrite(EN, 255);\n  delay(1000);\n  for (int v = 255; v >= 0; v -= 15) {\n    analogWrite(EN, v);\n    delay(70);\n  }\n  analogWrite(EN, 0);\n}\n\nvoid loop() {\n}\n",
          check:function(H){ var e=H.edges(5), up=[], dn=[], ph=0, tTop=null, tTopEnd=null;
            e.forEach(function(x){ if(ph===0){ up.push(x); if(x.a>=250){ ph=1; tTop=x.t; } } else if(ph===1){ if(x.a<250){ ph=2; tTopEnd=x.t; dn.push(x);} } else dn.push(x); });
            if(tTop===null) return {ok:false,m:'Скорость не достигла 255.'};
-           var upNZ=up.filter(function(x){return x.a>0;}); if(upNZ.length<10) return {ok:false,m:'Tezlanish '+upNZ.length+' По крайней мере, 10 на шаг.'};
-           if(tTop-upNZ[0].t<900) return {ok:false,m:'Tezlanish '+Math.round(tTop-upNZ[0].t)+' ms не менее 1 с.'};
-           if(tTopEnd===null) return {ok:false,m:'Sekinlashish topilmadi.'};
-           if(tTopEnd-tTop<900) return {ok:false,m:'To‘liq tezlikda '+Math.round(tTopEnd-tTop)+' ms будет 1 с.'};
-           var last=dn.length?dn[dn.length-1]:null; if(!last||last.a!==0) return {ok:false,m:'Oxirida EN = 0 bo‘lishi kerak.'};
-           if(last.t-tTopEnd<850||dn.length<10) return {ok:false,m:'Замедление очень резкое ('+dn.length+' qadam, '+Math.round(last.t-tTopEnd)+' ms).'};
-           if(M(H,1500)<250) return {ok:false,m:'Двигатель должен вращаться вперед (IN1 HIGH, IN2 LOW).'};
-           return {ok:true,m:'Tezlanish '+Math.round(tTop-upNZ[0].t)+' ms, sekinlashish '+Math.round(last.t-tTopEnd)+' ms.'}; }},
-        {t:'Xavfsiz revers',d:'Motor EN = 200 bilan oldinga aylanadi. 2-pin tugmasi har bosilganda yo‘nalish almashadi, lekin avval 300 ms to‘xtatiladi (EN = 0), keyin teskari yo‘nalishda yana 200. Tekshiruv tugmani 0,5 s va 2,0 s da bosadi.',dur:3000,script:[{t:500,btn:{2:true}},{t:600,btn:{2:false}},{t:2000,btn:{2:true}},{t:2100,btn:{2:false}}],
+           var upNZ=up.filter(function(x){return x.a>0;}); if(upNZ.length<10) return {ok:false,m:'Разгон занял '+upNZ.length+' — столько шагов, а нужно не менее 10.'};
+           if(tTop-upNZ[0].t<900) return {ok:false,m:'Разгон занял '+Math.round(tTop-upNZ[0].t)+' мс, а нужно не менее 1 с.'};
+           if(tTopEnd===null) return {ok:false,m:'Замедление не обнаружено.'};
+           if(tTopEnd-tTop<900) return {ok:false,m:'На полной скорости мотор держался '+Math.round(tTopEnd-tTop)+' мс, а нужно 1 с.'};
+           var last=dn.length?dn[dn.length-1]:null; if(!last||last.a!==0) return {ok:false,m:'В конце должно быть EN = 0.'};
+           if(last.t-tTopEnd<850||dn.length<10) return {ok:false,m:'Замедление слишком резкое ('+dn.length+' шаг(ов), '+Math.round(last.t-tTopEnd)+' ms).'};
+           if(M(H,1500)<250) return {ok:false,m:'Мотор должен вращаться вперёд (IN1 HIGH, IN2 LOW).'};
+           return {ok:true,m:'Разгон занял '+Math.round(tTop-upNZ[0].t)+' мс, замедление '+Math.round(last.t-tTopEnd)+' ms.'}; }},
+        {t:'Безопасный реверс',d:'Мотор вращается вперёд с EN = 200. При каждом нажатии кнопки на пине 2 направление меняется, но сначала пауза 300 мс (EN = 0), затем снова 200 в обратную сторону. Проверка нажимает на 0,5 с и 2,0 с.',dur:3000,script:[{t:500,btn:{2:true}},{t:600,btn:{2:false}},{t:2000,btn:{2:true}},{t:2100,btn:{2:false}}],
          start:"const int EN = 5, IN1 = 7, IN2 = 8;\nbool oldinga = true;\nint oldingi = HIGH;\n\nvoid setup() {\n  pinMode(EN, OUTPUT);\n  pinMode(IN1, OUTPUT);\n  pinMode(IN2, OUTPUT);\n  pinMode(2, INPUT_PULLUP);\n}\n\nvoid loop() {\n  int hozir = digitalRead(2);\n  // fron: to‘xtatish, 300 ms, yo‘nalishni almashtirish\n  digitalWrite(IN1, oldinga ? HIGH : LOW);\n  digitalWrite(IN2, oldinga ? LOW : HIGH);\n  analogWrite(EN, 200);\n  oldingi = hozir;\n  delay(10);\n}\n",
          sol:"const int EN = 5, IN1 = 7, IN2 = 8;\nbool oldinga = true;\nint oldingi = HIGH;\n\nvoid setup() {\n  pinMode(EN, OUTPUT);\n  pinMode(IN1, OUTPUT);\n  pinMode(IN2, OUTPUT);\n  pinMode(2, INPUT_PULLUP);\n}\n\nvoid loop() {\n  int hozir = digitalRead(2);\n  if (oldingi == HIGH && hozir == LOW) {\n    analogWrite(EN, 0);\n    delay(300);\n    oldinga = !oldinga;\n  }\n  digitalWrite(IN1, oldinga ? HIGH : LOW);\n  digitalWrite(IN2, oldinga ? LOW : HIGH);\n  analogWrite(EN, 200);\n  oldingi = hozir;\n  delay(10);\n}\n",
          check:function(H){ var a=M(H,400), b=M(H,700), c=M(H,1200), d=M(H,2200), e=M(H,2700);
-           if(!near(a,200,3)) return {ok:false,m:'Вначале впереди 200 ожидаемых, есть: '+a+'.'};
-           if(b!==0) return {ok:false,m:'После нажатия двигатель должен остановиться в течение 0,2 с (не меняйте направление резко).'};
-           if(!near(c,-200,3)) return {ok:false,m:'А потом есть 200 ожидающих: '+c+'.'};
-           if(d!==0) return {ok:false,m:'После второго тайма ожидалась ещё одна пауза.'};
-           if(!near(e,200,3)) return {ok:false,m:'Наконец, есть ещё 200 вперед: '+e+'.'};
-           return {ok:true,m:'+200 → pauza → −200 → pauza → +200. Reduktor minnatdor!'}; }},
-        {t:'Serial pult',d:'Serial Monitor buyruqlari: «F» — oldinga, «B» — orqaga, «S» — to‘xtash (EN = 220). Har buyruqdan keyin holat chiqsin: «Oldinga», «Orqaga», «Stop». Tekshiruv F, B, S yuboradi.',dur:2600,script:[{t:200,ser:"F\n"},{t:1000,ser:"B\n"},{t:1800,ser:"S\n"}],
+           if(!near(a,200,3)) return {ok:false,m:'В начале ожидалось вперёд 200, сейчас: '+a+'.'};
+           if(b!==0) return {ok:false,m:'В течение 0,2 с после нажатия мотор должен остановиться (не меняйте направление резко).'};
+           if(!near(c,-200,3)) return {ok:false,m:'Затем ожидалось назад 200, сейчас: '+c+'.'};
+           if(d!==0) return {ok:false,m:'После 2-го нажатия снова ожидается пауза.'};
+           if(!near(e,200,3)) return {ok:false,m:'В конце ожидалось снова вперёд 200, сейчас: '+e+'.'};
+           return {ok:true,m:'+200 → пауза → −200 → пауза → +200. Редуктор благодарен!'}; }},
+        {t:'Пульт через Serial',d:'Команды из Serial Monitor: «F» — вперёд, «B» — назад, «S» — стоп (EN = 220). После каждой команды выводите состояние: «Oldinga», «Orqaga», «Stop». Проверка отправляет F, B, S.',dur:2600,script:[{t:200,ser:"F\n"},{t:1000,ser:"B\n"},{t:1800,ser:"S\n"}],
          start:"const int EN = 5, IN1 = 7, IN2 = 8;\n\nvoid setup() {\n  pinMode(EN, OUTPUT);\n  pinMode(IN1, OUTPUT);\n  pinMode(IN2, OUTPUT);\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  if (Serial.available() > 0) {\n    char c = Serial.read();\n    // switch (c) { case 'F': ... }\n  }\n}\n",
          sol:"const int EN = 5, IN1 = 7, IN2 = 8;\n\nvoid setup() {\n  pinMode(EN, OUTPUT);\n  pinMode(IN1, OUTPUT);\n  pinMode(IN2, OUTPUT);\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  if (Serial.available() > 0) {\n    char c = Serial.read();\n    switch (c) {\n      case 'F':\n        digitalWrite(IN1, HIGH);\n        digitalWrite(IN2, LOW);\n        analogWrite(EN, 220);\n        Serial.println(\"Oldinga\");\n        break;\n      case 'B':\n        digitalWrite(IN1, LOW);\n        digitalWrite(IN2, HIGH);\n        analogWrite(EN, 220);\n        Serial.println(\"Orqaga\");\n        break;\n      case 'S':\n        analogWrite(EN, 0);\n        Serial.println(\"Stop\");\n        break;\n    }\n  }\n}\n",
          check:function(H){ var a=M(H,100), b=M(H,800), c=M(H,1600), d=M(H,2400);
-           if(a!==0) return {ok:false,m:'Перед командой двигатель должен быть остановлен.'};
-           if(!near(b,220,3)) return {ok:false,m:'После F вперёд, 220 ожидается: '+b+'.'};
-           if(!near(c,-220,3)) return {ok:false,m:'После B, ожидаемое в обратном направлении 220, есть: '+c+'.'};
-           if(d!==0) return {ok:false,m:'Ожидается остановка после S.'};
-           var L=H.lines; if(L.indexOf('Oldinga')<0||L.indexOf('Orqaga')<0||L.indexOf('Stop')<0) return {ok:false,m:'Последовательные ответы должны быть Начало, Вперед, Остановить.'};
-           return {ok:true,m:'Команды с пульта работают.'}; }}
+           if(a!==0) return {ok:false,m:'До команды мотор должен стоять.'};
+           if(!near(b,220,3)) return {ok:false,m:'После «F» ожидалось вперёд 220, сейчас: '+b+'.'};
+           if(!near(c,-220,3)) return {ok:false,m:'После «B» ожидалось назад 220, сейчас: '+c+'.'};
+           if(d!==0) return {ok:false,m:'После «S» ожидается остановка.'};
+           var L=H.lines; if(L.indexOf('Oldinga')<0||L.indexOf('Orqaga')<0||L.indexOf('Stop')<0) return {ok:false,m:'Ответы в Serial должны быть «Oldinga», «Orqaga», «Stop».'};
+           return {ok:true,m:'Команды пульта работают.'}; }}
       ]});
   })();
   </script>
@@ -1294,22 +1294,22 @@ return {board:board,compile:compile,translate:translate,makeRT:makeRT,helpers:he
     (function(){
       var K=window.a09MK; if(!K) return;
       K.board(document.getElementById('a09-boss'),{
-        title:':ik-toj: Boss platasi: sug‘orish nasosi',
-        parts:[{t:'motorT',pin:9,n:'Nasos (~9)'},{t:'pot',ch:0,v:200,n:'Namlik datchigi (A0)'},{t:'led',pin:13,c:'#ff4d4d',n:'Xato LED (13)'}],
+        title:':ik-toj: Плата босса: насос полива',
+        parts:[{t:'motorT',pin:9,n:'Насос (~9)'},{t:'pot',ch:0,v:200,n:'Датчик влажности (A0)'},{t:'led',pin:13,c:'#ff4d4d',n:'Светодиод ошибки (13)'}],
         la:[9,13],
         code:"const int NASOS = 9, XATO_LED = 13;\nbool ishlayapti = false;\nbool xato = false;\nunsigned long boshlandi = 0;\n\nvoid setup() {\n  pinMode(NASOS, OUTPUT);\n  pinMode(XATO_LED, OUTPUT);\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  int namlik = map(analogRead(A0), 0, 1023, 0, 100);\n  // gisterezis va himoya taymeri\n  analogWrite(NASOS, ishlayapti ? 255 : 0);\n  delay(50);\n}\n",
-        missions:[{t:'Aqlli nasos',d:'Гистерез + защитный таймер.',dur:10000,script:[{t:0,an:{0:200}},{t:2000,an:{0:500}},{t:3000,an:{0:700}},{t:4000,an:{0:100}}],
+        missions:[{t:'Умный насос',d:'Гистерезис + защитный таймер.',dur:10000,script:[{t:0,an:{0:200}},{t:2000,an:{0:500}},{t:3000,an:{0:700}},{t:4000,an:{0:100}}],
           sol:"const int NASOS = 9, XATO_LED = 13;\nbool ishlayapti = false;\nbool xato = false;\nunsigned long boshlandi = 0;\n\nvoid setup() {\n  pinMode(NASOS, OUTPUT);\n  pinMode(XATO_LED, OUTPUT);\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  int namlik = map(analogRead(A0), 0, 1023, 0, 100);\n  if (!xato) {\n    if (!ishlayapti && namlik < 30) {\n      ishlayapti = true;\n      boshlandi = millis();\n    }\n    if (ishlayapti && namlik > 60) {\n      ishlayapti = false;\n    }\n    if (ishlayapti && millis() - boshlandi > 5000) {\n      ishlayapti = false;\n      xato = true;\n      Serial.println(\"Xato: suv yo‘q\");\n      digitalWrite(XATO_LED, HIGH);\n    }\n  }\n  analogWrite(NASOS, ishlayapti ? 255 : 0);\n  delay(50);\n}\n",
           check:function(H){
-            if(H.at(9,1000)<250) return {ok:false,m:'Влажность 19% насос должен работать.'};
-            if(H.at(9,2500)<250) return {ok:false,m:'Влажность 48% Герцезис: насос должен продолжать работать.'};
-            if(H.at(9,3500)!==0) return {ok:false,m:'Влажность 68% насос должен отключиться.'};
-            if(H.at(9,4500)<250) return {ok:false,m:'Влажность 9% насос должен быть перезапущен.'};
-            if(H.at(9,8800)<250) return {ok:false,m:'Защита задействована слишком рано: 8,8 с (4,8 с работы) насос должен быть еще не включен.'};
-            if(H.at(9,9800)!==0) return {ok:false,m:'После непрерывной работы более 5 с насос следует отключить.'};
-            if(!/suv yo/.test(H.ser)) return {ok:false,m:'Не удалось найти сообщение Ошибка: отсутствует вода в серии.'};
-            if(H.at(13,9800)<250) return {ok:false,m:'Ошибка на 13-й кнопке: светодиод должен включиться.'};
-            return {ok:true,m:'Гистерез и защитный таймер работают.'}; }}]});
+            if(H.at(9,1000)<250) return {ok:false,m:'Влажность 19% — насос должен работать.'};
+            if(H.at(9,2500)<250) return {ok:false,m:'Влажность 48% — гистерезис: насос должен продолжать работать.'};
+            if(H.at(9,3500)!==0) return {ok:false,m:'Влажность 68% — насос должен выключиться.'};
+            if(H.at(9,4500)<250) return {ok:false,m:'Влажность 9% — насос должен снова включиться.'};
+            if(H.at(9,8800)<250) return {ok:false,m:'Защита сработала слишком рано: на 8,8 с (4,8 с работы) насос ещё должен быть включён.'};
+            if(H.at(9,9800)!==0) return {ok:false,m:'После более чем 5 с непрерывной работы насос должен отключиться.'};
+            if(!/suv yo/.test(H.ser)) return {ok:false,m:'Сообщение «Xato: suv yo‘q» в Serial не найдено.'};
+            if(H.at(13,9800)<250) return {ok:false,m:'Должен загореться LED ошибки на пине 13.'};
+            return {ok:true,m:'Гистерезис и защитный таймер работают. Фермер спокоен!'}; }}]});
     })();
     </script>
   </div>
@@ -1318,11 +1318,11 @@ return {board:board,compile:compile,translate:translate,makeRT:makeRT,helpers:he
 <section class="sec" data-toc="Закрепление" data-sub="Упражнения">
   <h2>Закрепление</h2>
   <div class="w-quiz" data-title="5 вопросов"><script type="application/json">
-  [{"q":"Где соединяется катод защитного диода, параллельно с двигателем?","o":["manba «+» tomoniga","GND ga","tranzistor bazasiga","Arduino piniga"],"a":0,"e":"При обычной работе диод закрывается, а при выключении открывается и отключает электричество."},
-   {"q":"Motor toki 200 mA, h<sub>FE</sub> = 100, ishonch koeffitsienti 5. Baza toki?","o":["10 mA","2 mA","200 mA","0,5 mA"],"a":0,"e":"200 / 100 × 5 = 10 mA."},
-   {"q":"L298N, чтобы отвести двигатель назад?","o":["IN1 = LOW, IN2 = HIGH, ENA ga PWM","IN1 = IN2 = HIGH","ENA = 0","IN1 = HIGH, IN2 = LOW"],"a":0,"e":"Направление IN1/IN2, скорость ENA."},
-   {"q":"Почему в насосном управлении нужен гетерез?","o":["для предотвращения частых зажиганий насоса в районе границы","для ускорения насоса","не для экономии воды","Для увеличения частоты PWM"],"a":0,"e":"Две разные границы обеспечивают стабильность в пространстве."},
-   {"q":"При запуске двигателя Arduino перезагружается.","o":["двигатель Arduino 5V напряжение падает","диод правильно подключен","Низкая частота PWM","Serial.begin yo‘q"],"a":0,"e":"Для запуска двигателя требуется отдельный источник энергии."}]
+  [{"q":"Куда подключается катод защитного диода, стоящего параллельно мотору?","o":["к «+» источника","GND ga","К базе транзистора","К пину Arduino"],"a":0,"e":"При обычной работе диод закрыт, а при выбросе во время выключения открывается и гасит энергию."},
+   {"q":"Ток мотора 200 mA, h<sub>FE</sub> = 100, коэффициент запаса 5. Ток базы?","o":["10 mA","2 mA","200 mA","0,5 mA"],"a":0,"e":"200 / 100 × 5 = 10 mA."},
+   {"q":"Как на L298N заставить мотор вращаться назад?","o":["IN1 = LOW, IN2 = HIGH, ENA ga PWM","IN1 = IN2 = HIGH","ENA = 0","IN1 = HIGH, IN2 = LOW"],"a":0,"e":"Направление — IN1/IN2, скорость — ENA."},
+   {"q":"Зачем нужен гистерезис в управлении насосом?","o":["чтобы насос не включался и выключался у порога","чтобы насос работал быстрее","вовсе не ради экономии воды","чтобы повысить частоту ШИМ"],"a":0,"e":"Два разных порога дают устойчивое состояние в промежутке."},
+   {"q":"При включении мотора Arduino перезагружается. Самая вероятная причина?","o":["мотор питается от 5V Arduino — напряжение проседает","диод подключён правильно","частота ШИМ низкая","нет Serial.begin"],"a":0,"e":"Бросок пускового тока — мотору нужен отдельный источник."}]
   </script></div>
 </section>
 
@@ -1344,18 +1344,18 @@ return {board:board,compile:compile,translate:translate,makeRT:makeRT,helpers:he
   <h2>Самостоятельная работа</h2>
   <p>Тема самостоятельной работы из программы дисциплины: <b>«Изготовление системы автоматического полива на основе датчика влажности почвы».</b> (6 часов). Вместо датчика влажности используйте потенциометр (виртуальная плата) или аналоговый датчик в Wokwi; управляйте насосом через транзистор/MOSFET или драйвер. В отчёт: схема, таблица соединений, код, график «влажность — состояние насоса» и выводы.</p>
   <div class="w-variant" data-title="Индивидуальное задание"><script type="application/json">
-  ["Pomidor issiqxonasi: namlik 35% dan past — nasos yoqiladi, 65% dan oshsa — o‘chadi; nasos holati LED bilan ko‘rsatiladi.",
-   "Домашние цветы: при низкой влажности насос работает 3 секунды, затем ждет 10 секунд (для поглощения воды) и проверяет снова.",
-   "Капельное орошение для сада: чем ниже влажность, тем выше скорость PWM насоса (учитывая мертвую зону).",
-   "Ikki zonali sug‘orish: ikkita datchik (A0, A1) va ikkita nasos; har bir zona mustaqil boshqariladi.",
-   "Ночное орошение: насос включается только тогда , когда LDR темно и влажность низкая (больше испарения днем).",
-   "Защита от скважины: если насос работает более 8 секунд, выключается, красный светодиод мигает, кнопка восстанавливает неисправность.",
-   "Yumshoq start nasosi: har yoqilishda PWM 0 dan 255 gacha 1,5 s da oshadi; Serial’ga namlik va PWM chiqadi.",
-   "Sug‘orish jurnali: har yoqilish va o‘chirishda Serial’ga vaqt (millis) va namlik yoziladi; kunlik yoqilishlar soni hisoblanadi.",
-   "Водосберегающий режим: за час (в модели в минуту) насос не работает более 20 секунд.",
-   "Avtomatik/qo‘lda rejim: tugma rejimni almashtiradi; qo‘lda rejimda potensiometr nasos tezligini to‘g‘ridan-to‘g‘ri beradi.",
-   "Ikki yo‘nalishli klapan modeli: L298N bilan motor «ochish» yoki «yopish» yo‘nalishida 2 s aylanadi; namlikka ko‘ra klapan ochiladi/yopiladi.",
-   "Fermer pulti: Serial buyruqlar — «ON», «OFF», «AUTO»; AUTO rejimida gisterezisli avtomatika ishlaydi."]
+  ["Томатная теплица: насос включается при влажности ниже 35% и выключается выше 65%; состояние насоса показывает LED.",
+   "Домашние цветы: при низкой влажности насос работает 3 секунды, затем ждёт 10 секунд (чтобы вода впиталась) и проверяет снова.",
+   "Капельный полив сада: чем ниже влажность, тем выше скорость насоса по ШИМ (с учётом мёртвой зоны).",
+   "Двухзонный полив: два датчика (A0, A1) и два насоса; каждая зона управляется независимо.",
+   "Вечерний полив: насос включается только если LDR в темноте и влажность низкая (днём испарение велико).",
+   "Защита колодца: если насос работает больше 8 с — отключается, мигает красный LED, ошибка сбрасывается кнопкой.",
+   "Насос с плавным пуском: при каждом включении ШИМ растёт от 0 до 255 за 1,5 с; в Serial выводятся влажность и ШИМ.",
+   "Журнал полива: при каждом включении и выключении в Serial пишутся время (millis) и влажность; считается число включений за день.",
+   "Режим экономии воды: за час (в модели — за минуту) насос работает в сумме не более 20 секунд.",
+   "Автоматический/ручной режим: кнопка переключает режим; в ручном потенциометр напрямую задаёт скорость насоса.",
+   "Модель двунаправленного клапана: мотор на L298N 2 с вращается в сторону «открыть» или «закрыть»; клапан открывается/закрывается по влажности.",
+   "Пульт фермера: команды Serial — «ON», «OFF», «AUTO»; в режиме AUTO работает автоматика с гистерезисом."]
   </script></div>
   <div class="table-wrap"><div class="cap">Критерии оценивания (индивидуальное задание)</div>
   <table><thead><tr><th>Критерий</th><th>Баллы</th></tr></thead><tbody>
@@ -1575,7 +1575,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Ключевые понятия','Нажмите на карточку, чтобы увидеть определение');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>нажмите — определение</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' открыто';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Развернуть все'), b=el('button','btn sm','Свернуть все'), s=el('button','btn sm','↻ Перемешать'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};
@@ -1698,7 +1698,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Опыты</span><span class="w-title">'+esc(w.dataset.title||'Попробуйте и объясните')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, потом откройте <b>пояснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
+  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, после этого откройте <b>объяснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Развернуть все</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

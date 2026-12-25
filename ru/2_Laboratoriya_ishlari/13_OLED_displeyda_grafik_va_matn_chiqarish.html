@@ -665,7 +665,7 @@ var out=[],m,line=1,pre=''; TOKRE.lastIndex=0;
 while((m=TOKRE.exec(src))){
 var v=m[0],k=m[1]!=null?'ws':m[2]!=null?'cm':m[3]!=null?'str':m[4]!=null?'chr':m[5]!=null?'num':m[6]!=null?'id':'p';
 if(k==='ws'||k==='cm'){ pre+=v; }
-else { if(k==='str'&&/\n/.test(v)) throw new CErr('Строка (приставка) не закрыта.',line); out.push({k:k,v:v,l:line,pre:pre}); pre=''; }
+else { if(k==='str'&&/\n/.test(v)) throw new CErr('Строка (кавычка) не закрыта.',line); out.push({k:k,v:v,l:line,pre:pre}); pre=''; }
 line+=(v.match(/\n/g)||[]).length;
 }
 return {S:out,tail:pre};
@@ -676,13 +676,13 @@ var lines=src.replace(/\r/g,'').split('\n').map(function(L,i){
 var s=L.trim(); if(s.charAt(0)!=='#') return L; var m;
 if((m=s.match(/^#\s*include\s*[<"]([^>"]+)[>"]/))){ inc[m[1]]=1; return ''; }
 if((m=s.match(/^#\s*define\s+([A-Za-z_]\w*)(\()?\s*(.*)$/))){
-if(m[2]) throw new CErr('Макросы с параметрами #define не поддерживаются в этом тренажере Напишите простую функцию.',i+1);
+if(m[2]) throw new CErr('Макрос #define с параметрами в этом симуляторе не поддерживается — напишите обычную функцию.',i+1);
 var val=m[3].replace(/\/\/.*$/,'').replace(/;\s*$/,'').trim(); if(!val) return '';
 var ty=/^"/.test(val)?'String':(/\d\.\d|\d[eE][-+]?\d|^\.\d/.test(val)&&!/^0[xX]/.test(val)?'float':'long');
 return 'const '+ty+' '+m[1]+' = '+val+';';
 }
 if(/^#\s*(if|ifdef|ifndef|endif|else|elif|pragma|undef|error|warning)\b/.test(s)) return '';
-throw new CErr('Команда неизвестного препроцессора: '+s,i+1);
+throw new CErr('Неизвестная директива препроцессора: '+s,i+1);
 });
 return {src:lines.join('\n'),inc:inc};
 }
@@ -693,11 +693,11 @@ S.forEach(function(t){
 if(t.k!=='p') return;
 if(OPN[t.v]) st.push(t);
 else if(CLS[t.v]){
-if(!st.length) throw new CErr('Ortiqcha yopuvchi «'+t.v+'нет соответствующих открывающих скобок.',t.l);
-var o=st.pop(); if(OPN[o.v]!==t.v) throw new CErr('«'+OPN[o.v]+'ожидалось, но'+t.v+'» uchradi ('+o.l+'-qatorda ochilgan «'+o.v+'» yopilmagan).',t.l);
+if(!st.length) throw new CErr('Лишняя закрывающая «'+t.v+'» — нет соответствующей открывающей скобки.',t.l);
+var o=st.pop(); if(OPN[o.v]!==t.v) throw new CErr('«'+OPN[o.v]+'» ожидалось, но «'+t.v+'» встретилось ('+o.l+'-я строка: открытый здесь знак «'+o.v+'» не закрыта).',t.l);
 }
 });
-if(st.length){ var o=st.pop(); throw new CErr(o.l+'-qatorda ochilgan «'+o.v+'» yopilmagan.',o.l); }
+if(st.length){ var o=st.pop(); throw new CErr(o.l+'-я строка: открытый здесь знак «'+o.v+'» не закрыта.',o.l); }
 var byL={},depth=0,endDepth={},bst=[],idp=0,pv=null;
 S.forEach(function(t){ (byL[t.l]=byL[t.l]||[]).push(t); if(t.v==='('||t.v==='[') depth++; if(t.v===')'||t.v===']') depth--;
 if(t.v==='{'){ var ini=pv&&(pv.v==='='||(idp>0&&(pv.v===','||pv.v==='{'))); bst.push(ini?1:0); if(ini) idp++; } if(t.v==='}'){ if(bst.pop()) idp--; }
@@ -711,7 +711,7 @@ if(last.k==='p'&&last.v!==')'&&last.v!==']'&&!(last.v==='++'||last.v==='--')) co
 if(/^(if|for|while|else|switch|do)$/.test(first.v)&&first.k==='id') continue;
 if(last.v==='else'||last.v==='do') continue;
 if(nxt&&nxt.k==='p'&&CONT[nxt.v]) continue;
-throw new CErr('Qator oxirida «;» tushib qolgan (yoki qavs yopilmagan).',ls[n]);
+throw new CErr('В конце строки пропущена «;» (или не закрыта скобка).',ls[n]);
 }
 }
 function translate(src){
@@ -722,9 +722,9 @@ var fns={},floatV={},charV={},strV={},arrE={},varE={};
 // check includes for classes / Wire / SPI
 S.forEach(function(t,i){
 if(t.k!=='id') return;
-if(CLASSES[t.v]&&S[i+1]&&S[i+1].k==='id'&&!P.inc[CLASSES[t.v]]) throw new CErr(t.v+' ishlatilgan, lekin «#include <'+CLASSES[t.v]+'>» yozilmagan.',t.l);
-if(NEEDINC[t.v]&&S[i+1]&&S[i+1].v==='.'&&!P.inc[NEEDINC[t.v]]&&!P.inc['LiquidCrystal_I2C.h']&&!P.inc['Adafruit_SSD1306.h']) throw new CErr(t.v+' ishlatilgan, lekin «#include <'+NEEDINC[t.v]+'>» yozilmagan.',t.l);
-if(t.v==='->') throw new CErr('Ko‘rsatkich (->) bu simulyatorda qo‘llanmaydi.',t.l);
+if(CLASSES[t.v]&&S[i+1]&&S[i+1].k==='id'&&!P.inc[CLASSES[t.v]]) throw new CErr(t.v+' используется, но «#include <'+CLASSES[t.v]+'>» yozilmagan.',t.l);
+if(NEEDINC[t.v]&&S[i+1]&&S[i+1].v==='.'&&!P.inc[NEEDINC[t.v]]&&!P.inc['LiquidCrystal_I2C.h']&&!P.inc['Adafruit_SSD1306.h']) throw new CErr(t.v+' используется, но «#include <'+NEEDINC[t.v]+'>» yozilmagan.',t.l);
+if(t.v==='->') throw new CErr('Указатель (->) в этом симуляторе не поддерживается.',t.l);
 });
 // prescan: functions + typed names
 var bd=0;
@@ -734,7 +734,7 @@ if(t.v==='{') bd++; if(t.v==='}') bd--;
 if(isT(t)&&!isT(S[i-1])){
 var j=i,base='i',cls=false; while(isT(S[j])){ if(TYPES[S[j].v]&&S[j].v!=='unsigned'&&S[j].v!=='signed') base=TYPES[S[j].v]; if(CLASSES[S[j].v]) cls=true; j++; }
 if(S[i].v==='unsigned'&&!TYPES[S[i+1]&&S[i+1].v]) base='i';
-if(S[j]&&S[j].v==='*'&&!cls) throw new CErr('Показатели (*) не используются в этом тренажере Используйте массивную или простую переменную.',S[j].l);
+if(S[j]&&S[j].v==='*'&&!cls) throw new CErr('Указатели (*) в этом симуляторе не поддерживаются — используйте массив или обычную переменную.',S[j].l);
 if(!S[j]||S[j].k!=='id') continue;
 if(bd===0&&S[j+1]&&S[j+1].v==='('&&!cls){ fns[S[j].v]=base; var q=j+2,pb2=null; while(q<S.length&&S[q].v!==')'){ if(TYPES[S[q].v]&&S[q].v!=='unsigned') pb2=TYPES[S[q].v]; else if(S[q].k==='id'&&!isT(S[q])){ if(pb2==='f') floatV[S[q].v]=1; if(pb2==='c') charV[S[q].v]=1; if(pb2==='s') strV[S[q].v]=1; varE[S[q].v]=ESZ[pb2]||2; } if(S[q].v===',') pb2=null; q++; } continue; }
 if(cls) continue;
@@ -801,18 +801,18 @@ else out+=tr(a,e);
 out+=tr(e,k)+S[k].pre+')';
 return {s:out,n:k+1};
 }
-function chrStr(t){ var s=t.v.slice(1,-1); var m={'n':'\n','t':'\t','r':'\r','0':'\0','\\':'\\','\'':'\'','"':'"'}; if(s.charAt(0)==='\\'){ if(m[s.charAt(1)]==null) throw new CErr('Noma’lum belgi: '+t.v,t.l); s=m[s.charAt(1)]; } if(s.length!==1) throw new CErr('В каждом падеже может быть только один символ: '+t.v+' (matn uchun "…" ishlating).',t.l); return s; }
+function chrStr(t){ var s=t.v.slice(1,-1); var m={'n':'\n','t':'\t','r':'\r','0':'\0','\\':'\\','\'':'\'','"':'"'}; if(s.charAt(0)==='\\'){ if(m[s.charAt(1)]==null) throw new CErr('Неизвестный символ: '+t.v,t.l); s=m[s.charAt(1)]; } if(s.length!==1) throw new CErr('В одинарных кавычках может быть только один символ: '+t.v+' (для текста используйте "…").',t.l); return s; }
 function decl(i,constant){
 // i: first type token
 var j=i,base='i',cls=null,stat=false,w16=false; while(isT(S[j])){ if(S[j].v==='int16_t'||S[j].v==='short') w16=true; if(TYPES[S[j].v]&&S[j].v!=='unsigned'&&S[j].v!=='signed') base=TYPES[S[j].v]; if(CLASSES[S[j].v]) cls=S[j].v; if(S[j].v==='static') stat=true; if(S[j].v==='const') constant=true; j++; }
-if(stat&&bdep>0) throw new CErr('В этом тренажере не поддерживается внутрифункциональная переменная static объявьте ее глобальной (вне функции).',S[i].l);
+if(stat&&bdep>0) throw new CErr('Статическая переменная внутри функции в этом симуляторе не поддерживается — объявите ее глобально (вне функции).',S[i].l);
 var out=S[i].pre;
 var nm=S[j];
-if(!nm||nm.k!=='id') throw new CErr('После тура ожидалось переименование.',S[i].l);
+if(!nm||nm.k!=='id') throw new CErr('После типа ожидалось имя переменной.',S[i].l);
 if(S[j+1]&&S[j+1].v==='('&&bdep===0&&!cls){
 var k=matchF(j+1), aft=S[k+1];
 if(aft&&aft.v===';') return {s:out,n:k+2};
-if(!aft||aft.v!=='{') throw new CErr('Funksiya sarlavhasidan keyin «{» kutilgan edi.',nm.l);
+if(!aft||aft.v!=='{') throw new CErr('После заголовка функции ожидалась «{».',nm.l);
 var ps=[],a=j+2; var chunks=[],cur=[];
 for(var q=a;q<k;q++){ if(S[q].v===','){ chunks.push(cur); cur=[]; } else cur.push(q); }
 chunks.push(cur);
@@ -835,7 +835,7 @@ if(S[k]&&S[k].v==='='){
 if(dims.length&&S[k+1]&&S[k+1].v==='{'){ var m=matchF(k+1); out+=S[k].pre+'= '+initList(k+1,m); k=m+1; }
 else { var e=exprEnd(k+1); out+=S[k].pre+'='+(w16?' __i16(':'')+tr(k+1,e)+(w16?')':''); k=e; }
 } else if(S[k]&&S[k].v==='('&&!dims.length){ var m=matchF(k); out+=' = '+tr(k+1,m); k=m+1; }
-else if(dims.length){ if(dims.some(function(d){return !d.trim();})) throw new CErr('Размер массива не указан и исходное значение отсутствует.',nmt.l); out+=' = __arr(['+dims.join(',')+'], '+(base==='s'?'""':'0')+')'; }
+else if(dims.length){ if(dims.some(function(d){return !d.trim();})) throw new CErr('Размер массива не указан и нет начального значения.',nmt.l); out+=' = __arr(['+dims.join(',')+'], '+(base==='s'?'""':'0')+')'; }
 else out+=' = '+(base==='s'?'""':'0');
 if(S[k]&&S[k].v===','&&S[k+1]&&S[k+1].k==='id'&&!isT(S[k+1])){ out+=S[k].pre+','; k++; continue; }
 break;
@@ -857,7 +857,7 @@ if(t.v==='while'&&closedDo){ closedDo=false; o+=t.pre+t.v; i++; continue; }
 var k=matchF(i+1); o+=t.pre+t.v+tr(i+1,k+1); var n=S[k+1];
 if(n&&n.v==='{'){ o+=n.pre+'{ await __g();'; bdep++; i=k+2; continue; }
 if(n&&n.v===';'){ o+=n.pre+'{ await __g(); }'; i=k+2; continue; }
-var e=k+1; if(S[e]&&(S[e].v==='if'||S[e].v==='for'||S[e].v==='while')) throw new CErr('Sikl tanasini { } ichiga oling.',S[e].l);
+var e=k+1; if(S[e]&&(S[e].v==='if'||S[e].v==='for'||S[e].v==='while')) throw new CErr('Заключите тело цикла в { }.',S[e].l);
 e=exprEnd(k+1); o+=' { await __g();'+tr(k+1,e+1)+' }'; i=e+1; continue;
 }
 if(t.v==='do'&&nx&&nx.v==='{'){ o+=t.pre+'do'+nx.pre+'{ await __g();'; doStack.push(bdep); bdep++; i+=2; continue; }
@@ -879,7 +879,7 @@ if(t.v==='&'&&prev&&(prev.v==='('||prev.v===',')&&nx&&nx.k==='id'){ o+=t.pre; i+
 if(t.v==='+='&&prev&&prev.k==='id'&&strV[prev.v]){ var e=exprEnd(i+1); if(e===i+2&&nx.k==='chr'){ o+=t.pre+'+='+nx.pre+JSON.stringify(chrStr(nx)); i=e; continue; } if(e===i+2&&nx.k==='id'&&charV[nx.v]){ o+=t.pre+'+='+nx.pre+'__chr('+nx.v+')'; i=e; continue; } }
 if(t.v==='{') bdep++;
 if(t.v==='}'){ bdep--; if(doStack.length&&doStack[doStack.length-1]===bdep){ doStack.pop(); o+=t.pre+'}'; i++; closedDo=true; continue; } }
-if(t.v==='::') throw new CErr(':: не поддерживается в этом симуляторе.',t.l);
+if(t.v==='::') throw new CErr('«::» в этом симуляторе не поддерживается.',t.l);
 o+=t.pre+t.v; i++;
 }
 return o;
@@ -923,7 +923,7 @@ if(rt.scen) rt.scen(rt.io,rt.t);
 if(rt.fast){
 if(rt.t>=rt.tEnd) return Promise.reject(DONE);
 rt.ops++;
-if((rt.ops&1023)===0){ if(performance.now()-rt.wall0>6000) return Promise.reject(new RtErr('Проверка заняла слишком много времени (возможно , бесконечный цикл).')); return new Promise(function(r){ setTimeout(r,0); }); }
+if((rt.ops&1023)===0){ if(performance.now()-rt.wall0>6000) return Promise.reject(new RtErr('Проверка длилась слишком долго (возможно, бесконечный цикл).')); return new Promise(function(r){ setTimeout(r,0); }); }
 return Promise.resolve();
 }
 var target=rt.t/rt.speed, now=performance.now()-rt.real0;
@@ -939,18 +939,18 @@ A.HIGH=1;A.LOW=0;A.INPUT=0;A.OUTPUT=1;A.INPUT_PULLUP=2;A.LED_BUILTIN=isEsp?2:13;
 for(var k=0;k<8;k++) A['A'+k]=isEsp?[36,39,34,35,32,33,25,26][k]:14+k;
 A.HEX=16;A.DEC=10;A.BIN=2;A.OCT=8;A.MSBFIRST=1;A.LSBFIRST=0;A.PI=Math.PI;A.SPI_MODE0=0;A.SPI_MODE1=1;A.SPI_MODE2=2;A.SPI_MODE3=3;
 A.SSD1306_SWITCHCAPVCC=2;A.SSD1306_EXTERNALVCC=1;A.SSD1306_WHITE=1;A.SSD1306_BLACK=0;A.SSD1306_INVERSE=2;A.WHITE=1;A.BLACK=0;A.INVERSE=2;A.LCD_5x8DOTS=0;A.LOWER=0;A.UPPER=1;
-function chkPin(p,fn){ if(typeof p!=='number'||isNaN(p)) throw new RtErr(fn+'(): pin raqami noto‘g‘ri ('+p+').'); }
+function chkPin(p,fn){ if(typeof p!=='number'||isNaN(p)) throw new RtErr(fn+'(): неверный номер вывода ('+p+').'); }
 A.pinMode=function(p,m){ chkPin(p,'pinMode'); rt.pre(); rt.P(p).mode=m; if(m===1) rt.pinChange(p,rt.P(p).out); };
-A.digitalWrite=function(p,v){ chkPin(p,'digitalWrite'); var o=rt.P(p); v=v?1:0; rt.pre(); if(o.mode!==1){ if(o.mode===-1||o.mode===0||o.mode===2){ rt.note('D'+p+' pini OUTPUT qilinmagan: pinMode('+p+', OUTPUT) yozing.'); o.pull=v; return; } } o.pwm=-1; if(o.out!==v){ o.out=v; rt.pinChange(p,v); } };
-A.digitalRead=function(p){ chkPin(p,'digitalRead'); var o=rt.P(p); if(o.mode===1) return o.out; if(o.inp!=null) return o.inp; if(o.mode===2) return 1; if(o.idle!=null) return o.idle; if(o.mode===-1) rt.note('D'+p+' uchun pinMode() yozilmagan.'); return 0; };
+A.digitalWrite=function(p,v){ chkPin(p,'digitalWrite'); var o=rt.P(p); v=v?1:0; rt.pre(); if(o.mode!==1){ if(o.mode===-1||o.mode===0||o.mode===2){ rt.note('D'+p+' вывод не настроен как OUTPUT: pinMode('+p+', OUTPUT) — напишите это.'); o.pull=v; return; } } o.pwm=-1; if(o.out!==v){ o.out=v; rt.pinChange(p,v); } };
+A.digitalRead=function(p){ chkPin(p,'digitalRead'); var o=rt.P(p); if(o.mode===1) return o.out; if(o.inp!=null) return o.inp; if(o.mode===2) return 1; if(o.idle!=null) return o.idle; if(o.mode===-1) rt.note('D'+p+' : для него не записан pinMode().'); return 0; };
 A.analogReadResolution=function(b){ rt.ares=b; };
 A.analogRead=function(p){ chkPin(p,'analogRead'); if(!isEsp&&p>=0&&p<=5) p+=14; var o=rt.P(p); var v=o.ain!=null?o.ain:0; var max=isEsp?4095:1023; if(rt.ares) max=(1<<rt.ares)-1; return Math.max(0,Math.min(max,Math.round(v*max))); };
-A.analogWrite=function(p,v){ chkPin(p,'analogWrite'); var o=rt.P(p); v=Math.max(0,Math.min(255,Math.round(v))); if(o.mode!==1) rt.note('analogWrite('+p+'): pinMode('+p+', OUTPUT) рекомендуется.'); o.mode=1; if(!isEsp&&[3,5,6,9,10,11].indexOf(p)<0){ rt.note('Arduino Uno’da D'+p+' PWM не является пин-кодом (PWM: 3, 5, 6, 9, 10, 11) analogWrite дает только 0/1.'); A.digitalWrite(p,v>=128?1:0); return; } o.pwm=v; o.out=v>0?1:0; rt.pinChange(p,v>0?1:0); };
+A.analogWrite=function(p,v){ chkPin(p,'analogWrite'); var o=rt.P(p); v=Math.max(0,Math.min(255,Math.round(v))); if(o.mode!==1) rt.note('analogWrite('+p+'): pinMode('+p+', OUTPUT) рекомендуется записать.'); o.mode=1; if(!isEsp&&[3,5,6,9,10,11].indexOf(p)<0){ rt.note('На Arduino Uno D'+p+' — не PWM-вывод (PWM: 3, 5, 6, 9, 10, 11): analogWrite дает только 0/1.'); A.digitalWrite(p,v>=128?1:0); return; } o.pwm=v; o.out=v>0?1:0; rt.pinChange(p,v>0?1:0); };
 A.delay=function(ms){ ms=+ms||0; if(ms<0) ms=0; rt.t+=ms; return rt.sync(); };
 A.delayMicroseconds=function(us){ rt.t+=(+us||0)/1000; return rt.sync(); };
 A.millis=function(){ return Math.floor(rt.t); };
 A.micros=function(){ return Math.floor(rt.t*1000); };
-A.map=function(x,a,b,c,d){ if(b===a) throw new RtErr('map(): diapazon nolga teng.'); return Math.trunc((x-a)*(d-c)/(b-a))+c; };
+A.map=function(x,a,b,c,d){ if(b===a) throw new RtErr('map(): диапазон равен нулю.'); return Math.trunc((x-a)*(d-c)/(b-a))+c; };
 A.constrain=function(x,a,b){ return x<a?a:x>b?b:x; };
 A.min=function(a,b){return a<b?a:b;}; A.max=function(a,b){return a>b?a:b;}; A.abs=function(a){return a<0?-a:a;}; A.sq=function(a){return a*a;};
 ['sqrt','pow','sin','cos','tan','atan','atan2','log','log10','exp','round','floor','ceil'].forEach(function(n){ A[n]=Math[n]; }); A.fabs=Math.abs;
@@ -964,7 +964,7 @@ A.shiftIn=function(){ return 0; };
 A.bitRead=function(x,n){ return (x>>n)&1; }; A.bitSet=function(x,n){ return x|(1<<n); }; A.bitClear=function(x,n){ return x&~(1<<n); }; A.bitWrite=function(x,n,b){ return b?(x|(1<<n)):(x&~(1<<n)); }; A.bit=function(n){ return 1<<n; };
 A.lowByte=function(x){ return x&255; }; A.highByte=function(x){ return (x>>8)&255; };
 A.isDigit=function(c){ return c>=48&&c<=57; }; A.isAlpha=function(c){ return (c>=65&&c<=90)||(c>=97&&c<=122); }; A.isSpace=function(c){ return c===32||(c>=9&&c<=13); };
-A.__g=function(){ rt.t+=0.004; rt.gn++; if(rt.fast&&rt.gn>4e6) return Promise.reject(new RtErr('Бесконечный цикл: не заканчивается.')); if((rt.gn&1023)===0) return rt.sync(); return Promise.resolve(); };
+A.__g=function(){ rt.t+=0.004; rt.gn++; if(rt.fast&&rt.gn>4e6) return Promise.reject(new RtErr('Бесконечный цикл: цикл while/for не завершается.')); if((rt.gn&1023)===0) return rt.sync(); return Promise.resolve(); };
 A.__int=function(x){ if(typeof x==='string') return parseInt(x,10)||0; return Math.trunc(Number(x))||0; };
 A.__i16=function(x){ x=(Math.trunc(Number(x))||0)&0xFFFF; return x>32767?x-65536:x; };
 A.__byte=function(x){ return (Math.trunc(Number(x))||0)&255; };
@@ -973,15 +973,15 @@ A.__chr=function(x){ return typeof x==='string'?x:String.fromCharCode(x&255); };
 A.__bool=function(x){ return !!x; };
 A.__fp=function(x){ return (typeof x==='number')?{__f:x,valueOf:function(){return x;},toString:function(){return x.toFixed(2);}}:x; };
 A.__S=function(x,d){ if(x&&x.__f!=null) return d!=null?fmtNum(x.__f,d,true):x.__f.toFixed(2); if(typeof x==='number') return d!=null?fmtNum(x,d):fmtNum(x); if(typeof x==='boolean') return x?'1':'0'; return x==null?'':String(x); };
-A.__idiv=function(a,b){ if(a&&a.__f!=null) a=a.__f; if(b&&b.__f!=null) b=b.__f; if(b===0||b===false) throw new RtErr('Разделение на ноль'); var q=a/b; return (Number.isInteger(a)&&Number.isInteger(b))?Math.trunc(q):q; };
+A.__idiv=function(a,b){ if(a&&a.__f!=null) a=a.__f; if(b&&b.__f!=null) b=b.__f; if(b===0||b===false) throw new RtErr('Деление на ноль (division by zero).'); var q=a/b; return (Number.isInteger(a)&&Number.isInteger(b))?Math.trunc(q):q; };
 A.__arr=function(d,f){ function mk(k){ var n=d[k]|0; if(n<=0||n>10000) throw new RtErr('Неверный размер массива: '+d[k]); var a=new Array(n); for(var i=0;i<n;i++) a[i]=k+1<d.length?mk(k+1):f; return a; } return mk(0); };
 A.__sizeof=function(x,es){ function cnt(a){ return Array.isArray(a)?a.length*(a.length?cnt(a[0]):0):1; } if(typeof x==='string') return x.length+1; return Array.isArray(x)?cnt(x)*es:es; };
 // Serial
 function sp(v,a){ return fmtNum(v,a); }
 A.Serial={
 begin:function(b){ rt.baud=b; }, end:function(){},
-print:function(v,a){ if(!rt.baud) rt.note('Serial.begin() chaqirilmagan — Serial Monitor’da hech narsa ko‘rinmaydi.'); else rt.out(sp(v,a)); return 1; },
-println:function(v,a){ if(!rt.baud){ rt.note('Serial.begin() chaqirilmagan — Serial Monitor’da hech narsa ko‘rinmaydi.'); return 1; } rt.out((v===undefined?'':sp(v,a))+'\n'); return 1; },
+print:function(v,a){ if(!rt.baud) rt.note('Serial.begin() не вызван — в Serial Monitor ничего не будет видно.'); else rt.out(sp(v,a)); return 1; },
+println:function(v,a){ if(!rt.baud){ rt.note('Serial.begin() не вызван — в Serial Monitor ничего не будет видно.'); return 1; } rt.out((v===undefined?'':sp(v,a))+'\n'); return 1; },
 write:function(v){ if(!rt.baud) return 0; rt.out(typeof v==='string'?v:String.fromCharCode(v&255)); return 1; },
 available:function(){ return rt.sin.length; },
 read:function(){ if(!rt.sin.length) return -1; var c=rt.sin.charCodeAt(0); rt.sin=rt.sin.slice(1); return c; },
@@ -996,8 +996,8 @@ flush:function(){}, setTimeout:function(){}
 var tx=null, rxb=[];
 A.Wire={
 begin:function(){ rt.wireOn=true; }, setClock:function(f){ rt.i2cClk=f; },
-beginTransmission:function(a){ if(!rt.wireOn) rt.note('Wire.begin() chaqirilmagan.'); tx={addr:a,data:[]}; },
-write:function(b){ if(!tx){ rt.note('Wire.write() — avval Wire.beginTransmission(manzil) chaqiring.'); return 0; } if(typeof b==='string'){ for(var i=0;i<b.length;i++) tx.data.push(b.charCodeAt(i)&255); return b.length; } if(Array.isArray(b)){ var n=arguments[1]!=null?arguments[1]:b.length; for(var i=0;i<n;i++) tx.data.push(b[i]&255); return n; } tx.data.push(b&255); return 1; },
+beginTransmission:function(a){ if(!rt.wireOn) rt.note('Wire.begin() не вызван.'); tx={addr:a,data:[]}; },
+write:function(b){ if(!tx){ rt.note('Wire.write() — сначала вызовите Wire.beginTransmission(адрес).'); return 0; } if(typeof b==='string'){ for(var i=0;i<b.length;i++) tx.data.push(b.charCodeAt(i)&255); return b.length; } if(Array.isArray(b)){ var n=arguments[1]!=null?arguments[1]:b.length; for(var i=0;i<n;i++) tx.data.push(b[i]&255); return n; } tx.data.push(b&255); return 1; },
 endTransmission:function(){ if(!tx) return 4; var d=rt.i2c[tx.addr]; var ack=!!d; rt.i2cLog.push({t:rt.t,addr:tx.addr,rw:0,data:tx.data.slice(),ack:ack}); if(rt.i2cLog.length>500) rt.i2cLog.shift(); rt.t+=(tx.data.length+1)*0.09; if(d&&d.write&&tx.data.length) d.write(tx.data,rt); tx=null; return ack?0:2; },
 requestFrom:function(a,n){ n=n|0; var d=rt.i2c[a]; rxb=[]; if(d&&d.read){ rxb=d.read(n,rt).slice(0,n); } rt.i2cLog.push({t:rt.t,addr:a,rw:1,data:rxb.slice(),ack:!!d}); if(rt.i2cLog.length>500) rt.i2cLog.shift(); rt.t+=(n+1)*0.09; return rxb.length; },
 available:function(){ return rxb.length; },
@@ -1010,10 +1010,10 @@ A.SPI={
 begin:function(){ rt.spiOn=true; var ss=isEsp?5:10; if(rt.P(ss).mode!==1) rt.P(ss).mode=1; },
 end:function(){}, beginTransaction:function(s){ if(s) spiSet=s; }, endTransaction:function(){},
 setBitOrder:function(o){ spiSet.order=o; }, setDataMode:function(m){ spiSet.mode=m; }, setClockDivider:function(){},
-transfer:function(b){ if(!rt.spiOn) rt.note('SPI.begin() chaqirilmagan.'); b&=255; var miso=0xFF; for(var i=0;i<rt.parts.length;i++){ var pt=rt.parts[i]; if(pt.onSpi){ var r=pt.onSpi(b,rt,spiSet); if(r!=null) miso=r; } } rt.spiLog.push({t:rt.t,mosi:b,miso:miso,mode:spiSet.mode,order:spiSet.order}); if(rt.spiLog.length>2000) rt.spiLog.shift(); rt.t+=8/(spiSet.clk||4e6)*1000; return miso; },
+transfer:function(b){ if(!rt.spiOn) rt.note('SPI.begin() не вызван.'); b&=255; var miso=0xFF; for(var i=0;i<rt.parts.length;i++){ var pt=rt.parts[i]; if(pt.onSpi){ var r=pt.onSpi(b,rt,spiSet); if(r!=null) miso=r; } } rt.spiLog.push({t:rt.t,mosi:b,miso:miso,mode:spiSet.mode,order:spiSet.order}); if(rt.spiLog.length>2000) rt.spiLog.shift(); rt.t+=8/(spiSet.clk||4e6)*1000; return miso; },
 transfer16:function(w){ var h=A.SPI.transfer((w>>8)&255), l=A.SPI.transfer(w&255); return (h<<8)|l; }
 };
-A.__new=function(cls){ var args=Array.prototype.slice.call(arguments,1); var f=rt.classes[cls]||CLASSF[cls]; if(!f) throw new RtErr(cls+' В этом симуляторе его нет.'); return f(rt,args,A); };
+A.__new=function(cls){ var args=Array.prototype.slice.call(arguments,1); var f=rt.classes[cls]||CLASSF[cls]; if(!f) throw new RtErr(cls+' — такого класса в этом симуляторе нет.'); return f(rt,args,A); };
 return A;
 };
 function rev8(v){ var r=0; for(var i=0;i<8;i++) if(v&(1<<i)) r|=1<<(7-i); return r; }
@@ -1031,9 +1031,9 @@ function circ(x0,y0,r,c,fill){ for(var y=-r;y<=r;y++) for(var x=-r;x<=r;x++){ va
 function tri(x0,y0,x1,y1,x2,y2,c,fill){ if(!fill){ line(x0,y0,x1,y1,c); line(x1,y1,x2,y2,c); line(x2,y2,x0,y0,c); return; } var minY=Math.min(y0,y1,y2),maxY=Math.max(y0,y1,y2); for(var y=minY;y<=maxY;y++){ var xs=[]; [[x0,y0,x1,y1],[x1,y1,x2,y2],[x2,y2,x0,y0]].forEach(function(e){ var ya=e[1],yb=e[3]; if((y>=Math.min(ya,yb))&&(y<=Math.max(ya,yb))&&ya!==yb) xs.push(e[0]+(y-ya)*(e[2]-e[0])/(yb-ya)); }); if(xs.length>=2){ var a1=Math.min.apply(null,xs),b1=Math.max.apply(null,xs); hl(Math.round(a1),y,Math.round(b1)-Math.round(a1)+1,c); } } }
 function ch(c){ if(c===10){ st.x=0; st.y+=8*st.sz; return; } if(c===13) return; if(st.wrap&&st.x+6*st.sz>W){ st.x=0; st.y+=8*st.sz; } var g=glyph(c>126?63:c); for(var cx=0;cx<6;cx++){ var col=cx<5?g[cx]:0; for(var cy=0;cy<8;cy++){ var on=(col>>cy)&1; if(on||st.bg>=0){ var cc=on?st.fg:st.bg; for(var a1=0;a1<st.sz;a1++) for(var b1=0;b1<st.sz;b1++) px(st.x+cx*st.sz+a1,st.y+cy*st.sz+b1,cc); } } } st.x+=6*st.sz; }
 function txt(v,a){ var s=fmtNum(v,a); if(p) p.texts.push({x:st.x,y:st.y,sz:st.sz,s:s}); for(var i=0;i<s.length;i++) ch(s.charCodeAt(i)); return s.length; }
-function splash(){ fb.fill(0); var sx=st.x,sy=st.y,sz=st.sz; st.sz=2; st.x=16; st.y=20; var s='ADAFRUIT'; for(var i=0;i<s.length;i++) ch(s.charCodeAt(i)); st.sz=1; st.x=28; st.y=44; s='splash ekran'; for(var i=0;i<s.length;i++) ch(s.charCodeAt(i)); for(var x=0;x<W;x++){ px(x,0,1); px(x,H-1,1); } st.x=sx; st.y=sy; st.sz=sz; }
+function splash(){ fb.fill(0); var sx=st.x,sy=st.y,sz=st.sz; st.sz=2; st.x=16; st.y=20; var s='ADAFRUIT'; for(var i=0;i<s.length;i++) ch(s.charCodeAt(i)); st.sz=1; st.x=28; st.y=44; s='splash-экран'; for(var i=0;i<s.length;i++) ch(s.charCodeAt(i)); for(var x=0;x<W;x++){ px(x,0,1); px(x,H-1,1); } st.x=sx; st.y=sy; st.sz=sz; }
 return {
-begin:function(vcc,addr){ addr=addr==null?0x3C:addr; p=findPart(rt,'oled',function(q){return q.cfg.addr===addr;}); rt.t+=5; if(!p){ var q=findPart(rt,'oled'); rt.note('OLED: '+hex2(addr)+' Нет дисплея в адресе'+(q?' (sxemadagi OLED manzili '+hex2(q.cfg.addr)+')':'')+' — begin() false qaytardi.'); return false; } st.ok=true; p.api=true; splash(); p.texts=[]; return true; },
+begin:function(vcc,addr){ addr=addr==null?0x3C:addr; p=findPart(rt,'oled',function(q){return q.cfg.addr===addr;}); rt.t+=5; if(!p){ var q=findPart(rt,'oled'); rt.note('OLED: '+hex2(addr)+' — по этому адресу нет дисплея'+(q?' (адрес OLED на схеме '+hex2(q.cfg.addr)+')':'')+' — begin() вернул false.'); return false; } st.ok=true; p.api=true; splash(); p.texts=[]; return true; },
 clearDisplay:function(){ fb.fill(0); if(p) p.texts=[]; }, display:function(){ if(!p) return; p.shown.set(fb); p.flips++; p.dirty=1; rt.t+=W*H/8*0.0025*10; },
 drawPixel:function(x,y,c){ px(x,y,c); }, getPixel:function(x,y){ return (x>=0&&y>=0&&x<W&&y<H)?fb[y*W+x]:0; },
 drawLine:function(a,b,c,d,e){ line(a,b,c,d,e); }, drawFastHLine:function(x,y,w,c){ hl(x,y,w,c); }, drawFastVLine:function(x,y,h,c){ vl(x,y,h,c); },
@@ -1059,7 +1059,7 @@ me.render=function(rt){ var o=rt.pins[cfg.pin], v=0; if(o&&o.mode===1){ v=o.pwm>
 me.val=function(rt){ var o=rt.pins[cfg.pin]; return o&&o.mode===1?(o.pwm>=0?o.pwm/255:o.out):0; };
 return me; };
 PARTS.btn=function(cfg){ var me={type:'btn',cfg:cfg}; var pull=cfg.pull||'up';
-me.el=svgEl('<div class="ap-part ap-btn"><button type="button" class="ap-push" aria-label="'+esc(cfg.label||'Tugma')+'"><i></i></button><span>'+esc(cfg.label||('Tugma D'+cfg.pin))+'</span></div>');
+me.el=svgEl('<div class="ap-part ap-btn"><button type="button" class="ap-push" aria-label="'+esc(cfg.label||'Кнопка')+'"><i></i></button><span>'+esc(cfg.label||('Кнопка D'+cfg.pin))+'</span></div>');
 var b=me.el.querySelector('button'); me.rt=null;
 function set(d){ if(!me.rt) return; var o=me.rt.P(cfg.pin); o.inp=d?(pull==='up'?0:1):null; o.idle=pull==='down'?0:null; b.classList.toggle('on',!!d); me.rt.pinChange(cfg.pin,'in'); }
 b.addEventListener('pointerdown',function(e){ e.preventDefault(); set(true); }); ['pointerup','pointerleave','pointercancel'].forEach(function(ev){ b.addEventListener(ev,function(){ if(b.classList.contains('on')) set(false); }); });
@@ -1100,10 +1100,10 @@ function boardSvg(board,used){
 if(board==='esp32'){ var pins=used&&used.length?used:[2,4,5,13,14,18,19,21,22,23,25,26,27,32,33]; var w=40+pins.length*30; var h='<svg viewBox="0 0 '+w+' 96"><rect x="1" y="1" width="'+(w-2)+'" height="94" rx="8" fill="#1c1c22" stroke="#3a3a48"/><rect x="'+(w/2-40)+'" y="30" width="80" height="40" rx="3" fill="#b8bcc4"/><text x="'+(w/2)+'" y="54" font-size="10" text-anchor="middle" fill="#222" font-family="monospace">ESP32-WROOM</text>';
 pins.forEach(function(p,i){ h+='<rect class="pn" data-p="'+p+'" x="'+(24+i*30)+'" y="8" width="16" height="12" rx="2"/><text x="'+(32+i*30)+'" y="30" font-size="8" text-anchor="middle" fill="#c9d2dc" font-family="monospace">'+p+'</text>'; });
 return h+'<circle class="ld" cx="16" cy="80" r="4"/><text x="24" y="84" font-size="8" fill="#9aa" font-family="monospace">GPIO2</text><text x="'+(w-10)+'" y="88" font-size="9" fill="#9aa" text-anchor="end" font-family="monospace">ESP32 DevKit</text></svg>'; }
-var h='<svg viewBox="0 0 520 120"><rect x="1" y="1" width="518" height="118" rx="10" fill="#0e5a6b" stroke="#2b8ca0"/><rect x="0" y="44" width="34" height="34" fill="#9aa3ad"/><rect x="0" y="86" width="26" height="24" fill="#222"/><text x="300" y="70" font-size="18" fill="#cfeff5" font-family="Space Grotesk,sans-serif" font-weight="700">ARDUINO UNO (полное приложение)</text><text x="300" y="86" font-size="9" fill="#9fd6e0" font-family="monospace">ATmega328P · 16 МГц</text><rect x="190" y="56" width="90" height="26" rx="2" fill="#1a1a1a"/>';
+var h='<svg viewBox="0 0 520 120"><rect x="1" y="1" width="518" height="118" rx="10" fill="#0e5a6b" stroke="#2b8ca0"/><rect x="0" y="44" width="34" height="34" fill="#9aa3ad"/><rect x="0" y="86" width="26" height="24" fill="#222"/><text x="300" y="70" font-size="18" fill="#cfeff5" font-family="Space Grotesk,sans-serif" font-weight="700">ARDUINO UNO</text><text x="300" y="86" font-size="9" fill="#9fd6e0" font-family="monospace">ATmega328P · 16 MHz</text><rect x="190" y="56" width="90" height="26" rx="2" fill="#1a1a1a"/>';
 for(var d=13;d>=0;d--){ var x=150+(13-d)*25; h+='<rect class="pn" data-p="'+d+'" x="'+x+'" y="8" width="14" height="12" rx="2"/><text x="'+(x+7)+'" y="31" font-size="8.5" text-anchor="middle" fill="#cfeff5" font-family="monospace">'+([3,5,6,9,10,11].indexOf(d)>=0?'~':'')+d+'</text>'; }
 for(var a=0;a<6;a++){ var x=360+a*25; h+='<rect class="pn" data-p="'+(14+a)+'" x="'+x+'" y="100" width="14" height="12" rx="2"/><text x="'+(x+7)+'" y="96" font-size="8.5" text-anchor="middle" fill="#cfeff5" font-family="monospace">A'+a+'</text>'; }
-h+='<text x="200" y="108" font-size="8.5" fill="#cfeff5" font-family="monospace">5В ГНД</text><circle class="ld" cx="120" cy="40" r="4"/><text x="104" y="43" font-size="8" fill="#cfeff5" font-family="monospace">L (всего)</text><circle class="tx" cx="120" cy="54" r="4"/><text x="98" y="57" font-size="8" fill="#cfeff5" font-family="monospace">TX</text><circle cx="120" cy="68" r="4" fill="#4ADE80"/><text x="98" y="71" font-size="8" fill="#cfeff5" font-family="monospace">ON</text>';
+h+='<text x="200" y="108" font-size="8.5" fill="#cfeff5" font-family="monospace">5V GND</text><circle class="ld" cx="120" cy="40" r="4"/><text x="104" y="43" font-size="8" fill="#cfeff5" font-family="monospace">L</text><circle class="tx" cx="120" cy="54" r="4"/><text x="98" y="57" font-size="8" fill="#cfeff5" font-family="monospace">TX</text><circle cx="120" cy="68" r="4" fill="#4ADE80"/><text x="98" y="71" font-size="8" fill="#cfeff5" font-family="monospace">ON</text>';
 return h+'</svg>'; }
 function mount(id,cfg){
 css(); var root=typeof id==='string'?document.getElementById(id):id; if(!root) return;
@@ -1112,9 +1112,9 @@ var code0=(kodS?kodS.textContent:'').replace(/^\s*\n/,'').replace(/\s+$/,'')+'\n
 var key='mk26:'+(root.id||'ard'); var saved=null; try{ saved=localStorage.getItem(key); }catch(e){}
 var rt=new Runtime(cfg.board); if(cfg.classes) for(var k in cfg.classes) rt.classes[k]=cfg.classes[k];
 root.classList.add('ard');
-var html='<div class="a-head"><span class="a-badge">'+(cfg.badge||(cfg.board==='esp32'?'ESP32 simulyatori':'Arduino simulyatori'))+'</span><span class="a-title">'+(cfg.title||'')+'</span></div>'+(cfg.desc?'<p class="a-desc">'+cfg.desc+'</p>':'')+
-'<div class="a-grid"><div><textarea spellcheck="false" aria-label="Arduino kodi" rows="'+(cfg.rows||16)+'"></textarea></div><div class="a-hw">'+(cfg.noBoard?'':'<div class="a-board">'+boardSvg(cfg.board,cfg.espPins)+'</div>')+'<div class="a-parts"></div>'+(cfg.serial===false?'':'<div class="a-ser"><div class="a-sh">:ik-terminal: Serial Monitor <span class="a-baud"></span><button type="button" class="btn sm a-clr" style="margin-left:auto;padding:2px 8px">Tozalash</button></div><pre></pre>'+(cfg.serialIn?'<div class="a-sin"><input type="text" placeholder="Plataga yuboriladigan matn…" aria-label="Serial kiritish"><button type="button" class="btn sm a-send">Yuborish</button></div>':'')+'</div>')+'</div></div>'+
-'<div class="a-bar"><button type="button" class="btn sm primary a-run">:ik-ijro: Ishga tushirish</button><button type="button" class="btn sm a-stop" disabled>:ik-toxta: To‘xtatish</button>'+(cfg.tests?'<button type="button" class="btn sm a-chk">:ik-tekshir: Tekshirish</button>':'')+(yS?'<button type="button" class="btn sm a-sol">:ik-yechim: Yechim</button>':'')+'<button type="button" class="btn sm a-rst">:ik-takror: Asl kod</button><span class="a-time"></span></div><div class="a-notes"></div><div class="a-st">Kodni o‘zgartiring va «Ishga tushirish» tugmasini bosing.</div><div class="a-tests"></div>';
+var html='<div class="a-head"><span class="a-badge">'+(cfg.badge||(cfg.board==='esp32'?'Симулятор ESP32':'Симулятор Arduino'))+'</span><span class="a-title">'+(cfg.title||'')+'</span></div>'+(cfg.desc?'<p class="a-desc">'+cfg.desc+'</p>':'')+
+'<div class="a-grid"><div><textarea spellcheck="false" aria-label="Arduino kodi" rows="'+(cfg.rows||16)+'"></textarea></div><div class="a-hw">'+(cfg.noBoard?'':'<div class="a-board">'+boardSvg(cfg.board,cfg.espPins)+'</div>')+'<div class="a-parts"></div>'+(cfg.serial===false?'':'<div class="a-ser"><div class="a-sh">:ik-terminal: Serial Monitor <span class="a-baud"></span><button type="button" class="btn sm a-clr" style="margin-left:auto;padding:2px 8px">Очистить</button></div><pre></pre>'+(cfg.serialIn?'<div class="a-sin"><input type="text" placeholder="Plataga yuboriladigan matn…" aria-label="Serial kiritish"><button type="button" class="btn sm a-send">Отправить</button></div>':'')+'</div>')+'</div></div>'+
+'<div class="a-bar"><button type="button" class="btn sm primary a-run">:ik-ijro: Запустить</button><button type="button" class="btn sm a-stop" disabled>:ik-toxta: Остановить</button>'+(cfg.tests?'<button type="button" class="btn sm a-chk">:ik-tekshir: Проверить</button>':'')+(yS?'<button type="button" class="btn sm a-sol">:ik-yechim: Решение</button>':'')+'<button type="button" class="btn sm a-rst">:ik-takror: Исходный код</button><span class="a-time"></span></div><div class="a-notes"></div><div class="a-st">Измените код и нажмите «Запустить».</div><div class="a-tests"></div>';
 var kods=Array.prototype.slice.call(root.querySelectorAll('script'));
 root.innerHTML=html; kods.forEach(function(s){ root.appendChild(s); });
 var ta=root.querySelector('textarea'); ta.value=saved||code0;
@@ -1131,18 +1131,18 @@ if(pre){ var s=rt.ser; if(pre.textContent.length!==s.length){ pre.textContent=s.
 tm.textContent='millis() = '+Math.floor(rt.t); if(cfg.onRender) cfg.onRender(rt,api); }
 function loopRender(){ render(); if(running) raf=requestAnimationFrame(loopRender); }
 function errMsg(e,js){
-if(e instanceof CErr) return ':ik-xato: <b>Kompilyatsiya xatosi'+(e.line?' ('+e.line+'-qator)':'')+':</b> '+esc(e.msg);
+if(e instanceof CErr) return ':ik-xato: <b>Ошибка компиляции'+(e.line?' ('+e.line+'-я строка)':'')+':</b> '+esc(e.msg);
 var m=String(e&&e.message||e), ln='';
-var mm=/<anonymous>:(\d+):/.exec(e&&e.stack||''); if(mm&&LINEOFF!=null){ var L=+mm[1]-LINEOFF-USER_OFF; if(L>0) ln=' ('+L+'-qator)'; }
-if(e instanceof RtErr) return ':ik-xato: <b>Ishlash vaqtidagi xato'+ln+':</b> '+esc(e.msg);
+var mm=/<anonymous>:(\d+):/.exec(e&&e.stack||''); if(mm&&LINEOFF!=null){ var L=+mm[1]-LINEOFF-USER_OFF; if(L>0) ln=' ('+L+'-я строка)'; }
+if(e instanceof RtErr) return ':ik-xato: <b>Ошибка времени выполнения'+ln+':</b> '+esc(e.msg);
 var r;
-if((r=/^(\w+) is not defined/.exec(m))) return ':ik-xato: <b>Xato'+ln+':</b> «'+esc(r[1])+'не объявлено. Проверьте название (в отличие от больших и малых букв) или объявите переменную. Этот симулятор поддерживает основные функции Arduino и библиотеки в классе.';
-if((r=/(\S+) is not a function/.exec(m))) return ':ik-xato: <b>Xato'+ln+':</b> «'+esc(r[1])+'не является функцией/методом или его нет в симуляторе.';
-if(/Cannot read prop|undefined \(reading/.test(m)) return ':ik-xato: <b>Xato'+ln+':</b> mavjud bo‘lmagan qiymatga murojaat (massiv chegarasidan chiqish yoki obyekt yaratilmagan bo‘lishi mumkin).';
-if(/already been declared/.test(m)) return ':ik-xato: <b>Kompilyatsiya xatosi:</b> bitta nom ikki marta e’lon qilingan: '+esc(m.replace(/^Identifier /,'').replace(/ has already been declared/,''));
-if(e instanceof SyntaxError) return ':ik-xato: <b>Sintaksis xatosi:</b> kod tuzilishini tekshiring (qavslar, «;», operatorlar, funksiya sarlavhasi). Tafsilot: '+esc(m);
-if(/Assignment to constant/.test(m)) return ':ik-xato: <b>Xato'+ln+':</b> const o‘zgaruvchi qiymatini o‘zgartirib bo‘lmaydi.';
-return ':ik-xato: <b>Xato'+ln+':</b> '+esc(m);
+if((r=/^(\w+) is not defined/.exec(m))) return ':ik-xato: <b>Неверно'+ln+':</b> «'+esc(r[1])+'» не объявлено. Проверьте имя (регистр важен) или объявите переменную. Этот симулятор поддерживает основные функции Arduino и библиотеки из урока.';
+if((r=/(\S+) is not a function/.exec(m))) return ':ik-xato: <b>Неверно'+ln+':</b> «'+esc(r[1])+'» — не функция/метод или отсутствует в этом симуляторе.';
+if(/Cannot read prop|undefined \(reading/.test(m)) return ':ik-xato: <b>Неверно'+ln+':</b> обращение к несуществующему значению (возможно, выход за границы массива или объект не создан).';
+if(/already been declared/.test(m)) return ':ik-xato: <b>Ошибка компиляции:</b> одно имя объявлено дважды: '+esc(m.replace(/^Identifier /,'').replace(/ has already been declared/,''));
+if(e instanceof SyntaxError) return ':ik-xato: <b>Синтаксическая ошибка:</b> проверьте структуру кода (скобки, «;», операторы, заголовок функции). Подробности: '+esc(m);
+if(/Assignment to constant/.test(m)) return ':ik-xato: <b>Неверно'+ln+':</b> значение const-переменной изменить нельзя.';
+return ':ik-xato: <b>Неверно'+ln+':</b> '+esc(m);
 }
 var USER_OFF=3;
 async function exec(fast,tEnd,scen){
@@ -1160,28 +1160,28 @@ while(true){ rt.gn=0; await fns.loop(); rt.t+=0.01; n++; if(fast&&rt.t>=rt.tEnd)
 async function run(){
 if(running) stop(); var myRt=rt;
 running=true; root.querySelector('.a-run').disabled=true; root.querySelector('.a-stop').disabled=false; tests.innerHTML='';
-status(':ik-ijro: Ishlamoqda… (kod real vaqtda bajariladi; tugma, slayderlar bilan o‘zaro ta’sir qiling)');
+status(':ik-ijro: Работает… (код выполняется в реальном времени; взаимодействуйте кнопками и ползунками)');
 raf=requestAnimationFrame(loopRender);
-try{ await exec(false); status(':ik-ok: Dastur tugadi.','ok'); }
-catch(e){ if(e===STOP) status('To‘xtatildi. millis() = '+Math.floor(rt.t)+' ms.'); else { status(errMsg(e),'err'); if(!(e instanceof CErr||e instanceof RtErr||e instanceof SyntaxError||e instanceof ReferenceError||e instanceof TypeError)) console.error(e); } }
+try{ await exec(false); status(':ik-ok: Программа завершилась.','ok'); }
+catch(e){ if(e===STOP) status('Остановлено. millis() = '+Math.floor(rt.t)+' ms.'); else { status(errMsg(e),'err'); if(!(e instanceof CErr||e instanceof RtErr||e instanceof SyntaxError||e instanceof ReferenceError||e instanceof TypeError)) console.error(e); } }
 running=false; root.querySelector('.a-run').disabled=false; root.querySelector('.a-stop').disabled=true; cancelAnimationFrame(raf); render();
 }
 function stop(){ rt.stopped=true; }
 async function check(){
 if(running){ stop(); await new Promise(function(r){ setTimeout(r,60); }); }
-var T=cfg.tests||[], ok=0, h=''; root.querySelector('.a-chk').disabled=true; status(':ik-kutish: Tekshirilmoqda (virtual vaqtda tez ishga tushiriladi)…'); tests.innerHTML='';
+var T=cfg.tests||[], ok=0, h=''; root.querySelector('.a-chk').disabled=true; status(':ik-kutish: Проверка (быстрый запуск в виртуальном времени)…'); tests.innerHTML='';
 for(var i=0;i<T.length;i++){
 var t=T[i], res;
 try{ if(t.pre) t.pre(api); await exec(true,t.ms||3000,t.scen); res=t.check(api); }
-catch(e){ if(e===DONE){ try{ res=t.check(api); }catch(e2){ res='Tekshiruvda xato: '+e2.message; } } else { res=errMsg(e).replace(/:ik-xato: /,''); } }
+catch(e){ if(e===DONE){ try{ res=t.check(api); }catch(e2){ res='Ошибка при проверке: '+e2.message; } } else { res=errMsg(e).replace(/:ik-xato: /,''); } }
 render();
 if(typeof res!=="string"&&res){ ok++; h+='<div class="p">✓ '+esc(t.nom)+'</div>'; } else h+='<div class="f">✗ '+esc(t.nom)+(typeof res==='string'?' — '+res:'')+'</div>';
 tests.innerHTML=h;
 }
 root.querySelector('.a-chk').disabled=false;
-if(ok===T.length){ status(':ik-tabrik: Barcha talablar bajarildi! '+(cfg.xp?'<span class="xp">+'+cfg.xp+' XP</span>':''),'ok'); }
-else status(':ik-ogoh: '+ok+'/'+T.length+' Прочитайте сообщения, исправьте код и перепроверьте.','err');
-try{ if(window.KG&&window.KG.setScore) window.KG.setScore('ard-'+(root.id||''),ok,T.length,cfg.title?String(cfg.title).replace(/<[^>]+>/g,''):'Arduino topshiriq'); }catch(e){}
+if(ok===T.length){ status(':ik-tabrik: Все требования выполнены! '+(cfg.xp?'<span class="xp">+'+cfg.xp+' XP</span>':''),'ok'); }
+else status(':ik-ogoh: '+ok+'/'+T.length+' — столько требований выполнено. Прочитайте сообщения, исправьте код и проверьте снова.','err');
+try{ if(window.KG&&window.KG.setScore) window.KG.setScore('ard-'+(root.id||''),ok,T.length,cfg.title?String(cfg.title).replace(/<[^>]+>/g,''):'Задание Arduino'); }catch(e){}
 }
 var api={ rt:rt, get t(){ return rt.t; }, get ser(){ return rt.ser; }, part:function(type,i){ var c=0; for(var k=0;k<rt.parts.length;k++){ if(rt.parts[k].type===type){ if(c===(i||0)) return rt.parts[k]; c++; } } return null; },
 lcd:function(r){ var p=api.part('lcd'); return p?p.text(r):''; }, pin:function(p){ var o=rt.pins[p]; return o?o.out:0; }, mode:function(p){ var o=rt.pins[p]; return o?o.mode:-1; }, pwm:function(p){ var o=rt.pins[p]; return o?o.pwm:-1; },
@@ -1190,9 +1190,9 @@ press:function(p,d){ var o=rt.P(p); var bt=null; rt.parts.forEach(function(q){ i
 analog:function(p,v){ rt.P(p).ain=v/1023; }, send:function(x){ rt.sin+=x; }, i2cLog:function(){ return rt.i2cLog; }, spiLog:function(){ return rt.spiLog; }, notes:function(){ return rt.notes; } };
 root.querySelector('.a-run').addEventListener('click',function(){ run(); });
 root.querySelector('.a-stop').addEventListener('click',stop);
-root.querySelector('.a-rst').addEventListener('click',function(){ if(confirm('Вернуть код в исходное состояние? Ваши изменения будут удалены.')){ ta.value=code0; try{ localStorage.removeItem(key); }catch(e){} } });
+root.querySelector('.a-rst').addEventListener('click',function(){ if(confirm('Вернуть исходный код? Ваши изменения пропадут.')){ ta.value=code0; try{ localStorage.removeItem(key); }catch(e){} } });
 var cb=root.querySelector('.a-chk'); if(cb) cb.addEventListener('click',check);
-var sb=root.querySelector('.a-sol'); if(sb) sb.addEventListener('click',function(){ if(confirm('Попробуйте сначала сами! Вы хотите, чтобы решение было отображено? (Ваш код будет заменен).')){ ta.value=yS.textContent.replace(/^\s*\n/,'').replace(/\s+$/,'')+'\n'; try{ localStorage.setItem(key,ta.value); }catch(e){} } });
+var sb=root.querySelector('.a-sol'); if(sb) sb.addEventListener('click',function(){ if(confirm('Сначала попробуйте сами! Все равно показать решение? (Ваш код будет заменен.)')){ ta.value=yS.textContent.replace(/^\s*\n/,'').replace(/\s+$/,'')+'\n'; try{ localStorage.setItem(key,ta.value); }catch(e){} } });
 var cl=root.querySelector('.a-clr'); if(cl) cl.addEventListener('click',function(){ rt.ser=''; if(pre) pre.textContent=''; });
 var snd=root.querySelector('.a-send'); if(snd){ var inp=root.querySelector('.a-sin input'); function send(){ rt.sin+=inp.value+'\n'; rt.out(''); inp.value=''; } snd.addEventListener('click',send); inp.addEventListener('keydown',function(e){ if(e.key==='Enter') send(); }); }
 attach(); render();
@@ -1206,14 +1206,14 @@ window[NS]={tokenize:tokenize,mount:mount,translate:translate,PARTS:PARTS,CLASSF
   <h2>Ключевые понятия</h2>
   <div class="w-flip" data-title="8 терминов"><script type="application/json">
   [
-   {"t":"Adafruit_SSD1306","d":"SSD1306 kontrolleri uchun kutubxona. Obyekt: <code>Adafruit_SSD1306 display(128, 64, &amp;Wire, -1);</code> (−1 — reset pini ishlatilmaydi)."},
-   {"t":"Adafruit GFX","d":"Общая графическая библиотека: функции линии, формы, текста, битмапа. Библиотека SSD1306 наследует её."},
-   {"t":"Koordinata tizimi","d":"(0, 0) — chap yuqori burchak; x: 0…127 o‘ngga, y: 0…63 pastga."},
-   {"t":"Kadr (frame)","d":"Ekranning bitta to‘liq tasviri: clearDisplay() → chizish → display()."},
+   {"t":"Adafruit_SSD1306","d":"Библиотека для контроллера SSD1306. Объект: <code>Adafruit_SSD1306 display(128, 64, &amp;Wire, -1);</code> (−1 — пин reset не используется)."},
+   {"t":"Adafruit GFX","d":"Общая графическая библиотека: функции линий, фигур, текста, битмапов. Библиотека SSD1306 наследуется от неё."},
+   {"t":"Система координат","d":"(0, 0) — левый верхний угол; x: 0…127 вправо, y: 0…63 вниз."},
+   {"t":"Кадр (frame)","d":"Один полный кадр экрана: clearDisplay() → рисование → display()."},
    {"t":"setTextSize(n)","d":"Масштаб шрифта: 1 → 6×8, 2 → 12×16, 3 → 18×24 пикселя на символ."},
-   {"t":"Progress-bar","d":"Заполненный прямоугольник (drawRect + fillRect), ширина которого пропорциональна величине внутри контурного ."},
-   {"t":"Bitmap","d":"Байтовый массив изображения: каждый ряд (en + 7) / 8 байтов, каждый бит один пиксель, MSB слева."},
-   {"t":"invertDisplay()","d":"Обратный цвет всего экрана (белый чёрный) без изменения буфера, удобное для предупреждения."}
+   {"t":"Индикатор выполнения (Progress bar)","d":"Заполненный прямоугольник внутри контурного, шириной пропорционально значению (drawRect + fillRect)."},
+   {"t":"Растровое изображение (Bitmap)","d":"Байтовый массив картинки: каждая строка (ширина + 7) / 8 байт, каждый бит — пиксель, MSB слева."},
+   {"t":"invertDisplay()","d":"Инвертирует цвета всего экрана (белый ↔ чёрный) без изменения буфера — удобно для предупреждений."}
   ]
   </script></div>
 </section>
@@ -1237,7 +1237,7 @@ window[NS]={tokenize:tokenize,mount:mount,translate:translate,PARTS:PARTS,CLASSF
   </tbody></table></div>
   <div class="callout warn"><span class="ct">Внимание</span><p>На одних OLED-модулях порядок выводов <b>VCC, GND, SCL, SDA</b>, на других — <b>GND, VCC, SCL, SDA</b>. Перед подключением прочитайте надписи на плате: перепутанное питание может вывести модуль из строя.</p></div>
   <div class="w-order" data-title="Порядок выполнения" data-desc="Восстановите порядок отрисовки одного кадра."><script type="application/json">
-  ["display.begin(SSD1306_SWITCHCAPVCC, 0x3C) — bir marta, setup() da","display.clearDisplay() — buferni tozalash","Параметры текста: setTextSize, setTextColor и setCursor","Рисование: print, drawRect, fillRect, drawLine ...","display.display() — buferni ekranga yuborish"]
+  ["display.begin(SSD1306_SWITCHCAPVCC, 0x3C) — один раз, в setup()","display.clearDisplay() — очистка буфера","Параметры текста: setTextSize, setTextColor, setCursor","Рисование: print, drawRect, fillRect, drawLine …","display.display() — отправка буфера на экран"]
   </script></div>
 </section>
 
@@ -1280,10 +1280,10 @@ void loop() {
   delay(100);
 }</pre>
   <div class="w-tf" data-title="Разминка: 4 мысли"><script type="application/json">
-  [{"s":"Ширина слова ADU в текстовом размере 2 составляет 36 пикселей.","a":true,"e":"3 belgi × 12 piksel = 36."},
-   {"s":"fillRect(0, 0, 10, 10, SSD1306_WHITE) chap pastki burchakni bo‘yaydi.","a":false,"e":"(0, 0) — chap yuqori burchak; y pastga o‘sadi."},
-   {"s":"clearDisplay() ekranni darhol tozalaydi.","a":false,"e":"Faqat buferni tozalaydi; ekran display() dan keyin yangilanadi."},
-   {"s":"Для 16х16 битмапа требуется 32 байта.","a":true,"e":"Har qator 2 bayt × 16 qator = 32 bayt."}]
+  [{"s":"При размере текста 2 ширина слова «ADU» — 36 пикселей.","a":true,"e":"3 символа × 12 пикселей = 36."},
+   {"s":"fillRect(0, 0, 10, 10, SSD1306_WHITE) закрашивает левый нижний угол.","a":false,"e":"(0, 0) — левый верхний угол; y растёт вниз."},
+   {"s":"clearDisplay() сразу очищает экран.","a":false,"e":"Очищается только буфер; экран обновится после display()."},
+   {"s":"Для битмапа 16×16 нужно 32 байта.","a":true,"e":"Каждая строка 2 байта × 16 строк = 32 байта."}]
   </script></div>
 </section>
 
@@ -1330,16 +1330,16 @@ void loop() {
   </div>
   <script>
   (function(){ var A=window.a13ARD; if(!A) return;
-    A.mount('a13-n',{title:'Образец: размеры текста',rows:22,parts:[{t:'oled',addr:0x3C}],
-      tests:[{nom:'Обновлен экран и есть 3 записи',ms:300,check:function(io){ var p=io.part('oled'); return (p.flips>0&&p.texts.length===3)||'display() yoki yozuvlar yetishmaydi'; }}]});
+    A.mount('a13-n',{title:'Пример: размеры текста',rows:22,parts:[{t:'oled',addr:0x3C}],
+      tests:[{nom:'Экран обновлён, есть 3 надписи',ms:300,check:function(io){ var p=io.part('oled'); return (p.flips>0&&p.texts.length===3)||'не хватает display() или надписей'; }}]});
   })();
   </script>
 
   <h3>Эксперименты: сначала прогноз, затем проверка</h3>
   <div class="w-trials" data-title="Секреты OLED"><script type="application/json">
-  [{"t":"display() siz","task":"<p>Namunadan <code>display.display();</code> qatorini o‘chiring.</p>","predict":{"q":"Что будет на экране?","o":["Hammasi chiqadi","Ничего (или старое изображение)","Только первая запись","Xato chiqadi"],"a":1},"result":"Ekran o‘zgarmaydi.","why":"Функции рисования записываются только в буфер RAM.","more":"Real platada begin() dan keyin bufer Adafruit «splash» tasvirini saqlaydi — clearDisplay() siz display() qilsangiz, u ko‘rinadi."},
-   {"t":"Noto‘g‘ri manzil","task":"<p><code>0x3C</code> (порядок введения <code>0x3D</code> заменить на</p>","predict":{"q":"Natija?","o":["Ekran ishlayveradi","begin() false qaytaradi, Serial’da «OLED topilmadi»","Использовать только половину экрана","Изображение перевернуто"],"a":1},"result":"Не найдено OLED и программа будет остановлена.","why":"В I2C устройство отвечает только на свой адрес.","more":"На некоторых модулях можно изменить местоположение на 0x3D, переместив резистор сзади."},
-   {"t":"Если текст внешний","task":"<pre class=\"code\">display.setTextSize(2);\ndisplay.setCursor(100, 0);\ndisplay.print(\"ABC\");</pre>","predict":{"q":"Как получится ABC?","o":["Kesilib qoladi","AB вверху, C в следующем ряду","Выходит с левого края","Umuman chiqmaydi"],"a":1},"result":"Автоматический переход в очередь (wrap): не содержащие символы продолжают следующий ряд.","why":"GFX’da setTextWrap(true) sukut bo‘yicha yoqilgan.","more":"setTextWrap(false) bilan belgilar chetdan kesiladi."}]
+  [{"t":"Без display()","task":"<p>Удалите из примера строку <code>display.display();</code>.</p>","predict":{"q":"Что будет на экране?","o":["Выводится всё","Ничего (или старая картинка)","Только первая надпись","Возникнет ошибка"],"a":1},"result":"Экран не меняется.","why":"Функции рисования пишут только в буфер в RAM.","more":"На настоящей плате после begin() в буфере лежит «splash»-картинка Adafruit — если вызвать display() без clearDisplay(), она появится."},
+   {"t":"Неверный адрес","task":"Замените <p><code>0x3C</code> на <code>0x3D</code>.</p>","predict":{"q":"Результат?","o":["Экран продолжает работать","begin() вернёт false, в Serial «OLED topilmadi»","Работает только половина экрана","Картинка выйдет инвертированной"],"a":1},"result":"«OLED topilmadi», и программа останавливается.","why":"В I2C устройство отвечает только на свой адрес.","more":"На некоторых модулях адрес можно изменить на 0x3D, перепаяв резистор на обратной стороне."},
+   {"t":"Если текст выходит за край","task":"<pre class=\"code\">display.setTextSize(2);\ndisplay.setCursor(100, 0);\ndisplay.print(\"ABC\");</pre>","predict":{"q":"Как выведется «ABC»?","o":["Обрежется","«AB» сверху, «C» на следующей строке","Выйдет слева, «обогнув» край экрана","Вообще не выводится"],"a":1},"result":"Автоперенос (wrap): не поместившиеся символы продолжаются на следующей строке.","why":"В GFX setTextWrap(true) включён по умолчанию.","more":"При setTextWrap(false) символы обрезаются у края."}]
   </script></div>
 </section>
 
@@ -1390,9 +1390,9 @@ void loop() {
   </div>
   <script>
   (function(){ var A=window.a13ARD; if(!A) return;
-    A.mount('a13-t1',{title:'1 . Надпись в рамке и центре',desc:'Butun ekran bo‘ylab ramka va aniq markazda size 2 bilan <code>ADU</code>: x = (128 − 3×12) / 2, y = (64 − 16) / 2.',xp:10,rows:20,serial:false,parts:[{t:'oled',addr:0x3C}],
-      tests:[{nom:'Рама: 4 угла и краев , которые будут гореть',ms:300,check:function(io){ var p=io.part('oled'); var ok=[[0,0],[127,0],[0,63],[127,63],[64,0],[0,32],[127,32],[64,63]].every(function(a){ return p.px(a[0],a[1]); }); return (ok&&!p.px(5,5))||'рамка неполная'; }},
-             {nom:'ADU size 2 в точке (46, 24)',ms:300,check:function(io){ var t=io.part('oled').texts.filter(function(x){ return x.s==='ADU'; })[0]; if(!t) return '«ADU» topilmadi'; return (t.sz===2&&t.x===46&&t.y===24)||('size '+t.sz+', ('+t.x+', '+t.y+')'); }}]});
+    A.mount('a13-t1',{title:'1. Рамка и надпись в центре',desc:'Рамка по всему экрану и точно в центре <code>ADU</code> размером 2: x = (128 − 3×12) / 2, y = (64 − 16) / 2.',xp:10,rows:20,serial:false,parts:[{t:'oled',addr:0x3C}],
+      tests:[{nom:'Рамка: горят 4 угла и края',ms:300,check:function(io){ var p=io.part('oled'); var ok=[[0,0],[127,0],[0,63],[127,63],[64,0],[0,32],[127,32],[64,63]].every(function(a){ return p.px(a[0],a[1]); }); return (ok&&!p.px(5,5))||'рамка неполная'; }},
+             {nom:'«ADU» размером 2 в точке (46, 24)',ms:300,check:function(io){ var t=io.part('oled').texts.filter(function(x){ return x.s==='ADU'; })[0]; if(!t) return '«ADU» не найдено'; return (t.sz===2&&t.x===46&&t.y===24)||('size '+t.sz+', ('+t.x+', '+t.y+')'); }}]});
   })();
   </script>
 
@@ -1455,8 +1455,8 @@ void loop() {
   <script>
   (function(){ var A=window.a13ARD; if(!A) return;
     function row(p){ var n=0; for(var x=2;x<126;x++) n+=p.px(x,46); return n; }
-    function T(v){ var en=Math.trunc(v*124/1023); return {nom:'A0 = '+v+' → to‘ldirilgan qism '+en+' px',ms:400,scen:function(io){ io.analog(14,v); },check:function(io){ var p=io.part('oled'); if(!p.px(0,40)||!p.px(127,51)) return 'без контура (drawRect)'; var n=row(p); return n===en||('to‘ldirilgan: '+n+' px'); }}; }
-    A.mount('a13-t2',{title:'2. Progress-bar',desc:'A0 qiymatiga qarab progress-bar chizing: kontur <code>drawRect(0, 40, 128, 12)</code>, ichi <code>fillRect(2, 42, en, 8)</code>.',xp:15,rows:24,serial:false,parts:[{t:'oled',addr:0x3C},{t:'pot',pin:14,label:'Yuklanish (A0)',val:512}],
+    function T(v){ var en=Math.trunc(v*124/1023); return {nom:'A0 = '+v+' → закрашенная часть '+en+' px',ms:400,scen:function(io){ io.analog(14,v); },check:function(io){ var p=io.part('oled'); if(!p.px(0,40)||!p.px(127,51)) return 'нет контура (drawRect)'; var n=row(p); return n===en||('закрашено: '+n+' px'); }}; }
+    A.mount('a13-t2',{title:'2. Progress-bar',desc:'A0 qiymatiga qarab progress-bar chizing: kontur <code>drawRect(0, 40, 128, 12)</code>, ichi <code>fillRect(2, 42, en, 8)</code>.',xp:15,rows:24,serial:false,parts:[{t:'oled',addr:0x3C},{t:'pot',pin:14,label:'Загрузка (A0)',val:512}],
       tests:[T(512),T(1023),T(0)]});
   })();
   </script>
@@ -1503,9 +1503,9 @@ void loop() {
   </div>
   <script>
   (function(){ var A=window.a13ARD; if(!A) return;
-    A.mount('a13-t3',{title:'3 . Синусоида (экран осциллографа)',desc:'Davri 64 piksel, amplitudasi 20 piksel bo‘lgan sinusoidani nuqtalar bilan chizing: <code>y = 32 − 20·sin(2π·x/64)</code>. Har x uchun bitta nuqta.',xp:15,rows:20,serial:false,parts:[{t:'oled',addr:0x3C}],
-      tests:[{nom:'Tayanch nuqtalar: (0,32), (16,12), (48,52), (64,32)',ms:300,check:function(io){ var p=io.part('oled'); var pts=[[0,32],[16,12],[48,52],[64,32],[80,12],[112,52]]; var bad=pts.filter(function(a){ return !(p.px(a[0],a[1])||p.px(a[0],a[1]-1)||p.px(a[0],a[1]+1)); }); return !bad.length||('yonmagan: '+bad.map(function(a){return '('+a+')';}).join(' ')); }},
-             {nom:'Одна точка в каждом столбце (128 штук)',ms:300,check:function(io){ var n=io.part('oled').count(); return (n>=120&&n<=135)||('зажигание пикселей: '+n); }}]});
+    A.mount('a13-t3',{title:'3. Синусоида (экран осциллографа)',desc:'Нарисуйте точками синусоиду с периодом 64 пикселя и амплитудой 20 пикселей: <code>y = 32 − 20·sin(2π·x/64)</code>. Для каждого x одна точка.',xp:15,rows:20,serial:false,parts:[{t:'oled',addr:0x3C}],
+      tests:[{nom:'Опорные точки: (0,32), (16,12), (48,52), (64,32)',ms:300,check:function(io){ var p=io.part('oled'); var pts=[[0,32],[16,12],[48,52],[64,32],[80,12],[112,52]]; var bad=pts.filter(function(a){ return !(p.px(a[0],a[1])||p.px(a[0],a[1]-1)||p.px(a[0],a[1]+1)); }); return !bad.length||('yonmagan: '+bad.map(function(a){return '('+a+')';}).join(' ')); }},
+             {nom:'По одной точке в каждом столбце (128)',ms:300,check:function(io){ var n=io.part('oled').count(); return (n>=120&&n<=135)||('горящих пикселей: '+n); }}]});
   })();
   </script>
 
@@ -1564,9 +1564,9 @@ void loop() {
   (function(){ var A=window.a13ARD; if(!A) return;
     var mx=[];
     function rec(io,t){ var p=io.part('oled'); if(!p.shown) return; var sx=0,n=0; for(var i=0;i<p.shown.length;i+=1){ if(p.shown[i]){ sx+=i; n++; } } mx.push(n); }
-    A.mount('a13-t4',{title:'4 . Шарик-сапер (анимация)',desc:'Нажмите на кнопку, чтобы мяч поворачивался вниз и никогда не выходил за пределы экрана. Каждый кадр: clearDisplay → fillCircle → display.',xp:20,rows:24,serial:false,parts:[{t:'oled',addr:0x3C}],
-      tests:[{nom:'Анимация: 15+ кадров в секунду',ms:1000,check:function(io){ var f=io.part('oled').flips; return f>=15||('kadrlar: '+f); }},
-             {nom:'Мяч остается на экране в течение 10 с',ms:10000,pre:function(){ mx=[]; },scen:rec,check:function(){ var zero=mx.filter(function(n){ return n<30; }).length; return zero<=2||('to‘p '+zero+' Марта исчезла с экрана'); }}]});
+    A.mount('a13-t4',{title:'4. Прыгающий мяч (анимация)',desc:'Мяч отскакивает от краёв экрана и никогда не выходит за него. Каждый кадр: clearDisplay → fillCircle → display.',xp:20,rows:24,serial:false,parts:[{t:'oled',addr:0x3C}],
+      tests:[{nom:'Анимация: 15+ кадров за 1 с',ms:1000,check:function(io){ var f=io.part('oled').flips; return f>=15||('кадров: '+f); }},
+             {nom:'10 с мяч остаётся на экране',ms:10000,pre:function(){ mx=[]; },scen:rec,check:function(){ var zero=mx.filter(function(n){ return n<30; }).length; return zero<=2||('группа '+zero+' раз исчезал с экрана'); }}]});
   })();
   </script>
 
@@ -1625,9 +1625,9 @@ void loop() {
   <script>
   (function(){ var A=window.a13ARD; if(!A) return;
     function band(p,y0,y1){ var n=0; for(var y=y0;y<=y1;y++) for(var x=0;x<128;x++) n+=p.px(x,y); return n; }
-    A.mount('a13-t5',{title:'5 . График пульса (бегущая диаграмма)',desc:'В каждом масштабе переместите массив влево, запишите новое значение в конце и нарисуйте линейный график.',xp:20,rows:26,serial:false,parts:[{t:'oled',addr:0x3C},{t:'pot',pin:14,label:'Datchik (A0)',val:300}],
-      tests:[{nom:'Максимальные и минимальные значения отображаются одновременно на графике',ms:2200,scen:function(io,t){ io.analog(14,(t<800||t>1500)?1023:0); },check:function(io){ var p=io.part('oled'); var u=band(p,0,4), d=band(p,59,63); return (u>5&&d>5)||('yuqorida '+u+', pastda '+d+' piksel'); }},
-             {nom:'График непрерывный (с вертикальными линиями)',ms:2200,scen:function(io,t){ io.analog(14,(t<800||t>1500)?1023:0); },check:function(io){ var p=io.part('oled'); var best=0; for(var x=0;x<127;x++){ var n=0; for(var y=0;y<64;y++) n+=p.px(x,y)+p.px(x+1,y); if(n>best) best=n; } return best>=55||'соседние точки не связаны с drawLine'; }}]});
+    A.mount('a13-t5',{title:'5. График пульса (бегущая диаграмма)',desc:'При каждом измерении сдвигайте массив влево, записывайте новое значение в конец и рисуйте линейный график. Двигайте ползунок — график «течёт» справа налево.',xp:20,rows:26,serial:false,parts:[{t:'oled',addr:0x3C},{t:'pot',pin:14,label:'Датчик (A0)',val:300}],
+      tests:[{nom:'Высокие и низкие значения видны на графике одновременно',ms:2200,scen:function(io,t){ io.analog(14,(t<800||t>1500)?1023:0); },check:function(io){ var p=io.part('oled'); var u=band(p,0,4), d=band(p,59,63); return (u>5&&d>5)||('сверху '+u+', снизу '+d+' пикс.'); }},
+             {nom:'График непрерывный (есть вертикальные линии)',ms:2200,scen:function(io,t){ io.analog(14,(t<800||t>1500)?1023:0); },check:function(io){ var p=io.part('oled'); var best=0; for(var x=0;x<127;x++){ var n=0; for(var y=0;y<64;y++) n+=p.px(x,y)+p.px(x+1,y); if(n>best) best=n; } return best>=55||'соседние точки не соединены через drawLine'; }}]});
   })();
   </script>
 
@@ -1688,9 +1688,9 @@ void loop() {
   <script>
   (function(){ var A=window.a13ARD; if(!A) return;
     var B=[0x00,0x00,0x38,0x1C,0x7C,0x3E,0xFE,0x7F,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0x7F,0xFE,0x3F,0xFC,0x1F,0xF8,0x0F,0xF0,0x07,0xE0,0x03,0xC0,0x01,0x80,0x00,0x00,0x00,0x00];
-    A.mount('a13-t6',{title:'6. Иконка: сердце (drawBitmap)',desc:'Tayyor 16×16 bitmapni <code>drawBitmap(56, 8, yurak, 16, 16, SSD1306_WHITE)</code> bilan chizing va ostiga <code>72 bpm</code> yozing (46, 30).',xp:15,rows:24,serial:false,parts:[{t:'oled',addr:0x3C}],
-      tests:[{nom:'Пиксель-пиксельная прямолинейность в сердце (56, 8)',ms:300,check:function(io){ var p=io.part('oled'), bad=0; for(var j=0;j<16;j++) for(var i=0;i<16;i++){ var on=(B[j*2+(i>>3)]>>(7-(i&7)))&1; if(p.px(56+i,8+j)!==on) bad++; } return bad===0||(bad+' несовместимость пикселей'); }},
-             {nom:'в записи 72 bpm (46, 30)',ms:300,check:function(io){ var t=io.part('oled').texts.filter(function(x){ return x.s.indexOf('72 bpm')>=0; })[0]; return (t&&t.x===46&&t.y===30)||'запись не найдена или расположена по- другому'; }}]});
+    A.mount('a13-t6',{title:'6. Значок: сердце (drawBitmap)',desc:'Нарисуйте готовый битмап 16×16 через <code>drawBitmap(56, 8, yurak, 16, 16, SSD1306_WHITE)</code> и напишите под ним <code>72 bpm</code> в точке (46, 30).',xp:15,rows:24,serial:false,parts:[{t:'oled',addr:0x3C}],
+      tests:[{nom:'Сердце в (56, 8) попиксельно верно',ms:300,check:function(io){ var p=io.part('oled'), bad=0; for(var j=0;j<16;j++) for(var i=0;i<16;i++){ var on=(B[j*2+(i>>3)]>>(7-(i&7)))&1; if(p.px(56+i,8+j)!==on) bad++; } return bad===0||(bad+' пикс. не совпадают'); }},
+             {nom:'Надпись «72 bpm» в (46, 30)',ms:300,check:function(io){ var t=io.part('oled').texts.filter(function(x){ return x.s.indexOf('72 bpm')>=0; })[0]; return (t&&t.x===46&&t.y===30)||'надпись не найдена или в другом месте'; }}]});
   })();
   </script>
 
@@ -1754,9 +1754,9 @@ void loop() {
   (function(){ var A=window.a13ARD; if(!A) return;
     var lg=[]; function rec(io,t){ lg.push([t,!!io.part('oled').inv]); }
     function at(x){ for(var i=0;i<lg.length;i++) if(lg[i][0]>=x) return lg[i][1]; return null; }
-    A.mount('a13-t7',{title:'7 . Газовая сигнализация: мигающий экран',desc:'Oshxonadagi gaz datchigi (A0) 800 dan oshsa, ekran har 500 ms da teskari rangga o‘tib miltillasin; xavf yo‘qolsa — oddiy holat.',xp:15,rows:24,serial:false,parts:[{t:'oled',addr:0x3C},{t:'pot',pin:14,label:'Gaz datchigi (A0)',val:200}],
-      tests:[{nom:'Опасность: экран замер',ms:2600,pre:function(){ lg=[]; },scen:function(io,t){ io.analog(14,950); rec(io,t); },check:function(){ var a=at(750),b=at(1250),c=at(1750); return (a!==b&&b!==c)||'holat almashmayapti: '+a+', '+b+', '+c; }},
-             {nom:'Без риска: обычный экран',ms:2600,pre:function(){ lg=[]; },scen:function(io,t){ io.analog(14,t<1200?950:100); rec(io,t); },check:function(io){ return io.part('oled').inv===false||'экран остался в обратном положении'; }}]});
+    A.mount('a13-t7',{title:'7. Газовая сигнализация: мигающий экран',desc:'Когда кухонный датчик газа (A0) превышает 800, экран мигает, каждые 500 мс инвертируя цвета; когда опасность прошла — обычный режим.',xp:15,rows:24,serial:false,parts:[{t:'oled',addr:0x3C},{t:'pot',pin:14,label:'Датчик газа (A0)',val:200}],
+      tests:[{nom:'Опасность: экран мигает',ms:2600,pre:function(){ lg=[]; },scen:function(io,t){ io.analog(14,950); rec(io,t); },check:function(){ var a=at(750),b=at(1250),c=at(1750); return (a!==b&&b!==c)||'состояние не переключается: '+a+', '+b+', '+c; }},
+             {nom:'Опасности нет: обычный экран',ms:2600,pre:function(){ lg=[]; },scen:function(io,t){ io.analog(14,t<1200?950:100); rec(io,t); },check:function(io){ return io.part('oled').inv===false||'экран остался инвертированным'; }}]});
   })();
   </script>
 </section>
@@ -1856,13 +1856,13 @@ void loop() {
     (function(){ var A=window.a13ARD; if(!A) return;
       function txt(io){ return io.part('oled').texts.map(function(x){ return x.s; }).join(''); }
       function S(a0,a1){ return function(io){ io.analog(14,a0); io.analog(15,a1); }; }
-      A.mount('a13-boss',{title:'Панель управления теплицей',xp:50,rows:30,serial:false,parts:[{t:'oled',addr:0x3C,twotone:true},{t:'pot',pin:14,label:'LM35 (A0)',val:51,max:205,fmt:function(v){ return (v*500/1023).toFixed(1)+' °C'; }},{t:'pot',pin:15,label:'Namlik (A1)',val:512,fmt:function(v){ return Math.trunc(v*100/1023)+' %'; }}],
-        tests:[{nom:'Заголовок и строка',ms:600,scen:S(51,512),check:function(io){ var p=io.part('oled'); return (txt(io).indexOf('ISSIQXONA #3')>=0&&p.px(0,9)&&p.px(127,9))||'sarlavha yoki y=9 dagi chiziq yo‘q'; }},
-               {nom:'«T: 24.9 C» va «N: 50%»',ms:600,scen:S(51,512),check:function(io){ var s=txt(io); return (s.indexOf('T: 24.9 C')>=0&&s.indexOf('N: 50%')>=0)||('matnlar: «'+s+'»'); }},
-               {nom:'Shkalalar (konturlar x=70, y=16 va y=28)',ms:600,scen:S(51,512),check:function(io){ var p=io.part('oled'); return (p.px(70,16)&&p.px(125,23)&&p.px(70,28)&&p.px(125,35))||'не найдено контуров масштаба'; }},
-               {nom:'Влажность на 50% до полунаполненной',ms:600,scen:S(51,512),check:function(io){ var p=io.part('oled'); var n=0; for(var x=72;x<124;x++) n+=p.px(x,31); return (n>=20&&n<=32)||('to‘ldirilgan: '+n+' px'); }},
-               {nom:'Выше 35 °C ГОЛЕ!',ms:600,scen:S(80,512),check:function(io){ return txt(io).indexOf('ISSIQ!')>=0||'ogohlantirish yo‘q'; }},
-               {nom:'ISSIQ! исчезнет в Савигане, кадры обновятся',ms:1500,scen:function(io,t){ io.analog(14,t<700?80:51); io.analog(15,512); },check:function(io){ return (txt(io).indexOf('ISSIQ!')<0&&io.part('oled').flips>=4)||'осталась старая запись или кадр не обновляется'; }}]});
+      A.mount('a13-boss',{title:'Панель управления теплицей',xp:50,rows:30,serial:false,parts:[{t:'oled',addr:0x3C,twotone:true},{t:'pot',pin:14,label:'LM35 (A0)',val:51,max:205,fmt:function(v){ return (v*500/1023).toFixed(1)+' °C'; }},{t:'pot',pin:15,label:'Влажность (A1)',val:512,fmt:function(v){ return Math.trunc(v*100/1023)+' %'; }}],
+        tests:[{nom:'Заголовок и линия',ms:600,scen:S(51,512),check:function(io){ var p=io.part('oled'); return (txt(io).indexOf('ISSIQXONA #3')>=0&&p.px(0,9)&&p.px(127,9))||'нет заголовка или линии на y=9'; }},
+               {nom:'«T: 24.9 C» и «N: 50%»',ms:600,scen:S(51,512),check:function(io){ var s=txt(io); return (s.indexOf('T: 24.9 C')>=0&&s.indexOf('N: 50%')>=0)||('тексты: «'+s+'»'); }},
+               {nom:'Шкалы (контуры x=70, y=16 и y=28)',ms:600,scen:S(51,512),check:function(io){ var p=io.part('oled'); return (p.px(70,16)&&p.px(125,23)&&p.px(70,28)&&p.px(125,35))||'контуры шкал не найдены'; }},
+               {nom:'Шкала влажности при 50% заполнена наполовину',ms:600,scen:S(51,512),check:function(io){ var p=io.part('oled'); var n=0; for(var x=72;x<124;x++) n+=p.px(x,31); return (n>=20&&n<=32)||('закрашено: '+n+' px'); }},
+               {nom:'Выше 35 °C «ISSIQ!»',ms:600,scen:S(80,512),check:function(io){ return txt(io).indexOf('ISSIQ!')>=0||'предупреждения нет'; }},
+               {nom:'При остывании «ISSIQ!» исчезает, кадр обновляется',ms:1500,scen:function(io,t){ io.analog(14,t<700?80:51); io.analog(15,512); },check:function(io){ return (txt(io).indexOf('ISSIQ!')<0&&io.part('oled').flips>=4)||'осталась старая надпись или кадр не обновляется'; }}]});
     })();
     </script>
   </div>
@@ -1871,11 +1871,11 @@ void loop() {
 <section class="sec" data-toc="Закрепление" data-sub="Упражнения">
   <h2>Закрепление</h2>
   <div class="w-quiz" data-title="5 вопросов"><script type="application/json">
-  [{"q":"Скажите, сколько пикселей в ширину имеет текст на 21 символа?","o":["126","105","168","128"],"a":0,"e":"21 × 6 = 126 piksel — 128 piksellik qatorga sig‘adi."},
-   {"q":"Правильный вызов квадрата 20x20 в центре экрана:","o":["drawRect(54, 22, 20, 20, SSD1306_WHITE)","drawRect(64, 32, 20, 20, SSD1306_WHITE)","drawRect(44, 12, 20, 20, SSD1306_WHITE)","drawRect(54, 22, 74, 42, SSD1306_WHITE)"],"a":0,"e":"(128 − 20) / 2 = 54, (64 − 20) / 2 = 22; oxirgi ikki parametr — en va bo‘y."},
-   {"q":"Как сделать так, чтобы в анимации не осталось з?","o":["Har kadr boshida clearDisplay()","Har kadrdan keyin delay(1000)","invertDisplay(true)","setTextWrap(false)"],"a":0,"e":"Если не очистить буфер, то останутся пиксели предыдущего кадра."},
-   {"q":"Сколько байтов в 24х24 битмапе?","o":["72","24","48","576"],"a":0,"e":"Har qator (24 + 7) / 8 = 3 bayt × 24 qator = 72."},
-   {"q":"Для того , чтобы макс был выше в графике:","o":["map(raw, 0, 1023, 63, 0)","map(raw, 0, 1023, 0, 63)","raw / 16","63 + raw"],"a":0,"e":"y растет вниз, поэтому диапазон отображается наоборот."}]
+  [{"q":"Какова ширина в пикселях у текста из 21 знака при размере 1?","o":["126","105","168","128"],"a":0,"e":"21 × 6 = 126 пикселей — помещается в строку из 128."},
+   {"q":"Правильный вызов для квадрата 20×20 в центре экрана:","o":["drawRect(54, 22, 20, 20, SSD1306_WHITE)","drawRect(64, 32, 20, 20, SSD1306_WHITE)","drawRect(44, 12, 20, 20, SSD1306_WHITE)","drawRect(54, 22, 74, 42, SSD1306_WHITE)"],"a":0,"e":"(128 − 20) / 2 = 54, (64 − 20) / 2 = 22; два последних параметра — ширина и высота."},
+   {"q":"Что делают, чтобы в анимации не оставался «след»?","o":["clearDisplay() в начале каждого кадра","delay(1000) после каждого кадра","invertDisplay(true)","setTextWrap(false)"],"a":0,"e":"Если не очистить буфер, пиксели прошлого кадра останутся."},
+   {"q":"Сколько байт занимает битмап 24×24?","o":["72","24","48","576"],"a":0,"e":"Каждая строка (24 + 7) / 8 = 3 байта × 24 строки = 72."},
+   {"q":"Чтобы большое значение было на графике выше:","o":["map(raw, 0, 1023, 63, 0)","map(raw, 0, 1023, 0, 63)","raw / 16","63 + raw"],"a":0,"e":"y растёт вниз, поэтому диапазон отображают наоборот."}]
   </script></div>
 </section>
 
@@ -1897,7 +1897,7 @@ void loop() {
   <h2>Самостоятельная работа</h2>
   <p>Тема самостоятельной работы из программы дисциплины: <b>«Выполнение проекта по отображению данных датчика на LCD/OLED-дисплее.»</b> (6 часов). Создайте OLED-панель по своему варианту в Wokwi (или на реальной плате).</p>
   <div class="w-variant" data-title="Индивидуальное задание"><script type="application/json">
-  ["Aqlli soat: millis() asosida soat:daqiqa:soniya (size 2) va pastda soniyalar progress-bari.","Теплица: график температуры (последние 128 измерений) + текущая величина и мин/макс.","Фитнес: график пульса (A0) и кардиограммы, милиллирование при частоте сердца выше 100.","Индикатор батареи: напряжение A0 05 В, 5-разрядный значок батареи и процент.","Автостоянка: 8 мест с квадратниками, заполняются при нажатии кнопки.","Погодные станции: температура, влажность и созданный вами значок солнца/облака.","Спидометр: полукруглый стрелковый счетчик (drawLine + sin/cos) по значению A0.","Таймер переключателя: оставшиеся секунды с запятой 3 и вращение прогресса (точек).","Уровень звука: 16-колонковая эквалайзерная анимация на уровне A0.","Турникет метро: иконка карты (bitmap), OUTING и количество оставшихся поездок.","Игра: Начальная версия игры Ilon (snake) направление с кнопками.","Лабораторная осциллография: нанесение сигнала A0 в реальном времени с значениями min/max наверху."]
+  ["Умные часы: часы:минуты:секунды (размер 2) на основе millis(), внизу прогресс-бар секунд.","Теплица: график температуры (последние 128 измерений) + текущее значение и мин/макс.","Фитнес: график пульса (A0) и значок сердца, мигание при пульсе выше 100.","Индикатор батареи: напряжение A0 0–5 В, значок батареи из 5 сегментов и проценты.","Автостоянка: 8 мест прямоугольниками, по кнопке занятое место закрашивается.","Метеостанция: температура, влажность и нарисованный вами значок солнца/облака.","Спидометр: полукруглый стрелочный прибор по значению A0 (drawLine + sin/cos).","Таймер светофора: оставшиеся секунды размером 3 и круговой прогресс (из точек).","Уровень звука: анимация эквалайзера из 16 столбиков по значению A0.","Турникет метро: значок карты (битмап), «O‘TING» и число оставшихся поездок.","Игра: начальная версия «Змейки» (snake), направление задаётся кнопками.","Лабораторный осциллограф: рисуйте сигнал A0 в реальном времени, сверху значения мин/макс."]
   </script></div>
   <div class="table-wrap"><div class="cap">Критерии оценивания (индивидуальное задание)</div>
   <table><thead><tr><th>Критерий</th><th>Баллы</th></tr></thead><tbody>
@@ -2125,7 +2125,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Ключевые понятия','Нажмите на карточку, чтобы увидеть определение');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>нажмите — определение</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' открыто';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Развернуть все'), b=el('button','btn sm','Свернуть все'), s=el('button','btn sm','↻ Перемешать'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};
@@ -2137,7 +2137,7 @@ $$('.w-kbd').forEach(function(w){
   var data=readJSON(w); if(!data||data.length<2) return; var id=shell(w,'Trenajyor','Запомните горячие клавиши');
   var box=el('div'); w.appendChild(box); var right=0, total=0, streak=0, best=0, pool=[];
   var stats=el('div','kt-stats'); w.appendChild(stats);
-  var tbl=el('details','acc','<summary>Все горячие клавиши</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Действие</th><th>Клавиша</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' yoki ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
+  var tbl=el('details','acc','<summary>Все горячие клавиши</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Действие</th><th>Клавиша</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' или ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
   w.appendChild(tbl);
   function next(){ if(!pool.length) pool=shuffle(data.map(function(d,i){return i;})); var i=pool.pop(); var d=data[i];
     var others=shuffle(data.filter(function(x,j){return j!==i && x.k!==d.k;})).slice(0,3).map(function(x){return x.k;}); var opts=shuffle([d.k].concat(others));
@@ -2248,7 +2248,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Опыты</span><span class="w-title">'+esc(w.dataset.title||'Попробуйте и объясните')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, потом откройте <b>пояснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
+  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, после этого откройте <b>объяснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Развернуть все</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

@@ -650,14 +650,14 @@ code{color:var(--accent)}
   <h2>Ключевые понятия</h2>
   <div class="w-flip" data-title="8 терминов"><script type="application/json">
   [
-   {"t":"Ultratovush (ultrasound)","d":"Частота звука выше 20 кГц, которую человеческое ухо не слышит. HC-SR04 <b>40 кГц</b> И это работает."},
-   {"t":"Эхо (эхо, эхо)","d":"Звуковая волна, попадающая в помещение и воспринимаемая датчиком на приемной трубке."},
-   {"t":"TRIG (trigger)","d":"Входные данные датчика, включающие не менее <b>10 мкм</b> Если давать длительный импульс HIGH, сенсор будет излучать восемь волн 40 кГц."},
-   {"t":"ECHO","d":"Выход датчика: HIGH до тех пор, пока звук не уходит. <b>двусторонний</b> время в пути."},
-   {"t":"pulseIn()","d":"Pin HIGH (yoki LOW) holatda qancha mikrosoniya turganini o‘lchaydigan Arduino funksiyasi: <code>pulseIn(ECHO, HIGH, timeout)</code>."},
-   {"t":"Время ожидания","d":"pulseIn() impulsni eng ko‘pi bilan shuncha µs kutadi, kelmasa 0 qaytaradi. Sukut bo‘yicha 1 000 000 µs = 1 s."},
-   {"t":"Mediana filtri","d":"Выберите несколько показателей и выбирайте средний из них, который лучше всего устраняет случайные шумы."},
-   {"t":"Harorat kompensatsiyasi","d":"Скорость звука зависит от температуры: <code>v ≈ 331,3 + 0,606·T</code> В горячем воздухе звук движется быстрее."}
+   {"t":"Ультразвук (ultrasound)","d":"Звук частотой выше 20 кГц, неслышимый человеческому уху. HC-SR04 работает на <b>40 кГц</b>."},
+   {"t":"Эхо (echo)","d":"Звуковая волна, отразившаяся от препятствия. Датчик «слышит» её приёмным (R) капсюлем."},
+   {"t":"TRIG (триггер)","d":"Вход «запуска» датчика. Если подать на него импульс HIGH длительностью не менее <b>10 мкс</b>, датчик отправит 8 волн по 40 кГц."},
+   {"t":"ECHO","d":"Выход датчика: держится в HIGH, пока звук идёт туда и обратно. Ширина импульса (мкс) — время пути звука <b>в обе стороны</b>."},
+   {"t":"pulseIn()","d":"Функция Arduino, измеряющая, сколько микросекунд пин был в состоянии HIGH (или LOW): <code>pulseIn(ECHO, HIGH, timeout)</code>."},
+   {"t":"Timeout (предел ожидания)","d":"pulseIn() ждёт импульс не дольше этого числа мкс, и если он не пришёл, возвращает 0. По умолчанию 1 000 000 мкс = 1 с."},
+   {"t":"Медианный фильтр","d":"Отсортировать несколько измерений и взять среднее по порядку. Убирает случайные «выбросы» (шум) лучше, чем усреднение."},
+   {"t":"Температурная компенсация","d":"Скорость звука зависит от температуры: <code>v ≈ 331,3 + 0,606·T</code> м/с. В тёплом воздухе звук идёт быстрее."}
   ]
   </script></div>
 </section>
@@ -684,7 +684,7 @@ code{color:var(--accent)}
     </svg>
     <figcaption><b>Рис. 10.1.</b> Временная диаграмма HC-SR04: импульс TRIG → 8 ультразвуковых волн → ECHO переходит в HIGH и держится до возвращения эха.</figcaption>
   </figure>
-  <div class="callout def"><span class="ct">Формула</span><p>При 20 °C скорость звука около <b>343 м/с = 0,0343 см/мкс</b>. Звук идёт до препятствия и <b>обратно</b>, поэтому путь делится на 2:<br><code>masofa (sm) = t (µs) × 0,0343 / 2 ≈ t / 58,3</code> &nbsp;·&nbsp; <code>masofa (dyuym) ≈ t / 148</code></p></div>
+  <div class="callout def"><span class="ct">Формула</span><p>При 20 °C скорость звука около <b>343 м/с = 0,0343 см/мкс</b>. Звук идёт до препятствия и <b>обратно</b>, поэтому путь делится на 2:<br><code>расстояние (см) = t (мкс) × 0,0343 / 2 ≈ t / 58,3</code> &nbsp;·&nbsp; <code>расстояние (дюймы) ≈ t / 148</code></p></div>
   <div class="table-wrap"><div class="cap">Таблица 10.1. Основные характеристики модуля HC-SR04 (по datasheet)</div>
   <table><thead><tr><th>Параметр</th><th>Значение</th><th>Практический смысл</th></tr></thead><tbody>
     <tr><td>Напряжение питания</td><td>5 В (DC), ~15 мА</td><td>Спокойно работает от вывода 5V Uno</td></tr>
@@ -696,10 +696,10 @@ code{color:var(--accent)}
   </tbody></table></div>
   <div class="callout warn"><span class="ct">При подключении к ESP32</span><p>Выход ECHO обычного HC-SR04 выдаёт <b>5 В</b>, а выводы ESP32 рассчитаны на <b>3,3 В</b>. При подключении к ESP32 поставьте на ECHO делитель напряжения (например, 2,2 кОм и 3,3 кОм) или используйте вариант <b>HC-SR04P</b>, работающий от 3,3 В.</p></div>
   <div class="w-tf" data-title="Разминка: 4 мысли"><script type="application/json">
-  [{"s":"Ширина импульса ЭХО равна времени, которое требуется звуку для достижения препятствия.","a":false,"e":"Мы делим на 2 в формуле."},
-   {"s":"HC-SR04 masofani analog kuchlanish ko‘rinishida beradi, uni analogRead() bilan o‘qish kerak.","a":false,"e":"Raqamli impuls beradi — uning davomiyligi <code>pulseIn()</code> bilan o‘lchanadi."},
-   {"s":"Эхо-импульс в 5830 мкм соответствует расстоянию примерно 1 метр.","a":true,"e":"5830 / 58,3 ≈ 100 sm."},
-   {"s":"Одно и то же время летом (+40 °C) и зимой (−10 °C) означает одно и то же расстояние.","a":false,"e":"Скорость звука зависит от температуры: ~355,5 м/с при 40 °C, ~325,2 м/с при −10 °C разница ~9%."}]
+  [{"s":"Ширина импульса ECHO равна только времени пути звука до препятствия.","a":false,"e":"Туда и обратно. Поэтому в формуле делим на 2."},
+   {"s":"HC-SR04 выдаёт расстояние в виде аналогового напряжения, которое нужно читать через analogRead().","a":false,"e":"Он выдаёт цифровой импульс, длительность которого измеряется через <code>pulseIn()</code>."},
+   {"s":"Импульс ECHO длиной 5830 мкс соответствует расстоянию примерно 1 метр.","a":true,"e":"5830 / 58,3 ≈ 100 sm."},
+   {"s":"Летом (+40 °C) и зимой (−10 °C) одно и то же время означает одно и то же расстояние.","a":false,"e":"Скорость звука зависит от температуры: при 40 °C ~355,5 м/с, при −10 °C ~325,2 м/с — разница ~9%."}]
   </script></div>
 </section>
 
@@ -729,7 +729,7 @@ code{color:var(--accent)}
     <tr><td><code>D3</code> / <code>D4</code> / <code>D5</code></td><td>зелёный / жёлтый / красный светодиод (через 220 Ом)</td><td>анод (длинная ножка) со стороны вывода</td></tr>
     <tr><td><code>D8</code></td><td>пассивный зуммер «+»</td><td><code>tone(8, chastota)</code></td></tr>
   </tbody></table></div>
-  <div class="callout tip"><span class="ct">Расчёт резистора для светодиода (закон Ома)</span><p>Вывод Uno даёт 5 В, падение на красном светодиоде ~2,0 В, безопасный ток ~15 мА. <code>R = (5 − 2,0) / 0,015 = 200 Ω</code> → ближайший больший из стандартного ряда <b>220 Ом</b>. Ток: <code>(5 − 2) / 220 ≈ 13,6 mA</code> — меньше рекомендуемых для вывода 20 мА. Без резистора могут пострадать и светодиод, и вывод.</p></div>
+  <div class="callout tip"><span class="ct">Расчёт резистора для светодиода (закон Ома)</span><p>Вывод Uno даёт 5 В, падение на красном светодиоде ~2,0 В, безопасный ток ~15 мА. <code>R = (5 − 2,0) / 0,015 = 200 Ом</code> → ближайший больший из стандартного ряда <b>220 Ом</b>. Ток: <code>(5 − 2) / 220 ≈ 13,6 мА</code> — меньше рекомендуемых для вывода 20 мА. Без резистора могут пострадать и светодиод, и вывод.</p></div>
   <div class="w-py" id="py-1" data-title="Калькулятор: резистор для светодиода" data-desc="Попробуйте менять цвет светодиода: зелёный/жёлтый ~2,1 В, синий/белый ~3,0 В. Ток выбирайте в диапазоне 10–20 мА.">
   <script type="text/plain" class="kod">
 U = 5.0        # Arduino pini kuchlanishi, V
@@ -801,10 +801,10 @@ for T in [-10, 0, 10, 20, 30, 40]:
   <h3>Эксперименты: сначала прогноз, затем проверка</h3>
   <p>Выполните каждый опыт в виртуальной лаборатории выше (измените код или двигайте ползунок).</p>
   <div class="w-trials" data-title="Предскажите результат заранее"><script type="application/json">
-  [{"t":"Объект слишком далеко","task":"<p>Слайдер расстояния <b>430 см</b> (за пределами диапазона датчика).</p>","predict":{"q":"Что показывает Serial Monitor?","o":["430.00 sm","0.00 sm","Около 650 см Неправильно большое число","Hech narsa"],"a":2},"result":"<code>t = 38000 us … masofa = 651.70 sm</code>","why":"Aks-sado kelmasa, ko‘p HC-SR04 modullari ECHO ni ~38 ms HIGH ushlab, keyin tushiradi. pulseIn() shu kenglikni o‘lchaydi — natija «uydirma» 650 sm.","more":"Yechim: timeout bilan <code>pulseIn(ECHO, HIGH, 30000)</code> — 30 ms dan uzoq impuls 0 deb qaytadi, 0 ni esa «diapazondan tashqari» deb talqin qilamiz."},
-   {"t":"Нет импульсов TRIG","task":"<p>Kodda <code>digitalWrite(TRIG, HIGH);</code> qatorini izohga oling (<code>//</code>) va ishga tushiring.</p>","predict":{"q":"Nima bo‘ladi?","o":["Расстояние будет оставаться прежним","Har 1 soniyada masofa = 0.00","Плата застынет","Kompilyatsiya xatosi"],"a":1},"result":"Har ~1,2 s da <code>t = 0 us masofa = 0.00 sm</code>","why":"Sensor «otish» buyrug‘ini olmadi, ECHO hech qachon ko‘tarilmaydi. pulseIn() sukut bo‘yicha 1 s kutib, 0 qaytaradi — dastur sekinlashadi.","more":"Поэтому в реальных проектах всегда есть тайм-аут."},
-   {"t":"pinMode xatosi","task":"<p><code>pinMode(ECHO, INPUT)</code> ni <code>pinMode(ECHO, OUTPUT)</code> ga almashtiring.</p>","predict":{"q":"Natija?","o":["O‘zgarish yo‘q","Masofa doim 0","Расстояние удваивается","Предупреждение, но работает"],"a":1},"result":"<code>masofa = 0.00 sm</code>","why":"Пин в выходном режиме не воспринимает внешний сигнал, а микроконтроллер считывает его уровень.","more":"Вход INPUT, выход OUTPUT. Это основное правило в уроке GPIO (лекция 5)."},
-   {"t":"Рассчитывать целым числом","task":"<p>Formulani <code>long sm = t / 58;</code> ga almashtiring va masofani 33 sm ga qo‘ying.</p>","predict":{"q":"Nima chiqadi?","o":["33.48","33","34","0"],"a":1},"result":"<code>33</code>","why":"<code>long</code> Целое число: выброшенная доля. Достаточно для парковки, но не для точного измерения <code>float</code> нужны.","more":"Унода <code>float</code> вычисления медленнее, чем целое число (устройство не имеет FPU), но при 200 мс цикле это незаметно."}]
+  [{"t":"Объект слишком далеко","task":"<p>Установите ползунок расстояния на <b>430 см</b> (за пределами диапазона датчика).</p>","predict":{"q":"Что выведется в Serial Monitor?","o":["430.00 sm","0.00 sm","Около 650 см — неверное большое число","Ничего"],"a":2},"result":"<code>t = 38000 us … masofa = 651.70 sm</code>","why":"Если эхо не пришло, многие модули HC-SR04 держат ECHO в HIGH ~38 мс и затем сбрасывают. pulseIn() измеряет эту ширину — получается «выдуманные» 650 см.","more":"Решение: <code>pulseIn(ECHO, HIGH, 30000)</code> с timeout — импульс длиннее 30 мс вернёт 0, а 0 трактуем как «вне диапазона»."},
+   {"t":"Нет импульса TRIG","task":"<p>Закомментируйте в коде строку <code>digitalWrite(TRIG, HIGH);</code> (<code>//</code>) и запустите.</p>","predict":{"q":"Что произойдёт?","o":["Расстояние выводится, как раньше","Каждую 1 секунду masofa = 0.00","Плата зависает","Ошибка компиляции"],"a":1},"result":"Каждые ~1,2 с <code>t = 0 us masofa = 0.00 sm</code>","why":"Датчик не получил команду «запуска», ECHO никогда не поднимется. pulseIn() по умолчанию ждёт 1 с и возвращает 0 — программа тормозит.","more":"Поэтому в реальных проектах timeout задают всегда."},
+   {"t":"Ошибка pinMode","task":"Замените <p><code>pinMode(ECHO, INPUT)</code> на <code>pinMode(ECHO, OUTPUT)</code>.</p>","predict":{"q":"Результат?","o":["Ничего не изменится","Расстояние всегда 0","Расстояние удвоится","Предупреждение, но всё работает"],"a":1},"result":"<code>masofa = 0.00 sm</code>","why":"Пин в режиме выхода не «слышит» внешний сигнал — микроконтроллер читает уровень, который задал сам. На настоящей плате это даже приводит к «перетягиванию» с выходом датчика и лишнему току.","more":"Вход — INPUT, выход — OUTPUT. Это основное правило из занятия о GPIO (5-я лекция)."},
+   {"t":"Вычисление в целых числах","task":"<p>Замените формулу на <code>long sm = t / 58;</code> и поставьте расстояние 33 см.</p>","predict":{"q":"Что выведет?","o":["33.48","33","34","0"],"a":1},"result":"<code>33</code>","why":"<code>long</code> — целое число: дробная часть отбрасывается (без округления). Для парковки достаточно, но для точных измерений нужен <code>float</code>.","more":"На Uno вычисления с <code>float</code> медленнее целочисленных (аппаратного FPU нет), но в цикле 200 мс это незаметно."}]
   </script></div>
 
   <h3>Повторение в Wokwi и на настоящей плате</h3>
@@ -1177,7 +1177,7 @@ t = int(input())
 T = float(input())
 # v = 331.3 + 0.606 * T  (m/s);  masofa = t * v / 10000 / 2  (sm)
   </script>
-  <script type="application/json" class="testlar">[{"in":"2915\n20","out":"Masofa: 50.1 sm","nom":"20 C, ~50 sm"},{"in":"11348\n35","out":"Masofa: 200.0 sm","nom":"35 C, 2 m"},{"in":"1166\n0","out":"Masofa: 19.3 sm","nom":"0 C"},{"in":"23000\n25","out":"Masofa: 398.4 sm","nom":"chegara yonida"},{"in":"30000\n20","out":"Diapazondan tashqari","nom":"juda uzoq"},{"in":"0\n20","out":"Diapazondan tashqari","nom":"timeout (0)"}]</script>
+  <script type="application/json" class="testlar">[{"in":"2915\n20","out":"Masofa: 50.1 sm","nom":"20 C, ~50 sm"},{"in":"11348\n35","out":"Masofa: 200.0 sm","nom":"35 C, 2 m"},{"in":"1166\n0","out":"Masofa: 19.3 sm","nom":"0 C"},{"in":"23000\n25","out":"Masofa: 398.4 sm","nom":"рядом с границей"},{"in":"30000\n20","out":"Diapazondan tashqari","nom":"слишком далеко"},{"in":"0\n20","out":"Diapazondan tashqari","nom":"timeout (0)"}]</script>
   <script type="text/plain" class="yechim">
 t = int(input())
 T = float(input())
@@ -1357,11 +1357,11 @@ void loop() {
 <section class="sec" data-toc="Закрепление" data-sub="Упражнения">
   <h2>Закрепление</h2>
   <div class="w-quiz" data-title="5 вопросов"><script type="application/json">
-  [{"q":"Импульс ЭХО длился 1166 мкм (20 °C).","o":["20 sm","40 sm","10 sm","117 sm"],"a":0,"e":"1166 / 58,3 ≈ 20 sm."},
-   {"q":"Почему это делится на 2 в формуле?","o":["Звук идет в тупик и возвращается","Сенсор имеет 2 колонки","TRIG будет 2 мс LOW","Arduino с двумя ядрами"],"a":0,"e":"Ширина ECHO время в пути."},
-   {"q":"<code>pulseIn(ECHO, HIGH, 30000)</code> dagi 30000 nimani bildiradi?","o":["Не более 30 мс ожидания (тайм-аут)","30 sm chegara","30 kHz chastota","30 ta o‘lchov"],"a":0,"e":"Время ожидания в мс: возвращает 0 если импульс не закончится через 30 секунд."},
-   {"q":"Чем медиана фильтра лучше, чем средняя арифметика?","o":["Одно большое проникновение не повлияет на результат","Tezroq hisoblanadi","Не требует памяти","Учет температуры"],"a":0,"e":"Одна погрешность измерения в 650 см резко увеличивает среднюю величину, но не влияет на медиану."},
-   {"q":"Что нужно учитывать при подключении HC-SR04 к ESP32?","o":["ECHO 5 В требуется разделитель напряжения или HC-SR04P","Обязательный резистор 220 Ω на TRIG","ESP32 da pulseIn() yo‘q","Необходимо обеспечить датчик 12 В"],"a":0,"e":"Пинны ESP32 предназначены для 3,3 В."}]
+  [{"q":"Импульс ECHO длился 1166 мкс (20 °C). Каково примерно расстояние?","o":["20 sm","40 sm","10 sm","117 sm"],"a":0,"e":"1166 / 58,3 ≈ 20 sm."},
+   {"q":"Почему в формуле делят на 2?","o":["Звук идёт до препятствия и обратно","У датчика два капсюля","TRIG бывает LOW 2 мкс","Arduino двухъядерный"],"a":0,"e":"Ширина ECHO — это время пути в обе стороны."},
+   {"q":"Что означает 30000 в <code>pulseIn(ECHO, HIGH, 30000)</code>?","o":["не ждать дольше 30 мс (timeout)","Порог 30 см","Частота 30 kHz","30 измерений"],"a":0,"e":"Timeout задаётся в мкс: если импульс не закончился за 30 мс, вернётся 0."},
+   {"q":"Чем медианный фильтр лучше среднего арифметического?","o":["Один большой «выброс» не портит результат","Считается быстрее","Не требует памяти","Учитывает температуру"],"a":0,"e":"Одно ошибочное измерение в 650 см резко завышает среднее, а на медиану не влияет."},
+   {"q":"На что обратить внимание при подключении HC-SR04 к ESP32?","o":["ECHO даёт 5 В — нужен делитель напряжения или HC-SR04P","На TRIG обязателен резистор 220 Ом","В ESP32 нет pulseIn()","Датчик нужно питать от 12 В"],"a":0,"e":"Пины ESP32 рассчитаны на 3,3 В."}]
   </script></div>
 </section>
 
@@ -1384,18 +1384,18 @@ void loop() {
   <h2>Самостоятельная работа</h2>
   <p>Тема самостоятельной работы из программы дисциплины: <b>«Разработка помощника парковки на основе ультразвукового датчика».</b> (6 часов). Соберите устройство своего варианта в Wokwi (или на настоящей плате), напишите код, составьте таблицу соединений и таблицу измерений не менее чем из 5 точек.</p>
   <div class="w-variant" data-title="Индивидуальное задание"><script type="application/json">
-  ["Avtoturargoh: 3 ta LED (yashil/sariq/qizil) va buzzer, chegaralar 150 / 60 / 20 sm. Buzzer ritmi masofaga proporsional (map() bilan).",
-   "Garaj: mashina devorga 25 sm qolganda qizil LED yonib, buzzer 1 s davomida chalinadi; keyin 30 s o‘tib LED avtomatik o‘chadi.",
-   "Suv minorasi: sensor 3 m balandlikdagi idish tepasida. Suv sathini (sm va %) Serial’ga chiqaring; 20% dan kam bo‘lsa — «Nasosni yoqing».",
-   "Виноградная лампочка: когда человек приближается на 50 см, светодиодный дисплей с PWM загорается медленно (0 → 255), затем отключается при удалении.",
-   "Значок \"Тишина\" рядом с школьным колоколом: если кто-то проходит мимо вас на расстоянии более 1 метра, подсчитайте количество прохожих и выйдите в Сериал.",
-   "Модель турникета метро: Вход, если объект ближе 15 см (зеленый светодиод 2 с), счетчик +1.",
-   "Робот-пилесос: Если обнаруживается препятствие на 20 см, выберите Повороты и покажите 2 светодиодами левый/правый поворот (по очереди).",
-   "Bo‘y o‘lchagich: sensor eshik tepasida (220 sm). Tagida turgan odam bo‘yini hisoblab chiqaring; 5 ta o‘lchov medianasi bilan.",
-   "Теплица: учитывая, что константа температуры колеблется в пределах 0...45 °C, составьте таблицу расстояния за 5 одинаковых температур (Serial).",
-   "Velosiped «ko‘r zona» ogohlantirgichi: orqadan obyekt 2 m dan tez yaqinlashsa (tezlik = Δd/Δt), qizil LED miltillaydi.",
-   "Конвейер: измерите высоту коробок (сенсор на 100 см вверх) и разделите их на 3 категории: низкие (&lt;20), средняя (2040), высокая (&gt;Сосчитайте количество каждой категории.",
-   "Teremin (musiqa asbobi): qo‘l masofasi 5–50 sm oralig‘ida buzzer chastotasini 200–2000 Hz ga o‘zgartiradi (map())."]
+  ["Автостоянка: 3 LED (зелёный/жёлтый/красный) и зуммер, пороги 150 / 60 / 20 см. Ритм зуммера пропорционален расстоянию (через map()).",
+   "Гараж: когда до стены остаётся 25 см, загорается красный LED и зуммер звучит 1 с; через 30 с LED гаснет автоматически.",
+   "Водонапорная башня: датчик над баком высотой 3 м. Выводите уровень воды (см и %) в Serial; если меньше 20% — «Nasosni yoqing».",
+   "Постамат Uzum: когда человек подходит на 50 см, подсветка экрана (LED) плавно разгорается по ШИМ (0 → 255), а когда отходит — плавно гаснет.",
+   "Датчик «тишины» у школьного звонка: если кто-то проходит по коридору ближе 1 м, считайте прошедших и выводите в Serial.",
+   "Модель турникета метро: объект ближе 15 см — «Kirish» (зелёный LED 2 с), счётчик +1. Каждые 10 человек — короткий сигнал.",
+   "Робот-пылесос: при препятствии на 20 см выведите «Burilish» и покажите поворот влево/вправо двумя LED (по очереди).",
+   "Ростомер: датчик над дверью (220 см). Вычислите и выведите рост стоящего под ним человека по медиане 5 измерений.",
+   "Теплица: считая, что константа температуры меняется от 0 до 45 °C, выведите в Serial таблицу расстояний для одного и того же времени при 5 температурах.",
+   "Предупреждение о «слепой зоне» велосипеда: если объект сзади приближается быстрее 2 м (скорость = Δd/Δt), мигает красный LED.",
+   "Конвейер: измерьте высоту коробок (датчик на высоте 100 см) и разделите на 3 категории: низкие (&lt;20), средние (20–40), высокие (&gt;40). Считайте каждую.",
+   "Терменвокс (музыкальный инструмент): расстояние до руки 5–50 см меняет частоту зуммера от 200 до 2000 Гц (map())."]
   </script></div>
   <div class="table-wrap"><div class="cap">Критерии оценивания (индивидуальное задание)</div>
   <table><thead><tr><th>Критерий</th><th>Баллы</th></tr></thead><tbody>
@@ -1456,7 +1456,7 @@ void loop() {
 /* ===== Arduino C++ (xavfsiz qism to‘plami) -> JS tarjimon va virtual plata. Darsga xos nusxa: a10 ===== */
 var ARD=(function(){
   var TY='unsigned\\s+long\\s+long|unsigned\\s+long\\s+int|unsigned\\s+long|unsigned\\s+int|unsigned\\s+char|unsigned\\s+short|signed\\s+char|long\\s+long|long\\s+int|short\\s+int|unsigned|int|long|short|char|byte|bool|boolean|float|double|word|String|uint8_t|int8_t|uint16_t|int16_t|uint32_t|int32_t|uint64_t|int64_t|size_t';
-  var KIND={'int':'s16','short':'s16','short int':'s16','int16_t':'s16','unsigned int':'u16','unsigned':'u16','unsigned short':'u16','word':'u16','uint16_t':'u16','size_t':'u16','long':'s32','long int':'s32','int32_t':'s32','unsigned long':'u32','unsigned long int (неподписанный длинный)':'u32','uint32_t':'u32','long long':'n','unsigned long длинный':'n','uint64_t':'n','int64_t':'n','byte':'u8','uint8_t':'u8','unsigned char':'u8','int8_t':'s8','signed char':'s8','char':'c','bool':'b','boolean':'b','float':'f','double':'f','String':'str'};
+  var KIND={'int':'s16','short':'s16','short int':'s16','int16_t':'s16','unsigned int':'u16','unsigned':'u16','unsigned short':'u16','word':'u16','uint16_t':'u16','size_t':'u16','long':'s32','long int':'s32','int32_t':'s32','unsigned long':'u32','unsigned long int':'u32','uint32_t':'u32','long long':'n','unsigned long long':'n','uint64_t':'n','int64_t':'n','byte':'u8','uint8_t':'u8','unsigned char':'u8','int8_t':'s8','signed char':'s8','char':'c','bool':'b','boolean':'b','float':'f','double':'f','String':'str'};
   var SIZE={s8:1,u8:1,b:1,c:1,s16:2,u16:2,s32:4,u32:4,f:4,n:8,str:6};
   var INTK={s8:1,u8:1,s16:1,u16:1,s32:1,u32:1,n:1};
   var RES=' var let function in of new delete typeof yield await arguments eval with this instanceof export import enum interface package private protected public implements debugger finally try catch throw null undefined NaN Infinity ';
@@ -1517,14 +1517,14 @@ var ARD=(function(){
     while(i<n){
       var ch=src[i], nx=src[i+1], j, s;
       if(ch==='/'&&nx==='/'){ while(i<n&&src[i]!=='\n') i++; continue; }
-      if(ch==='/'&&nx==='*'){ var l0=line; i+=2; while(i<n&&!(src[i]==='*'&&src[i+1]==='/')){ if(src[i]==='\n'){ out+='\n'; line++; } i++; } if(i>=n) err(l0,'/* … */ izohi yopilmagan'); i+=2; continue; }
+      if(ch==='/'&&nx==='*'){ var l0=line; i+=2; while(i<n&&!(src[i]==='*'&&src[i+1]==='/')){ if(src[i]==='\n'){ out+='\n'; line++; } i++; } if(i>=n) err(l0,'Комментарий /* … */ не закрыт'); i+=2; continue; }
       if(ch==='"'){ j=i+1; s=''; while(j<n&&src[j]!=='"'&&src[j]!=='\n'){ if(src[j]==='\\'){ s+=src[j]+(src[j+1]||''); j+=2; continue; } s+=src[j]; j++; }
-        if(src[j]!=='"') err(line,'Qo‘shtirnoq (") yopilmagan');
+        if(src[j]!=='"') err(line,'Не закрыта кавычка (")');
         s=s.replace(/\\([0-7]{1,3})/g,function(_,o){ var v=parseInt(o,8); return '\\x'+(v<16?'0':'')+v.toString(16); });
         S.push({t:'s',v:s}); out+='\u0001'+(S.length-1)+'\u0001'; i=j+1; continue; }
       if(ch==="'"){ j=i+1; s=''; while(j<n&&src[j]!=="'"&&src[j]!=='\n'){ if(src[j]==='\\'){ s+=src[j]+(src[j+1]||''); j+=2; continue; } s+=src[j]; j++; }
-        if(src[j]!=="'") err(line,"Belgi (') yopilmagan");
-        var cc=charCode(s); if(cc<0){ err(line,"'"+s+"' — bitta qo‘shtirnoq ichida faqat BITTA belgi bo‘ladi. Matn uchun \"…\" ishlating"); cc=0; }
+        if(src[j]!=="'") err(line,"Кавычка (') не закрыта");
+        var cc=charCode(s); if(cc<0){ err(line,"'"+s+"' — в одинарных кавычках может быть только ОДИН символ. Для текста используйте \"…\""); cc=0; }
         S.push({t:'c',v:cc,r:s}); out+='\u0002'+(S.length-1)+'\u0002'; i=j+1; continue; }
       if(ch==='\n') line++;
       out+=ch; i++;
@@ -1537,30 +1537,30 @@ var ARD=(function(){
         var kw=m[1], ex=m[2];
         if(kw==='ifdef') stack.push(defs[ex.trim()]!==undefined); else if(kw==='ifndef') stack.push(defs[ex.trim()]===undefined);
         else if(kw==='if'){ var e2=ex.replace(/defined\s*\(?\s*(\w+)\s*\)?/g,function(_,a){ return defs[a]!==undefined?'1':'0'; }).replace(/[A-Za-z_]\w*/g,function(a){ return defs[a]!==undefined?('('+defs[a]+')'):'0'; }); var vv=false; try{ vv=!!(new Function('return ('+e2+');'))(); }catch(e){ err(k+1,'#if ifodasi tushunarsiz'); } stack.push(vv); }
-        else if(kw==='else'||kw==='elif'){ if(!stack.length) err(k+1,'#'+kw+' для # if отсутствует'); else stack[stack.length-1]=!stack[stack.length-1]; }
+        else if(kw==='else'||kw==='elif'){ if(!stack.length) err(k+1,'#'+kw+' : нет соответствующего #if'); else stack[stack.length-1]=!stack[stack.length-1]; }
         else { if(!stack.length) err(k+1,'#endif ortiqcha'); else stack.pop(); }
         L[k]=''; continue;
       }
       if(!act){ L[k]=''; continue; }
       if(/^#\s*include\b/.test(t)){ L[k]=''; continue; }
       if(m=t.match(/^#\s*define\s+([A-Za-z_]\w*)\(([^)]*)\)\s*(.*)$/)){ fmac.push(m[1]); defs[m[1]]='1'; L[k]='const '+m[1]+' = async ('+m[2]+') => ('+(m[3].replace(/;\s*$/,'')||'0')+');'; continue; }
-      if(m=t.match(/^#\s*define\s+([A-Za-z_]\w*)\s*(.*)$/)){ var dv=m[2].replace(/;\s*$/,''); if(/;\s*$/.test(m[2])) wrn(k+1,'#define oxiriga ; qo‘yilmaydi'); defs[m[1]]=dv||'1'; L[k]='const '+m[1]+' = ('+(dv||'1')+');'; continue; }
+      if(m=t.match(/^#\s*define\s+([A-Za-z_]\w*)\s*(.*)$/)){ var dv=m[2].replace(/;\s*$/,''); if(/;\s*$/.test(m[2])) wrn(k+1,'В конце #define знак ; не ставится'); defs[m[1]]=dv||'1'; L[k]='const '+m[1]+' = ('+(dv||'1')+');'; continue; }
       if(/^#\s*(pragma|undef|error|warning)/.test(t)){ L[k]=''; continue; }
-      if(/^#/.test(t)){ err(k+1,'Noma’lum direktiva: '+vis(t)); L[k]=''; }
+      if(/^#/.test(t)){ err(k+1,'Неизвестная директива: '+vis(t)); L[k]=''; }
     }
-    if(stack.length) err(L.length,'#if/#ifdef uchun #endif yetishmayapti');
+    if(stack.length) err(L.length,'Не хватает #endif для #if/#ifdef');
     var c=L.join('\n').replace(/\bPROGMEM\b/g,'');
     /* --- qavslar va «;» tekshiruvi (kompilyator kabi) --- */
     var bs=[], ps=[], initEnd={}, parEnd={}, ln=1;
     for(i=0;i<c.length;i++){
       var q=c[i];
       if(q==='{'){ var pj=i-1; while(pj>=0&&/\s/.test(c[pj])) pj--; var pc=c[pj]; bs.push({t:(pc==='='||pc===','||(pc==='{'&&bs.length&&bs[bs.length-1].t==='i')||pc==='(')?'i':'b',l:ln}); }
-      else if(q==='}'){ if(!bs.length) err(ln,'Ortiqcha «}» — ochilmagan blok yopilyapti'); else bs.pop(); }
-      else if(q==='('){ ps.push(ln); } else if(q===')'){ if(!ps.length) err(ln,'Ortiqcha «)»'); else ps.pop(); }
+      else if(q==='}'){ if(!bs.length) err(ln,'Лишняя «}» — закрывается неоткрытый блок'); else bs.pop(); }
+      else if(q==='('){ ps.push(ln); } else if(q===')'){ if(!ps.length) err(ln,'Лишняя «)»'); else ps.pop(); }
       else if(q==='\n'){ initEnd[ln]=bs.length&&bs[bs.length-1].t==='i'; parEnd[ln]=ps.length>0; ln++; }
     }
-    if(bs.length) err(bs[bs.length-1].l,'«{» ochilgan, lekin «}» bilan yopilmagan');
-    if(ps.length) err(ps[ps.length-1],'( открыто, но не закрыто )');
+    if(bs.length) err(bs[bs.length-1].l,'«{» открыта, но не закрыта «}»');
+    if(ps.length) err(ps[ps.length-1],'«(» открыта, но не закрыта «)»');
     var CL=c.split('\n'), reSig=new RegExp('^(?:(?:static|inline)\\s+)*(?:void|'+TY+')\\s+\\*?\\s*[A-Za-z_]\\w*\\s*\\(.*\\)$');
     for(k=0;k<CL.length;k++){
       t=CL[k].trim(); if(!t||initEnd[k+1]||parEnd[k+1]) continue;
@@ -1570,18 +1570,18 @@ var ARD=(function(){
       if(reSig.test(t)) continue;
       var nk=k+1; while(nk<CL.length&&!CL[nk].trim()) nk++;
       if(nk<CL.length&&/^[{.?:)\]&|+\-*\/%=<>]/.test(CL[nk].trim())) continue;
-      err(k+1,'«;» (nuqtali vergul) yetishmayapti: '+vis(t));
+      err(k+1,'Не хватает «;» (точки с запятой): '+vis(t));
     }
     for(k=0;k<CL.length;k++){ t=CL[k];
-      if(/\b(if|while)\s*\([^()]*[^=!<>()]=[^=][^()]*\)/.test(t)) wrn(k+1,'shart ichida «=» (tayinlash) bor — taqqoslash uchun «==» yoziladi: '+vis(t.trim()));
-      if(/\bif\s*\(.*\)\s*;\s*$/.test(t)) wrn(k+1,'if (...) dan keyin «;» — shart bo‘sh qoldi, keyingi blok har doim bajariladi');
-      if(/->/.test(t)) err(k+1,'«->» (ko‘rsatkich) simulyatorda qo‘llab-quvvatlanmaydi');
-      if(/\b(struct|class|template|typedef|enum)\b/.test(t)) err(k+1,'struct/class/enum не поддерживается в симуляторе (работает на Arduino IDE)');
+      if(/\b(if|while)\s*\([^()]*[^=!<>()]=[^=][^()]*\)/.test(t)) wrn(k+1,'в условии стоит «=» (присваивание) — для сравнения пишут «==»: '+vis(t.trim()));
+      if(/\bif\s*\(.*\)\s*;\s*$/.test(t)) wrn(k+1,'«;» после if (...) — условие осталось пустым, следующий блок выполняется всегда');
+      if(/->/.test(t)) err(k+1,'«->» (указатель) в симуляторе не поддерживается');
+      if(/\b(struct|class|template|typedef|enum)\b/.test(t)) err(k+1,'struct/class/enum в симуляторе не поддерживаются (в Arduino IDE работают)');
     }
-    if(!/\bvoid\s+setup\s*\(\s*\)/.test(c)) err(1,'void setup() funksiyasi topilmadi');
-    if(!/\bvoid\s+loop\s*\(\s*\)/.test(c)) err(1,'void loop() funksiyasi topilmadi');
+    if(!/\bvoid\s+setup\s*\(\s*\)/.test(c)) err(1,'Функция void setup() не найдена');
+    if(!/\bvoid\s+loop\s*\(\s*\)/.test(c)) err(1,'Функция void loop() не найдена');
     var known=Object.keys(classes).concat(['String','Serial','EEPROM']);
-    c.replace(/(^|[\n;{}])\s*([A-Z][A-Za-z0-9_]*)\s+([a-z_]\w*)\s*[(;=]/g,function(_,a,T){ if(known.indexOf(T)<0&&!/^(HIGH|LOW|INPUT|OUTPUT)$/.test(T)) err(1,'Неизвестный тип или библиотека: '+T+' (bu simulyatorda faqat: '+(Object.keys(classes).join(', ')||'—')+')'); return _; });
+    c.replace(/(^|[\n;{}])\s*([A-Z][A-Za-z0-9_]*)\s+([a-z_]\w*)\s*[(;=]/g,function(_,a,T){ if(known.indexOf(T)<0&&!/^(HIGH|LOW|INPUT|OUTPUT)$/.test(T)) err(1,'Неизвестный тип или библиотека: '+T+' (в этом симуляторе есть только: '+(Object.keys(classes).join(', ')||'—')+')'); return _; });
     if(errs.length) return {errs:errs,warns:warns};
     /* --- obyektlar (kutubxona sinflari) --- */
     var cn=Object.keys(classes);
@@ -1591,7 +1591,7 @@ var ARD=(function(){
     c=c.replace(new RegExp('(^|[\\n;}])([ \\t]*)(?:(?:static|inline)\\s+)*(void|'+TY+')\\s+\\*?\\s*([A-Za-z_]\\w*)\\s*\\(([^()]*)\\)(\\s*)(\\{|;)','g'),function(_,a,sp,rt,nm,pr,ws,end){
       if(end===';') return a+sp+ws.replace(/[^\n]/g,'');
       fns[nm]=kindOf(rt);
-      var pl=(pr.trim()===''||pr.trim()==='void')?[]:splitTop(pr).map(function(p){ var dm=p.match(/=([\s\S]*)$/), df=dm?' = '+dm[1].trim():''; p=p.replace(/=[\s\S]*$/,'').trim(); if(/&/.test(p)) err(1,nm+'() parametrida «&» (havola) — simulyatorda qo‘llab-quvvatlanmaydi, qiymatni return bilan qaytaring');
+      var pl=(pr.trim()===''||pr.trim()==='void')?[]:splitTop(pr).map(function(p){ var dm=p.match(/=([\s\S]*)$/), df=dm?' = '+dm[1].trim():''; p=p.replace(/=[\s\S]*$/,'').trim(); if(/&/.test(p)) err(1,nm+'(): «&» (ссылка) в параметре в симуляторе не поддерживается — возвращайте значение через return');
         var mm=p.match(/([A-Za-z_]\w*)\s*((?:\[[^\]]*\]\s*)*)$/); var pn=mm?mm[1]:'_p'; var tp=p.slice(0,mm?mm.index:0).replace(/\bconst\b/g,'').replace(/[*&]/g,'').trim(); if(tp){ if(mm&&mm[2]){ vars[pn]='arr'; ak[pn]=kindOf(tp); } else vars[pn]=kindOf(tp); } return pn+df; });
       return a+sp+'async function '+nm+'\u0003('+pl.join(', ')+')'+ws+'{';
     });
@@ -1604,13 +1604,13 @@ var ARD=(function(){
       var p1=c.indexOf('\u0004',p0+1), hd=c.slice(p0+1,p1), isC=hd[0]==='C', isS=hd[1]==='S', kd=hd.slice(2), st0=p1+1, d=0, e=st0;
       for(;e<c.length;e++){ var z=c[e]; if('([{'.indexOf(z)>=0) d++; else if(')]}'.indexOf(z)>=0){ if(d===0) break; d--; } else if(z===';'&&d===0) break; }
       var D=c.slice(st0,e), bd=0; for(var bi=0;bi<p0;bi++){ if(c[bi]==='{') bd++; else if(c[bi]==='}') bd--; }
-      if(isS&&bd>0) err(lineAt(p0),'Внутрифункциональная переменная static не поддерживается в симуляторе объявить ее глобальной (вне функции)');
+      if(isS&&bd>0) err(lineAt(p0),'static-переменная внутри функции в симуляторе не поддерживается — объявите ее глобально (вне функции)');
       var parts=splitTop(D).map(function(dd){
         var mm=dd.match(/^\s*([*&]?)\s*([A-Za-z_]\w*)\s*((?:\[[^\]]*\]\s*)*)(?:=\s*([\s\S]*))?$/);
-        if(!mm){ err(lineAt(p0),'e’lon tushunarsiz: '+vis(dd.trim())); return dd; }
+        if(!mm){ err(lineAt(p0),'непонятное объявление: '+vis(dd.trim())); return dd; }
         var ptr=mm[1], nm=mm[2], dims=mm[3].trim(), ini=mm[4]!==undefined?mm[4].trim():null;
-        if(ptr==='*'){ if(ini&&/^\u0001\d+\u0001$/.test(ini)){ vars[nm]='str'; return nm+' = '+ini; } err(lineAt(p0),'ko‘rsatkich (*'+nm+') simulyatorda qo‘llab-quvvatlanmaydi'); return nm; }
-        if(ptr==='&') err(lineAt(p0),'havola (&'+nm+') simulyatorda qo‘llab-quvvatlanmaydi');
+        if(ptr==='*'){ if(ini&&/^\u0001\d+\u0001$/.test(ini)){ vars[nm]='str'; return nm+' = '+ini; } err(lineAt(p0),'указатель (*'+nm+') в симуляторе не поддерживается'); return nm; }
+        if(ptr==='&') err(lineAt(p0),'ссылка (&'+nm+') в симуляторе не поддерживается');
         if(dims){ vars[nm]='arr'; ak[nm]=kd;
           if(ini!==null){ if(/^\u0001\d+\u0001$/.test(ini)){ vars[nm]='str'; return nm+' = '+ini; } return nm+' = '+ini.replace(/\{/g,'[').replace(/\}/g,']'); }
           var ds=dims.match(/\[([^\]]*)\]/g).map(function(x){ return x.slice(1,-1).trim()||'0'; });
@@ -1706,9 +1706,9 @@ var ARD=(function(){
     function g(){ T+=1; gc++; if(gc%2000===0){ return (async function(){ chk(); if(fast){ tick(); if(gc>4e6&&loops===0) throw new Error('__INF'); await yieldNow(); } else { await syncReal(); tick(); await sleep(0); } chk(); })(); } }
     function pin(p,fn){ if(typeof p!=='number'||!isFinite(p)||p<0||p>19||Math.floor(p)!==p) throw new Error('__PIN:'+fn+':'+p); return p; }
     function out(txt){
-      if(!st.ser){ warn('ser','Serial.begin() chaqirilmagan — Serial Monitor’ga hech narsa chiqmaydi. setup() ichida Serial.begin(9600); yozing.'); return; }
+      if(!st.ser){ warn('ser','Serial.begin() не вызван — в Serial Monitor ничего не выведется. Напишите Serial.begin(9600); внутри setup().'); return; }
       var mb=o.monBaud?o.monBaud():st.baud;
-      if(mb&&st.baud&&mb!==st.baud){ var gb='', A='ÿþ¿ñ¶xÆ#ð¤§'; for(var q=0;q<txt.length;q++) gb+=txt[q]==='\n'?'\n':A[(txt.charCodeAt(q)*7+q)%A.length]; txt=gb; warn('baud','Monitor tezligi ('+mb+') va Serial.begin('+st.baud+') не соответствует символу и нарушается.'); }
+      if(mb&&st.baud&&mb!==st.baud){ var gb='', A='ÿþ¿ñ¶xÆ#ð¤§'; for(var q=0;q<txt.length;q++) gb+=txt[q]==='\n'?'\n':A[(txt.charCodeAt(q)*7+q)%A.length]; txt=gb; warn('baud','Скорость монитора ('+mb+') и Serial.begin('+st.baud+') не совпадают — символы исказятся.'); }
       st.ser_out+=txt; if(st.ser_out.length>60000) st.ser_out=st.ser_out.slice(-40000); st.slog.push([T/1000,txt]); if(o.onSerial) o.onSerial(txt);
     }
     async function waitData(cond){ var t0=T; while(!cond()){ if(T-Math.max(t0,st.lastIn)>=st.sto*1000) return false; await advance(1000); } return true; }
@@ -1747,11 +1747,11 @@ var ARD=(function(){
     var api={
       HIGH:1,LOW:0,INPUT:0,OUTPUT:1,INPUT_PULLUP:2,LED_BUILTIN:13,A0:14,A1:15,A2:16,A3:17,A4:18,A5:19,DEC:10,HEX:16,BIN:2,OCT:8,RISING:3,FALLING:2,CHANGE:1,
       DHT11:11,DHT22:22,DHT21:21,AM2302:22,PI:Math.PI,TWO_PI:2*Math.PI,HALF_PI:Math.PI/2,LSBFIRST:0,MSBFIRST:1,
-      pinMode:function(p,m){ pin(p,'pinMode'); st.mode[p]=m; if(p<=1&&st.ser) warn('p01','Пин 0 и 1 заняты для Serial (RX/TX) не подключайте к ним другое устройство.'); if(hw.mode) hw.mode(p,m,st); if(o.onState&&!fast) o.onState(st); },
-      digitalWrite:function(p,v){ pin(p,'digitalWrite'); v=(+v)?1:0; if(st.mode[p]!==1){ warn('pm'+p,'pinMode('+p+', OUTPUT) не вызванный пин выход: светодиод загорается очень слабо (только при внутреннем подключении).'); st.dim[p]=1; } else st.dim[p]=0; st.out[p]=v; st.pwm[p]=null; if(hw.write) hw.write(p,v,st,R); ev(p,v); },
+      pinMode:function(p,m){ pin(p,'pinMode'); st.mode[p]=m; if(p<=1&&st.ser) warn('p01','Выводы 0 и 1 заняты Serial (RX/TX) — не подключайте к ним другие устройства.'); if(hw.mode) hw.mode(p,m,st); if(o.onState&&!fast) o.onState(st); },
+      digitalWrite:function(p,v){ pin(p,'digitalWrite'); v=(+v)?1:0; if(st.mode[p]!==1){ warn('pm'+p,'pinMode('+p+', OUTPUT) не вызван — вывод не является выходом: светодиод светит очень тускло (только через внутреннюю подтяжку).'); st.dim[p]=1; } else st.dim[p]=0; st.out[p]=v; st.pwm[p]=null; if(hw.write) hw.write(p,v,st,R); ev(p,v); },
       digitalRead:function(p){ pin(p,'digitalRead'); if(st.mode[p]===1) return st.out[p]?1:0; var r=hw.read?hw.read(p,st,T/1000,R):null; if(r===undefined||r===null){ if(st.mode[p]===2) return 1; return Math.random()<0.5?1:0; } return r?1:0; },
-      analogRead:function(p){ if(p>=0&&p<=5) p+=14; pin(p,'analogRead'); if(p<14) warn('ar'+p,'analogRead работает только на пин A0A5 (Uno).'); var v=hw.analog?hw.analog(p,st,T/1000,R):0; return Math.max(0,Math.min(1023,Math.round(+v||0))); },
-      analogWrite:function(p,v){ pin(p,'analogWrite'); v=Math.max(0,Math.min(255,Math.trunc(+v||0))); if(!PWM[p]){ warn('pw'+p,p+'-pin не PWM (то есть PWM: 3, 5, 6, 9, 10, 11) превращается в 0 или 1.'); v=v>=128?255:0; } st.pwm[p]=v; st.out[p]=v>0?1:0; if(hw.write) hw.write(p,st.out[p],st,R); ev(p,v,'pwm'); },
+      analogRead:function(p){ if(p>=0&&p<=5) p+=14; pin(p,'analogRead'); if(p<14) warn('ar'+p,'analogRead работает только на выводах A0–A5 (Uno).'); var v=hw.analog?hw.analog(p,st,T/1000,R):0; return Math.max(0,Math.min(1023,Math.round(+v||0))); },
+      analogWrite:function(p,v){ pin(p,'analogWrite'); v=Math.max(0,Math.min(255,Math.trunc(+v||0))); if(!PWM[p]){ warn('pw'+p,p+'-й вывод не PWM (на Uno PWM: 3, 5, 6, 9, 10, 11) — значение превращается в 0 или 1.'); v=v>=128?255:0; } st.pwm[p]=v; st.out[p]=v>0?1:0; if(hw.write) hw.write(p,st.out[p],st,R); ev(p,v,'pwm'); },
       delay:function(ms){ return advance((+ms||0)*1000); }, delayMicroseconds:function(us){ return advance(+us||0); },
       millis:function(){ return Math.floor(T/1000)>>>0; }, micros:function(){ return Math.floor(T)>>>0; },
       pulseIn:async function(p,lv,to){ pin(p,'pulseIn'); to=to===undefined?1000000:+to; var r=hw.pulseIn?hw.pulseIn(p,lv,to,st,T/1000,R):null; if(!r||(r.wait||0)+r.width>to){ await advance(to); return 0; } await advance((r.wait||0)+r.width); return Math.round(r.width); },
@@ -1766,7 +1766,7 @@ var ARD=(function(){
       attachInterrupt:function(nr,fn,md){ var p=nr===0?2:nr===1?3:nr; st.isr[p]={fn:fn,mode:md,last:api.digitalRead(p)}; }, detachInterrupt:function(nr){ delete st.isr[nr===0?2:nr===1?3:nr]; },
       digitalPinToInterrupt:function(p){ return p===2?0:p===3?1:-1; }, interrupts:function(){}, noInterrupts:function(){},
       Serial:Serial, EEPROM:EEPROM, F:function(s){ return s; }, isNaN:function(x){ return isNaN(+x); }, __isinf:function(x){ return !isFinite(+x)&&!isNaN(+x); },
-      __idiv:function(x,y){ x=+x; y=+y; if(y===0){ warn('div0','Разделите на нуль! В случае истинного AVR проверьте, что результат является случайным (не ошибочен).'); return -1; } return Math.trunc(x/y); },
+      __idiv:function(x,y){ x=+x; y=+y; if(y===0){ warn('div0','Деление на ноль! На настоящем AVR результат случаен (ошибка не выводится) — проверьте делитель.'); return -1; } return Math.trunc(x/y); },
       __g:g, __cv:cv, __C:C, __pf:function(v){ return new Fl(+v); }, __sw:function(v){ return (v instanceof Ch)?v.c:(typeof v==='string'&&v.length===1)?v.charCodeAt(0):v; },
       __String:function(v,f){ if(v===undefined) return ''; if(typeof v==='number'&&f===undefined&&!Number.isInteger(v)) return ardFloat(v,2); return fmt(v,f); },
       __sadd:function(s,v){ return String(s)+((v instanceof Ch)?v.s:(typeof v==='number'&&!Number.isInteger(v))?ardFloat(v,2):fmt(v)); },
@@ -1779,7 +1779,7 @@ var ARD=(function(){
       if(tr.errs.length) return res;
       var AF=Object.getPrototypeOf(async function(){}).constructor, fn;
       try{ fn=new AF(names.join(','),'"use strict";\n{\n'+tr.js+'\n;return {setup: typeof setup==="function"?setup:null, loop: typeof loop==="function"?loop:null};\n}'); }
-      catch(e){ res.error='Kompilyatsiya xatosi: '+e.message+' (sintaksisni — qavslar, operatorlar, tiplarni tekshiring; simulyator Arduino C++ ning bir qismini qo‘llab-quvvatlaydi)'; res.js=tr.js; return res; }
+      catch(e){ res.error='Ошибка компиляции: '+e.message+' (проверьте синтаксис — скобки, операторы, типы; симулятор поддерживает часть Arduino C++)'; res.js=tr.js; return res; }
       try{
         if(hw.reset) hw.reset(st,R);
         var u=await fn.apply(null,vals); if(!u.setup||!u.loop) throw new Error('__SL');
@@ -1797,19 +1797,19 @@ var ARD=(function(){
     })();
     return {done:done, R:R, stop:function(){ alive=false; }, st:st, res:res};
   }
-  var APIN='pinMode digitalWrite digitalRead analogRead analogWrite delay delayМикросекунды миллисмикробулсаIn tone noTone map constrain random Serial EEPROM'.split(' ');
+  var APIN='pinMode digitalWrite digitalRead analogRead analogWrite delay delayMicroseconds millis micros pulseIn tone noTone map constrain random Serial EEPROM'.split(' ');
   function human(e){ var m=String(e&&e.message||e);
-    if(m==='__SL') return 'setup() yoki loop() topilmadi.';
-    if(m==='__INF') return 'setup() ichidagi sikl tugamayapti (vaqt o‘tmayapti) — cheksiz sikl? while/for shartini tekshiring.';
-    if(m==='__EESTR') return 'EEPROM.put() String obyektini saqlay olmaydi — sonlarni yoki belgilarni alohida saqlang.';
-    var q=m.match(/^__PIN:(\w+):(.*)$/); if(q) return q[1]+'() ga noto‘g‘ri pin berildi: '+q[2]+' (Uno: 0–13 va A0–A5).';
-    q=m.match(/^__EE:(.*)$/); if(q) return 'Адрес EEPROM вне границы: '+q[1]+' (ATmega328P: 0–1023).';
-    q=m.match(/^__CLS:(.*)$/); if(q) return q[1]+' библиотека не присутствует в этом симуляторе.';
-    q=m.match(/^(\w+) is not defined/); if(q){ var nm=q[1], s=''; APIN.forEach(function(a){ if(a.toLowerCase()===nm.toLowerCase()&&a!==nm) s=' Balki «'+a+'Вы имеете в виду ?'; }); return 'Noma’lum nom: «'+nm+'Необъявленная переменная или функция.'+s; }
-    q=m.match(/^(?:\w+\.)?(\w+) is not a function/); if(q) return '«'+q[1]+'не является функцией или она не поддерживается в симуляторе.';
-    q=m.match(/Cannot access '(\w+)' before initialization/); if(q) return '«'+q[1]+'использовалось до публикации.';
-    if(/Maximum call stack/.test(m)) return 'Стейк перегружен (неограниченная рекурсия) на реальном диске это приведет к перегрузке SRAM и перезагрузке.';
-    return 'Bajarilish xatosi: '+m; }
+    if(m==='__SL') return 'setup() или loop() не найдены.';
+    if(m==='__INF') return 'Цикл внутри setup() не завершается (время не идет) — бесконечный цикл? Проверьте условие while/for.';
+    if(m==='__EESTR') return 'EEPROM.put() не может сохранить объект String — сохраняйте числа или символы отдельно.';
+    var q=m.match(/^__PIN:(\w+):(.*)$/); if(q) return q[1]+'() передан неверный вывод: '+q[2]+' (Uno: 0–13 и A0–A5).';
+    q=m.match(/^__EE:(.*)$/); if(q) return 'Адрес EEPROM вне диапазона: '+q[1]+' (ATmega328P: 0–1023).';
+    q=m.match(/^__CLS:(.*)$/); if(q) return q[1]+' — такой библиотеки в этом симуляторе нет.';
+    q=m.match(/^(\w+) is not defined/); if(q){ var nm=q[1], s=''; APIN.forEach(function(a){ if(a.toLowerCase()===nm.toLowerCase()&&a!==nm) s=' Возможно, «'+a+'» — вы это имели в виду? (регистр важен)'; }); return 'Неизвестное имя: «'+nm+'» — необъявленная переменная или функция.'+s; }
+    q=m.match(/^(?:\w+\.)?(\w+) is not a function/); if(q) return '«'+q[1]+'» — не функция или не поддерживается в этом симуляторе.';
+    q=m.match(/Cannot access '(\w+)' before initialization/); if(q) return '«'+q[1]+'» использовано до объявления.';
+    if(/Maximum call stack/.test(m)) return 'Переполнение стека (бесконечная рекурсия) — на настоящей плате это приведет к заполнению SRAM и перезагрузке.';
+    return 'Ошибка выполнения: '+m; }
   return {translate:translate, run:run, newEE:newEE, fmt:fmt, ardFloat:ardFloat};
 })();
 
@@ -1819,55 +1819,55 @@ function ARDUI(root,o){
   var q=function(s){ return root.querySelector(s); };
   root.classList.add('a10-sim');
   root.innerHTML='<div class="a10-sg"><div class="a10-ed"><div class="a10-edh"><b>sketch.ino</b><span class="a10-ln"></span></div><textarea class="a10-ta" spellcheck="false" rows="'+(o.rows||14)+'" aria-label="Arduino kodi"></textarea>'+
-    '<div class="a10-bar"><button class="btn sm primary a10-run" type="button">▶ Запуск</button><button class="btn sm a10-stop" type="button" disabled>■ Прекратить</button>'+
-    (o.ee?'<button class="btn sm a10-pw" type="button" title="SRAM tozalanadi, EEPROM saqlanadi">↻ Quvvatni o‘chirib-yoqish</button>':'')+
-    (o.missions&&o.missions.length?'<button class="btn sm a10-chk" type="button">:ik-tekshir: Tekshirish</button>':'')+
-    (o.sol?'<button class="btn sm a10-sol" type="button">:ik-yechim: Yechim</button>':'')+
-    '<button class="btn sm a10-rst" type="button">Оригинальный код</button><select class="a10-spd" aria-label="Tezlik"><option value="1">Реальное время × 1</option><option value="5">× 5 быстрых</option><option value="20">× 20 быстрых</option></select></div>'+
+    '<div class="a10-bar"><button class="btn sm primary a10-run" type="button">▶ Запустить</button><button class="btn sm a10-stop" type="button" disabled>■ Остановить</button>'+
+    (o.ee?'<button class="btn sm a10-pw" type="button" title="SRAM tozalanadi, EEPROM saqlanadi">↻ Выключить и включить питание</button>':'')+
+    (o.missions&&o.missions.length?'<button class="btn sm a10-chk" type="button">:ik-tekshir: Проверить</button>':'')+
+    (o.sol?'<button class="btn sm a10-sol" type="button">:ik-yechim: Решение</button>':'')+
+    '<button class="btn sm a10-rst" type="button">↺ Исходный код</button><select class="a10-spd" aria-label="Tezlik"><option value="1">×1 реальное время</option><option value="5">×5 быстрее</option><option value="20">×20 быстрее</option></select></div>'+
     '<div class="a10-msg"></div><div class="a10-res"></div></div>'+
     '<div class="a10-rt"><div class="a10-brd"></div><div class="a10-mon"><div class="a10-mh"><b>Serial Monitor</b><select class="a10-baud" aria-label="Baud"><option>9600</option><option>115200</option><option>4800</option><option>19200</option><option>57600</option></select><button class="btn sm a10-clr" type="button">:ik-axlat:</button></div><pre class="a10-out"></pre>'+
-    '<div class="a10-in"><input type="text" placeholder="Platanga yuborish (Enter)" aria-label="Serial kiritish"><select class="a10-le" aria-label="Qator oxiri"><option value="\n">Новая линия</option><option value="">Нет конца строки</option><option value="\r">Carriage return</option><option value="\r\n">Обе NL &amp; CR</option></select><button class="btn sm a10-send" type="button">Отправить</button></div></div></div></div>';
+    '<div class="a10-in"><input type="text" placeholder="Platanga yuborish (Enter)" aria-label="Serial kiritish"><select class="a10-le" aria-label="Qator oxiri"><option value="\n">Newline</option><option value="">No line ending</option><option value="\r">Carriage return</option><option value="\r\n">Both NL &amp; CR</option></select><button class="btn sm a10-send" type="button">Отправить</button></div></div></div></div>';
   var ta=q('.a10-ta'), outEl=q('.a10-out'), msg=q('.a10-msg'), resEl=q('.a10-res'), ee=o.eeShared||ARD.newEE(), cur=null, hw=o.hwMake(q('.a10-brd'),ee), baudSel=q('.a10-baud');
   ta.value=o.code.replace(/^\n/,''); if(o.baud) baudSel.value=String(o.baud);
   ta.addEventListener('keydown',function(e){ if(e.key==='Tab'){ e.preventDefault(); var s=ta.selectionStart; ta.value=ta.value.slice(0,s)+'  '+ta.value.slice(ta.selectionEnd); ta.selectionStart=ta.selectionEnd=s+2; } if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){ e.preventDefault(); start(); } });
-  function lnInfo(){ q('.a10-ln').textContent=ta.value.split('\n').length+' qator'; } ta.addEventListener('input',lnInfo); lnInfo();
+  function lnInfo(){ q('.a10-ln').textContent=ta.value.split('\n').length+' стр.'; } ta.addEventListener('input',lnInfo); lnInfo();
   function say(h,cls){ msg.className='a10-msg '+(cls||''); msg.innerHTML=h; }
   function esc(s){ return String(s).replace(/[&<>]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c]; }); }
-  function showErr(r){ var h=''; if(r.errs&&r.errs.length) h+='<b>Ошибка компиляции</b> (Ардуино IDE тоже заканчивается так):<br>'+r.errs.slice(0,6).map(function(e){ return (e.line?e.line+'-qator: ':'')+esc(e.msg); }).join('<br>');
-    if(r.error) h+=(h?'<br>':'')+'<b>Xato:</b> '+esc(r.error); return h; }
+  function showErr(r){ var h=''; if(r.errs&&r.errs.length) h+='<b>Ошибка компиляции</b> (Arduino IDE остановится так же):<br>'+r.errs.slice(0,6).map(function(e){ return (e.line?e.line+'-я строка: ':'')+esc(e.msg); }).join('<br>');
+    if(r.error) h+=(h?'<br>':'')+'<b>Ошибка:</b> '+esc(r.error); return h; }
   var pend='', ptm=0; function serOut(t){ pend+=t; if(!ptm) ptm=setTimeout(function(){ ptm=0; outEl.textContent=(outEl.textContent+pend).slice(-8000); pend=''; outEl.scrollTop=outEl.scrollHeight; },60); }
   function stopCur(){ if(cur){ cur.stop(); } }
   function start(){
-    stopCur(); outEl.textContent=''; resEl.innerHTML=''; say('Kompilyatsiya…');
+    stopCur(); outEl.textContent=''; resEl.innerHTML=''; say('Компиляция…');
     var wl=[];
     cur=ARD.run(ta.value,{hw:hw,fast:false,speed:+q('.a10-spd').value,ee:ee,onSerial:serOut,monBaud:function(){ return +baudSel.value; },
-      onWarn:function(m){ wl.push(m); say(':ik-ijro: Ishlayapti…<br><span class="a10-w">Ogohlantirish: '+esc(m)+'</span>','run'); },onState:function(st){ if(hw.render) hw.render(st); },onTime:hw.onTime?function(ms,st,R){ hw.onTime(ms,st,R); }:null});
+      onWarn:function(m){ wl.push(m); say(':ik-ijro: Работает…<br><span class="a10-w">Предупреждение: '+esc(m)+'</span>','run'); },onState:function(st){ if(hw.render) hw.render(st); },onTime:hw.onTime?function(ms,st,R){ hw.onTime(ms,st,R); }:null});
     var c0=cur;
     if(c0.res.errs.length){ say(showErr(c0.res),'bad'); cur=null; return; }
-    var ww=c0.res.warns.map(function(w){ return '<span class="a10-w">Ogohlantirish ('+w.line+'-qator): '+esc(w.msg)+'</span>'; }).join('<br>');
-    say(':ik-ijro: Ishlayapti… (to‘xtatish uchun ■)'+(ww?'<br>'+ww:''),'run'); q('.a10-stop').disabled=false; q('.a10-run').textContent='↻ Ещё раз';
+    var ww=c0.res.warns.map(function(w){ return '<span class="a10-w">Предупреждения ('+w.line+'-я строка): '+esc(w.msg)+'</span>'; }).join('<br>');
+    say(':ik-ijro: Работает… (■ — остановить)'+(ww?'<br>'+ww:''),'run'); q('.a10-stop').disabled=false; q('.a10-run').textContent='↻ Ещё раз';
     if(o.onStart) o.onStart(c0);
     c0.done.then(function(r){ if(cur===c0){ cur=null; } q('.a10-stop').disabled=true; q('.a10-run').textContent='▶ Запустить';
-      if(r.error||r.errs.length) say(showErr(r),'bad'); else if(r.stopped) say('■ Приостановлено . Виртуальное время: '+(r.T/1000).toFixed(2)+' s'+(wl.length?'<br><span class="a10-w">'+esc(wl.join(' | '))+'</span>':''));
+      if(r.error||r.errs.length) say(showErr(r),'bad'); else if(r.stopped) say('■ Остановлено. Виртуальное время: '+(r.T/1000).toFixed(2)+' s'+(wl.length?'<br><span class="a10-w">'+esc(wl.join(' | '))+'</span>':''));
       if(hw.render) hw.render(r.st); if(hw.stopped) hw.stopped(r.st); });
   }
   q('.a10-run').addEventListener('click',start);
   q('.a10-stop').addEventListener('click',function(){ stopCur(); });
-  q('.a10-rst').addEventListener('click',function(){ stopCur(); ta.value=o.code.replace(/^\n/,''); lnInfo(); say('Оригинальный код возвращен.'); });
-  if(o.sol) q('.a10-sol').addEventListener('click',function(){ if(!confirm('Мы покажем вам решение, но сначала попробуйте сами.')) return; stopCur(); ta.value=o.sol.replace(/^\n/,''); lnInfo(); say('Запустите и проанализируйте код.'); });
-  if(o.ee) q('.a10-pw').addEventListener('click',function(){ var was=!!cur; stopCur(); setTimeout(function(){ say('Отключение питания: очистка SRAM, сохранение EEPROM. Восстановление...'); if(hw.powerCycle) hw.powerCycle(); setTimeout(start,350); },60); });
+  q('.a10-rst').addEventListener('click',function(){ stopCur(); ta.value=o.code.replace(/^\n/,''); lnInfo(); say('Исходный код восстановлен.'); });
+  if(o.sol) q('.a10-sol').addEventListener('click',function(){ if(!confirm('Показать решение? Лучше сначала попробуйте сами.')) return; stopCur(); ta.value=o.sol.replace(/^\n/,''); lnInfo(); say('Образцовое решение вставлено — запустите и разберите код.'); });
+  if(o.ee) q('.a10-pw').addEventListener('click',function(){ var was=!!cur; stopCur(); setTimeout(function(){ say('Питание отключено: SRAM (переменные) очищена, EEPROM сохранена. Включается снова…'); if(hw.powerCycle) hw.powerCycle(); setTimeout(start,350); },60); });
   q('.a10-clr').addEventListener('click',function(){ outEl.textContent=''; });
-  function send(){ var inp=q('.a10-in input'); var t=inp.value+q('.a10-le').value; if(cur){ cur.R.pushIn(t); serOut(''); } else say('Сначала запустите скетч открытый для платы.','bad'); inp.value=''; }
+  function send(){ var inp=q('.a10-in input'); var t=inp.value+q('.a10-le').value; if(cur){ cur.R.pushIn(t); serOut(''); } else say('Сначала запустите скетч — плата выключена.','bad'); inp.value=''; }
   q('.a10-send').addEventListener('click',send); q('.a10-in input').addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); send(); } });
   if(o.missions&&o.missions.length) q('.a10-chk').addEventListener('click',async function(){
-    stopCur(); var btn=this; btn.disabled=true; resEl.innerHTML='<div class="a10-ri">Tekshirilmoqda…</div>'; var rows=[], okAll=true;
+    stopCur(); var btn=this; btn.disabled=true; resEl.innerHTML='<div class="a10-ri">Проверяется…</div>'; var rows=[], okAll=true;
     for(var k=0;k<o.missions.length;k++){ var M=o.missions[k], hh=o.hwMake(null,null), ee2=M.ee?M.ee():ARD.newEE();
       var r=await ARD.run(ta.value,{hw:hh,fast:true,limitMs:M.ms||5000,ee:ee2,inputs:(M.inputs||[]).slice(),monBaud:function(){ return 0; },onTime:M.scen?function(ms,st,R){ M.scen(ms,st,R,hh); }:(hh.onTime?function(ms,st,R){ hh.onTime(ms,st,R); }:null)}).done;
       var r2=null; if(M.again&&!(r.errs.length||r.error)){ var A=M.again, hh2=o.hwMake(null,null); r2=await ARD.run(ta.value,{hw:hh2,fast:true,limitMs:A.ms||3000,ee:ee2,inputs:(A.inputs||[]).slice(),monBaud:function(){ return 0; },onTime:A.scen?function(ms,st,R){ A.scen(ms,st,R,hh2); }:null}).done; if(r2.error) r=r2; }
-      var v; if(r.errs.length||r.error){ v={ok:false,m:showErr(r).replace(/<br>/g,' ')}; } else { try{ v=M.check(r,hh,r2); }catch(e){ v={ok:false,m:'Tekshiruvda xato: '+e.message}; } }
+      var v; if(r.errs.length||r.error){ v={ok:false,m:showErr(r).replace(/<br>/g,' ')}; } else { try{ v=M.check(r,hh,r2); }catch(e){ v={ok:false,m:'Ошибка при проверке: '+e.message}; } }
       if(!v.ok) okAll=false; rows.push('<div class="a10-ri '+(v.ok?'ok':'bad')+'">'+(v.ok?'✓':'✗')+' <b>'+M.n+'</b>'+(v.m?' — '+v.m:'')+'</div>');
       if(r.errs.length||r.error) break; }
-    resEl.innerHTML=rows.join('')+(okAll?'<div class="a10-ri ok big">:ik-kubok: Barcha tekshiruvlardan o‘tdi! Endi Wokwi yoki haqiqiy platada takrorlang.</div>':'');
+    resEl.innerHTML=rows.join('')+(okAll?'<div class="a10-ri ok big">:ik-kubok: Все проверки пройдены! Теперь повторите в Wokwi или на настоящей плате.</div>':'');
     btn.disabled=false; if(okAll&&o.onPass) o.onPass(); });
   return {ta:ta, hw:hw, ee:ee, start:start, stop:stopCur};
 }
@@ -1901,7 +1901,7 @@ function board(n){
   led(350,'#22C55E','a10-lg',3)+led(395,'#FACC15','a10-ly',4)+led(440,'#EF4444','a10-lr',5)+
   '<g class="a10-bz"><circle cx="520" cy="236" r="18" fill="#111827" stroke="#374151" stroke-width="2"/><circle cx="520" cy="236" r="4" fill="#374151"/><text x="520" y="208" font-size="9" fill="#A8C7B2" text-anchor="middle">D8 buzzer</text><path class="a10-bzw" d="M544 224 q8 12 0 24 M552 218 q12 18 0 36" fill="none" stroke="#A78BFA" stroke-width="2" opacity="0"/></g>'+
   '<g class="a10-waves" opacity="0"><path d="M444 26 q10 14 0 28 M454 20 q14 20 0 40 M464 14 q18 26 0 52" fill="none" stroke="#4ADE80" stroke-width="2"/></g>'+
-  '<g class="a10-obj"><rect x="0" y="6" width="16" height="74" rx="3" fill="#94A3B8" stroke="#CBD5E1"/><text x="8" y="94" font-size="8" fill="#CBD5E1" text-anchor="middle">to‘siq</text></g>'+
+  '<g class="a10-obj"><rect x="0" y="6" width="16" height="74" rx="3" fill="#94A3B8" stroke="#CBD5E1"/><text x="8" y="94" font-size="8" fill="#CBD5E1" text-anchor="middle">препятствие</text></g>'+
   '<path class="a10-dl" d="M442 104 H500" stroke="#FBBF24" stroke-width="1.2" stroke-dasharray="4 3"/><text class="a10-dt" x="520" y="118" font-size="11" fill="#FBBF24" text-anchor="middle">50 sm</text>'+
   '</g></svg>';
 }
@@ -1923,11 +1923,11 @@ function makeHw(el){
   hw.stopped=function(st){ hw.tone(BUZ,0); S.st=st; draw(); };
   if(!el) return hw;
   NB++;
-  el.innerHTML=board(NB)+'<div class="a10-ctl"><label>Расстояние</label><input type="range" min="0" max="450" value="50" class="a10-sd" aria-label="Masofa"><output class="a10-od">50 см</output><label>Температура</label><input type="range" min="-10" max="45" value="20" class="a10-st" aria-label="Harorat"><output class="a10-ot">20 °C</output></div><div class="a10-ck"><label><input type="checkbox" class="a10-cn"> Шум (скачки)</label><label><input type="checkbox" class="a10-cs"> Звук (бузер)</label></div><canvas class="a10-scope" width="600" height="130"></canvas>';
+  el.innerHTML=board(NB)+'<div class="a10-ctl"><label>Расстояние</label><input type="range" min="0" max="450" value="50" class="a10-sd" aria-label="Masofa"><output class="a10-od">50 см</output><label>Температура</label><input type="range" min="-10" max="45" value="20" class="a10-st" aria-label="Harorat"><output class="a10-ot">20 °C</output></div><div class="a10-ck"><label><input type="checkbox" class="a10-cn"> Шум (выбросы)</label><label><input type="checkbox" class="a10-cs"> Звук (зуммер)</label></div><canvas class="a10-scope" width="600" height="130"></canvas>';
   var q=function(s){ return el.querySelector(s); }, sd=q('.a10-sd'), stp=q('.a10-st'), cv=q('.a10-scope');
   el.classList.add('a10-brd');
   function upd(){ sd.value=Math.min(450,S.d); q('.a10-od').textContent=Math.round(S.d)+' sm'; stp.value=S.temp; q('.a10-ot').textContent=S.temp+' °C'; q('.a10-cn').checked=S.noise;
-    var x=448+Math.min(S.d,450)/450*170; q('.a10-obj').setAttribute('transform','translate('+x+',0)'); q('.a10-dl').setAttribute('d','M442 104 H'+x); q('.a10-dt').setAttribute('x',Math.min(600,(442+x)/2+10)); q('.a10-dt').textContent=Math.round(S.d)+' sm'+(S.d>400?' (diapazondan tashqari)':''); }
+    var x=448+Math.min(S.d,450)/450*170; q('.a10-obj').setAttribute('transform','translate('+x+',0)'); q('.a10-dl').setAttribute('d','M442 104 H'+x); q('.a10-dt').setAttribute('x',Math.min(600,(442+x)/2+10)); q('.a10-dt').textContent=Math.round(S.d)+' sm'+(S.d>400?' (вне диапазона)':''); }
   sd.addEventListener('input',function(){ S.d=+sd.value; upd(); });
   stp.addEventListener('input',function(){ S.temp=+stp.value; upd(); });
   q('.a10-cn').addEventListener('change',function(){ S.noise=this.checked; });
@@ -1942,14 +1942,14 @@ function makeHw(el){
     scope(); }
   function scope(){ var c=cv.getContext('2d'), W=cv.width, H=cv.height; c.clearRect(0,0,W,H); c.fillStyle='#04100A'; c.fillRect(0,0,W,H);
     c.strokeStyle='rgba(74,222,128,.12)'; c.lineWidth=1; for(var gx=0;gx<=10;gx++){ c.beginPath(); c.moveTo(gx*W/10,0); c.lineTo(gx*W/10,H); c.stroke(); } for(var gy=0;gy<=4;gy++){ c.beginPath(); c.moveTo(0,gy*H/4); c.lineTo(W,gy*H/4); c.stroke(); }
-    c.font='12px Пространство Моно, монопространство'; var L=S.last;
-    if(!L){ c.fillStyle='#A8C7B2'; c.fillText('Оссиллограф: запустите эскиз TRIG и ECHO будут нарисованы здесь',12,H/2); return; }
+    c.font='12px Space Mono, monospace'; var L=S.last;
+    if(!L){ c.fillStyle='#A8C7B2'; c.fillText('Осциллограф: запустите скетч — здесь появятся TRIG и ECHO',12,H/2); return; }
     var t0=L.trig-0.15, span=Math.max(1.2,(L.at+L.w/1000)-t0+0.4), X=function(t){ return 50+(t-t0)/span*(W-60); };
     c.fillStyle='#FBBF24'; c.fillText('TRIG',6,38); c.fillStyle='#60A5FA'; c.fillText('ECHO',6,98);
     c.strokeStyle='#FBBF24'; c.lineWidth=2; c.beginPath(); c.moveTo(50,45); var a=X(L.trig), b=Math.max(a+2,X(L.trig+L.tw/1000)); c.lineTo(a,45); c.lineTo(a,20); c.lineTo(b,20); c.lineTo(b,45); c.lineTo(W-10,45); c.stroke();
     c.strokeStyle='#60A5FA'; c.beginPath(); c.moveTo(50,108); var e1=X(L.at), e2=X(L.at+L.w/1000); c.lineTo(e1,108); c.lineTo(e1,78); c.lineTo(e2,78); c.lineTo(e2,108); c.lineTo(W-10,108); c.stroke();
-    c.fillStyle='#E8F6EC'; var us=Math.round(L.w); c.fillText('ECHO = '+us+' µs  →  '+us+' / 58,3 ≈ '+(us/58.3).toFixed(1)+' sm (20 °C formulasi)',e1>W/2?60:e1+6,72);
-    c.fillStyle='#A8C7B2'; c.fillText('oyna: '+span.toFixed(1)+' ms · TRIG '+Math.round(L.tw)+' µs',W-250,H-6); }
+    c.fillStyle='#E8F6EC'; var us=Math.round(L.w); c.fillText('ECHO = '+us+' µs  →  '+us+' / 58,3 ≈ '+(us/58.3).toFixed(1)+' см (формула для 20 °C)',e1>W/2?60:e1+6,72);
+    c.fillStyle='#A8C7B2'; c.fillText('окно: '+span.toFixed(1)+' ms · TRIG '+Math.round(L.tw)+' µs',W-250,H-6); }
   upd(); draw();
   return hw;
 }
@@ -1963,22 +1963,22 @@ function near(arr,x,tol){ return arr.some(function(v){ return Math.abs(v-x)<=tol
 function ph(list){ return function(ms,st,R,hh){ var cur=list[0][1]; list.forEach(function(p){ if(ms>=p[0]) cur=p[1]; }); hh.S.d=cur; }; }
 var M={
   demo:[],
-  t1:[{n:'Расстояние в 30 см и 150 см',ms:3000,scen:ph([[0,30],[1500,150]]),check:function(r){ var a=nums(ser(r,600,1500)), b=nums(ser(r,2100,3000)); if(!a.length&&!b.length) return {ok:false,m:'Serial’ga hech qanday son chiqmadi (Serial.begin? pinMode?)'}; if(!near(a,30,1.5)) return {ok:false,m:'Не удалось найти ожидаемое число в 30 см. Выход: '+a.slice(0,4).join(', ')}; if(!near(b,150,1.5)) return {ok:false,m:'Не найдено ожидаемое число на 150 см. Выход: '+b.slice(0,4).join(', ')}; return {ok:true,m:'30 → '+a[a.length-1]+', 150 → '+b[b.length-1]}; }}],
-  t2:[{n:'100 sm = 39,37 dyuym',ms:2000,scen:ph([[0,100]]),check:function(r){ var a=nums(ser(r,500,2000)); if(!near(a,100,1.5)) return {ok:false,m:'Значение сантиметра (≈ 100) не найдено'}; if(!near(a,39.37,0.7)) return {ok:false,m:'dyuym qiymati (≈39,4) topilmadi — sm / 2.54'}; return {ok:true}; }}],
-  t3:[{n:'Красный светодиод загорается на 12 см',ms:1500,scen:ph([[0,12]]),check:function(r){ return pinAt(r,LR,1400)?{ok:true}:{ok:false,m:'D5 HIGH bo‘lmadi (pinMode(5, OUTPUT)? shart sm < 20?)'}; }},
-      {n:'Красный светодиод выключается на 35 см',ms:1500,scen:ph([[0,35]]),check:function(r){ return !pinAt(r,LR,1400)?{ok:true}:{ok:false,m:'LED продолжает светиться и на 35 см'}; }},
-      {n:'yaqinlashib-uzoqlashganda almashadi',ms:3000,scen:ph([[0,50],[1000,8],[2000,60]]),check:function(r){ var a=pinAt(r,LR,900),b=pinAt(r,LR,1900),c=pinAt(r,LR,2900); return (!a&&b&&!c)?{ok:true}:{ok:false,m:'50 → '+a+', 8 → '+b+', 60 → '+c+' (kutilgan 0, 1, 0)'}; }}],
-  t4:[{n:'Число в 100 см',ms:1500,scen:ph([[0,100]]),check:function(r){ return near(nums(ser(r,300,1500)),100,1.5)?{ok:true}:{ok:false,m:'≈100 soni topilmadi'}; }},
-      {n:'430 см За исключением диапазона',ms:2500,scen:ph([[0,430]]),check:function(r){ var s=ser(r,300,2500), big=nums(s).filter(function(v){ return v>400; }); if(big.length) return {ok:false,m:'Отображается значение: '+big[0]+' — timeout va sm > 400 shartini tekshiring'}; if(!/tashqari/i.test(s)) return {ok:false,m:'Запись вне диапазона не отображается'}; var tt=r.st.slog.filter(function(x){ return /tashqari/i.test(x[1]); }); if(tt.length<3) return {ok:false,m:'Очень маленькое измерение pulseIn timeout (30000) не указано, каждый раз ожидает 1 с'}; return {ok:true}; }}],
-  t5:[{n:'при шуме медиана 7783 см',ms:6000,scen:function(ms,st,R,hh){ hh.S.d=80; hh.S.noise='det'; },check:function(r){ var L=lines(r,500,6000).map(function(x){ var n=nums(x); return n.length?n[0]:null; }).filter(function(v){ return v!==null; }); if(L.length<4) return {ok:false,m:'Очень низкое значение ('+L.length+')'}; var bad=L.filter(function(v){ return v<77||v>83; }); return bad.length?{ok:false,m:bad.length+' t вне интервала: '+bad.slice(0,3).join(', ')+' правильно отсортировано, выходит a[2]?'}:{ok:true,m:L.length+' в стоимости, все стабильно'}; }}],
-  t6:[{n:'35 °C da 200 sm',ms:2500,scen:function(ms,st,R,hh){ hh.S.d=200; hh.S.temp=35; },check:function(r){ var a=nums(ser(r,500,2500)); if(!a.length) return {ok:false,m:'son chiqmadi'}; var x=a[a.length-1]; return (x>=198.5&&x<=201.5)?{ok:true,m:'natija '+x}:{ok:false,m:'natija '+x+' sm — '+(x<197?'без учета температуры':'formulani tekshiring')}; }}],
-  bug:[{n:'50 sm',ms:1500,scen:ph([[0,50]]),check:function(r){ return near(nums(ser(r,300,1500)),50,1.5)?{ok:true}:{ok:false,m:'≈50 chiqmadi: '+nums(ser(r,300,1500)).slice(0,3).join(', ')}; }},{n:'120 sm',ms:1500,scen:ph([[0,120]]),check:function(r){ return near(nums(ser(r,300,1500)),120,1.5)?{ok:true}:{ok:false,m:'≈120 chiqmadi'}; }}],
+  t1:[{n:'Расстояние на 30 см и 150 см',ms:3000,scen:ph([[0,30],[1500,150]]),check:function(r){ var a=nums(ser(r,600,1500)), b=nums(ser(r,2100,3000)); if(!a.length&&!b.length) return {ok:false,m:'В Serial не выведено ни одного числа (Serial.begin? pinMode?)'}; if(!near(a,30,1.5)) return {ok:false,m:'На 30 см ожидаемое число не найдено. Выведено: '+a.slice(0,4).join(', ')}; if(!near(b,150,1.5)) return {ok:false,m:'На 150 см ожидаемое число не найдено. Выведено: '+b.slice(0,4).join(', ')}; return {ok:true,m:'30 → '+a[a.length-1]+', 150 → '+b[b.length-1]}; }}],
+  t2:[{n:'100 sm = 39,37 dyuym',ms:2000,scen:ph([[0,100]]),check:function(r){ var a=nums(ser(r,500,2000)); if(!near(a,100,1.5)) return {ok:false,m:'значение в сантиметрах (≈100) не найдено'}; if(!near(a,39.37,0.7)) return {ok:false,m:'значение в дюймах (≈39,4) не найдено — см / 2.54'}; return {ok:true}; }}],
+  t3:[{n:'На 12 см горит красный LED',ms:1500,scen:ph([[0,12]]),check:function(r){ return pinAt(r,LR,1400)?{ok:true}:{ok:false,m:'D5 не стал HIGH (pinMode(5, OUTPUT)? условие sm < 20?)'}; }},
+      {n:'На 35 см красный LED гаснет',ms:1500,scen:ph([[0,35]]),check:function(r){ return !pinAt(r,LR,1400)?{ok:true}:{ok:false,m:'LED горит и на 35 см'}; }},
+      {n:'переключается при приближении и удалении',ms:3000,scen:ph([[0,50],[1000,8],[2000,60]]),check:function(r){ var a=pinAt(r,LR,900),b=pinAt(r,LR,1900),c=pinAt(r,LR,2900); return (!a&&b&&!c)?{ok:true}:{ok:false,m:'50 → '+a+', 8 → '+b+', 60 → '+c+' (ожидалось 0, 1, 0)'}; }}],
+  t4:[{n:'На 100 см выводится число',ms:1500,scen:ph([[0,100]]),check:function(r){ return near(nums(ser(r,300,1500)),100,1.5)?{ok:true}:{ok:false,m:'число ≈100 не найдено'}; }},
+      {n:'На 430 см «Вне диапазона»',ms:2500,scen:ph([[0,430]]),check:function(r){ var s=ser(r,300,2500), big=nums(s).filter(function(v){ return v>400; }); if(big.length) return {ok:false,m:'выведено «выдуманное» значение: '+big[0]+' — проверьте timeout и условие sm > 400'}; if(!/tashqari/i.test(s)) return {ok:false,m:'Надпись «Вне диапазона» не выведена'}; var tt=r.st.slog.filter(function(x){ return /tashqari/i.test(x[1]); }); if(tt.length<3) return {ok:false,m:'Слишком мало измерений — не задан timeout pulseIn (30000), каждый раз ждёт 1 с'}; return {ok:true}; }}],
+  t5:[{n:'с шумом медиана 77–83 см',ms:6000,scen:function(ms,st,R,hh){ hh.S.d=80; hh.S.noise='det'; },check:function(r){ var L=lines(r,500,6000).map(function(x){ var n=nums(x); return n.length?n[0]:null; }).filter(function(v){ return v!==null; }); if(L.length<4) return {ok:false,m:'Значений слишком мало ('+L.length+')'}; var bad=L.filter(function(v){ return v<77||v>83; }); return bad.length?{ok:false,m:bad.length+' знач. вне диапазона: '+bad.slice(0,3).join(', ')+' — верна ли сортировка, выводится ли a[2]?'}:{ok:true,m:L.length+' знач., все стабильны'}; }}],
+  t6:[{n:'35 °C da 200 sm',ms:2500,scen:function(ms,st,R,hh){ hh.S.d=200; hh.S.temp=35; },check:function(r){ var a=nums(ser(r,500,2500)); if(!a.length) return {ok:false,m:'son chiqmadi'}; var x=a[a.length-1]; return (x>=198.5&&x<=201.5)?{ok:true,m:'natija '+x}:{ok:false,m:'natija '+x+' sm — '+(x<197?'температура не учтена':'проверьте формулу')}; }}],
+  bug:[{n:'50 sm',ms:1500,scen:ph([[0,50]]),check:function(r){ return near(nums(ser(r,300,1500)),50,1.5)?{ok:true}:{ok:false,m:'≈50 не получено: '+nums(ser(r,300,1500)).slice(0,3).join(', ')}; }},{n:'120 sm',ms:1500,scen:ph([[0,120]]),check:function(r){ return near(nums(ser(r,300,1500)),120,1.5)?{ok:true}:{ok:false,m:'≈120 не получено'}; }}],
   boss:[
-    {n:'150 см: зеленый, тихий',ms:2000,scen:ph([[0,150]]),check:function(r){ var g=pinAt(r,LG,1900),y=pinAt(r,LY,1900),q=pinAt(r,LR,1900),b=beeps(r,BUZ,500,2000)+(toneAt(r,BUZ,1900)?1:0); return (g&&!y&&!q&&!b)?{ok:true}:{ok:false,m:'LED: Y='+g+' S='+y+' Q='+q+', pip: '+b}; }},
-    {n:'60 см: желтый, медленный пип',ms:3000,scen:ph([[0,60]]),check:function(r){ var g=pinAt(r,LG,2900),y=pinAt(r,LY,2900),q=pinAt(r,LR,2900),b=beeps(r,BUZ,500,2900); if(g||!y||q) return {ok:false,m:'LED: Y='+g+' S='+y+' Q='+q}; return (b>=2&&b<=5)?{ok:true,m:b+' ta pip / 2,4 s'}:{ok:false,m:'pip soni '+b+' (2,4 s da 3–4 ta kutilgan)'}; }},
-    {n:'20 см: красный, быстрый пип',ms:3000,scen:ph([[0,20]]),check:function(r){ var q=pinAt(r,LR,2900),y=pinAt(r,LY,2900),b=beeps(r,BUZ,500,2900); if(!q||y) return {ok:false,m:'красный светодиод не включен или желтый также включен'}; return (b>=8&&b<=16)?{ok:true,m:b+' ta pip / 2,4 s'}:{ok:false,m:'pip soni '+b+' (~12 ta kutilgan)'}; }},
-    {n:'5 см: непрерывный звук',ms:2000,scen:ph([[0,5]]),check:function(r){ var on=[800,1200,1600,1900].every(function(t){ return toneAt(r,BUZ,t)>0; }); return (on&&pinAt(r,LR,1900))?{ok:true}:{ok:false,m:'звук не непрерывный или красная светодиодная лампа включена'}; }},
-    {n:'отключается при удалении',ms:3000,scen:ph([[0,5],[1500,150]]),check:function(r){ if(!pinAt(r,LG,2900)) return {ok:false,m:'Не включился зеленый светодиод при возврате на 150 см'}; return !toneAt(r,BUZ,2900)?{ok:true}:{ok:false,m:'150 sm ga qaytganda buzzer hali chalinyapti — noTone()'}; }}]
+    {n:'150 см: зелёный, тишина',ms:2000,scen:ph([[0,150]]),check:function(r){ var g=pinAt(r,LG,1900),y=pinAt(r,LY,1900),q=pinAt(r,LR,1900),b=beeps(r,BUZ,500,2000)+(toneAt(r,BUZ,1900)?1:0); return (g&&!y&&!q&&!b)?{ok:true}:{ok:false,m:'LED: Y='+g+' S='+y+' Q='+q+', pip: '+b}; }},
+    {n:'60 см: жёлтый, редкий пик',ms:3000,scen:ph([[0,60]]),check:function(r){ var g=pinAt(r,LG,2900),y=pinAt(r,LY,2900),q=pinAt(r,LR,2900),b=beeps(r,BUZ,500,2900); if(g||!y||q) return {ok:false,m:'LED: Y='+g+' S='+y+' Q='+q}; return (b>=2&&b<=5)?{ok:true,m:b+' пиков / 2,4 с'}:{ok:false,m:'число сигналов '+b+' (за 2,4 с ожидалось 3–4)'}; }},
+    {n:'20 см: красный, частый пик',ms:3000,scen:ph([[0,20]]),check:function(r){ var q=pinAt(r,LR,2900),y=pinAt(r,LY,2900),b=beeps(r,BUZ,500,2900); if(!q||y) return {ok:false,m:'красный LED не загорелся или горит ещё и жёлтый'}; return (b>=8&&b<=16)?{ok:true,m:b+' пиков / 2,4 с'}:{ok:false,m:'число сигналов '+b+' (ожидалось ~12)'}; }},
+    {n:'5 см: непрерывный звук',ms:2000,scen:ph([[0,5]]),check:function(r){ var on=[800,1200,1600,1900].every(function(t){ return toneAt(r,BUZ,t)>0; }); return (on&&pinAt(r,LR,1900))?{ok:true}:{ok:false,m:'звук прерывается или красный LED выключен'}; }},
+    {n:'при удалении звук смолкает',ms:3000,scen:ph([[0,5],[1500,150]]),check:function(r){ if(!pinAt(r,LG,2900)) return {ok:false,m:'при возврате на 150 см зелёный LED не загорелся'}; return !toneAt(r,BUZ,2900)?{ok:true}:{ok:false,m:'При возврате на 150 см зуммер всё ещё звучит — noTone()'}; }}]
 };
 function init(){
   document.querySelectorAll('.a10-host').forEach(function(h){ if(h.dataset.ok) return; h.dataset.ok=1;
@@ -2186,7 +2186,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Ключевые понятия','Нажмите на карточку, чтобы увидеть определение');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>нажмите — определение</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' открыто';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Развернуть все'), b=el('button','btn sm','Свернуть все'), s=el('button','btn sm','↻ Перемешать'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};
@@ -2198,7 +2198,7 @@ $$('.w-kbd').forEach(function(w){
   var data=readJSON(w); if(!data||data.length<2) return; var id=shell(w,'Trenajyor','Запомните горячие клавиши');
   var box=el('div'); w.appendChild(box); var right=0, total=0, streak=0, best=0, pool=[];
   var stats=el('div','kt-stats'); w.appendChild(stats);
-  var tbl=el('details','acc','<summary>Все горячие клавиши</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Действие</th><th>Клавиша</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' yoki ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
+  var tbl=el('details','acc','<summary>Все горячие клавиши</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Действие</th><th>Клавиша</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' или ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
   w.appendChild(tbl);
   function next(){ if(!pool.length) pool=shuffle(data.map(function(d,i){return i;})); var i=pool.pop(); var d=data[i];
     var others=shuffle(data.filter(function(x,j){return j!==i && x.k!==d.k;})).slice(0,3).map(function(x){return x.k;}); var opts=shuffle([d.k].concat(others));
@@ -2309,7 +2309,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Опыты</span><span class="w-title">'+esc(w.dataset.title||'Попробуйте и объясните')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, потом откройте <b>пояснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
+  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, после этого откройте <b>объяснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Развернуть все</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

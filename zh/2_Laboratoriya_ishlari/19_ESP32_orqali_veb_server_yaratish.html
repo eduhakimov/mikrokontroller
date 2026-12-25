@@ -612,7 +612,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/mikrokontroller/2_Laboratoriya_ishlari/19_ESP32_orqali_veb_server_yaratish.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/mikrokontroller/en/2_Laboratoriya_ishlari/19_ESP32_orqali_veb_server_yaratish.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/mikrokontroller/ru/2_Laboratoriya_ishlari/19_ESP32_orqali_veb_server_yaratish.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/mikrokontroller/zh/2_Laboratoriya_ishlari/19_ESP32_orqali_veb_server_yaratish.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/mikrokontroller/2_Laboratoriya_ishlari/19_ESP32_orqali_veb_server_yaratish.html">
 </head>
 <body data-prog="mk">
-<script type="application/json" id="lesson-meta">{"id": "A19", "kind": "laboratoriya", "num": 19, "prog": "mk", "title": "使用 ESP32 创建 Web 服务器", "lead": "ESP32内部可以运行一个小“网站”：在手机浏览器里输入地址，就能看到温室温度、水泵状态和控制按钮。不需要任何云服务、应用或订阅。今天你将用<b>WebServer</b>库创建路由（route）、HTML页面、JSON API、请求参数和404页面——并通过虚拟手机浏览器全部试一遍。", "duration": "2 个学时（80 分钟）", "goals": ["在ESP32上创建WebServer对象，并配置路由（server.on）和响应（server.send）", "解释loop()中server.handleClient()的作用", "用 String 拼接 HTML 页面，动态显示传感器数值和设备状态", "读取请求参数（server.arg、server.hasArg）并控制执行器", "以正确的 HTTP 状态码返回 JSON API 和 404（onNotFound）响应", "把网页控制与自动模式（按阈值）结合起来"], "plan": ["使用 ESP32 创建 Web 服务器"], "file": "19_ESP32_orqali_veb_server_yaratish.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "A19", "kind": "laboratoriya", "num": 19, "prog": "mk", "title": "使用 ESP32 创建 Web 服务器", "lead": "ESP32内部可以运行一个小“网站”：在手机浏览器里输入地址，就能看到温室温度、水泵状态和控制按钮。不需要任何云服务、应用或订阅。今天你将用<b>WebServer</b>库创建路由（route）、HTML页面、JSON API、请求参数和404页面——并通过虚拟手机浏览器全部试一遍。", "duration": "2课时（80分钟）", "goals": ["在ESP32上创建WebServer对象，并配置路由（server.on）和响应（server.send）", "解释loop()中server.handleClient()的作用", "用 String 拼接 HTML 页面，动态显示传感器数值和设备状态", "读取请求参数（server.arg、server.hasArg）并控制执行器", "以正确的 HTTP 状态码返回 JSON API 和 404（onNotFound）响应", "把网页控制与自动模式（按阈值）结合起来"], "plan": ["使用 ESP32 创建 Web 服务器"], "file": "19_ESP32_orqali_veb_server_yaratish.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">µC</span><span>微控制器与编程</span></a>
@@ -650,14 +650,14 @@ code{color:var(--accent)}
   <h2>关键术语</h2>
   <div class="w-flip" data-title="8 个术语"><script type="application/json">
   [
-   {"t":"Veb-server","d":"HTTP so‘rovlarni qabul qilib, javob (HTML, JSON, matn) qaytaruvchi dastur. ESP32 da: WebServer server(80);"},
-   {"t":"Marshrut (route)","d":"Yo‘l va uni qayta ishlovchi funksiya juftligi: server.on(\"/on\", yoqish);"},
-   {"t":"Handler","d":"So‘rov kelganda chaqiriladigan funksiya. Uning ichida albatta server.send(...) bo‘lishi kerak."},
-   {"t":"server.handleClient()","d":"Kelgan so‘rovlarni tekshirib, mos handlerni chaqiradi. loop() da doim chaqiriladi."},
-   {"t":"HTTP 状态码","d":"200成功，400错误的请求，404未找到，500服务器错误."},
-   {"t":"Content-Type","d":"答案类型： text/html （页面）， application/json （API）， text/plain （简单的文本）"},
-   {"t":"So‘rov parametri","d":"Manzildagi ?kalit=qiymat qismi: /nasos?holat=1. ESP32 da server.arg(\"holat\")."},
-   {"t":"JSON API","d":"Boshqa dasturlar uchun mo‘ljallangan javob: {\"t\":26.4,\"h\":55.0}."}
+   {"t":"Web 服务器","d":"接收 HTTP 请求并返回应答（HTML、JSON、文本）的程序。在 ESP32 上：WebServer server(80);"},
+   {"t":"路由（route）","d":"路径与处理它的函数组成的一对：server.on(\"/on\", yoqish);"},
+   {"t":"处理函数（Handler）","d":"请求到来时调用的函数。其中必须有 server.send(...)。"},
+   {"t":"server.handleClient()","d":"检查到来的请求并调用相应的处理函数。要在 loop() 中一直调用。"},
+   {"t":"HTTP 状态码","d":"200 成功，400 请求错误，404 未找到，500 服务器错误。"},
+   {"t":"Content-Type","d":"应答类型：text/html（网页）、application/json（API）、text/plain（纯文本）。"},
+   {"t":"请求参数","d":"地址中的 ?键=值 部分：/nasos?holat=1。在 ESP32 上用 server.arg(\"holat\") 读取。"},
+   {"t":"JSON API","d":"供其他程序使用的应答：{\"t\":26.4,\"h\":55.0}。"}
   ]
   </script></div>
 </section>
@@ -692,10 +692,10 @@ WebServer server(<span class="tn">80</span>);                       <span class=
 }
 <span class="tk">void</span> <span class="tb">loop</span>() { server.<span class="tb">handleClient</span>(); }</pre>
   <div class="w-tf" data-title="热身"><script type="application/json">
-  [{"s":"server.begin() chaqirilgach, so‘rovlar handleClient() siz ham avtomatik qayta ishlanadi.","a":false,"e":"WebServer kutubxonasida so‘rovlar faqat handleClient() chaqirilganda qayta ishlanadi."},
-   {"s":"Handler ichida server.send() bo‘lmasa, brauzer javob kutib qoladi.","a":true,"e":"每个请求只能发送一个答案."},
-   {"s":"需要 Content-Type application/json的 JSON 回复.","a":true,"e":"让客户端程序正确解释答案."},
-   {"s":"手机可以从任何Wi-Fi网络上打开ESP32页面.","a":false,"e":"192.168.x.x — mahalliy manzil; telefon ESP32 bilan bir tarmoqda bo‘lishi kerak (yoki SoftAP ga ulanishi)."}]
+  [{"s":"调用 server.begin() 后，即使没有 handleClient()，请求也会自动处理。","a":false,"e":"WebServer 库只有在调用 handleClient() 时才处理请求。"},
+   {"s":"处理函数中没有 server.send() 时，浏览器会一直等待应答。","a":true,"e":"每个请求必须发送一次应答。"},
+   {"s":"JSON 应答的 Content-Type 应为“application/json”。","a":true,"e":"为了让客户端程序正确解析应答。"},
+   {"s":"手机可以从任意 Wi-Fi 网络打开 ESP32 页面。","a":false,"e":"192.168.x.x 是局域网地址；手机必须与 ESP32 在同一网络（或连接其 SoftAP）。"}]
   </script></div>
 </section>
 
@@ -794,9 +794,9 @@ void loop() {
 }
 </script>
   <div class="w-trials" data-title="测试：请先预测"><script type="application/json">
-  [{"t":"handleClient() yo‘q","task":"<p>在没有改变样本草图的情况下， <code>/</code> 打开这个.</p>","predict":{"q":"在浏览器中会发生什么？","o":["Sahifa ochiladi","没有回复 （待定）","404","重新加载 ESP32"],"a":1},"result":"Javob yo‘q","why":"Server so‘rovni qabul qilgan, lekin uni hech kim qayta ishlamayapti — handleClient() chaqirilmayapti.","more":"loop() ga server.handleClient(); qo‘shing."},
-   {"t":"不存在的页面","task":"<p>在修改后的草图中 <code>/abc</code> 打开一个地址.</p>","predict":{"q":"返回的是什么代码？","o":["200","404","500","301"],"a":1},"result":"<code>404 Not found</code>","why":"Bu yo‘l uchun marshrut yo‘q. onNotFound() bilan o‘z sahifangizni berishingiz mumkin (4-topshiriq).","more":""},
-   {"t":"处理器内长时间延迟","task":"<p>handleRoot() boshiga <code>delay(5000);</code> qo‘yildi va ikki telefon bir vaqtda sahifani ochdi.</p>","predict":{"q":"Nima bo‘ladi?","o":["两者都可以立即获得","第二个等待第一个完成 （≈10秒）","Ikkinchisi 404 oladi","ESP32 o‘chadi"],"a":1},"result":"请求是按顺序，缓慢地执行","why":"WebServer so‘rovlarni ketma-ket qayta ishlaydi; handler qancha uzun bo‘lsa, qolganlar shuncha kutadi.","more":"Handler’lar tez bo‘lsin; datchikni loop() da millis() bilan o‘qib, handler faqat tayyor qiymatni yuborsin."}]
+  [{"t":"缺少 handleClient()","task":"<p>不做改动直接运行示例程序，然后打开 <code>/</code>。</p>","predict":{"q":"浏览器中会怎样？","o":["网页打开","没有应答（一直等待）","404","ESP32 会重启"],"a":1},"result":"没有应答","why":"服务器收到了请求，但没有人处理——没有调用 handleClient()。","more":"在 loop() 中加入 server.handleClient();。"},
+   {"t":"不存在的页面","task":"<p>在修好的程序中打开地址 <code>/abc</code>。</p>","predict":{"q":"返回哪个状态码？","o":["200","404","500","301"],"a":1},"result":"<code>404 Not found</code>","why":"该路径没有路由。可以用 onNotFound() 提供自定义页面（任务 4）。","more":""},
+   {"t":"处理函数中的长延时","task":"<p>在 handleRoot() 开头加了 <code>delay(5000);</code>，两部手机同时打开页面。</p>","predict":{"q":"会发生什么？","o":["两部都立即收到","第二部等第一部处理完（≈10 s）","第二部收到 404","ESP32 会关机"],"a":1},"result":"请求排队执行，速度很慢","why":"WebServer 依次处理请求；处理函数越耗时，其他请求等得越久。","more":"处理函数应当快：在 loop() 中用 millis() 读传感器，处理函数只发送现成的值。"}]
   </script></div>
 </section>
 
@@ -1302,14 +1302,14 @@ if (k > 0 && e2 > 0){ var raw = src.slice(k+1, e2); strs.push(raw); out += '__S'
 }
 if (c === '"'){
 var s = '', j2 = i+1;
-while (j2 < n && src[j2] !== '"'){ if (src[j2] === '\\'){ s += src[j2] + src[j2+1]; j2 += 2; } else { if (src[j2] === '\n') throw Err('Qo‘shtirnoq yopilmagan: "' + s.slice(0, 20) + '…'); s += src[j2++]; } }
-if (j2 >= n) throw Err('Qo‘shtirnoq yopilmagan: "' + s.slice(0, 20) + '…');
+while (j2 < n && src[j2] !== '"'){ if (src[j2] === '\\'){ s += src[j2] + src[j2+1]; j2 += 2; } else { if (src[j2] === '\n') throw Err('引号未闭合："' + s.slice(0, 20) + '…'); s += src[j2++]; } }
+if (j2 >= n) throw Err('引号未闭合："' + s.slice(0, 20) + '…');
 strs.push(JSON.parse('"' + s.replace(/\\'/g, "'") + '"')); out += '__S' + (strs.length-1) + '__'; i = j2+1; continue;
 }
 if (c === "'"){
 var j3 = src.indexOf("'", i + (src[i+1] === '\\' ? 3 : 2) - 1 + 1);
 var body = src.slice(i+1, j3);
-if (j3 < 0 || body.length > 2 || body.length === 0) throw Err("Belgi (char) yozuvi xato: bitta belgini '' ichida yozing, matn uchun \"\" ishlating.");
+if (j3 < 0 || body.length > 2 || body.length === 0) throw Err("字符（char）写法错误：单个字符写在''中，文本请用\"\"。");
 out += String(charCode(body)); i = j3+1; continue;
 }
 out += c; i++;
@@ -1331,9 +1331,9 @@ function matchParen(code, i){ var d = 0; for (; i < code.length; i++){ if (code[
 function lint(code){
 var L = code.split('\n');
 var ob = (code.match(/\{/g) || []).length, cb = (code.match(/\}/g) || []).length;
-if (ob !== cb) throw Err('Figurali qavslar soni mos emas: «{» — ' + ob + ' ta, «}» — ' + cb + ' ta.');
+if (ob !== cb) throw Err('花括号数量不匹配：“{” — ' + ob + ' ta, «}» — ' + cb + ' ta.');
 var op = (code.match(/\(/g) || []).length, cp = (code.match(/\)/g) || []).length;
-if (op !== cp) throw Err('简单的括号数不匹配： （ ' + op + ' ta, «)» — ' + cp + ' ta.');
+if (op !== cp) throw Err('圆括号数量不匹配：“(” — ' + op + ' ta, «)» — ' + cp + ' ta.');
 for (var i = 0; i < L.length; i++){
 var t = L[i].trim(); if (!t || t[0] === '#') continue;
 if (/[;{}:,(]$/.test(t) || /(&&|\|\||[+\-*\/%=<>!?&|])$/.test(t)) continue;
@@ -1486,7 +1486,7 @@ t0: performance.now(), calls: 0, pending: [], rtc: {}, wake: null, boots: 0, sle
 self.stopReq = false; self.running = true;
 var info;
 try { info = translate(src, {classes: opt.classes, asyncMethods: opt.asyncMethods, pre: opt.pre}); }
-catch (e){ self.running = false; return Promise.resolve({ok: false, err: e.uz ? e.message : ('Tarjima xatosi: ' + e.message), rt: rt}); }
+catch (e){ self.running = false; return Promise.resolve({ok: false, err: e.uz ? e.message : ('翻译错误： ' + e.message), rt: rt}); }
 function sleepReal(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
 async function pace(){
 if (self.stopReq) throw STOP;
@@ -1589,15 +1589,15 @@ var rtcSave = info.rtc.map(function(n){ return '__rtc.' + n + ' = ' + n + ';'; }
 var body = 'const {' + keys.join(', ') + '} = __api;\n' + info.js + '\n;return {setup: (typeof setup === "function" ? setup : null), loop: (typeof loop === "function" ? loop : null), __save: function(){ ' + rtcSave + ' }, __fns: {' + fnNames.map(function(n){ return n + ': (typeof ' + n + ' === "function" ? ' + n + ' : null)'; }).join(', ') + '}};';
 var factory;
 try { factory = new Function('__api', 'return (async function(){\n' + body + '\n})();'); }
-catch (e){ self.running = false; return Promise.resolve({ok: false, err: 'Sintaksis xatosi: ' + e.message + '. Qavslar, «;» va operatorlarni tekshiring.', rt: rt, js: info.js}); }
+catch (e){ self.running = false; return Promise.resolve({ok: false, err: '语法错误： ' + e.message + '。请检查括号、“;”和运算符。', rt: rt, js: info.js}); }
 function uzErr(e){
 var s = String(e && e.message || e);
-var r = /^(\w+) is not defined/.exec(s); if (r) return '«' + r[1] + '名称无法找到：未声明，错误编写或不支持模拟器.';
-r = /([\w.]+) is not a function/.exec(s); if (r) return '«' + r[1] + '不是函数，或者在模拟器中不存在.';
-r = /Assignment to constant variable/.exec(s); if (r) return '不能更改 const 的值.';
-r = /Cannot access '(\w+)' before initialization/.exec(s); if (r) return '«' + r[1] + '在公布之前使用.';
-r = /has already been declared/.exec(s); if (r) return '一个名字发布两次： ' + s;
-return 'Bajarishda xato: ' + s;
+var r = /^(\w+) is not defined/.exec(s); if (r) return '«' + r[1] + '”：未声明、拼写错误或本模拟器不支持。';
+r = /([\w.]+) is not a function/.exec(s); if (r) return '«' + r[1] + '”不是函数，或模拟器中不存在。';
+r = /Assignment to constant variable/.exec(s); if (r) return 'const（常量）的值不能修改。';
+r = /Cannot access '(\w+)' before initialization/.exec(s); if (r) return '«' + r[1] + '”在声明之前就被使用了。';
+r = /has already been declared/.exec(s); if (r) return '同一名称声明了两次： ' + s;
+return '执行错误： ' + s;
 }
 async function main(){
 var maxLoops = ro.maxLoops || Infinity, loops = 0;
@@ -1619,7 +1619,7 @@ if (e !== SLEEP) throw e;
 prog.__save(); rt.log.push({t: rt.vt, k: 'sleep'});
 if (opt.onSleep) opt.onSleep(true, rt);
 var w = rt.wake; rt.wake = null;
-if (!w) throw Err('睡眠开始了，但没有设置唤醒源：设备已经进入"永恒的睡眠".');
+if (!w) throw Err('已进入睡眠但没有配置唤醒源——设备“永远”睡下去了。');
 if (w.t != null){ var tEnd = rt.vt + w.t; while (rt.vt < tEnd){ var st = Math.min(tEnd - rt.vt, rt.fast ? 1000 : 50); rt.vt += st; rt.sleepMs += st; await pace(); } rt.wakeCause = 4; }
 else { while ((B.digitalRead ? (B.digitalRead(w.pin, rt) ? 1 : 0) : 0) !== w.lvl){ rt.vt += rt.fast ? 100 : 20; rt.sleepMs += rt.fast ? 100 : 20; await pace(); } rt.wakeCause = 2; }
 if (opt.onSleep) opt.onSleep(false, rt);
@@ -1639,14 +1639,14 @@ function IDE(root, o){
 var self = this; this.o = o; this.root = root;
 var orig = o.code;
 root.classList.add('a19-ide');
-root.innerHTML = '<div class="a19-top"><b>' + (o.title || 'Sketch') + '</b><span class="a19-st">tayyor</span></div>' +
+root.innerHTML = '<div class="a19-top"><b>' + (o.title || 'Sketch') + '</b><span class="a19-st">就绪</span></div>' +
 '<div class="a19-grid"><div class="a19-ed"><textarea spellcheck="false" aria-label="Arduino kodi"></textarea>' +
-'<div class="a19-bar"><button type="button" class="btn sm primary a19-run">▶ Ishga tushirish</button><button type="button" class="btn sm a19-stop">:ik-toxta: To‘xtatish</button>' +
-'<button type="button" class="btn sm a19-rst">:ik-takror: Asl kod</button>' + (o.missions && o.missions.length ? '<button type="button" class="btn sm a19-chk">:ik-tekshir: Tekshirish</button>' : '') +
-(o.yechim ? '<button type="button" class="btn sm a19-sol">:ik-yechim: Yechim</button>' : '') +
-'<label class="a19-spd">tezlik <select><option value="1">1×</option><option value="4">4×</option><option value="20">20×</option></select></label></div></div>' +
-'<div class="a19-side"><div class="a19-board"></div><div class="a19-mon"><div class="a19-mh">连续显示器 <span class="a19-baud"></span><button type="button" class="a19-clr" aria-label="Tozalash">清理时间</button></div><pre class="a19-out"></pre>' +
-(o.serialInput ? '<div class="a19-in"><input type="text" placeholder="Serial’ga yuborish (Enter)" aria-label="Serial kiritish"><button type="button" class="btn sm">Yuborish</button></div>' : '') + '</div></div></div>' +
+'<div class="a19-bar"><button type="button" class="btn sm primary a19-run">▶ 运行</button><button type="button" class="btn sm a19-stop">:ik-toxta: 停止</button>' +
+'<button type="button" class="btn sm a19-rst">:ik-takror: Asl kod</button>' + (o.missions && o.missions.length ? '<button type="button" class="btn sm a19-chk">:ik-tekshir: 检查</button>' : '') +
+(o.yechim ? '<button type="button" class="btn sm a19-sol">:ik-yechim: 答案</button>' : '') +
+'<label class="a19-spd">速度 <select><option value="1">1×</option><option value="4">4×</option><option value="20">20×</option></select></label></div></div>' +
+'<div class="a19-side"><div class="a19-board"></div><div class="a19-mon"><div class="a19-mh">Serial Monitor <span class="a19-baud"></span><button type="button" class="a19-clr" aria-label="Tozalash">清空</button></div><pre class="a19-out"></pre>' +
+(o.serialInput ? '<div class="a19-in"><input type="text" placeholder="Serial’ga yuborish (Enter)" aria-label="Serial kiritish"><button type="button" class="btn sm">发送</button></div>' : '') + '</div></div></div>' +
 '<div class="a19-res"></div>';
 var ta = root.querySelector('textarea'); ta.value = orig; this.ta = ta;
 ta.addEventListener('keydown', function(e){ if (e.key === 'Tab'){ e.preventDefault(); var s = ta.selectionStart; ta.value = ta.value.slice(0, s) + '  ' + ta.value.slice(ta.selectionEnd); ta.selectionStart = ta.selectionEnd = s + 2; } if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)){ e.preventDefault(); self.start(); } });
@@ -1660,10 +1660,10 @@ root.querySelector('.a19-run').onclick = function(){ self.start(); };
 root.querySelector('.a19-stop').onclick = function(){ self.runner.stop(); };
 root.querySelector('.a19-rst').onclick = function(){ ta.value = orig; };
 root.querySelector('.a19-clr').onclick = function(){ self.out.textContent = ''; };
-var sol = root.querySelector('.a19-sol'); if (sol) sol.onclick = function(){ if (confirm('让我展示一个解决方案吧？请先尝试一下.')) ta.value = o.yechim; };
+var sol = root.querySelector('.a19-sol'); if (sol) sol.onclick = function(){ if (confirm('要显示答案吗？请先自己试一试。')) ta.value = o.yechim; };
 var chk = root.querySelector('.a19-chk'); if (chk) chk.onclick = function(){ self.check(); };
 var inp = root.querySelector('.a19-in input');
-if (inp){ var send = function(){ if (!self.runner.rt || !self.runner.running) { self.status('首先运行素描', 'warn'); return; } var v = inp.value + '\n'; for (var i = 0; i < v.length; i++) self.runner.rt.inq.push(v.charCodeAt(i)); self.serialAdd(''); inp.value = ''; }; inp.addEventListener('keydown', function(e){ if (e.key === 'Enter') send(); }); root.querySelector('.a19-in button').onclick = send; }
+if (inp){ var send = function(){ if (!self.runner.rt || !self.runner.running) { self.status('请先运行sketch', 'warn'); return; } var v = inp.value + '\n'; for (var i = 0; i < v.length; i++) self.runner.rt.inq.push(v.charCodeAt(i)); self.serialAdd(''); inp.value = ''; }; inp.addEventListener('keydown', function(e){ if (e.key === 'Enter') send(); }); root.querySelector('.a19-in button').onclick = send; }
 this.spd = root.querySelector('.a19-spd select');
 }
 IDE.prototype.serialAdd = function(s){ if (this.quiet) return; var o = this.out; o.textContent += s; if (o.textContent.length > 6000) o.textContent = o.textContent.slice(-5000); o.scrollTop = o.scrollHeight; };
@@ -1672,19 +1672,19 @@ IDE.prototype.start = function(){
 var self = this;
 if (self.runner.running){ self.runner.stop(); setTimeout(function(){ self.start(); }, 60); return; }
 self.out.textContent = ''; self.res.innerHTML = ''; if (self.board.reset) self.board.reset();
-self.status('ishlayapti…', 'run');
+self.status('运行中…', 'run');
 var p = self.runner.run(self.ta.value, {speed: +self.spd.value});
 var bd = self.root.querySelector('.a19-baud');
 setTimeout(function(){ if (self.runner.rt && self.runner.rt.baud) bd.textContent = '· ' + self.runner.rt.baud + ' baud'; }, 300);
 p.then(function(r){
 if (!r.ok){ self.status('xato', 'bad'); self.res.innerHTML = '<div class="a19-err">:ik-xato: ' + esc(r.err) + '</div>'; }
-else self.status(r.stopped ? 'to‘xtatildi' : 'tugadi', '');
+else self.status(r.stopped ? '已停止' : 'tugadi', '');
 });
 };
 IDE.prototype.check = async function(){
 var self = this, ms = self.o.missions, got = 0, html = '';
 if (self.runner.running){ self.runner.stop(); await new Promise(function(r){ setTimeout(r, 80); }); }
-self.status('tekshirilmoqda…', 'run'); self.res.innerHTML = '<div class="a19-err" style="border-color:var(--line)">测试在虚拟时间快速运行...</div>';
+self.status('检查中……', 'run'); self.res.innerHTML = '<div class="a19-err" style="border-color:var(--line)">测试正在虚拟时间中快速运行……</div>';
 for (var i = 0; i < ms.length; i++){
 var M = ms[i];
 if (self.board.reset) self.board.reset(M.setup);
@@ -1692,15 +1692,15 @@ self.out.textContent = '';
 var r = await self.runner.run(self.ta.value, {fast: true, until: M.until || 5000, events: M.events || []});
 var ok, msg;
 if (!r.ok){ ok = false; msg = r.err; }
-else { try { var c = M.check(r.rt, self.board); ok = c[0]; msg = c[1]; } catch (e){ ok = false; msg = 'Tekshiruvda xato: ' + e.message; } }
+else { try { var c = M.check(r.rt, self.board); ok = c[0]; msg = c[1]; } catch (e){ ok = false; msg = '检查出错： ' + e.message; } }
 if (ok) got++;
 html += '<div class="a19-t ' + (ok ? 'ok' : 'bad') + '">' + (ok ? ':ik-ok: ' : ':ik-yoq: ') + '<b>' + M.nom + '</b> — ' + esc(msg || '') + '</div>';
 if (!r.ok) break;
 }
 if (ms.some(function(m){ return m.setup; }) && self.board.reset) self.board.reset(ms[0].setup || {});
-self.res.innerHTML = html + '<div class="a19-sum">' + got + ' / ' + ms.length + ' test o‘tdi' + (got === ms.length ? ' ，任务完成了！' : '') + '</div>';
-self.status(got === ms.length ? 'hammasi to‘g‘ri' : '请再次尝试', got === ms.length ? 'ok' : 'bad');
-if (window.KG && window.KG.setScore) window.KG.setScore(self.o.id, got, ms.length, self.o.title || 'Sketch topshiriq');
+self.res.innerHTML = html + '<div class="a19-sum">' + got + ' / ' + ms.length + ' 项测试通过' + (got === ms.length ? ' ——很棒，任务完成！' : '') + '</div>';
+self.status(got === ms.length ? '全部正确' : '请再试一次', got === ms.length ? 'ok' : 'bad');
+if (window.KG && window.KG.setScore) window.KG.setScore(self.o.id, got, ms.length, self.o.title || '草图编程任务');
 };
 function edges(rt, pin){ return rt.log.filter(function(x){ return x.k === 'dw' && x.p === pin; }); }
 function toggles(rt, pin){ var e = edges(rt, pin), out = [], last = null; e.forEach(function(x){ if (x.v !== last){ out.push(x); last = x.v; } }); return out; }
@@ -1756,7 +1756,7 @@ parts.appendChild(d); p._r = r;
 var dht = null;
 if (cfg.dht){
 dht = {t: cfg.dht.t, h: cfg.dht.h, off: false};
-var d = h('div', 'a19-pnl'); d.innerHTML = '<span>DHT22 · GPIO' + cfg.dht.pin + '</span><span>T <input type="range" min="-10" max="50" step="0.1" value="' + dht.t + '" aria-label="Harorat"><b class="t">' + dht.t + '</b>°C</span><span>H <input type="range" min="0" max="100" step="0.1" value="' + dht.h + '" aria-label="Namlik"><b class="h">' + dht.h + '</b>%</span><label><input type="checkbox"> sensor uzildi</label>';
+var d = h('div', 'a19-pnl'); d.innerHTML = '<span>DHT22 · GPIO' + cfg.dht.pin + '</span><span>T <input type="range" min="-10" max="50" step="0.1" value="' + dht.t + '" aria-label="Harorat"><b class="t">' + dht.t + '</b>°C</span><span>H <input type="range" min="0" max="100" step="0.1" value="' + dht.h + '" aria-label="湿度"><b class="h">' + dht.h + '</b>%</span><label><input type="checkbox"> 传感器已断开</label>';
 var rs = d.querySelectorAll('input[type=range]');
 rs[0].oninput = function(){ dht.t = +rs[0].value; d.querySelector('b.t').textContent = rs[0].value; };
 rs[1].oninput = function(){ dht.h = +rs[1].value; d.querySelector('b.h').textContent = rs[1].value; };
@@ -1771,7 +1771,7 @@ if (p === 2 && led2) led2.setAttribute('fill', v ? '#60A5FA' : '#1E3A8A');
 var L2 = ledEls[p]; if (!L2) return;
 var lvl = pw != null ? pw / 255 : (v ? 1 : 0);
 L2.el.style.background = lvl ? L2.c : '#333'; L2.el.style.opacity = lvl ? (0.35 + 0.65 * lvl) : 1; L2.el.style.boxShadow = lvl ? '0 0 ' + (4 + 10 * lvl) + 'px ' + L2.c : 'none';
-if (L2.kind === 'pump') L2.el.style.animation = lvl ? 'a19spin . 6s 线性无限' : 'none';
+if (L2.kind === 'pump') L2.el.style.animation = lvl ? 'a19spin .6s linear infinite' : 'none';
 }
 var B = {
 ledBuiltin: 2, a0: 36,
@@ -1805,32 +1805,32 @@ FEAT.wifi = function(B, el, ide, cfg){
 var nets = cfg.nets || [{ssid: 'Issiqxona_WiFi', pass: 'pomidor2026', base: -42, enc: 'WPA2', band: 2.4}, {ssid: 'ADU_Talaba', pass: '', base: -63, enc: 'ochiq', band: 2.4}, {ssid: 'Uy_5G', pass: '12345678', base: -50, enc: 'WPA2', band: 5}, {ssid: 'Uzum_Market_Guest', pass: '', base: -79, enc: 'ochiq', band: 2.4}];
 var W = {router: true, dist: 3}; B.wifi = W;
 var p = h('div', 'a19-pnl'); p.style.cssText += ';padding:8px;border:1px dashed rgba(74,222,128,.35);border-radius:10px;flex-direction:column;align-items:stretch';
-p.innerHTML = '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>:ik-wifi: Router «' + esc(nets[0].ssid) + '»</b><button type="button" class="a19-rt on">已启动</button><span>距离 <input type="range" min="1" max="60" value="3" aria-label="Routergacha masofa"> <b class="d">3</b> m 在</span></div><div class="a19-ws" style="color:#9FD9B0">ESP32： 没有连接</div>';
+p.innerHTML = '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>:ik-wifi: Router «' + esc(nets[0].ssid) + '”</b><button type="button" class="a19-rt on">已开启</button><span>距离 <input type="range" min="1" max="60" value="3" aria-label="Routergacha masofa"> <b class="d">3</b> m</span></div><div class="a19-ws" style="color:#9FD9B0">ESP32：未连接</div>';
 B.ext.appendChild(p);
 var rb = p.querySelector('.a19-rt'), ws = p.querySelector('.a19-ws'), dr = p.querySelector('input');
-rb.onclick = function(){ W.router = !W.router; rb.textContent = W.router ? 'yoqilgan' : 'o‘chirilgan'; rb.classList.toggle('on', W.router); };
+rb.onclick = function(){ W.router = !W.router; rb.textContent = W.router ? 'yoqilgan' : '已关闭'; rb.classList.toggle('on', W.router); };
 dr.oninput = function(){ W.dist = +dr.value; p.querySelector('b.d').textContent = dr.value; };
-B.setRouter = function(on){ W.router = on; rb.textContent = on ? 'yoqilgan' : 'o‘chirilgan'; rb.classList.toggle('on', on); };
+B.setRouter = function(on){ W.router = on; rb.textContent = on ? 'yoqilgan' : '已关闭'; rb.classList.toggle('on', on); };
 B.setDist = function(d){ W.dist = d; dr.value = d; p.querySelector('b.d').textContent = d; };
 function rssi(n){ var d = n === nets[0] ? W.dist : 1; return Math.round(n.base - 30 * Math.log10(Math.max(1, d)) + (Math.random() - .5) * 3); }
 function visible(n){ if (n.band !== 2.4) return false; if (n === nets[0] && !W.router) return false; return rssi(n) > -92; }
-B.hooks.push(function(su){ ws.textContent = 'ESP32: ulanmagan'; if (su){ B.setRouter(su.router !== false); B.setDist(su.dist || 3); } });
+B.hooks.push(function(su){ ws.textContent = 'ESP32：未连接'; if (su){ B.setRouter(su.router !== false); B.setDist(su.dist || 3); } });
 B.apis.push(function(api, rt){
 var S = {s: 6, ssid: null, pass: null, at: 0, ip: null, auto: true, scan: [], mode: 1, ap: null};
 rt.wifi = S;
 function ui(){ var w = B.ide.boardEl.querySelector('.a19-wifi'); if (w) w.setAttribute('opacity', S.s === 3 ? 1 : .25); }
 function upd(){
 var n = nets.filter(function(x){ return x.ssid === S.ssid; })[0];
-if (S.s === 3){ if (!n || !visible(n)){ S.s = 5; S.ip = null; rt.log.push({t: rt.vt, k: 'wifi', v: 'lost'}); ws.textContent = 'ESP32： 连接中断了 （WL_CONNECTION_LOST）'; S.at = rt.vt + 2500; ui(); } return; }
+if (S.s === 3){ if (!n || !visible(n)){ S.s = 5; S.ip = null; rt.log.push({t: rt.vt, k: 'wifi', v: 'lost'}); ws.textContent = 'ESP32：连接丢失（WL_CONNECTION_LOST）'; S.at = rt.vt + 2500; ui(); } return; }
 if (S.ssid == null) return;
 if (S.s === 5 || S.s === 6 || S.s === 1 || S.s === 4){
 if (rt.vt < S.at) return;
 if (S.s === 5 && !S.auto) return;
-if (!n || !visible(n)){ if (S.s !== 5){ S.s = 1; } S.at = rt.vt + 2000; ws.textContent = S.s === 5 ? 'ESP32：连接中断，正在重新尝试...' : 'ESP32: «' + S.ssid + '没有找到 （WL_NO_SSID_AVAIL）'; return; }
-if ((n.pass || '') !== (S.pass || '')){ S.s = 4; S.at = Infinity; ws.textContent = 'ESP32： 错误的密码 （没有）'; rt.log.push({t: rt.vt, k: 'wifi', v: 'fail'}); return; }
-if (S.s !== 6 || !S.pend){ S.pend = true; S.s = 6; S.at = rt.vt + 1400 + Math.random() * 900; ws.textContent = 'ESP32: «' + S.ssid + '» ga ulanmoqda…'; return; }
+if (!n || !visible(n)){ if (S.s !== 5){ S.s = 1; } S.at = rt.vt + 2000; ws.textContent = S.s === 5 ? 'ESP32：连接丢失，正在重试……' : 'ESP32：“' + S.ssid + '”未找到（WL_NO_SSID_AVAIL）'; return; }
+if ((n.pass || '') !== (S.pass || '')){ S.s = 4; S.at = Infinity; ws.textContent = 'ESP32：密码错误（WL_CONNECT_FAILED）'; rt.log.push({t: rt.vt, k: 'wifi', v: 'fail'}); return; }
+if (S.s !== 6 || !S.pend){ S.pend = true; S.s = 6; S.at = rt.vt + 1400 + Math.random() * 900; ws.textContent = 'ESP32：“' + S.ssid + '”——正在连接……'; return; }
 S.pend = false; S.s = 3; S.ip = '192.168.1.' + (100 + (S.ipn = S.ipn || (2 + Math.floor(Math.random() * 90)))); rt.log.push({t: rt.vt, k: 'wifi', v: 'connected'});
-ws.textContent = 'ESP32： 已连接 · IP ' + S.ip + ' · RSSI ' + rssi(n) + ' dBm'; ui();
+ws.textContent = 'ESP32：已连接 · IP ' + S.ip + ' · RSSI ' + rssi(n) + ' dBm'; ui();
 }
 }
 rt.wifiUpd = upd;
@@ -1849,9 +1849,9 @@ encryptionType: function(i){ return S.scan[i] && S.scan[i].enc === 'ochiq' ? 0 :
 channel: function(){ return 6; },
 scanNetworks: function(){ rt.vt += 2200; S.scan = nets.filter(visible).map(function(n){ return {ssid: n.ssid, r: rssi(n), enc: n.enc}; }).sort(function(a, b){ return b.r - a.r; }); rt.log.push({t: rt.vt, k: 'scan', v: S.scan.length}); return S.scan.length; },
 scanDelete: function(){ S.scan = []; },
-disconnect: function(){ S.s = 6; S.ssid = null; S.ip = null; ui(); ws.textContent = 'ESP32： 已断开连接'; rt.log.push({t: rt.vt, k: 'wifi', v: 'disconnect'}); return true; },
+disconnect: function(){ S.s = 6; S.ssid = null; S.ip = null; ui(); ws.textContent = 'ESP32：已断开（disconnect）'; rt.log.push({t: rt.vt, k: 'wifi', v: 'disconnect'}); return true; },
 reconnect: function(){ if (S.ssid){ S.s = 6; S.pend = false; S.at = rt.vt + 300; } return true; },
-softAP: function(ssid, pass){ if (pass && String(pass).length < 8){ ws.textContent = 'softAP错误： WPA2密码必须至少为 8 个字符'; rt.log.push({t: rt.vt, k: 'apfail'}); return false; } S.ap = String(ssid); ws.textContent = 'ESP32 接入点：' + S.ap + '» · 192.168.4.1'; rt.log.push({t: rt.vt, k: 'ap', v: S.ap}); return true; },
+softAP: function(ssid, pass){ if (pass && String(pass).length < 8){ ws.textContent = 'softAP错误：WPA2密码至少需要8个字符'; rt.log.push({t: rt.vt, k: 'apfail'}); return false; } S.ap = String(ssid); ws.textContent = 'ESP32接入点：“' + S.ap + '» · 192.168.4.1'; rt.log.push({t: rt.vt, k: 'ap', v: S.ap}); return true; },
 softAPIP: function(){ return ipObj('192.168.4.1'); },
 toString: function(){ return 'WiFi'; }
 };
@@ -1864,8 +1864,8 @@ B.classes.WiFiClient = function(){ return {connected: function(){ return true; }
 //@@F:web
 FEAT.web = function(B, el, ide, cfg){
 var p = h('div', ''); p.style.cssText = 'border:1px solid rgba(255,255,255,.15);border-radius:10px;overflow:hidden;background:#fff';
-p.innerHTML = '<div style="display:flex;gap:6px;align-items:center;padding:5px;background:#E5E7EB"><span style="font:11px var(--f-mono);color:#374151">:ik-globus:</span><input class="a19-url" type="text" value="http://192.168.1.?/" style="flex:1;min-width:0;border:1px solid #CBD5E1;border-radius:6px;padding:3px 6px;font:11px var(--f-mono);color:#111;background:#fff" aria-label="Manzil"><button type="button" class="a19-go" style="border:1px solid #94A3B8;background:#fff;border-radius:6px;font:11px var(--f-mono);padding:2px 8px;cursor:pointer;color:#111">ochish</button></div>' +
-'<iframe class="a19-if" sandbox="allow-same-origin" title="Virtual brauzer" style="width:100%;height:190px;border:0;background:#fff"></iframe><div class="a19-hs" style="font:10px var(--f-mono);color:#374151;padding:3px 6px;background:#F3F4F6">电话浏览器 （在同一Wi-Fi网络上使用ESP32）</div>';
+p.innerHTML = '<div style="display:flex;gap:6px;align-items:center;padding:5px;background:#E5E7EB"><span style="font:11px var(--f-mono);color:#374151">:ik-globus:</span><input class="a19-url" type="text" value="http://192.168.1.?/" style="flex:1;min-width:0;border:1px solid #CBD5E1;border-radius:6px;padding:3px 6px;font:11px var(--f-mono);color:#111;background:#fff" aria-label="Manzil"><button type="button" class="a19-go" style="border:1px solid #94A3B8;background:#fff;border-radius:6px;font:11px var(--f-mono);padding:2px 8px;cursor:pointer;color:#111">打开</button></div>' +
+'<iframe class="a19-if" sandbox="allow-same-origin" title="Virtual brauzer" style="width:100%;height:190px;border:0;background:#fff"></iframe><div class="a19-hs" style="font:10px var(--f-mono);color:#374151;padding:3px 6px;background:#F3F4F6">手机浏览器（与 ESP32 在同一 Wi-Fi 网络）</div>';
 B.ext.appendChild(p);
 var ifr = p.querySelector('iframe'), url = p.querySelector('.a19-url'), hs = p.querySelector('.a19-hs');
 var WEB = {q: [], busy: null}; B.web = WEB;
@@ -1875,17 +1875,17 @@ B.browse = function(path){
 var rt = B.rt;
 path = String(path).replace(/^https?:\/\/[^\/]+/, '') || '/';
 if (path[0] !== '/') path = '/' + path;
-if (!rt || !ide.runner.running && !rt.fast){ show('<p style="font-family:sans-serif;color:#B91C1C">无法打开页面：ESP32失效</p>'); return; }
-if (!rt.wifi || rt.wifi.s !== 3 || !rt.webOn){ show('<p style="font-family:sans-serif;color:#B91C1C">错误连接拒绝： ' + (rt.wifi && rt.wifi.s === 3 ? 'server.begin() chaqirilmagan' : '不能连接到 ESP32 Wi-Fi') + '.</p>'); rt.log.push({t: rt.vt, k: 'http', path: path, code: 0}); return; }
+if (!rt || !ide.runner.running && !rt.fast){ show('<p style="font-family:sans-serif;color:#B91C1C">网页打不开：ESP32 没有运行。</p>'); return; }
+if (!rt.wifi || rt.wifi.s !== 3 || !rt.webOn){ show('<p style="font-family:sans-serif;color:#B91C1C">ERR_CONNECTION_REFUSED: ' + (rt.wifi && rt.wifi.s === 3 ? 'server.begin() chaqirilmagan' : 'ESP32 没有连接到 Wi-Fi 网络') + '.</p>'); rt.log.push({t: rt.vt, k: 'http', path: path, code: 0}); return; }
 url.value = 'http://' + rt.wifi.ip + path;
 var qi = path.indexOf('?'), uri = qi < 0 ? path : path.slice(0, qi), args = {};
 if (qi >= 0) path.slice(qi + 1).split('&').forEach(function(kv){ if (!kv) return; var a = kv.split('='); args[decodeURIComponent(a[0])] = decodeURIComponent((a[1] || '').replace(/\+/g, ' ')); });
-lastPath = path; var req = {uri: uri, args: args, t: rt.vt}; WEB.q.push(req); hs.textContent = 'GET ' + path + ' … javob kutilmoqda';
-setTimeout(function(){ if (!req.done && !rt.fast){ hs.textContent = 'GET ' + path + ' — javob yo‘q: loop() ichida server.handleClient() chaqirilyaptimi?'; } }, 3000);
+lastPath = path; var req = {uri: uri, args: args, t: rt.vt}; WEB.q.push(req); hs.textContent = 'GET ' + path + ' … 正在等待应答';
+setTimeout(function(){ if (!req.done && !rt.fast){ hs.textContent = 'GET ' + path + ' ——没有应答：loop() 中调用 server.handleClient() 了吗？'; } }, 3000);
 };
 p.querySelector('.a19-go').onclick = function(){ B.browse(url.value); };
 url.addEventListener('keydown', function(e){ if (e.key === 'Enter') B.browse(url.value); });
-B.hooks.push(function(){ WEB.q = []; show('<p style="font-family:sans-serif;color:#555">启动ESP32后，在地址中输入/并点击"打开".</p>'); hs.textContent = '电话浏览器 （在同一Wi-Fi网络上使用ESP32）'; });
+B.hooks.push(function(){ WEB.q = []; show('<p style="font-family:sans-serif;color:#555">启动 ESP32 后，在地址栏输入“/”并点击“打开”。</p>'); hs.textContent = '手机浏览器（与 ESP32 在同一 Wi-Fi 网络）'; });
 B.asyncMethods.push('handleClient');
 B.classes.WebServer = function(args, api, rt){
 B.rt = rt; rt.web = []; var R = {}, nf = null, cur = null;
@@ -1899,11 +1899,11 @@ var req = WEB.q.shift(); cur = req; req.done = true;
 var fn = R[req.uri] || nf;
 if (!fn){ this.send(404, 'text/plain', 'Not found: ' + req.uri); }
 else await fn();
-if (!req.sent){ show('<p style="font-family:sans-serif;color:#B91C1C">Server javob yubormadi: handler ichida server.send(...) yo‘q.</p>'); rt.log.push({t: rt.vt, k: 'http', path: req.uri, code: -1}); }
+if (!req.sent){ show('<p style="font-family:sans-serif;color:#B91C1C">服务器没有发送应答：处理函数中缺少 server.send(...)。</p>'); rt.log.push({t: rt.vt, k: 'http', path: req.uri, code: -1}); }
 cur = null;
 },
 send: function(code, type, body){ if (!cur) return; cur.sent = true; body = body == null ? '' : String(body); rt.web.push({t: rt.vt, uri: cur.uri, args: cur.args, code: code, type: String(type || ''), body: body}); rt.log.push({t: rt.vt, k: 'http', path: cur.uri, code: code});
-hs.textContent = code + ' · ' + type + ' · ' + body.length + ' bayt · ' + cur.uri;
+hs.textContent = code + ' · ' + type + ' · ' + body.length + ' 字节 · ' + cur.uri;
 if (/html/.test(type)) show(body); else show('<pre style="font:12px monospace;white-space:pre-wrap">' + esc(body) + '</pre>'); },
 arg: function(n){ return cur && cur.args[n] != null ? cur.args[n] : ''; }, hasArg: function(n){ return !!(cur && cur.args[n] != null); },
 uri: function(){ return cur ? cur.uri : ''; }, sendHeader: function(){}, method: function(){ return 1; }, args: function(){ return cur ? Object.keys(cur.args).length : 0; }
@@ -1922,36 +1922,36 @@ return {make: make, matchTopic: matchTopic, boardSvg: boardSvg};
     function W(rt, uri){ return (rt.web || []).filter(function(x){ return x.uri === uri; }); }
     function br(n, t, p){ return {t: t, fn: function(){ I[n].board.browse(p); }}; }
     function snap(n, t, k, pin){ return {t: t, fn: function(api, rt){ rt[k] = I[n].board.st.pins[pin]; }}; }
-    var B1 = {feats: ['wifi', 'web'], leds: [{pin: 2, name: 'LED (plata)', color: '#60A5FA'}]};
+    var B1 = {feats: ['wifi', 'web'], leds: [{pin: 2, name: 'LED（开发板）', color: '#60A5FA'}]};
     var BN = {feats: ['wifi', 'web'], dht: {pin: 4, t: 26.4, h: 55}, leds: [{pin: 26, name: 'Nasos / shamollatgich', color: '#4ADE80', kind: 'pump'}]};
-    mk(1, '1. Birinchi sahifa', B1, [
-      {nom: '返回/ 的请求', until: 6000, events: [br(1, 4000, '/')], check: function(rt){ var r = W(rt, '/'); return r.length && r[0].code === 200 ? [true, '200 OK'] : [false, 'javob yo‘q — loop() da server.handleClient() bormi?']; }},
-      {nom: '页面HTML和标题', until: 6000, events: [br(1, 4000, '/')], check: function(rt){ var r = W(rt, '/'); return r.length && /html/.test(r[0].type) && /<h1>/.test(r[0].body) ? [true, '这里是 text/html， <h1> 没有'] : [false, '这里是 text/html <h1> 预期的页面']; }}]);
+    mk(1, '1. 第一个网页', B1, [
+      {nom: '“/”请求有应答', until: 6000, events: [br(1, 4000, '/')], check: function(rt){ var r = W(rt, '/'); return r.length && r[0].code === 200 ? [true, '200 OK'] : [false, '没有应答——loop() 中有 server.handleClient() 吗？']; }},
+      {nom: '页面为带标题的 HTML', until: 6000, events: [br(1, 4000, '/')], check: function(rt){ var r = W(rt, '/'); return r.length && /html/.test(r[0].type) && /<h1>/.test(r[0].body) ? [true, 'text/html，有 <h1>'] : [false, '应返回带 <h1> 的 text/html 页面']; }}]);
     var ev2 = [br(2, 4000, '/on'), snap(2, 4600, 's1', 2), br(2, 5000, '/off'), snap(2, 5600, 's2', 2)];
-    mk(2, '2. 开启和关闭LED', B1, [
-      {nom: '/on — LED yonadi', until: 6500, events: ev2, check: function(rt){ var r = W(rt, '/on'); return r.length && r[0].code === 200 && /LED yoqildi/.test(r[0].body) && rt.s1 === 1 ? [true, 'GPIO2 = HIGH, «LED yoqildi»'] : [false, '/on: kod 200, «LED yoqildi» va GPIO2 HIGH kutilgan']; }},
-      {nom: '/off — LED o‘chadi', until: 6500, events: ev2, check: function(rt){ var r = W(rt, '/off'); return r.length && r[0].code === 200 && /LED o‘chirildi/.test(r[0].body) && rt.s2 === 0 ? [true, 'GPIO2 = LOW'] : [false, '/off: «LED o‘chirildi» va GPIO2 LOW kutilgan']; }}]);
+    mk(2, '2. LED：/on 与 /off', B1, [
+      {nom: '/on——LED 点亮', until: 6500, events: ev2, check: function(rt){ var r = W(rt, '/on'); return r.length && r[0].code === 200 && /LED yoqildi/.test(r[0].body) && rt.s1 === 1 ? [true, 'GPIO2 = HIGH, «LED yoqildi»'] : [false, '/on：应返回状态码 200、“LED yoqildi”，且 GPIO2 为 HIGH']; }},
+      {nom: '/off——LED 熄灭', until: 6500, events: ev2, check: function(rt){ var r = W(rt, '/off'); return r.length && r[0].code === 200 && /LED o‘chirildi/.test(r[0].body) && rt.s2 === 0 ? [true, 'GPIO2 = LOW'] : [false, '/off：应返回“LED o‘chirildi”，且 GPIO2 为 LOW']; }}]);
     mk(3, '3. JSON API', BN, [
-      {nom: 'Content-Type: application/json', until: 6000, events: [br(3, 4000, '/api')], check: function(rt){ var r = W(rt, '/api'); return r.length && r[0].type === 'application/json' ? [true, 'tur to‘g‘ri'] : [false, r.length ? 'tur: «' + r[0].type + '»' : 'javob yo‘q']; }},
-      {nom: '答案是正确的JSON，t和h都是数字', until: 6000, events: [br(3, 4000, '/api')], check: function(rt){ var r = W(rt, '/api'); if (!r.length) return [false, 'javob yo‘q']; try { var j = JSON.parse(r[0].body); return typeof j.t === 'number' && typeof j.h === 'number' && Math.abs(j.t - 26.4) < 1 ? [true, r[0].body] : [false, 't 和 h 必须是数字： ' + r[0].body]; } catch (e){ return [false, 'JSON emas: ' + r[0].body]; } }}]);
-    mk(4, '4. 404 sahifasi', B1, [
-      {nom: '不知路径 → 404 和路径名称', until: 6000, events: [br(4, 4000, '/xyz')], check: function(rt){ var r = W(rt, '/xyz'); return r.length && r[0].code === 404 && /Topilmadi: \/xyz/.test(r[0].body) ? [true, '404 «Topilmadi: /xyz»'] : [false, r.length ? 'kod ' + r[0].code + ', matn «' + r[0].body + '»' : 'javob yo‘q']; }},
-      {nom: '主页可以工作', until: 6000, events: [br(4, 4000, '/')], check: function(rt){ var r = W(rt, '/'); return r.length && r[0].code === 200 ? [true, '200'] : [false, '/ ishlamayapti']; }}]);
+      {nom: 'Content-Type: application/json', until: 6000, events: [br(3, 4000, '/api')], check: function(rt){ var r = W(rt, '/api'); return r.length && r[0].type === 'application/json' ? [true, '类型正确'] : [false, r.length ? 'tur: «' + r[0].type + '»' : '没有应答']; }},
+      {nom: '应答是合法 JSON，t 和 h 为数字', until: 6000, events: [br(3, 4000, '/api')], check: function(rt){ var r = W(rt, '/api'); if (!r.length) return [false, '没有应答']; try { var j = JSON.parse(r[0].body); return typeof j.t === 'number' && typeof j.h === 'number' && Math.abs(j.t - 26.4) < 1 ? [true, r[0].body] : [false, 't 和 h 应为数字： ' + r[0].body]; } catch (e){ return [false, '不是 JSON： ' + r[0].body]; } }}]);
+    mk(4, '4. 404 页面', B1, [
+      {nom: '未知路径 → 404 及路径名', until: 6000, events: [br(4, 4000, '/xyz')], check: function(rt){ var r = W(rt, '/xyz'); return r.length && r[0].code === 404 && /Topilmadi: \/xyz/.test(r[0].body) ? [true, '404 “Topilmadi: /xyz”'] : [false, r.length ? 'kod ' + r[0].code + '，文本“' + r[0].body + '»' : '没有应答']; }},
+      {nom: '首页正常', until: 6000, events: [br(4, 4000, '/')], check: function(rt){ var r = W(rt, '/'); return r.length && r[0].code === 200 ? [true, '200'] : [false, '/ ishlamayapti']; }}]);
     var ev5 = [br(5, 4000, '/nasos?holat=1'), snap(5, 4500, 's1', 26), br(5, 5000, '/nasos?holat=0'), snap(5, 5500, 's2', 26), br(5, 6000, '/nasos?holat=1'), br(5, 6500, '/nasos?holat=5'), br(5, 7000, '/nasos'), snap(5, 7500, 's3', 26)];
-    mk(5, '5 ， 有参数的', BN, [
-      {nom: 'holat=1 / holat=0 ishlaydi', until: 8000, events: ev5, check: function(rt){ var r = W(rt, '/nasos'); return r.length >= 2 && /Nasos: YONIQ/.test(r[0].body) && /Nasos: O‘CHIQ/.test(r[1].body) && rt.s1 === 1 && rt.s2 === 0 ? [true, '绿色 → 开放，GPIO26是正确的'] : [false, 'holat=1 → «Nasos: YONIQ» va HIGH; holat=0 → «Nasos: O‘CHIQ» va LOW']; }},
-      {nom: 'Noto‘g‘ri parametr → 400', until: 8000, events: ev5, check: function(rt){ var r = W(rt, '/nasos'); return r.length >= 5 && r[3].code === 400 && r[4].code === 400 && /Xato parametr/.test(r[4].body) ? [true, 'holat=5 va parametrsiz — 400'] : [false, 'holat=5 va /nasos (parametrsiz) uchun 400 «Xato parametr» kutilgan']; }},
-      {nom: '错误请求不会改变的状态', until: 8000, events: ev5, check: function(rt){ return rt.s3 === 1 ? [true, '已经关闭'] : [false, '错误请求后发生了状态变化']; }}]);
+    mk(5, '5. 带参数控制水泵', BN, [
+      {nom: 'holat=1 / holat=0 ishlaydi', until: 8000, events: ev5, check: function(rt){ var r = W(rt, '/nasos'); return r.length >= 2 && /Nasos: YONIQ/.test(r[0].body) && /Nasos: O‘CHIQ/.test(r[1].body) && rt.s1 === 1 && rt.s2 === 0 ? [true, '开 → 关，GPIO26 正确'] : [false, 'holat=1 → “Nasos: YONIQ”且 HIGH；holat=0 → “Nasos: O‘CHIQ”且 LOW']; }},
+      {nom: '参数错误 → 400', until: 8000, events: ev5, check: function(rt){ var r = W(rt, '/nasos'); return r.length >= 5 && r[3].code === 400 && r[4].code === 400 && /Xato parametr/.test(r[4].body) ? [true, 'holat=5 及无参数时返回 400'] : [false, 'holat=5 及 /nasos（无参数）应返回 400 “Xato parametr”']; }},
+      {nom: '错误请求不改变水泵状态', until: 8000, events: ev5, check: function(rt){ return rt.s3 === 1 ? [true, '水泵保持开启'] : [false, '错误请求后水泵状态发生了变化']; }}]);
     var ev6 = [br(6, 4000, '/'), br(6, 5000, '/on'), snap(6, 5500, 's1', 26), br(6, 6000, '/off'), snap(6, 6500, 's2', 26)];
-    mk(6, '6 ， 动态控制页面', BN, [
-      {nom: '温度，状态和链接', until: 7000, events: ev6, check: function(rt){ var r = W(rt, '/'); if (!r.length) return [false, 'javob yo‘q']; var b = r[0].body; return /Harorat: 2\d\.\d °C/.test(b) && /Nasos: O‘CHIQ/.test(b) && /href='\/on'|href="\/on"/.test(b) && /href='\/off'|href="\/off"/.test(b) ? [true, 'hammasi bor'] : [false, '«Harorat: 26.4 °C», «Nasos: O‘CHIQ», /on va /off havolalari kerak']; }},
-      {nom: '自动更新', until: 7000, events: ev6, check: function(rt){ var r = W(rt, '/'); return r.length && /http-equiv=['"]?refresh/.test(r[0].body) ? [true, 'bor'] : [false, '<meta http-equiv=\'refresh\' content=\'5\'> yo‘q']; }},
-      {nom: '/on va /off nasosni boshqaradi va sahifani qaytaradi', until: 7000, events: ev6, check: function(rt){ var a = W(rt, '/on'), b = W(rt, '/off'); return a.length && b.length && /Nasos: YONIQ/.test(a[0].body) && /Nasos: O‘CHIQ/.test(b[0].body) && rt.s1 === 1 && rt.s2 === 0 ? [true, '正确显示页面状态'] : [false, '/on dan keyin «Nasos: YONIQ» va HIGH, /off dan keyin «O‘CHIQ» va LOW']; }}]);
+    mk(6, '6. 动态控制页面', BN, [
+      {nom: '温度、状态和链接', until: 7000, events: ev6, check: function(rt){ var r = W(rt, '/'); if (!r.length) return [false, '没有应答']; var b = r[0].body; return /Harorat: 2\d\.\d °C/.test(b) && /Nasos: O‘CHIQ/.test(b) && /href='\/on'|href="\/on"/.test(b) && /href='\/off'|href="\/off"/.test(b) ? [true, '全部都有'] : [false, '需要“Harorat: 26.4 °C”、“Nasos: O‘CHIQ”以及 /on、/off 链接']; }},
+      {nom: '自动刷新（meta refresh）', until: 7000, events: ev6, check: function(rt){ var r = W(rt, '/'); return r.length && /http-equiv=['"]?refresh/.test(r[0].body) ? [true, 'bor'] : [false, '缺少 <meta http-equiv=\'refresh\' content=\'5\'>']; }},
+      {nom: '/on 和 /off 控制水泵并返回页面', until: 7000, events: ev6, check: function(rt){ var a = W(rt, '/on'), b = W(rt, '/off'); return a.length && b.length && /Nasos: YONIQ/.test(a[0].body) && /Nasos: O‘CHIQ/.test(b[0].body) && rt.s1 === 1 && rt.s2 === 0 ? [true, '页面正确显示状态'] : [false, '/on 后为“Nasos: YONIQ”且 HIGH，/off 后为“O‘CHIQ”且 LOW']; }}]);
     var ev7 = [{t: 0, fn: function(){ I[7].board.dht.t = 26.4; }}, br(7, 4000, '/chegara?t=30'), {t: 4200, fn: function(){ I[7].board.dht.t = 26; }}, snap(7, 6500, 's1', 26), {t: 7000, fn: function(){ I[7].board.dht.t = 33; }}, snap(7, 9500, 's2', 26), br(7, 9800, '/'), {t: 10500, fn: function(){ I[7].board.dht.t = 26.4; }}];
-    mk(7, '管理员：智能温室板', BN, [
-      {nom: '/chegara?t=30 qabul qilinadi', until: 11000, events: ev7, check: function(rt){ var r = W(rt, '/chegara'); return r.length && r[0].code === 200 && /Chegara: 30\.0/.test(r[0].body) ? [true, '«Chegara: 30.0»'] : [false, '«Chegara: 30.0» javobi kutilgan']; }},
-      {nom: '自动控制： 26 °C开， 33 °C关闭', until: 11000, events: ev7, check: function(rt){ return rt.s1 === 0 && rt.s2 === 1 ? [true, '在边界上直线'] : [false, '26 °C da LOW, 33 °C da HIGH kutilgan (s1=' + rt.s1 + ', s2=' + rt.s2 + ')']; }},
-      {nom: '首页：边界，状态和形式', until: 11000, events: ev7, check: function(rt){ var r = W(rt, '/'); if (!r.length) return [false, '主页没有回复']; var b = r[0].body; return /Chegara: 30\.0/.test(b) && /Shamollatgich: YONIQ/.test(b) && /<form[^>]*action=['"]?\/chegara/.test(b) && /name=['"]?t['"]?/.test(b) ? [true, 'panel to‘liq'] : [false, 'sahifada «Chegara: 30.0», «Shamollatgich: YONIQ» va /chegara formasi bo‘lishi kerak']; }}]);
+    mk(7, '终极挑战：智能温室面板', BN, [
+      {nom: '/chegara?t=30 被接受', until: 11000, events: ev7, check: function(rt){ var r = W(rt, '/chegara'); return r.length && r[0].code === 200 && /Chegara: 30\.0/.test(r[0].body) ? [true, '«Chegara: 30.0»'] : [false, '应返回“Chegara: 30.0”']; }},
+      {nom: '自动控制：26 °C 关闭，33 °C 开启', until: 11000, events: ev7, check: function(rt){ return rt.s1 === 0 && rt.s2 === 1 ? [true, '按阈值判断正确'] : [false, '26 °C 时应为 LOW，33 °C 时应为 HIGH（s1=' + rt.s1 + ', s2=' + rt.s2 + ')']; }},
+      {nom: '首页：阈值、状态和表单', until: 11000, events: ev7, check: function(rt){ var r = W(rt, '/'); if (!r.length) return [false, '首页没有应答']; var b = r[0].body; return /Chegara: 30\.0/.test(b) && /Shamollatgich: YONIQ/.test(b) && /<form[^>]*action=['"]?\/chegara/.test(b) && /name=['"]?t['"]?/.test(b) ? [true, '面板完整'] : [false, '页面应包含“Chegara: 30.0”、“Shamollatgich: YONIQ”和 /chegara 表单']; }}]);
   })();
   </script>
 </section>
@@ -1959,11 +1959,11 @@ return {make: make, matchTopic: matchTopic, boardSvg: boardSvg};
 <section class="sec" data-toc="巩固" data-sub="练习">
   <h2>巩固</h2>
   <div class="w-quiz" data-title="5 个问题"><script type="application/json">
-  [{"q":"ESP32 WebServer kutubxonasida kelgan so‘rovni qayta ishlash uchun loop() da nima chaqiriladi?","o":["server.handleClient()","server.begin()","server.on()","WiFi.status()"],"a":0,"e":"handleClient() so‘rovni o‘qiydi va mos handlerni chaqiradi."},
-   {"q":"/nasos?holat=1 so‘rovida «holat» qiymatini qanday olasiz?","o":["server.arg(\"holat\")","server.uri()","server.hasArg(1)","WiFi.arg(\"holat\")"],"a":0,"e":"server.arg() matn qaytaradi; mavjudligini server.hasArg() tekshiradi."},
-   {"q":"这是一个不存在的页面的正确HTTP代码吗？","o":["404","200","301","500"],"a":0,"e":"404 Not Found."},
-   {"q":"在什么格式和类型中将数据发送给其他应用程序？","o":["JSON，应用程序/json","在 HTML 中， text/html","图片，图像/png","CSV，文本/ HTML"],"a":0,"e":"这是 API 的 JSON 标准."},
-   {"q":"缓慢读取 （或延迟） 手柄中的数据表会导致什么？","o":["所有请求都会变慢","Sahifa tezlashadi","ESP32 可以并行执行两个请求","Hech narsa"],"a":0,"e":"So‘rovlar ketma-ket qayta ishlanadi; handler tez bo‘lishi kerak."}]
+  [{"q":"使用 ESP32 WebServer 库时，在 loop() 中调用什么来处理请求？","o":["server.handleClient()","server.begin()","server.on()","WiFi.status()"],"a":0,"e":"handleClient() 读取请求并调用相应的处理函数。"},
+   {"q":"在请求 /nasos?holat=1 中如何取得“holat”的值？","o":["server.arg(\"holat\")","server.uri()","server.hasArg(1)","WiFi.arg(\"holat\")"],"a":0,"e":"server.arg() 返回文本；是否存在用 server.hasArg() 检查。"},
+   {"q":"不存在的页面应返回哪个 HTTP 状态码？","o":["404","200","301","500"],"a":0,"e":"404 Not Found."},
+   {"q":"供其他程序读取的数据应以什么格式和类型发送？","o":["JSON，application/json","HTML，text/html","图片，image/png","CSV，text/html"],"a":0,"e":"API 的标准格式是 JSON。"},
+   {"q":"在处理函数中慢速读传感器（或 delay）会导致什么？","o":["所有请求都变慢","网页变快","ESP32 并行处理两个请求","什么都没有"],"a":0,"e":"请求是依次处理的；处理函数必须快。"}]
   </script></div>
 </section>
 
@@ -1984,7 +1984,7 @@ return {make: make, matchTopic: matchTopic, boardSvg: boardSvg};
   <h2>自主学习</h2>
   <p>课程大纲中的自主学习题目：<b>“开发一个基于 ESP32 的智能房间模型。”</b>（6学时）。制作一个通过 ESP32 Web 服务器控制的智能房间模型：至少包含1个传感器、2个执行器、一个显示状态的页面和 JSON API。</p>
   <div class="w-variant" data-title="个人任务"><script type="application/json">
-  ["Yotoqxona: DHT22, chiroq (rele), konditsioner modeli (LED); harorat chegarasi formasi.","课堂：LDR，三组灯，一个\"关闭全部\"按和/或键.","厨房：用电位计代替气，使用直流发动机 （PWM） 的风扇，使用噪声器.","酒店：通过外选择RGB LED （PWM） 的颜色，状态页.","学生宿舍：门，灯光和开口的数量在页面上","实验室：温度和湿度，加热器继电机，自动/手动调节.","鱼室：水温 （用电位计代替DHT），加热器，照明表.","停车场：服务门 （/oof， /op），PIR 在动态页面上.","温室：土壤湿度，，通风机 （水龙头窗） 和边界模具.","办公室：自动调节灯光，手动控制页面.","孩子的房间：夜灯PWM，有声提醒睡觉时间.","服务器房间：温度超过30°C时发出警告 （页面上的红色），风扇中继."]
+  ["宿舍：DHT22、灯（继电器）、空调模型（LED）；温度阈值表单。","教室：LDR、3 组灯、“全部关闭”按钮和 /api。","厨房：用电位器代替燃气传感器、风扇（直流电机 PWM）、报警（蜂鸣器）。","宾馆：通过表单选择 RGB LED（PWM）颜色，状态页面。","宿舍房间：页面显示门传感器（按键）、灯和开门次数。","实验室：温湿度、加热器继电器、自动/手动模式切换。","鱼缸房间：水温（用电位器代替 DHT）、加热器、照明时间表。","车库：舵机门（/och、/yop），页面显示 PIR 运动状态。","温室：土壤湿度、水泵、通风（舵机窗户）和阈值表单。","办公室：按光传感器自动控制百叶窗（舵机），并有手动控制页面。","儿童房：PWM 小夜灯、带蜂鸣器的“睡觉时间”提醒。","机房：温度超过 30 °C 时报警（页面显示红色），风扇继电器。"]
   </script></div>
   <div class="table-wrap"><div class="cap">评分标准（个人任务）</div>
   <table><thead><tr><th>评分标准</th><th>分数</th></tr></thead><tbody>
@@ -2181,7 +2181,7 @@ $$('.w-match').forEach(function(w){
 
 /* ---- ORDER ---- */
 $$('.w-order').forEach(function(w){
-  var data=readJSON(w); if(!data) return; var id=shell(w,'排序','排成正确顺序');
+  var data=readJSON(w); if(!data) return; var id=shell(w,'序列','排成正确顺序');
   if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','拖动各项或使用 ↑ ↓ 按钮将其排成正确顺序，然后点击“检查”。'));
   var ul=el('ul','ord-list'); w.appendChild(ul);
   var row=el('div','row'); row.style.marginTop='14px'; var chk=el('button','btn primary sm','检查'), rs=el('button','btn sm','↻ 打乱'); chk.type=rs.type='button'; row.appendChild(chk); row.appendChild(rs); w.appendChild(row);
@@ -2195,7 +2195,7 @@ $$('.w-order').forEach(function(w){
   function clr(){ $$('li',ul).forEach(function(l){l.classList.remove('ok','no');}); fb.className='fb'; }
   chk.addEventListener('click',function(){ var got=0; $$('li',ul).forEach(function(l,i){ var ok=+l.dataset.i===i; if(ok)got++; l.classList.toggle('ok',ok); l.classList.toggle('no',!ok); });
     fb.className='fb show '+(got===data.length?'ok':'no'); fb.innerHTML=got===data.length?'<b>顺序正确！</b> 太棒了。':'<b>'+got+' / '+data.length+'</b> 项位置正确。请重新排列标红的项。';
-    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'排序'); });
+    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'序列'); });
   rs.addEventListener('click',build); build();
 });
 
@@ -2204,7 +2204,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'关键术语','点击卡片查看定义');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>点击查看定义</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' 已打开';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','全部展开'), b=el('button','btn sm','全部收起'), s=el('button','btn sm','↻ 打乱'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};
@@ -2327,7 +2327,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">实验</span><span class="w-title">'+esc(w.dataset.title||'动手试试并解释')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下你自己的结论。所有标记都保存在此浏览器中。';
+  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下自己的结论。所有标记都保存在本浏览器中。';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">全部展开</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

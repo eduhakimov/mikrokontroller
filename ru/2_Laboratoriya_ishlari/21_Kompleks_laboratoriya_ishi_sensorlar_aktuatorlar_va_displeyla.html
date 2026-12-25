@@ -650,14 +650,14 @@ code{color:var(--accent)}
   <h2>Ключевые понятия</h2>
   <div class="w-flip" data-title="8 терминов"><script type="application/json">
   [
-   {"t":"Integratsiya","d":"Объединение отдельных модулей (датчик, актуатор, дисплей) в единую согласованную операционную систему."},
-   {"t":"Kalibrlash","d":"Datchikning xom qiymatini (0…1023) fizik kattalikka aylantirish: quruq tuproq = 800, ho‘l = 350 → 0…100%."},
-   {"t":"Gisterezis","d":"Различные границы включения и выключения: насос включается на 30%, отключается на 60%."},
-   {"t":"Rele moduli","d":"Ключ, который включает и выключает большую нагрузку (насос) с помощью небольшого сигнала."},
-   {"t":"LCD 16×2 (I2C)","d":"2 qator × 16 belgili displey; I2C adapter (PCF8574) bilan faqat 4 sim: VCC, GND, SDA (A4), SCL (A5). Manzil odatda 0x27 yoki 0x3F."},
-   {"t":"Servo","d":"0…180° burchakka buriladigan motor; PWM impuls kengligi bilan boshqariladi (Servo.write(90))."},
-   {"t":"Holatlar mashinasi","d":"Системные состояния и условия перехода: насос ОТКРЫТЬ НЕ, окно ЗАКРЫТЫЙ ОТКРИТЕЛЬНО."},
-   {"t":"Bloklamaydigan sikl","d":"loop() ichida har vazifa o‘z vaqti kelganini millis() bilan tekshiradi va darhol qaytadi."}
+   {"t":"Интеграция","d":"Объединение отдельных модулей (датчик, исполнитель, дисплей) в единую согласованно работающую систему."},
+   {"t":"Калибровка","d":"Перевод сырого значения датчика (0…1023) в физическую величину: сухая почва = 800, влажная = 350 → 0…100%."},
+   {"t":"Гистерезис","d":"Разные пороги включения и выключения: насос включается при 30%, выключается при 60% — реле не «щёлкает»."},
+   {"t":"Модуль реле","d":"Ключ, включающий большую нагрузку (насос) малым сигналом. В модуле есть транзистор и защитный диод."},
+   {"t":"LCD 16×2 (I2C)","d":"Дисплей 2 строки × 16 знаков; с адаптером I2C (PCF8574) всего 4 провода: VCC, GND, SDA (A4), SCL (A5). Адрес обычно 0x27 или 0x3F."},
+   {"t":"Сервопривод","d":"Двигатель, поворачивающийся на угол 0…180°; управляется шириной импульса ШИМ (Servo.write(90))."},
+   {"t":"Конечный автомат","d":"Состояния системы и условия переходов: насос ВЫКЛ ↔ ВКЛ, окно ЗАКРЫТО ↔ ОТКРЫТО."},
+   {"t":"Неблокирующий цикл","d":"В loop() каждая задача по millis() проверяет, пришло ли её время, и сразу возвращается."}
   ]
   </script></div>
 </section>
@@ -679,7 +679,7 @@ code{color:var(--accent)}
     <figcaption><b>Рис. 21.1.</b> Умная теплица: 4 входа, 4 выхода и дисплей вокруг одной Uno</figcaption>
   </figure>
   <div class="table-wrap"><div class="cap">Таблица 21.1. Полная карта пинов и электрические требования</div>
-  <table><thead><tr><th>Пин-код</th><th>Компонент</th><th>Вид</th><th>Электрическое примечание</th></tr></thead><tbody>
+  <table><thead><tr><th>Pin</th><th>Компонент</th><th>Вид</th><th>Электрическое примечание</th></tr></thead><tbody>
     <tr><td>D4</td><td>DHT22 (DATA)</td><td>цифровой, однопроводный протокол</td><td>подтяжка 10 кОм между DATA → 5V (на модуле часто уже есть)</td></tr>
     <tr><td>A0</td><td>датчик влажности почвы</td><td>аналоговый 0…1023</td><td>ёмкостный датчик устойчивее к коррозии; откалибруйте значения «сухо/мокро»</td></tr>
     <tr><td>A1</td><td>фоторезистор (LDR)</td><td>аналоговый</td><td>делитель напряжения LDR + 10 кОм: светло — большое значение</td></tr>
@@ -692,10 +692,10 @@ code{color:var(--accent)}
   </tbody></table></div>
   <div class="callout warn"><span class="ct">Питание — скрытый враг интеграции</span><p>Когда серво и реле срабатывают одновременно, пик тока «проседает» линию 5 V на Uno: LCD тускнеет или Uno перезагружается. Решение: отдельный источник для серво и насоса, объединить все GND, конденсатор 100–470 µF рядом с серво.</p></div>
   <div class="w-tf" data-title="Разминка"><script type="application/json">
-  [{"s":"Uno da D3 va D11 PWM tone() ishlayotganda ta’sirlanishi mumkin.","a":true,"e":"tone() Timer2 ni egallaydi, D3 va D11 PWM i shu taymerdan."},
-   {"s":"Модуль LCD I2C подключается к A4 (SDA) и A5 (SCL) в Uno.","a":true,"e":"Унода I2C A4/A5 (также, SDA/SCL-пины рядом с AREF)."},
-   {"s":"Servo kutubxonasi Uno’da D9 va D10 dagi analogWrite() ni o‘chiradi.","a":true,"e":"Библиотека серва использует Timer1, поэтому PWM не работает на D9/D10 (за исключением самого серва)."},
-   {"s":"При отсутствии гистереза рельеф часто выпадает при влажности около 30%.","a":true,"e":"Шум вокруг одной границы изменяет ситуацию на каждом измерении."}]
+  [{"s":"На Uno ШИМ на D3 и D11 может нарушаться во время работы tone().","a":true,"e":"tone() занимает Timer2, а ШИМ на D3 и D11 идёт от этого таймера."},
+   {"s":"Модуль LCD I2C на Uno подключается к A4 (SDA) и A5 (SCL).","a":true,"e":"В Uno I2C — это A4/A5 (а также пины SDA/SCL рядом с AREF)."},
+   {"s":"Библиотека Servo отключает analogWrite() на D9 и D10 у Uno.","a":true,"e":"Библиотека Servo использует Timer1, поэтому на D9/D10 ШИМ не работает (кроме самих сервоприводов)."},
+   {"s":"Без гистерезиса реле часто щёлкает, когда влажность колеблется около 30%.","a":true,"e":"Шум около единственного порога меняет состояние при каждом измерении."}]
   </script></div>
 </section>
 
@@ -708,7 +708,7 @@ code{color:var(--accent)}
       <li>DHT22, датчик влажности почвы, LDR + 10 кОм, кнопка</li>
       <li>Релейный модуль (или светодиод), серво SG90, светодиод + 220 Ом, пассивный зуммер</li>
       <li>LCD 16×2 + I2C-адаптер (0x27)</li>
-      <li>IDE для Arduino: <code>DHT sensor library</code>, <code>LiquidCrystal I2C</code>, <code>Servo</code>; wokwi.com</li>
+      <li>Arduino IDE: <code>DHT sensor library</code>, <code>LiquidCrystal I2C</code>, <code>Servo</code>; wokwi.com</li>
     </ul></div>
   </div>
   <h3>Порядок выполнения</h3>
@@ -782,9 +782,9 @@ void loop() {
 }
 </script>
   <div class="w-trials" data-title="Эксперименты: сначала прогноз"><script type="application/json">
-  [{"t":"Teskari kalibrlash","task":"<p>Talaba <code>map(xom, 350, 800, 0, 100)</code> yozdi (chegaralarni almashtirib).</p>","predict":{"q":"Quruq tuproqda (xom = 800) nima ko‘rinadi?","o":["0%","100%","50%","Ошибка"],"a":1},"result":"<code>100%</code> сухой грунт покрытый","why":"Sig‘imli datchikda quruq tuproq katta qiymat beradi. map() ning kirish chegaralari tartibi foiz yo‘nalishini belgilaydi.","more":"To‘g‘risi: map(xom, 800, 350, 0, 100)."},
-   {"t":"constrain siz","task":"<p>Датчик показал 300 под водой (ниже 350 при калибровке). <code>constrain</code> нет.</p>","predict":{"q":"Какой процент?","o":["100%","111%","0%","−11%"],"a":1},"result":"<code>111%</code>","why":"map() chegaradan tashqari qiymatlarni ham chiziqli davom ettiradi.","more":"constrain(…, 0, 100) bilan cheklang."},
-   {"t":"Ikkita delay","task":"<p>Integratsiyada nasos modulida <code>delay(2000)</code>, deraza modulida <code>delay(1000)</code> qoldi. Foydalanuvchi tugmani 0,3 s bosdi.</p>","predict":{"q":"Вероятность обнаружения кнопки?","o":["Всегда ощущается","Часто пропускается","Hech qachon","Перезагрузка Uno"],"a":1},"result":"Ko‘pincha sezilmaydi","why":"Sikl ~3 s davom etadi; tugma faqat sikl boshida tekshiriladi.","more":"Barcha modullarni millis() ga o‘tkazing yoki tugmani uzilish bilan ushlang."}]
+  [{"t":"Обратная калибровка","task":"<p>Студент написал <code>map(xom, 350, 800, 0, 100)</code> (поменяв границы местами).</p>","predict":{"q":"Что видно на сухой почве (сырое = 800)?","o":["0%","100%","50%","Ошибка"],"a":1},"result":"<code>100%</code> — сухая почва выглядит «влажной»","why":"Ёмкостный датчик на сухой почве даёт большое значение. Порядок входных границ map() задаёт направление процентов.","more":"Правильно: map(xom, 800, 350, 0, 100)."},
+   {"t":"Без constrain","task":"<p>Датчик в воде показал 300 (меньше калибровочных 350). <code>constrain</code> нет.</p>","predict":{"q":"Какой процент получится?","o":["100%","111%","0%","−11%"],"a":1},"result":"<code>111%</code>","why":"map() линейно продолжает и значения за границами.","more":"Ограничьте через constrain(…, 0, 100)."},
+   {"t":"Два delay","task":"<p>При интеграции в модуле насоса остался <code>delay(2000)</code>, а в модуле окна — <code>delay(1000)</code>. Пользователь нажал кнопку на 0,3 с.</p>","predict":{"q":"Какова вероятность, что кнопка будет замечена?","o":["Замечается всегда","Часто пропускается","Никогда","Uno перезагрузится"],"a":1},"result":"Часто не замечается","why":"Цикл длится ~3 с; кнопка проверяется только в начале цикла.","more":"Переведите все модули на millis() или ловите кнопку прерыванием."}]
   </script></div>
 </section>
 
@@ -1241,14 +1241,14 @@ if (k > 0 && e2 > 0){ var raw = src.slice(k+1, e2); strs.push(raw); out += '__S'
 }
 if (c === '"'){
 var s = '', j2 = i+1;
-while (j2 < n && src[j2] !== '"'){ if (src[j2] === '\\'){ s += src[j2] + src[j2+1]; j2 += 2; } else { if (src[j2] === '\n') throw Err('Qo‘shtirnoq yopilmagan: "' + s.slice(0, 20) + '…'); s += src[j2++]; } }
-if (j2 >= n) throw Err('Qo‘shtirnoq yopilmagan: "' + s.slice(0, 20) + '…');
+while (j2 < n && src[j2] !== '"'){ if (src[j2] === '\\'){ s += src[j2] + src[j2+1]; j2 += 2; } else { if (src[j2] === '\n') throw Err('Не закрыта кавычка: "' + s.slice(0, 20) + '…'); s += src[j2++]; } }
+if (j2 >= n) throw Err('Не закрыта кавычка: "' + s.slice(0, 20) + '…');
 strs.push(JSON.parse('"' + s.replace(/\\'/g, "'") + '"')); out += '__S' + (strs.length-1) + '__'; i = j2+1; continue;
 }
 if (c === "'"){
 var j3 = src.indexOf("'", i + (src[i+1] === '\\' ? 3 : 2) - 1 + 1);
 var body = src.slice(i+1, j3);
-if (j3 < 0 || body.length > 2 || body.length === 0) throw Err("Belgi (char) yozuvi xato: bitta belgini '' ichida yozing, matn uchun \"\" ishlating.");
+if (j3 < 0 || body.length > 2 || body.length === 0) throw Err("Неверная запись символа (char): один символ пишите в '', для текста используйте \"\".");
 out += String(charCode(body)); i = j3+1; continue;
 }
 out += c; i++;
@@ -1270,9 +1270,9 @@ function matchParen(code, i){ var d = 0; for (; i < code.length; i++){ if (code[
 function lint(code){
 var L = code.split('\n');
 var ob = (code.match(/\{/g) || []).length, cb = (code.match(/\}/g) || []).length;
-if (ob !== cb) throw Err('Figurali qavslar soni mos emas: «{» — ' + ob + ' ta, «}» — ' + cb + ' ta.');
+if (ob !== cb) throw Err('Число фигурных скобок не совпадает: «{» — ' + ob + ' ta, «}» — ' + cb + ' ta.');
 var op = (code.match(/\(/g) || []).length, cp = (code.match(/\)/g) || []).length;
-if (op !== cp) throw Err('Число простых скобок не соответствует: ( ' + op + ' ta, «)» — ' + cp + ' ta.');
+if (op !== cp) throw Err('Число круглых скобок не совпадает: «(» — ' + op + ' ta, «)» — ' + cp + ' ta.');
 for (var i = 0; i < L.length; i++){
 var t = L[i].trim(); if (!t || t[0] === '#') continue;
 if (/[;{}:,(]$/.test(t) || /(&&|\|\||[+\-*\/%=<>!?&|])$/.test(t)) continue;
@@ -1425,7 +1425,7 @@ t0: performance.now(), calls: 0, pending: [], rtc: {}, wake: null, boots: 0, sle
 self.stopReq = false; self.running = true;
 var info;
 try { info = translate(src, {classes: opt.classes, asyncMethods: opt.asyncMethods, pre: opt.pre}); }
-catch (e){ self.running = false; return Promise.resolve({ok: false, err: e.uz ? e.message : ('Tarjima xatosi: ' + e.message), rt: rt}); }
+catch (e){ self.running = false; return Promise.resolve({ok: false, err: e.uz ? e.message : ('Ошибка трансляции: ' + e.message), rt: rt}); }
 function sleepReal(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
 async function pace(){
 if (self.stopReq) throw STOP;
@@ -1528,15 +1528,15 @@ var rtcSave = info.rtc.map(function(n){ return '__rtc.' + n + ' = ' + n + ';'; }
 var body = 'const {' + keys.join(', ') + '} = __api;\n' + info.js + '\n;return {setup: (typeof setup === "function" ? setup : null), loop: (typeof loop === "function" ? loop : null), __save: function(){ ' + rtcSave + ' }, __fns: {' + fnNames.map(function(n){ return n + ': (typeof ' + n + ' === "function" ? ' + n + ' : null)'; }).join(', ') + '}};';
 var factory;
 try { factory = new Function('__api', 'return (async function(){\n' + body + '\n})();'); }
-catch (e){ self.running = false; return Promise.resolve({ok: false, err: 'Sintaksis xatosi: ' + e.message + '. Qavslar, «;» va operatorlarni tekshiring.', rt: rt, js: info.js}); }
+catch (e){ self.running = false; return Promise.resolve({ok: false, err: 'Синтаксическая ошибка: ' + e.message + '. Проверьте скобки, «;» и операторы.', rt: rt, js: info.js}); }
 function uzErr(e){
 var s = String(e && e.message || e);
-var r = /^(\w+) is not defined/.exec(s); if (r) return '«' + r[1] + 'Не удалось найти имя : не объявлено, неправильно написано или не поддерживается в этом тренажере.';
-r = /([\w.]+) is not a function/.exec(s); if (r) return '«' + r[1] + 'не является функцией или отсутствует в симуляторе.';
-r = /Assignment to constant variable/.exec(s); if (r) return 'const не может быть изменено.';
-r = /Cannot access '(\w+)' before initialization/.exec(s); if (r) return '«' + r[1] + 'использовался до публикации.';
-r = /has already been declared/.exec(s); if (r) return 'Одно имя было объявлено дважды: ' + s;
-return 'Bajarishda xato: ' + s;
+var r = /^(\w+) is not defined/.exec(s); if (r) return '«' + r[1] + '» не найдено: не объявлено, написано с ошибкой или не поддерживается в этом симуляторе.';
+r = /([\w.]+) is not a function/.exec(s); if (r) return '«' + r[1] + '» — не функция или отсутствует в симуляторе.';
+r = /Assignment to constant variable/.exec(s); if (r) return 'Значение const (константы) изменить нельзя.';
+r = /Cannot access '(\w+)' before initialization/.exec(s); if (r) return '«' + r[1] + '» использовано до объявления.';
+r = /has already been declared/.exec(s); if (r) return 'Одно имя объявлено дважды: ' + s;
+return 'Ошибка выполнения: ' + s;
 }
 async function main(){
 var maxLoops = ro.maxLoops || Infinity, loops = 0;
@@ -1558,7 +1558,7 @@ if (e !== SLEEP) throw e;
 prog.__save(); rt.log.push({t: rt.vt, k: 'sleep'});
 if (opt.onSleep) opt.onSleep(true, rt);
 var w = rt.wake; rt.wake = null;
-if (!w) throw Err('Начался сон, но не был настроен источник пробуждения: устройство пало во вечный сон.');
+if (!w) throw Err('Начался сон, но источник пробуждения не настроен — устройство уснуло «навсегда».');
 if (w.t != null){ var tEnd = rt.vt + w.t; while (rt.vt < tEnd){ var st = Math.min(tEnd - rt.vt, rt.fast ? 1000 : 50); rt.vt += st; rt.sleepMs += st; await pace(); } rt.wakeCause = 4; }
 else { while ((B.digitalRead ? (B.digitalRead(w.pin, rt) ? 1 : 0) : 0) !== w.lvl){ rt.vt += rt.fast ? 100 : 20; rt.sleepMs += rt.fast ? 100 : 20; await pace(); } rt.wakeCause = 2; }
 if (opt.onSleep) opt.onSleep(false, rt);
@@ -1578,14 +1578,14 @@ function IDE(root, o){
 var self = this; this.o = o; this.root = root;
 var orig = o.code;
 root.classList.add('a21-ide');
-root.innerHTML = '<div class="a21-top"><b>' + (o.title || 'Sketch') + '</b><span class="a21-st">tayyor</span></div>' +
+root.innerHTML = '<div class="a21-top"><b>' + (o.title || 'Sketch') + '</b><span class="a21-st">готово</span></div>' +
 '<div class="a21-grid"><div class="a21-ed"><textarea spellcheck="false" aria-label="Arduino kodi"></textarea>' +
-'<div class="a21-bar"><button type="button" class="btn sm primary a21-run">▶ Ishga tushirish</button><button type="button" class="btn sm a21-stop">:ik-toxta: To‘xtatish</button>' +
-'<button type="button" class="btn sm a21-rst">:ik-takror: Asl kod</button>' + (o.missions && o.missions.length ? '<button type="button" class="btn sm a21-chk">:ik-tekshir: Tekshirish</button>' : '') +
-(o.yechim ? '<button type="button" class="btn sm a21-sol">:ik-yechim: Yechim</button>' : '') +
-'<label class="a21-spd">tezlik <select><option value="1">1×</option><option value="4">4×</option><option value="20">20×</option></select></label></div></div>' +
-'<div class="a21-side"><div class="a21-board"></div><div class="a21-mon"><div class="a21-mh">Монитор серийный <span class="a21-baud"></span><button type="button" class="a21-clr" aria-label="Tozalash">очистка</button></div><pre class="a21-out"></pre>' +
-(o.serialInput ? '<div class="a21-in"><input type="text" placeholder="Serial’ga yuborish (Enter)" aria-label="Serial kiritish"><button type="button" class="btn sm">Yuborish</button></div>' : '') + '</div></div></div>' +
+'<div class="a21-bar"><button type="button" class="btn sm primary a21-run">▶ Запустить</button><button type="button" class="btn sm a21-stop">:ik-toxta: Остановить</button>' +
+'<button type="button" class="btn sm a21-rst">:ik-takror: Asl kod</button>' + (o.missions && o.missions.length ? '<button type="button" class="btn sm a21-chk">:ik-tekshir: Проверить</button>' : '') +
+(o.yechim ? '<button type="button" class="btn sm a21-sol">:ik-yechim: Решение</button>' : '') +
+'<label class="a21-spd">скорость <select><option value="1">1×</option><option value="4">4×</option><option value="20">20×</option></select></label></div></div>' +
+'<div class="a21-side"><div class="a21-board"></div><div class="a21-mon"><div class="a21-mh">Serial Monitor <span class="a21-baud"></span><button type="button" class="a21-clr" aria-label="Tozalash">очистить</button></div><pre class="a21-out"></pre>' +
+(o.serialInput ? '<div class="a21-in"><input type="text" placeholder="Serial’ga yuborish (Enter)" aria-label="Serial kiritish"><button type="button" class="btn sm">Отправить</button></div>' : '') + '</div></div></div>' +
 '<div class="a21-res"></div>';
 var ta = root.querySelector('textarea'); ta.value = orig; this.ta = ta;
 ta.addEventListener('keydown', function(e){ if (e.key === 'Tab'){ e.preventDefault(); var s = ta.selectionStart; ta.value = ta.value.slice(0, s) + '  ' + ta.value.slice(ta.selectionEnd); ta.selectionStart = ta.selectionEnd = s + 2; } if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)){ e.preventDefault(); self.start(); } });
@@ -1599,10 +1599,10 @@ root.querySelector('.a21-run').onclick = function(){ self.start(); };
 root.querySelector('.a21-stop').onclick = function(){ self.runner.stop(); };
 root.querySelector('.a21-rst').onclick = function(){ ta.value = orig; };
 root.querySelector('.a21-clr').onclick = function(){ self.out.textContent = ''; };
-var sol = root.querySelector('.a21-sol'); if (sol) sol.onclick = function(){ if (confirm('Позвольте мне показать вам решение.')) ta.value = o.yechim; };
+var sol = root.querySelector('.a21-sol'); if (sol) sol.onclick = function(){ if (confirm('Показать решение? Сначала попробуйте сами.')) ta.value = o.yechim; };
 var chk = root.querySelector('.a21-chk'); if (chk) chk.onclick = function(){ self.check(); };
 var inp = root.querySelector('.a21-in input');
-if (inp){ var send = function(){ if (!self.runner.rt || !self.runner.running) { self.status('сначала запустить скетч', 'warn'); return; } var v = inp.value + '\n'; for (var i = 0; i < v.length; i++) self.runner.rt.inq.push(v.charCodeAt(i)); self.serialAdd(''); inp.value = ''; }; inp.addEventListener('keydown', function(e){ if (e.key === 'Enter') send(); }); root.querySelector('.a21-in button').onclick = send; }
+if (inp){ var send = function(){ if (!self.runner.rt || !self.runner.running) { self.status('сначала запустите скетч', 'warn'); return; } var v = inp.value + '\n'; for (var i = 0; i < v.length; i++) self.runner.rt.inq.push(v.charCodeAt(i)); self.serialAdd(''); inp.value = ''; }; inp.addEventListener('keydown', function(e){ if (e.key === 'Enter') send(); }); root.querySelector('.a21-in button').onclick = send; }
 this.spd = root.querySelector('.a21-spd select');
 }
 IDE.prototype.serialAdd = function(s){ if (this.quiet) return; var o = this.out; o.textContent += s; if (o.textContent.length > 6000) o.textContent = o.textContent.slice(-5000); o.scrollTop = o.scrollHeight; };
@@ -1611,19 +1611,19 @@ IDE.prototype.start = function(){
 var self = this;
 if (self.runner.running){ self.runner.stop(); setTimeout(function(){ self.start(); }, 60); return; }
 self.out.textContent = ''; self.res.innerHTML = ''; if (self.board.reset) self.board.reset();
-self.status('ishlayapti…', 'run');
+self.status('работает…', 'run');
 var p = self.runner.run(self.ta.value, {speed: +self.spd.value});
 var bd = self.root.querySelector('.a21-baud');
 setTimeout(function(){ if (self.runner.rt && self.runner.rt.baud) bd.textContent = '· ' + self.runner.rt.baud + ' baud'; }, 300);
 p.then(function(r){
 if (!r.ok){ self.status('xato', 'bad'); self.res.innerHTML = '<div class="a21-err">:ik-xato: ' + esc(r.err) + '</div>'; }
-else self.status(r.stopped ? 'to‘xtatildi' : 'tugadi', '');
+else self.status(r.stopped ? 'остановлено' : 'tugadi', '');
 });
 };
 IDE.prototype.check = async function(){
 var self = this, ms = self.o.missions, got = 0, html = '';
 if (self.runner.running){ self.runner.stop(); await new Promise(function(r){ setTimeout(r, 80); }); }
-self.status('tekshirilmoqda…', 'run'); self.res.innerHTML = '<div class="a21-err" style="border-color:var(--line)">Тесты работают в виртуальном времени в быстром режиме...</div>';
+self.status('проверяется…', 'run'); self.res.innerHTML = '<div class="a21-err" style="border-color:var(--line)">Тесты выполняются в быстром режиме в виртуальном времени…</div>';
 for (var i = 0; i < ms.length; i++){
 var M = ms[i];
 if (self.board.reset) self.board.reset(M.setup);
@@ -1631,15 +1631,15 @@ self.out.textContent = '';
 var r = await self.runner.run(self.ta.value, {fast: true, until: M.until || 5000, events: M.events || []});
 var ok, msg;
 if (!r.ok){ ok = false; msg = r.err; }
-else { try { var c = M.check(r.rt, self.board); ok = c[0]; msg = c[1]; } catch (e){ ok = false; msg = 'Tekshiruvda xato: ' + e.message; } }
+else { try { var c = M.check(r.rt, self.board); ok = c[0]; msg = c[1]; } catch (e){ ok = false; msg = 'Ошибка при проверке: ' + e.message; } }
 if (ok) got++;
 html += '<div class="a21-t ' + (ok ? 'ok' : 'bad') + '">' + (ok ? ':ik-ok: ' : ':ik-yoq: ') + '<b>' + M.nom + '</b> — ' + esc(msg || '') + '</div>';
 if (!r.ok) break;
 }
 if (ms.some(function(m){ return m.setup; }) && self.board.reset) self.board.reset(ms[0].setup || {});
-self.res.innerHTML = html + '<div class="a21-sum">' + got + ' / ' + ms.length + ' test o‘tdi' + (got === ms.length ? ' Отлично, задача выполнена!' : '') + '</div>';
-self.status(got === ms.length ? 'hammasi to‘g‘ri' : 'Попробуйте еще раз', got === ms.length ? 'ok' : 'bad');
-if (window.KG && window.KG.setScore) window.KG.setScore(self.o.id, got, ms.length, self.o.title || 'Sketch topshiriq');
+self.res.innerHTML = html + '<div class="a21-sum">' + got + ' / ' + ms.length + ' — пройдено тестов' + (got === ms.length ? ' — отлично, задание выполнено!' : '') + '</div>';
+self.status(got === ms.length ? 'все верно' : 'попробуйте еще раз', got === ms.length ? 'ok' : 'bad');
+if (window.KG && window.KG.setScore) window.KG.setScore(self.o.id, got, ms.length, self.o.title || 'Задание со скетчем');
 };
 function edges(rt, pin){ return rt.log.filter(function(x){ return x.k === 'dw' && x.p === pin; }); }
 function toggles(rt, pin){ var e = edges(rt, pin), out = [], last = null; e.forEach(function(x){ if (x.v !== last){ out.push(x); last = x.v; } }); return out; }
@@ -1659,15 +1659,15 @@ return {translate: translate, Runner: Runner, IDE: IDE, edges: edges, toggles: t
       top.appendChild(el('div', '', '<svg viewBox="0 0 120 80" style="width:110px;height:auto" role="img" aria-label="Arduino Uno"><rect x="2" y="2" width="116" height="76" rx="6" fill="#0E5C8F" stroke="#60A5FA"/><rect x="40" y="28" width="44" height="22" rx="2" fill="#1F2937"/><text x="62" y="43" fill="#CBD5E1" font-size="7" text-anchor="middle" font-family="monospace">ATmega328P</text><rect x="4" y="10" width="18" height="14" fill="#9CA3AF"/><text x="60" y="72" fill="#BFDBFE" font-size="8" text-anchor="middle" font-family="monospace">UNO</text><circle class="a21-l13" cx="100" cy="16" r="3" fill="#7C2D12"/></svg>'));
       top.appendChild(lcdEl); root.appendChild(top);
       var act = el('div', 'a21-act');
-      act.innerHTML = '<div>Nasos D7<svg viewBox="0 0 60 46"><circle class="a21-pump" cx="30" cy="22" r="16" fill="none" stroke="#335" stroke-width="5" stroke-dasharray="12 6"/></svg><b class="a21-ps">O‘CHIQ</b></div>' +
-        '<div>Deraza D9<svg viewBox="0 0 60 46"><rect x="6" y="38" width="48" height="4" fill="#475569"/><line class="a21-arm" x1="10" y1="38" x2="52" y2="38" stroke="#FBBF24" stroke-width="5" stroke-linecap="round"/></svg><b class="a21-sv">0°</b></div>' +
-        '<div>Yoritish D6<svg viewBox="0 0 60 46"><circle class="a21-led" cx="30" cy="22" r="13" fill="#3F3F46"/></svg><b class="a21-lv">0</b></div>' +
+      act.innerHTML = '<div>Насос D7<svg viewBox="0 0 60 46"><circle class="a21-pump" cx="30" cy="22" r="16" fill="none" stroke="#335" stroke-width="5" stroke-dasharray="12 6"/></svg><b class="a21-ps">ВЫКЛ</b></div>' +
+        '<div>Окно D9<svg viewBox="0 0 60 46"><rect x="6" y="38" width="48" height="4" fill="#475569"/><line class="a21-arm" x1="10" y1="38" x2="52" y2="38" stroke="#FBBF24" stroke-width="5" stroke-linecap="round"/></svg><b class="a21-sv">0°</b></div>' +
+        '<div>Освещение D6<svg viewBox="0 0 60 46"><circle class="a21-led" cx="30" cy="22" r="13" fill="#3F3F46"/></svg><b class="a21-lv">0</b></div>' +
         '<div>Buzzer D8<svg viewBox="0 0 60 46"><circle cx="24" cy="23" r="12" fill="#111827" stroke="#6B7280"/><path class="a21-wv" d="M40 13 q8 10 0 20 M46 8 q12 15 0 30" fill="none" stroke="#FB7185" stroke-width="2" opacity="0"/></svg><b class="a21-bz">jim</b></div>';
       root.appendChild(act);
       var pn = el('div', 'a21-pnl');
       pn.innerHTML = '<span>T <input type="range" min="-5" max="50" step="0.1" value="26.4" data-k="t" aria-label="Harorat"><b data-o="t">26.4</b>°C</span><span>H <input type="range" min="0" max="100" value="55" data-k="h" aria-label="Namlik"><b data-o="h">55</b>%</span>' +
-        '<span>Tuproq <input type="range" min="0" max="100" value="45" data-k="soil" aria-label="Tuproq namligi"><b data-o="soil">45</b>%</span><span>Yorug‘lik <input type="range" min="0" max="100" value="60" data-k="light" aria-label="Yorug‘lik"><b data-o="light">60</b>%</span>' +
-        '<label><input type="checkbox" data-k="off"> ОПТ отключена</label><button type="button" class="a21-btn">Кнопка D2</button><label><input type="checkbox" class="a21-snd"> звук</label>';
+        '<span>Почва <input type="range" min="0" max="100" value="45" data-k="soil" aria-label="Tuproq namligi"><b data-o="soil">45</b>%</span><span>Свет <input type="range" min="0" max="100" value="60" data-k="light" aria-label="Yorug‘lik"><b data-o="light">60</b>%</span>' +
+        '<label><input type="checkbox" data-k="off"> DHT отключён</label><button type="button" class="a21-btn">Кнопка D2</button><label><input type="checkbox" class="a21-snd"> звук</label>';
       root.appendChild(pn);
       pn.querySelectorAll('input[type=range]').forEach(function(r){ r.oninput = function(){ env[r.dataset.k] = +r.value; pn.querySelector('[data-o=' + r.dataset.k + ']').textContent = r.value; }; });
       pn.querySelector('[data-k=off]').onchange = function(e){ env.off = e.target.checked; };
@@ -1679,7 +1679,7 @@ return {translate: translate, Runner: Runner, IDE: IDE, edges: edges, toggles: t
       function lcdRow(r){ var o = ''; for (var c = 0; c < 16; c++) o += st.lcd[r][c] || ' '; return o; }
       function draw(p){
         if (p === 13) root.querySelector('.a21-l13').setAttribute('fill', st.pins[13] ? '#FB923C' : '#7C2D12');
-        if (p === 7){ var on = !!st.pins[7]; root.querySelector('.a21-pump').setAttribute('stroke', on ? '#4ADE80' : '#335'); root.querySelector('.a21-pump').style.animation = on ? 'a21spin 1s линейная infinite' : 'none'; root.querySelector('.a21-ps').textContent = on ? 'YONIQ' : 'O‘CHIQ'; }
+        if (p === 7){ var on = !!st.pins[7]; root.querySelector('.a21-pump').setAttribute('stroke', on ? '#4ADE80' : '#335'); root.querySelector('.a21-pump').style.animation = on ? 'a21spin 1s linear infinite' : 'none'; root.querySelector('.a21-ps').textContent = on ? 'YONIQ' : 'ВЫКЛ'; }
         if (p === 6){ var v = st.pwm[6] != null ? st.pwm[6] : (st.pins[6] ? 255 : 0); var L = root.querySelector('.a21-led'); L.setAttribute('fill', v ? 'rgb(253,' + (200 + Math.round(v / 5)) + ',' + Math.round(v / 3) + ')' : '#3F3F46'); L.setAttribute('opacity', v ? .35 + .65 * v / 255 : 1); root.querySelector('.a21-lv').textContent = v; }
       }
       function servoDraw(){ var a = st.servo * Math.PI / 180, x = 10 + 42 * Math.cos(a), y = 38 - 42 * Math.sin(a); var arm = root.querySelector('.a21-arm'); arm.setAttribute('x2', x.toFixed(1)); arm.setAttribute('y2', y.toFixed(1)); root.querySelector('.a21-sv').textContent = Math.round(st.servo) + '°'; }
@@ -1717,34 +1717,34 @@ return {translate: translate, Runner: Runner, IDE: IDE, edges: edges, toggles: t
     function S(n, t, k, v){ return {t: t, fn: function(){ I[n].board.setEnv(k, v); }}; }
     function snap(n, t, key, f){ return {t: t, fn: function(api, rt){ rt[key] = f(I[n].board); }}; }
     function base(n){ return [S(n, 0, 't', 26.4), S(n, 0, 'h', 55), S(n, 0, 'soil', 45), S(n, 0, 'light', 60), {t: 0, fn: function(){ I[n].board.env.off = false; }}]; }
-    mk(1, '1 . Читать и калибровать датчики', [
-      {nom: 'Формат и температура/влажность', until: 7000, events: base(1), check: function(rt){ var L = rt.serial.split('\n').filter(function(l){ return /^T=/.test(l); }); if (L.length < 3) return [false, 'недостаточно строк']; return /^T=2\d\.\d H=5\d\.\d Tuproq=\d+% Yorug=\d+$/.test(L[0].trim()) ? [true, L[0].trim()] : [false, 'format: «T=26.4 H=55.0 Tuproq=45% Yorug=612»; olingan: «' + L[0].trim() + '»']; }},
-      {nom: 'Правильно калиброванный грунт (45% → ~ 45%)', until: 7000, events: base(1), check: function(rt){ var m = /Tuproq=(\d+)%/.exec(rt.serial); return m && Math.abs(+m[1] - 45) <= 3 ? [true, 'Tuproq=' + m[1] + '%'] : [false, 'kutilgan ~45%, olingan ' + (m ? m[1] : '—')]; }},
-      {nom: 'Сухие и влажные границы (0% и 100%)', until: 7000, events: base(1).concat([S(1, 1000, 'soil', 0), S(1, 3000, 'soil', 100)]), check: function(rt){ var v = (rt.serial.match(/Tuproq=(\d+)%/g) || []).map(function(x){ return +x.replace(/\D/g, ''); }); return v.indexOf(0) >= 0 && v.indexOf(100) >= 0 ? [true, '0% и 100% (используется ограничение)'] : [false, 'quruqda 0%, ho‘lda 100% kutilgan; olingan: ' + v.join(', ')]; }},
-      {nom: 'Зачитывать световой вкус', until: 7000, events: base(1), check: function(rt){ var m = /Yorug=(\d+)/.exec(rt.serial); return m && +m[1] > 500 && +m[1] < 700 ? [true, 'Yorug=' + m[1]] : [false, 'Ожидается аналогный чтение с A1 (60% → ~ 590)']; }}]);
+    mk(1, '1. Чтение и калибровка датчиков', [
+      {nom: 'Формат и температура/влажность', until: 7000, events: base(1), check: function(rt){ var L = rt.serial.split('\n').filter(function(l){ return /^T=/.test(l); }); if (L.length < 3) return [false, 'строк недостаточно']; return /^T=2\d\.\d H=5\d\.\d Tuproq=\d+% Yorug=\d+$/.test(L[0].trim()) ? [true, L[0].trim()] : [false, 'format: «T=26.4 H=55.0 Tuproq=45% Yorug=612»; olingan: «' + L[0].trim() + '»']; }},
+      {nom: 'Почва откалибрована верно (45% → ~45%)', until: 7000, events: base(1), check: function(rt){ var m = /Tuproq=(\d+)%/.exec(rt.serial); return m && Math.abs(+m[1] - 45) <= 3 ? [true, 'Tuproq=' + m[1] + '%'] : [false, 'ожидалось ~45%, получено ' + (m ? m[1] : '—')]; }},
+      {nom: 'Границы сухо и влажно (0% и 100%)', until: 7000, events: base(1).concat([S(1, 1000, 'soil', 0), S(1, 3000, 'soil', 100)]), check: function(rt){ var v = (rt.serial.match(/Tuproq=(\d+)%/g) || []).map(function(x){ return +x.replace(/\D/g, ''); }); return v.indexOf(0) >= 0 && v.indexOf(100) >= 0 ? [true, 'получены 0% и 100% (constrain работает)'] : [false, 'ожидалось 0% на сухой и 100% на влажной; получено: ' + v.join(', ')]; }},
+      {nom: 'Датчик света читается', until: 7000, events: base(1), check: function(rt){ var m = /Yorug=(\d+)/.exec(rt.serial); return m && +m[1] > 500 && +m[1] < 700 ? [true, 'Yorug=' + m[1]] : [false, 'ожидался analogRead с A1 (60% → ~590)']; }}]);
     mk(2, '2. LCD 16×2', [
-      {nom: '1-qator: T va H', until: 4000, events: base(2), check: function(rt, b){ var r = b.lcdRow(0); return /^T:2\d\.\dC H:5\d% *$/.test(r) ? [true, '«' + r.trim() + '»'] : [false, '«T:26.4C H:55%» kutilgan; LCD: «' + r + '»']; }},
-      {nom: '2-qator: tuproq', until: 4000, events: base(2), check: function(rt, b){ var r = b.lcdRow(1); return /^Tuproq: 4\d% *$/.test(r) ? [true, '«' + r.trim() + '»'] : [false, '«Tuproq: 45%» kutilgan; LCD: «' + r + '»']; }},
-      {nom: 'Старые символы исчезнут', until: 6000, events: base(2).concat([S(2, 2500, 'soil', 100), S(2, 4000, 'soil', 5)]), check: function(rt, b){ var r = b.lcdRow(1); return /^Tuproq: \d% *$/.test(r) ? [true, '100% → 5%: «' + r.trim() + '»'] : [false, 'Переход от 100% к 5% оставляет в строке старое число:' + r + '»']; }}]);
+      {nom: '1-я строка: T и H', until: 4000, events: base(2), check: function(rt, b){ var r = b.lcdRow(0); return /^T:2\d\.\dC H:5\d% *$/.test(r) ? [true, '«' + r.trim() + '»'] : [false, 'ожидалось «T:26.4C H:55%»; LCD: «' + r + '»']; }},
+      {nom: '2-я строка: почва', until: 4000, events: base(2), check: function(rt, b){ var r = b.lcdRow(1); return /^Tuproq: 4\d% *$/.test(r) ? [true, '«' + r.trim() + '»'] : [false, 'ожидалось «Tuproq: 45%»; LCD: «' + r + '»']; }},
+      {nom: 'Старые символы не остаются', until: 6000, events: base(2).concat([S(2, 2500, 'soil', 100), S(2, 4000, 'soil', 5)]), check: function(rt, b){ var r = b.lcdRow(1); return /^Tuproq: \d% *$/.test(r) ? [true, '100% → 5%: «' + r.trim() + '»'] : [false, 'при переходе 100% → 5% в строке осталась старая цифра: «' + r + '»']; }}]);
     var ev3 = base(3).concat([snap(3, 1500, 'a', function(b){ return b.st.pins[7] || 0; }), S(3, 2000, 'soil', 20), snap(3, 3000, 'b', function(b){ return b.st.pins[7] || 0; }), S(3, 3500, 'soil', 45), snap(3, 4500, 'c', function(b){ return b.st.pins[7] || 0; }), S(3, 5000, 'soil', 70), snap(3, 6000, 'd', function(b){ return b.st.pins[7] || 0; })]);
-    mk(3, '3. Nasos gisterezisi', [
-      {nom: '45% — o‘chiq, 20% — yonadi', until: 6500, events: ev3, check: function(rt){ return rt.a === 0 && rt.b === 1 ? [true, 'to‘g‘ri'] : [false, 'Ожидается LOW на 45%, HIGH на 20%']; }},
-      {nom: '45% остается горячим (гистерез)', until: 6500, events: ev3, check: function(rt){ return rt.b === 1 && rt.c === 1 ? [true, 'holat saqlandi'] : [false, 'Насос должен поддерживать свой статус в диапазоне 3060%']; }},
-      {nom: '70% — o‘chadi, xabarlar', until: 6500, events: ev3, check: function(rt){ return rt.d === 0 && /Nasos: YONIQ[\s\S]*Nasos: O‘CHIQ/.test(rt.serial) && (rt.serial.match(/Nasos:/g) || []).length === 2 ? [true, 'ровно 2 сообщения'] : [false, 'LOW на 70% и только 2 сообщения ожидаются при изменении']; }}]);
+    mk(3, '3. Гистерезис насоса', [
+      {nom: '45% — выключен, 20% — включается', until: 6500, events: ev3, check: function(rt){ return rt.a === 0 && rt.b === 1 ? [true, 'верно'] : [false, 'ожидалось LOW при 45% и HIGH при 20%']; }},
+      {nom: '45% — остаётся включённым (гистерезис)', until: 6500, events: ev3, check: function(rt){ return rt.b === 1 && rt.c === 1 ? [true, 'состояние сохранено'] : [false, 'в диапазоне 30–60% насос должен сохранять состояние']; }},
+      {nom: '70% — выключается, сообщения', until: 6500, events: ev3, check: function(rt){ return rt.d === 0 && /Nasos: YONIQ[\s\S]*Nasos: O‘CHIQ/.test(rt.serial) && (rt.serial.match(/Nasos:/g) || []).length === 2 ? [true, 'ровно 2 сообщения'] : [false, 'ожидалось LOW при 70% и 2 сообщения только при изменениях']; }}]);
     var ev4 = base(4).concat([S(4, 0, 't', 26), snap(4, 1800, 'a', function(b){ return b.st.servo; }), S(4, 2000, 't', 31), snap(4, 3500, 'b', function(b){ return b.st.servo; }), S(4, 4000, 't', 28), snap(4, 5500, 'c', function(b){ return b.st.servo; }), S(4, 6000, 't', 25), snap(4, 7500, 'd', function(b){ return b.st.servo; })]);
-    mk(4, '4. Deraza servosi', [
-      {nom: '26 °C yopiq, 31 °C ochiladi', until: 8000, events: ev4, check: function(rt){ return rt.a === 0 && rt.b === 90 ? [true, '0° → 90°'] : [false, '0° при 26 °C, 90° при 31 °C (' + rt.a + '°, ' + rt.b + '°)']; }},
-      {nom: '28 °C остается открытым, 25 °C закрывается', until: 8000, events: ev4, check: function(rt){ return rt.c === 90 && rt.d === 0 ? [true, 'gisterezis ishlayapti'] : [false, '90° ожидается при 28 °C, 0° - при 25 °C (' + rt.c + '°, ' + rt.d + '°)']; }},
-      {nom: 'write() faqat holat o‘zgarganda', until: 8000, events: ev4, check: function(rt){ var n = rt.log.filter(function(x){ return x.k === 'servo'; }).length; return n <= 4 ? [true, n + ' marta write()'] : [false, n + ' marta write() — har siklda yozmang']; }}]);
+    mk(4, '4. Сервопривод окна', [
+      {nom: '26 °C — закрыто, 31 °C — открывается', until: 8000, events: ev4, check: function(rt){ return rt.a === 0 && rt.b === 90 ? [true, '0° → 90°'] : [false, 'ожидалось 0° при 26 °C, 90° при 31 °C (' + rt.a + '°, ' + rt.b + '°)']; }},
+      {nom: '28 °C — остаётся открытым, 25 °C — закрывается', until: 8000, events: ev4, check: function(rt){ return rt.c === 90 && rt.d === 0 ? [true, 'гистерезис работает'] : [false, 'ожидалось 90° при 28 °C, 0° при 25 °C (' + rt.c + '°, ' + rt.d + '°)']; }},
+      {nom: 'write() только при смене состояния', until: 8000, events: ev4, check: function(rt){ var n = rt.log.filter(function(x){ return x.k === 'servo'; }).length; return n <= 4 ? [true, n + ' раз write()'] : [false, n + ' раз write() — не пишите в каждом цикле']; }}]);
     var ev5 = base(5).concat([S(5, 0, 'light', 10), snap(5, 900, 'a', function(b){ return b.st.pwm[6]; }), S(5, 1000, 'light', 90), snap(5, 1900, 'b', function(b){ return b.st.pwm[6]; })]);
     mk(5, '5. PWM yoritish', [
-      {nom: 'Qorong‘ida yorqin', until: 2200, events: ev5, check: function(rt){ return rt.a > 190 ? [true, 'PWM = ' + rt.a] : [false, 'yorug‘lik 10% da PWM > 190 kutilgan (' + rt.a + ')']; }},
-      {nom: 'Yorug‘da xira', until: 2200, events: ev5, check: function(rt){ return rt.b != null && rt.b < 60 ? [true, 'PWM = ' + rt.b] : [false, 'yorug‘lik 90% da PWM < 60 kutilgan (' + rt.b + ')']; }}]);
+      {nom: 'В темноте ярко', until: 2200, events: ev5, check: function(rt){ return rt.a > 190 ? [true, 'PWM = ' + rt.a] : [false, 'при свете 10% ожидалось ШИМ > 190 (' + rt.a + ')']; }},
+      {nom: 'На свету тускло', until: 2200, events: ev5, check: function(rt){ return rt.b != null && rt.b < 60 ? [true, 'PWM = ' + rt.b] : [false, 'при свете 90% ожидалось ШИМ < 60 (' + rt.b + ')']; }}]);
     var ev6 = base(6).concat([S(6, 1000, 't', 40), snap(6, 2000, 'a', function(b){ return b.st.tone; }), {t: 3000, fn: function(){ I[6].board.press(1); }}, {t: 3200, fn: function(){ I[6].board.press(0); }}, snap(6, 3600, 'b', function(b){ return b.st.tone; }), snap(6, 5000, 'c', function(b){ return b.st.tone; }), S(6, 5500, 't', 30), S(6, 7000, 't', 40), snap(6, 8000, 'd', function(b){ return b.st.tone; }), {t: 8500, fn: function(){ I[6].board.env.off = true; }}, S(6, 8500, 't', 30), snap(6, 9500, 'e', function(b){ return b.st.tone; })]);
     mk(6, '6. Signalizatsiya', [
-      {nom: '40 °C — buzzer chaladi', until: 10000, events: ev6, check: function(rt){ return rt.a === 1000 ? [true, '1000 Gs'] : [false, 'tone(8, 1000) kutilgan']; }},
-      {nom: 'Кнопка тихий режим, не включится во время тревоги', until: 10000, events: ev6, check: function(rt){ return rt.b === 0 && rt.c === 0 ? [true, 'jim'] : [false, 'бузер должен оставаться открытым после нажатия']; }},
-      {nom: 'Повторное воспроизведение при новой угрозе и ошибке ВОЗ', until: 10000, events: ev6, check: function(rt){ return rt.d === 1000 && rt.e === 1000 ? [true, 'отменен режим тишины, сохранено и тепло'] : [false, 'Ожидаемый сигнал при 30 °C , затем еще раз при 40 °C и отключении']; }}]);
+      {nom: '40 °C — зуммер звучит', until: 10000, events: ev6, check: function(rt){ return rt.a === 1000 ? [true, '1000 Gs'] : [false, 'ожидался tone(8, 1000)']; }},
+      {nom: 'Кнопка — тихий режим, пока опасность не пропала, повторно не звучит', until: 10000, events: ev6, check: function(rt){ return rt.b === 0 && rt.c === 0 ? [true, 'jim'] : [false, 'после кнопки зуммер должен оставаться выключенным']; }},
+      {nom: 'При новой опасности и ошибке DHT снова звучит', until: 10000, events: ev6, check: function(rt){ return rt.d === 1000 && rt.e === 1000 ? [true, 'тихий режим отменён, isnan тоже перехвачен'] : [false, 'ожидался сигнал снова при 40 °C после 30 °C и при отключении DHT']; }}]);
     var ev7 = base(7).concat([
       S(7, 2000, 'soil', 20), snap(7, 3500, 'p1', function(b){ return b.st.pins[7] || 0; }), S(7, 4000, 'soil', 45), snap(7, 5500, 'p2', function(b){ return b.st.pins[7] || 0; }),
       S(7, 4500, 't', 31), snap(7, 6000, 's1', function(b){ return b.st.servo; }), S(7, 6500, 't', 28), snap(7, 8000, 's2', function(b){ return b.st.servo; }),
@@ -1752,10 +1752,10 @@ return {translate: translate, Runner: Runner, IDE: IDE, edges: edges, toggles: t
       S(7, 11000, 'light', 10), snap(7, 12500, 'l1', function(b){ return b.st.pwm[6]; }),
       snap(7, 1500, 'r0', function(b){ return b.lcdRow(0) + '|' + b.lcdRow(1); }), snap(7, 4500, 'r1', function(b){ return b.lcdRow(0) + '|' + b.lcdRow(1); })]);
     mk(7, 'Босс: умная теплица', [
-      {nom: 'Насос и оконный решетка одновременно', until: 13000, events: ev7, check: function(rt){ return rt.p1 === 1 && rt.p2 === 1 && rt.s1 === 90 && rt.s2 === 90 ? [true, 'насос остался включенным (45%), окно осталось открытым (28 °C)'] : [false, 'nasos: ' + rt.p1 + '/' + rt.p2 + ', deraza: ' + rt.s1 + '°/' + rt.s2 + '°']; }},
-      {nom: 'Сигнал и кнопка быстро реагируют', until: 13000, events: ev7, check: function(rt){ return rt.z1 === 1000 && rt.z2 === 0 ? [true, 'кнопка ощущается в течение 0,3 с'] : [false, 'Неработает сигнал или кнопка (зависимость?)']; }},
-      {nom: 'Yoritish PWM', until: 13000, events: ev7, check: function(rt){ return rt.l1 > 190 ? [true, 'PWM = ' + rt.l1] : [false, 'qorong‘ida PWM > 190 kutilgan']; }},
-      {nom: 'Замена листов ЖК- дисплея', until: 13000, events: ev7, check: function(rt){ var a = rt.r0 || '', b = rt.r1 || ''; var p1 = /T:\d+\.\dC/.test(a) || /T:\d+\.\dC/.test(b), p2 = /Nasos: (YONIQ|O'CHIQ)/.test(a + b) && /Deraza: (OCHIQ|YOPIQ)/.test(a + b); return p1 && p2 ? [true, 'Показаны страницы 1 и 2'] : [false, '1,5 s da: «' + a.replace('|', ' / ') + '», 4,5 s da: «' + b.replace('|', ' / ') + '»']; }}]);
+      {nom: 'Гистерезис насоса и окна одновременно', until: 13000, events: ev7, check: function(rt){ return rt.p1 === 1 && rt.p2 === 1 && rt.s1 === 90 && rt.s2 === 90 ? [true, 'насос остался включён (45%), окно осталось открыто (28 °C)'] : [false, 'nasos: ' + rt.p1 + '/' + rt.p2 + ', окно: ' + rt.s1 + '°/' + rt.s2 + '°']; }},
+      {nom: 'Сигнал и кнопка отвечают быстро', until: 13000, events: ev7, check: function(rt){ return rt.z1 === 1000 && rt.z2 === 0 ? [true, 'кнопка замечена за 0,3 с'] : [false, 'сигнал или кнопка не сработали (есть delay?)']; }},
+      {nom: 'ШИМ освещения', until: 13000, events: ev7, check: function(rt){ return rt.l1 > 190 ? [true, 'PWM = ' + rt.l1] : [false, 'в темноте ожидалось ШИМ > 190']; }},
+      {nom: 'Страницы LCD чередуются', until: 13000, events: ev7, check: function(rt){ var a = rt.r0 || '', b = rt.r1 || ''; var p1 = /T:\d+\.\dC/.test(a) || /T:\d+\.\dC/.test(b), p2 = /Nasos: (YONIQ|O'CHIQ)/.test(a + b) && /Deraza: (OCHIQ|YOPIQ)/.test(a + b); return p1 && p2 ? [true, 'показаны 1-я и 2-я страницы'] : [false, '1,5 s da: «' + a.replace('|', ' / ') + '», 4,5 s da: «' + b.replace('|', ' / ') + '»']; }}]);
   })();
   </script>
 </section>
@@ -1763,11 +1763,11 @@ return {translate: translate, Runner: Runner, IDE: IDE, edges: edges, toggles: t
 <section class="sec" data-toc="Закрепление" data-sub="Упражнения">
   <h2>Закрепление</h2>
   <div class="w-quiz" data-title="5 вопросов"><script type="application/json">
-  [{"q":"Если мы переведем это в проценты, то получится 800 на суше и 350 на солнце.","o":["constrain(map(x, 800, 350, 0, 100), 0, 100)","map(x, 0, 1023, 0, 100)","map(x, 350, 800, 0, 100)","x / 10"],"a":0,"e":"Сухое → 0%, влажное → 100%, ограничивается вне границы."},
-   {"q":"Насос работает на 30%, а отключается на 60%.","o":["Оставить в прежнем состоянии","Albatta yonadi","Albatta o‘chadi","Tasodifiy"],"a":0,"e":"В промежутках гистерэза состояние не меняется."},
-   {"q":"На каких пинах AnalogWrite не будет работать при использовании библиотеки Uno Servo?","o":["D9 va D10","D5 va D6","D3 va D11","A4 va A5"],"a":0,"e":"Серво загружает Timer1."},
-   {"q":"Почему на экране дисплея после 45% появляется 5%%?","o":["Строка не заполнена пробелом","LCD buzilgan","I2C manzil xato","Kontrast past"],"a":0,"e":"Старые символы не удаляются Запишите с пробелом."},
-   {"q":"Когда серво двигается, Uno перезагружается.","o":["Отдельный источник 5 В и общий ГНД для серво","delay() ni oshirish","Подключить сервопривод к A0","Выключить дисплей"],"a":0,"e":"Пик тока 5 В заглушает линию."}]
+  [{"q":"Ёмкостный датчик почвы даёт 800 на сухой и 350 на влажной. Как правильно записать перевод в проценты?","o":["constrain(map(x, 800, 350, 0, 100), 0, 100)","map(x, 0, 1023, 0, 100)","map(x, 350, 800, 0, 100)","x / 10"],"a":0,"e":"Сухо → 0%, влажно → 100%, выход за границы ограничивается."},
+   {"q":"Насос включается при 30% и выключается при 60%. В каком он состоянии при влажности 45%?","o":["Остаётся в прежнем состоянии","Обязательно включён","Обязательно выключен","Случайный"],"a":0,"e":"В диапазоне гистерезиса состояние не меняется."},
+   {"q":"На каких пинах Uno не работает analogWrite при использовании библиотеки Servo?","o":["D9 и D10","D5 и D6","D3 и D11","A4 и A5"],"a":0,"e":"Servo занимает Timer1."},
+   {"q":"Почему после «45%» запись «5%» на LCD выглядит как «5%%»?","o":["Строка не дополнена пробелами","LCD неисправен","Неверный адрес I2C","Низкий контраст"],"a":0,"e":"Старые символы не стираются — дописывайте пробелами."},
+   {"q":"Uno перезагружается при движении сервопривода. Самое правильное решение?","o":["Отдельный источник 5 В для сервопривода и общий GND","Увеличить delay()","Подключить сервопривод к A0","Отключить LCD"],"a":0,"e":"Пик тока просаживает линию 5 В."}]
   </script></div>
 </section>
 
@@ -1788,7 +1788,7 @@ return {translate: translate, Runner: Runner, IDE: IDE, edges: edges, toggles: t
   <h2>Самостоятельная работа</h2>
   <p>Тема самостоятельной работы из программы дисциплины: <b>«Выполнение итогового интеграционного проекта на основе сенсорных и IoT-технологий.»</b> (6 часов). Переработайте систему из этой лабораторной по своему варианту и добавьте IoT-часть (ESP32 + MQTT/Blynk/ThingSpeak или веб-сервер). На защите проекта — 3-минутная презентация и живая демонстрация.</p>
   <div class="w-variant" data-title="Индивидуальное задание"><script type="application/json">
-  ["Умная теплица: эта лабораторная система + графики ThingSpeak и предупреждение Telegram/Blynk.","Умный дом: температура, движение (PIR), освещение, реле кондиционера, ЖК-дисплей и веб-панель.","Парковка: 2 HC-SR04, сервис шлагбаума, свободные места на LCD и в Блинке.","Школьный звонок и классный монитор: бузер по расписанию, температура в классе, ЖК-дисплей и ДВС.","Насос воды: уровень воды, влажность почвы, насос, дисплей и пульт дистанционного управления.","Птицефабрика: температура/влажность, отопление, вентилятор, аварийный сигнал и облачная передача.","Мониторинг склада: температура, дверной звонок, сирена, ЖК-дисплей и ежедневные отчеты.","Модель почтового аппарата Урюм: вместо клавиатуры Serial/веб-код, сервозамок, ЖК-дисплей, журнал открытий.","Модель турникета метро: кнопка вместо карты, сервопривод, светодиоды светофора, количество переходов в облаке.","Светофоры на перекрестке: пешеходная кнопка, счетчик автомобилей (HC-SR04), ночной режим, управление КПК.","Аквариум: температура воды, таблица освещения (PWM), сервис питания, веб-панель.","Серверная комната: температура, влажность, вентилятор, сирена, дверной клапан и сигнализация СЧС."]
+  ["Умная теплица: эта лабораторная система + графики ThingSpeak и предупреждение Telegram/Blynk.","Умный дом: температура, движение (PIR), освещение, реле кондиционера, LCD и веб-панель.","Автостоянка: 2 HC-SR04, сервопривод шлагбаума, свободные места на LCD и в Blynk.","Школьный звонок и монитор класса: зуммер по расписанию, температура в классе, LCD и MQTT.","Водяной насос фермы: уровень воды, влажность почвы, насос, LCD и дистанционное управление.","Птицеферма: температура/влажность, нагреватель, вентилятор, аварийный сигнал и отправка в облако.","Мониторинг склада: температура, датчик двери, сирена, LCD и ежедневный отчёт.","Модель постамата Uzum: вместо клавиатуры код из Serial/веб, сервозамок, LCD, журнал открытий.","Модель турникета метро: вместо карты кнопка, сервопривод, LED-светофор, число проходов в облаке.","Светофор перекрёстка: кнопка пешехода, счётчик машин (HC-SR04), ночной режим, управление по MQTT.","Аквариум: температура воды, расписание освещения (ШИМ), сервопривод кормушки, веб-панель.","Серверная: температура, влажность, вентилятор, сирена, датчик двери и предупреждение по MQTT."]
   </script></div>
   <div class="table-wrap"><div class="cap">Критерии оценивания (индивидуальное задание)</div>
   <table><thead><tr><th>Критерий</th><th>Баллы</th></tr></thead><tbody>
@@ -2008,7 +2008,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Ключевые понятия','Нажмите на карточку, чтобы увидеть определение');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>нажмите — определение</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' открыто';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Развернуть все'), b=el('button','btn sm','Свернуть все'), s=el('button','btn sm','↻ Перемешать'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};
@@ -2020,7 +2020,7 @@ $$('.w-kbd').forEach(function(w){
   var data=readJSON(w); if(!data||data.length<2) return; var id=shell(w,'Trenajyor','Запомните горячие клавиши');
   var box=el('div'); w.appendChild(box); var right=0, total=0, streak=0, best=0, pool=[];
   var stats=el('div','kt-stats'); w.appendChild(stats);
-  var tbl=el('details','acc','<summary>Все горячие клавиши</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Действие</th><th>Клавиша</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' yoki ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
+  var tbl=el('details','acc','<summary>Все горячие клавиши</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>Действие</th><th>Клавиша</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' или ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
   w.appendChild(tbl);
   function next(){ if(!pool.length) pool=shuffle(data.map(function(d,i){return i;})); var i=pool.pop(); var d=data[i];
     var others=shuffle(data.filter(function(x,j){return j!==i && x.k!==d.k;})).slice(0,3).map(function(x){return x.k;}); var opts=shuffle([d.k].concat(others));
@@ -2131,7 +2131,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Опыты</span><span class="w-title">'+esc(w.dataset.title||'Попробуйте и объясните')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, потом откройте <b>пояснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
+  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, после этого откройте <b>объяснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Развернуть все</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

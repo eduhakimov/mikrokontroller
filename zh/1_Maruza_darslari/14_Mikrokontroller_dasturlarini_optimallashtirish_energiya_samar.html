@@ -612,7 +612,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/mikrokontroller/1_Maruza_darslari/14_Mikrokontroller_dasturlarini_optimallashtirish_energiya_samar.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/mikrokontroller/en/1_Maruza_darslari/14_Mikrokontroller_dasturlarini_optimallashtirish_energiya_samar.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/mikrokontroller/ru/1_Maruza_darslari/14_Mikrokontroller_dasturlarini_optimallashtirish_energiya_samar.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/mikrokontroller/zh/1_Maruza_darslari/14_Mikrokontroller_dasturlarini_optimallashtirish_energiya_samar.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/mikrokontroller/1_Maruza_darslari/14_Mikrokontroller_dasturlarini_optimallashtirish_energiya_samar.html">
 </head>
 <body data-prog="mk">
-<script type="application/json" id="lesson-meta">{"id": "M14", "kind": "maruza", "num": 14, "prog": "mk", "title": "微控制器程序优化、能效与电源管理", "lead": "安装在田里的土壤湿度传感器远离电网——只能靠电池。如果程序“白白地”运行，电池两天就耗尽；写得好，则能工作好几个月。决定差别的不是电路，而是<b>代码</b>。本课你将学习从速度和内存两方面优化单片机程序、计算能量预算、使用 ATmega328P 和 ESP32 的睡眠模式，以及高效利用资源。", "duration": "2 个学时（80 分钟）", "goals": ["运用针对速度、Flash和SRAM的单片机程序优化方法", "论证用基于 millis() 的非阻塞代码代替 delay() 的优势", "计算平均电流、电池续航和工作占空比（duty cycle）", "区分ATmega328P和ESP32的低功耗模式与唤醒源", "为ESP32编写使用深度睡眠、定时器唤醒和RTC存储器的草图", "就节约使用SRAM、Flash、CPU时间和外设作出决策"], "plan": ["单片机程序的优化方法", "提高能效的原则", "电源管理与低功耗工作模式", "高效利用资源的方法"], "file": "14_Mikrokontroller_dasturlarini_optimallashtirish_energiya_samar.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "M14", "kind": "maruza", "num": 14, "prog": "mk", "title": "微控制器程序优化、能效与电源管理", "lead": "安装在田里的土壤湿度传感器远离电网——只能靠电池。如果程序“白白地”运行，电池两天就耗尽；写得好，则能工作好几个月。决定差别的不是电路，而是<b>代码</b>。本课你将学习从速度和内存两方面优化单片机程序、计算能量预算、使用 ATmega328P 和 ESP32 的睡眠模式，以及高效利用资源。", "duration": "2课时（80分钟）", "goals": ["运用针对速度、Flash和SRAM的单片机程序优化方法", "论证用基于 millis() 的非阻塞代码代替 delay() 的优势", "计算平均电流、电池续航和工作占空比（duty cycle）", "区分ATmega328P和ESP32的低功耗模式与唤醒源", "为ESP32编写使用深度睡眠、定时器唤醒和RTC存储器的草图", "就节约使用SRAM、Flash、CPU时间和外设作出决策"], "plan": ["单片机程序的优化方法", "提高能效的原则", "电源管理与低功耗工作模式", "高效利用资源的方法"], "file": "14_Mikrokontroller_dasturlarini_optimallashtirish_energiya_samar.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">µC</span><span>微控制器与编程</span></a>
@@ -650,16 +650,16 @@ code{color:var(--accent)}
   <h2>关键术语</h2>
   <div class="w-flip" data-title="10个核心术语"><script type="application/json">
   [
-   {"t":"Optimallashtirish","d":"让程序能够更快地完成相同的任务，使用更少的内存或更少的能量."},
-   {"t":"Bloklovchi kod","d":"delay() kabi — kutish paytida protsessor boshqa hech narsa qilmaydi. Tugma bosilishi «o‘tkazib yuboriladi»."},
-   {"t":"millis()","d":"自从板块被点燃以来的毫秒. 这就是计算无阻塞时间的基础."},
-   {"t":"F() makrosi","d":"Matnni SRAM ga nusxalamasdan Flash’da qoldiradi: Serial.print(F(\"Salom\")). AVR da 2 KB SRAM ni tejaydi."},
-   {"t":"工作周期","d":"设备活动时间与总时长的比值. 1 s 活跃 / 59 s 休眠 ≈ 1.7%"},
-   {"t":"O‘rtacha tok","d":"I = (I_faol·t_faol + I_uyqu·t_uyqu) / T. Batareya umri = sig‘im / o‘rtacha tok."},
-   {"t":"mAh","d":"毫安小时：电池容量2000 mAh 理论上是1mA，可持续2000个小时."},
-   {"t":"Power-down","d":"ATmega328P最深的睡眠模式：只能通过外部切断，WDT或TWI地址匹配唤醒."},
-   {"t":"Deep sleep","d":"ESP32 ning chuqur uyqusi: protsessorlar va radio o‘chadi, faqat RTC qismi ishlaydi. Uyg‘ongach dastur setup() dan boshlanadi."},
-   {"t":"RTC_DATA_ATTR","d":"在ESP32中，它将变量放入RTC内存，使其在深度睡眠后的值保持不变."}
+   {"t":"优化","d":"修改程序，使其用更快的速度、更少的内存或能量完成同样的任务。"},
+   {"t":"阻塞式代码","d":"如delay()——等待期间处理器什么别的都不做，按键会被“漏掉”。"},
+   {"t":"millis()","d":"开发板上电以来经过的毫秒数。非阻塞计时的基础。"},
+   {"t":"F() 宏","d":"让文本留在Flash中而不复制到SRAM：Serial.print(F(\"Salom\"))。在AVR上节省仅有2 KB的SRAM。"},
+   {"t":"占空比（duty cycle）","d":"设备活动时间与整个周期之比。活动1 s / 睡眠59 s ≈ 1.7%。"},
+   {"t":"平均电流","d":"I = (I_活动·t_活动 + I_睡眠·t_睡眠) / T。电池续航 = 容量 / 平均电流。"},
+   {"t":"mAh","d":"毫安时：电池容量。2000 mAh理论上可提供1 mA达2000小时。"},
+   {"t":"掉电模式（Power-down）","d":"ATmega328P最深的睡眠模式：时钟停止，只有外部中断、WDT或TWI地址匹配能唤醒。"},
+   {"t":"深度睡眠（Deep sleep）","d":"ESP32的深度睡眠：处理器和无线模块关闭，只有RTC部分工作。唤醒后程序从setup()开始。"},
+   {"t":"RTC_DATA_ATTR","d":"在ESP32上把变量放入RTC存储器——deep sleep之后值仍保留。"}
   ]
   </script></div>
 </section>
@@ -701,8 +701,8 @@ code{color:var(--accent)}
   (function(){
     var w = document.getElementById('m14-ram'); if (!w) return;
     var SZ = {'byte': 1, 'bool': 1, 'int': 2, 'long': 4, 'float': 4};
-    var V = [['温度[96] 24小时的日志 （每15分钟）', 'float', 96, ['float', 'int']], ['namlik[96]', 'float', 96, ['float', 'byte', 'int']], ['nasosHolati', 'int', 1, ['int', 'bool', 'byte']], ['sikllarSoni', 'long', 1, ['long', 'int']], ['xatoKodi', 'int', 1, ['int', 'byte']], ['sozlamalar[32]', 'long', 32, ['long', 'int', 'byte']]];
-    var S = [['"Issiqxona monitoringi v2.1 ishga tushdi"', 41], ['"温度 （摄氏度）： "', 28], ['"Namlik (foizda): "', 18], ['"警告：气温已经超标！"', 42], ['"水烧毁，土壤干燥了"', 28], ['"错误： DHT22 传感器没有响应"', 39]];
+    var V = [['harorat[96]——24小时记录（每15分钟一次）', 'float', 96, ['float', 'int']], ['namlik[96]', 'float', 96, ['float', 'byte', 'int']], ['nasosHolati', 'int', 1, ['int', 'bool', 'byte']], ['sikllarSoni', 'long', 1, ['long', 'int']], ['xatoKodi', 'int', 1, ['int', 'byte']], ['sozlamalar[32]', 'long', 32, ['long', 'int', 'byte']]];
+    var S = [['"Issiqxona monitoringi v2.1 ishga tushdi"', 41], ['"Harorat (Selsiy bo‘yicha): "', 28], ['"Namlik (foizda): "', 18], ['"OGOHLANTIRISH: harorat chegaradan oshdi!"', 42], ['"Nasos yoqildi, tuproq quruq"', 28], ['"Xato: DHT22 datchigi javob bermayapti"', 39]];
     var L = w.querySelector('.m14r-list'), hRow = '';
     V.forEach(function(v, i){ hRow += '<div class="m14r-row"><span><code>' + v[0] + '</code></span><select data-v="' + i + '" aria-label="Tur">' + v[3].map(function(t){ return '<option' + (t === v[1] ? ' selected' : '') + '>' + t + '</option>'; }).join('') + '</select><b class="m14r-b" data-b="' + i + '"></b></div>'; });
     S.forEach(function(s, i){ hRow += '<div class="m14r-row"><span>Serial.print(<code>' + s[0] + '</code>)</span><label><input type="checkbox" data-s="' + i + '"> F() ichida</label><b class="m14r-b" data-sb="' + i + '"></b></div>'; });
@@ -713,8 +713,8 @@ code{color:var(--accent)}
       S.forEach(function(s, i){ var f = L.querySelector('[data-s="' + i + '"]').checked, b = f ? 0 : s[1] + 1; tot += b; L.querySelector('[data-sb="' + i + '"]').textContent = b + ' B'; });
       var base = 200 + 184, all = tot + base, p = all / 2048 * 100;
       var bar = w.querySelector('.m14r-bar i'); bar.style.width = Math.min(100, p) + '%'; bar.style.background = p > 90 ? '#FB7185' : p > 75 ? '#FBBF24' : '#4ADE80';
-      w.querySelector('.m14r-bar span').textContent = all + ' / 2048 B (' + p.toFixed(0) + '%） · 包括串行缓冲区和库 ≈ ' + base + ' B';
-      w.querySelector('.m14r-tip').innerHTML = p > 90 ? ':ik-ogoh: Xavfli! Stek bilan to‘qnashish — «tasodifiy» qayta yuklanish va g‘alati xatolar.' : p > 75 ? 'Chegarada. Turlarni kichraytiring yoki F() dan foydalaning.' : ':ik-ok: Yaxshi zaxira qoldi. Harorat uchun <code>int</code> (×10 saqlash: 26,4 → 264) va namlik uchun <code>byte</code> — eng tejamkor tanlov.';
+      w.querySelector('.m14r-bar span').textContent = all + ' / 2048 B (' + p.toFixed(0) + '%）· 含Serial缓冲区和库 ≈ ' + base + ' B';
+      w.querySelector('.m14r-tip').innerHTML = p > 90 ? ':ik-ogoh: 危险！与栈相撞——“随机”重启和奇怪的错误。' : p > 75 ? '已到极限。请缩小数据类型或使用F()。' : ':ik-ok: 余量充足。温度用<code>int</code>（按×10存储：26.4 → 264）、湿度用<code>byte</code>——最省内存的选择。';
       if (p <= 60 && window.KG) window.KG.setScore('m14-ram', 1, 1, 'SRAM byudjeti');
     }
     L.addEventListener('change', upd); upd();
@@ -751,7 +751,7 @@ code{color:var(--accent)}
     function draw(P){
       var X = function(t){ return 60 + t / 5000 * 620; }, s = '<g font-family="Space Mono, monospace" font-size="11">';
       for (var t = 0; t <= 5000; t += 1000) s += '<line x1="' + X(t) + '" y1="10" x2="' + X(t) + '" y2="160" stroke="#1B2440"/><text x="' + X(t) + '" y="168" fill="#6E8F78" text-anchor="middle">' + t / 1000 + 's</text>';
-      s += '<text x="6" y="36" fill="#A8C7B2">Tugma</text><text x="6" y="86" fill="#FBBF24">A</text><text x="6" y="136" fill="#4ADE80">B</text>';
+      s += '<text x="6" y="36" fill="#A8C7B2">按钮</text><text x="6" y="86" fill="#FBBF24">A</text><text x="6" y="136" fill="#4ADE80">B</text>';
       var a = 0, b = 0;
       P.forEach(function(p){
         s += '<rect x="' + X(p[0]) + '" y="22" width="' + Math.max(3, X(p[0] + p[1]) - X(p[0])) + '" height="22" fill="#60A5FA"/>';
@@ -762,8 +762,8 @@ code{color:var(--accent)}
       for (var c = 0; c <= 5000; c += 1000) s += '<line x1="' + X(c) + '" y1="66" x2="' + X(c) + '" y2="98" stroke="#FBBF24" stroke-width="3"/>';
       for (c = 0; c <= 5000; c += 50) s += '<line x1="' + X(c) + '" y1="120" x2="' + X(c) + '" y2="144" stroke="#4ADE80" stroke-opacity=".5"/>';
       svg.innerHTML = s + '</g>';
-      w.querySelector('.m14k-r').innerHTML = '<span>Bosishlar: ' + P.length + '</span><span style="color:#FBBF24">A (delay) ko‘rdi: ' + a + '</span><span style="color:#4ADE80">B (millis) ko‘rdi: ' + b + '</span>';
-      if (++runs >= 2 && window.KG) window.KG.setScore('m14-blk', 1, 1, '屏蔽代码可视化器');
+      w.querySelector('.m14k-r').innerHTML = '<span>Bosishlar: ' + P.length + '</span><span style="color:#FBBF24">A（delay）检测到： ' + a + '</span><span style="color:#4ADE80">B（millis）检测到： ' + b + '</span>';
+      if (++runs >= 2 && window.KG) window.KG.setScore('m14-blk', 1, 1, '阻塞代码可视化器');
     }
     w.querySelector('.m14k-gen').onclick = function(){ var P = [], t = 200; while (t < 4700){ var d = 120 + Math.random() * 200; P.push([t, d]); t += d + 300 + Math.random() * 600; } draw(P); };
     draw([[300, 180], [1050, 150], [1900, 260], [2950, 200], [3500, 170], [4200, 300]]);
@@ -772,10 +772,10 @@ code{color:var(--accent)}
   <p>代码A只在<b>周期开头</b>检测按钮，即每秒一次（黄线），所以短按会“丢失”。代码B让 <code>loop()</code> 飞快运行（图中示意性地每50 ms标一次，实际快得多），不会漏掉任何一次按键。</p>
   <div class="callout info"><span class="ct">提升速度的另外三种方法</span><p><b>1)</b> 在Uno上 <code>digitalWrite()</code> 要花几微秒把引脚号换算成端口；直接写寄存器（<code>PORTB |= (1 &lt;&lt; PB5);</code>）只需一两个时钟周期，快几十倍，但代码无法在不同开发板间移植。<b>2)</b> AVR没有硬件浮点单元：<code>float</code> 运算由软件完成，很慢，所以尽量用整数计算（温度 × 10）。<b>3)</b> 复杂函数（正弦、对数）用预先算好的表代替。</p></div>
   <div class="w-tf" data-title="快速检测：主题 14.1"><script type="application/json">
-  [{"s":"这比双浮量算得更准确.","a":false,"e":"在AVR中，double和4byte float是一样的."},
-   {"s":"Serial.print(F(\"Salom\")) matnni SRAM ga nusxalamaydi.","a":true,"e":"F() matnni Flash’da qoldiradi va to‘g‘ridan-to‘g‘ri o‘qiydi."},
-   {"s":"delay(1000) paytida Uno tugma bosilishini dastur orqali sezadi.","a":false,"e":"delay bloklaydi; faqat uzilish (interrupt) ishlaydi."},
-   {"s":"保持湿度在0...100之间是足够的.","a":true,"e":"节省了1个字节，而在数组中则是几百个字节."}]
+  [{"s":"在Uno上double的计算精度高于float。","a":false,"e":"在AVR上double也是4字节——与float相同。"},
+   {"s":"Serial.print(F(\"Salom\")) 不会把文本复制到 SRAM。","a":true,"e":"F()让文本留在Flash中并直接读取。"},
+   {"s":"在delay(1000)期间，Uno能用程序检测到按键。","a":false,"e":"delay会阻塞；只有中断（interrupt）仍起作用。"},
+   {"s":"用byte足以保存0…100范围的湿度。","a":true,"e":"byte：0…255。比int省1个字节，在数组中能省几百字节。"}]
   </script></div>
 </section>
 
@@ -830,14 +830,14 @@ code{color:var(--accent)}
       var s = '<g font-family="Space Mono, monospace" font-size="10"><line x1="' + X0 + '" y1="' + Y0 + '" x2="' + (X0 + W) + '" y2="' + Y0 + '" stroke="#1B2440"/>';
       var per = 3, pw = W / per, path = '';
       for (var p = 0; p < per; p++){ var x = X0 + p * pw, xa = x + Math.max(3, ta / T * pw); path += (p ? 'L' : 'M') + x + ' ' + logY(ia) + ' L' + xa + ' ' + logY(ia) + ' L' + xa + ' ' + logY(is) + ' L' + (x + pw) + ' ' + logY(is); }
-      s += '<path d="' + path + '" fill="none" stroke="#4ADE80" stroke-width="2"/><line x1="' + X0 + '" y1="' + logY(avg) + '" x2="' + (X0 + W) + '" y2="' + logY(avg) + '" stroke="#FBBF24" stroke-dasharray="5 4"/><text x="' + (X0 + W) + '" y="' + (logY(avg) - 4) + '" fill="#FBBF24" text-anchor="end">o‘rtacha ' + avg.toFixed(3) + ' mA</text><text x="4" y="' + (logY(ia) + 4) + '" fill="#A8C7B2">' + ia + 'mA</text><text x="4" y="' + (logY(is) + 4) + '" fill="#A8C7B2">' + (is * 1000).toFixed(0) + 'µA</text><text x="' + (X0 + W) + '" y="146" fill="#6E8F78" text-anchor="end">3 ta davr · tok o‘qi logarifmik</text></g>';
+      s += '<path d="' + path + '" fill="none" stroke="#4ADE80" stroke-width="2"/><line x1="' + X0 + '" y1="' + logY(avg) + '" x2="' + (X0 + W) + '" y2="' + logY(avg) + '" stroke="#FBBF24" stroke-dasharray="5 4"/><text x="' + (X0 + W) + '" y="' + (logY(avg) - 4) + '" fill="#FBBF24" text-anchor="end">平均 ' + avg.toFixed(3) + ' mA</text><text x="4" y="' + (logY(ia) + 4) + '" fill="#A8C7B2">' + ia + 'mA</text><text x="4" y="' + (logY(is) + 4) + '" fill="#A8C7B2">' + (is * 1000).toFixed(0) + 'µA</text><text x="' + (X0 + W) + '" y="146" fill="#6E8F78" text-anchor="end">3个周期 · 电流轴为对数刻度</text></g>';
       svg.innerHTML = s;
       var d = h / 24;
-      w.querySelector('.m14e-o').innerHTML = '<div>Ish sikli: <b>' + duty.toFixed(duty < 1 ? 3 : 1) + '%</b></div><div>O‘rtacha tok: <b>' + avg.toFixed(3) + ' mA</b></div><div>理论寿命： <b>' + (d < 2 ? h.toFixed(1) + ' soat' : d.toFixed(0) + ' kun') + '</b></div><div>30% zaxira bilan: <b>' + (d * 0.7 < 2 ? (h * 0.7).toFixed(1) + ' soat' : (d * 0.7).toFixed(0) + ' kun') + '</b></div>';
+      w.querySelector('.m14e-o').innerHTML = '<div>工作周期：<b>' + duty.toFixed(duty < 1 ? 3 : 1) + '%</b></div><div>平均电流：<b>' + avg.toFixed(3) + ' mA</b></div><div>理论续航：<b>' + (d < 2 ? h.toFixed(1) + ' 小时' : d.toFixed(0) + ' kun') + '</b></div><div>留30%余量后：<b>' + (d * 0.7 < 2 ? (h * 0.7).toFixed(1) + ' 小时' : (d * 0.7).toFixed(0) + ' kun') + '</b></div>';
     }
     ins.forEach(function(i){ i.oninput = upd; });
     var PR = {a: {ta: 600, T: 600, is: 10}, b: {ta: 2, T: 600, is: 10}, c: {ta: 2, T: 3600, is: 10}};
-    w.querySelectorAll('[data-p]').forEach(function(b){ b.onclick = function(){ var p = PR[b.dataset.p]; for (var k in p) w.querySelector('[data-k=' + k + ']').value = p[k]; seen[b.dataset.p] = 1; upd(); if (Object.keys(seen).length === 3 && window.KG) window.KG.setScore('m14-en', 1, 1, 'Energiya byudjeti'); }; });
+    w.querySelectorAll('[data-p]').forEach(function(b){ b.onclick = function(){ var p = PR[b.dataset.p]; for (var k in p) w.querySelector('[data-k=' + k + ']').value = p[k]; seen[b.dataset.p] = 1; upd(); if (Object.keys(seen).length === 3 && window.KG) window.KG.setScore('m14-en', 1, 1, '能量预算'); }; });
     upd();
   })();
   </script>
@@ -1028,14 +1028,14 @@ if (k > 0 && e2 > 0){ var raw = src.slice(k+1, e2); strs.push(raw); out += '__S'
 }
 if (c === '"'){
 var s = '', j2 = i+1;
-while (j2 < n && src[j2] !== '"'){ if (src[j2] === '\\'){ s += src[j2] + src[j2+1]; j2 += 2; } else { if (src[j2] === '\n') throw Err('Qo‘shtirnoq yopilmagan: "' + s.slice(0, 20) + '…'); s += src[j2++]; } }
-if (j2 >= n) throw Err('Qo‘shtirnoq yopilmagan: "' + s.slice(0, 20) + '…');
+while (j2 < n && src[j2] !== '"'){ if (src[j2] === '\\'){ s += src[j2] + src[j2+1]; j2 += 2; } else { if (src[j2] === '\n') throw Err('引号未闭合："' + s.slice(0, 20) + '…'); s += src[j2++]; } }
+if (j2 >= n) throw Err('引号未闭合："' + s.slice(0, 20) + '…');
 strs.push(JSON.parse('"' + s.replace(/\\'/g, "'") + '"')); out += '__S' + (strs.length-1) + '__'; i = j2+1; continue;
 }
 if (c === "'"){
 var j3 = src.indexOf("'", i + (src[i+1] === '\\' ? 3 : 2) - 1 + 1);
 var body = src.slice(i+1, j3);
-if (j3 < 0 || body.length > 2 || body.length === 0) throw Err("Belgi (char) yozuvi xato: bitta belgini '' ichida yozing, matn uchun \"\" ishlating.");
+if (j3 < 0 || body.length > 2 || body.length === 0) throw Err("字符（char）写法错误：单个字符写在''中，文本请用\"\"。");
 out += String(charCode(body)); i = j3+1; continue;
 }
 out += c; i++;
@@ -1057,9 +1057,9 @@ function matchParen(code, i){ var d = 0; for (; i < code.length; i++){ if (code[
 function lint(code){
 var L = code.split('\n');
 var ob = (code.match(/\{/g) || []).length, cb = (code.match(/\}/g) || []).length;
-if (ob !== cb) throw Err('Figurali qavslar soni mos emas: «{» — ' + ob + ' ta, «}» — ' + cb + ' ta.');
+if (ob !== cb) throw Err('花括号数量不匹配：“{” — ' + ob + ' ta, «}» — ' + cb + ' ta.');
 var op = (code.match(/\(/g) || []).length, cp = (code.match(/\)/g) || []).length;
-if (op !== cp) throw Err('简单的括号数不匹配： （ ' + op + ' ta, «)» — ' + cp + ' ta.');
+if (op !== cp) throw Err('圆括号数量不匹配：“(” — ' + op + ' ta, «)» — ' + cp + ' ta.');
 for (var i = 0; i < L.length; i++){
 var t = L[i].trim(); if (!t || t[0] === '#') continue;
 if (/[;{}:,(]$/.test(t) || /(&&|\|\||[+\-*\/%=<>!?&|])$/.test(t)) continue;
@@ -1212,7 +1212,7 @@ t0: performance.now(), calls: 0, pending: [], rtc: {}, wake: null, boots: 0, sle
 self.stopReq = false; self.running = true;
 var info;
 try { info = translate(src, {classes: opt.classes, asyncMethods: opt.asyncMethods, pre: opt.pre}); }
-catch (e){ self.running = false; return Promise.resolve({ok: false, err: e.uz ? e.message : ('Tarjima xatosi: ' + e.message), rt: rt}); }
+catch (e){ self.running = false; return Promise.resolve({ok: false, err: e.uz ? e.message : ('翻译错误： ' + e.message), rt: rt}); }
 function sleepReal(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
 async function pace(){
 if (self.stopReq) throw STOP;
@@ -1315,15 +1315,15 @@ var rtcSave = info.rtc.map(function(n){ return '__rtc.' + n + ' = ' + n + ';'; }
 var body = 'const {' + keys.join(', ') + '} = __api;\n' + info.js + '\n;return {setup: (typeof setup === "function" ? setup : null), loop: (typeof loop === "function" ? loop : null), __save: function(){ ' + rtcSave + ' }, __fns: {' + fnNames.map(function(n){ return n + ': (typeof ' + n + ' === "function" ? ' + n + ' : null)'; }).join(', ') + '}};';
 var factory;
 try { factory = new Function('__api', 'return (async function(){\n' + body + '\n})();'); }
-catch (e){ self.running = false; return Promise.resolve({ok: false, err: 'Sintaksis xatosi: ' + e.message + '. Qavslar, «;» va operatorlarni tekshiring.', rt: rt, js: info.js}); }
+catch (e){ self.running = false; return Promise.resolve({ok: false, err: '语法错误： ' + e.message + '。请检查括号、“;”和运算符。', rt: rt, js: info.js}); }
 function uzErr(e){
 var s = String(e && e.message || e);
-var r = /^(\w+) is not defined/.exec(s); if (r) return '«' + r[1] + '名称无法找到：未声明，错误编写或不支持模拟器.';
-r = /([\w.]+) is not a function/.exec(s); if (r) return '«' + r[1] + '不是函数，或者在模拟器中不存在.';
-r = /Assignment to constant variable/.exec(s); if (r) return '不能更改 const 的值.';
-r = /Cannot access '(\w+)' before initialization/.exec(s); if (r) return '«' + r[1] + '在公布之前使用.';
-r = /has already been declared/.exec(s); if (r) return '一个名字发布两次： ' + s;
-return 'Bajarishda xato: ' + s;
+var r = /^(\w+) is not defined/.exec(s); if (r) return '«' + r[1] + '”：未声明、拼写错误或本模拟器不支持。';
+r = /([\w.]+) is not a function/.exec(s); if (r) return '«' + r[1] + '”不是函数，或模拟器中不存在。';
+r = /Assignment to constant variable/.exec(s); if (r) return 'const（常量）的值不能修改。';
+r = /Cannot access '(\w+)' before initialization/.exec(s); if (r) return '«' + r[1] + '”在声明之前就被使用了。';
+r = /has already been declared/.exec(s); if (r) return '同一名称声明了两次： ' + s;
+return '执行错误： ' + s;
 }
 async function main(){
 var maxLoops = ro.maxLoops || Infinity, loops = 0;
@@ -1345,7 +1345,7 @@ if (e !== SLEEP) throw e;
 prog.__save(); rt.log.push({t: rt.vt, k: 'sleep'});
 if (opt.onSleep) opt.onSleep(true, rt);
 var w = rt.wake; rt.wake = null;
-if (!w) throw Err('睡眠开始了，但没有设置唤醒源：设备已经进入"永恒的睡眠".');
+if (!w) throw Err('已进入睡眠但没有配置唤醒源——设备“永远”睡下去了。');
 if (w.t != null){ var tEnd = rt.vt + w.t; while (rt.vt < tEnd){ var st = Math.min(tEnd - rt.vt, rt.fast ? 1000 : 50); rt.vt += st; rt.sleepMs += st; await pace(); } rt.wakeCause = 4; }
 else { while ((B.digitalRead ? (B.digitalRead(w.pin, rt) ? 1 : 0) : 0) !== w.lvl){ rt.vt += rt.fast ? 100 : 20; rt.sleepMs += rt.fast ? 100 : 20; await pace(); } rt.wakeCause = 2; }
 if (opt.onSleep) opt.onSleep(false, rt);
@@ -1365,14 +1365,14 @@ function IDE(root, o){
 var self = this; this.o = o; this.root = root;
 var orig = o.code;
 root.classList.add('m14-ide');
-root.innerHTML = '<div class="m14-top"><b>' + (o.title || 'Sketch') + '</b><span class="m14-st">tayyor</span></div>' +
+root.innerHTML = '<div class="m14-top"><b>' + (o.title || 'Sketch') + '</b><span class="m14-st">就绪</span></div>' +
 '<div class="m14-grid"><div class="m14-ed"><textarea spellcheck="false" aria-label="Arduino kodi"></textarea>' +
-'<div class="m14-bar"><button type="button" class="btn sm primary m14-run">▶ Ishga tushirish</button><button type="button" class="btn sm m14-stop">:ik-toxta: To‘xtatish</button>' +
-'<button type="button" class="btn sm m14-rst">:ik-takror: Asl kod</button>' + (o.missions && o.missions.length ? '<button type="button" class="btn sm m14-chk">:ik-tekshir: Tekshirish</button>' : '') +
-(o.yechim ? '<button type="button" class="btn sm m14-sol">:ik-yechim: Yechim</button>' : '') +
-'<label class="m14-spd">tezlik <select><option value="1">1×</option><option value="4">4×</option><option value="20">20×</option></select></label></div></div>' +
-'<div class="m14-side"><div class="m14-board"></div><div class="m14-mon"><div class="m14-mh">连续显示器 <span class="m14-baud"></span><button type="button" class="m14-clr" aria-label="Tozalash">清理时间</button></div><pre class="m14-out"></pre>' +
-(o.serialInput ? '<div class="m14-in"><input type="text" placeholder="Serial’ga yuborish (Enter)" aria-label="Serial kiritish"><button type="button" class="btn sm">Yuborish</button></div>' : '') + '</div></div></div>' +
+'<div class="m14-bar"><button type="button" class="btn sm primary m14-run">▶ 运行</button><button type="button" class="btn sm m14-stop">:ik-toxta: 停止</button>' +
+'<button type="button" class="btn sm m14-rst">:ik-takror: Asl kod</button>' + (o.missions && o.missions.length ? '<button type="button" class="btn sm m14-chk">:ik-tekshir: 检查</button>' : '') +
+(o.yechim ? '<button type="button" class="btn sm m14-sol">:ik-yechim: 答案</button>' : '') +
+'<label class="m14-spd">速度 <select><option value="1">1×</option><option value="4">4×</option><option value="20">20×</option></select></label></div></div>' +
+'<div class="m14-side"><div class="m14-board"></div><div class="m14-mon"><div class="m14-mh">Serial Monitor <span class="m14-baud"></span><button type="button" class="m14-clr" aria-label="Tozalash">清空</button></div><pre class="m14-out"></pre>' +
+(o.serialInput ? '<div class="m14-in"><input type="text" placeholder="Serial’ga yuborish (Enter)" aria-label="Serial kiritish"><button type="button" class="btn sm">发送</button></div>' : '') + '</div></div></div>' +
 '<div class="m14-res"></div>';
 var ta = root.querySelector('textarea'); ta.value = orig; this.ta = ta;
 ta.addEventListener('keydown', function(e){ if (e.key === 'Tab'){ e.preventDefault(); var s = ta.selectionStart; ta.value = ta.value.slice(0, s) + '  ' + ta.value.slice(ta.selectionEnd); ta.selectionStart = ta.selectionEnd = s + 2; } if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)){ e.preventDefault(); self.start(); } });
@@ -1386,10 +1386,10 @@ root.querySelector('.m14-run').onclick = function(){ self.start(); };
 root.querySelector('.m14-stop').onclick = function(){ self.runner.stop(); };
 root.querySelector('.m14-rst').onclick = function(){ ta.value = orig; };
 root.querySelector('.m14-clr').onclick = function(){ self.out.textContent = ''; };
-var sol = root.querySelector('.m14-sol'); if (sol) sol.onclick = function(){ if (confirm('让我展示一个解决方案吧？请先尝试一下.')) ta.value = o.yechim; };
+var sol = root.querySelector('.m14-sol'); if (sol) sol.onclick = function(){ if (confirm('要显示答案吗？请先自己试一试。')) ta.value = o.yechim; };
 var chk = root.querySelector('.m14-chk'); if (chk) chk.onclick = function(){ self.check(); };
 var inp = root.querySelector('.m14-in input');
-if (inp){ var send = function(){ if (!self.runner.rt || !self.runner.running) { self.status('首先运行素描', 'warn'); return; } var v = inp.value + '\n'; for (var i = 0; i < v.length; i++) self.runner.rt.inq.push(v.charCodeAt(i)); self.serialAdd(''); inp.value = ''; }; inp.addEventListener('keydown', function(e){ if (e.key === 'Enter') send(); }); root.querySelector('.m14-in button').onclick = send; }
+if (inp){ var send = function(){ if (!self.runner.rt || !self.runner.running) { self.status('请先运行sketch', 'warn'); return; } var v = inp.value + '\n'; for (var i = 0; i < v.length; i++) self.runner.rt.inq.push(v.charCodeAt(i)); self.serialAdd(''); inp.value = ''; }; inp.addEventListener('keydown', function(e){ if (e.key === 'Enter') send(); }); root.querySelector('.m14-in button').onclick = send; }
 this.spd = root.querySelector('.m14-spd select');
 }
 IDE.prototype.serialAdd = function(s){ if (this.quiet) return; var o = this.out; o.textContent += s; if (o.textContent.length > 6000) o.textContent = o.textContent.slice(-5000); o.scrollTop = o.scrollHeight; };
@@ -1398,19 +1398,19 @@ IDE.prototype.start = function(){
 var self = this;
 if (self.runner.running){ self.runner.stop(); setTimeout(function(){ self.start(); }, 60); return; }
 self.out.textContent = ''; self.res.innerHTML = ''; if (self.board.reset) self.board.reset();
-self.status('ishlayapti…', 'run');
+self.status('运行中…', 'run');
 var p = self.runner.run(self.ta.value, {speed: +self.spd.value});
 var bd = self.root.querySelector('.m14-baud');
 setTimeout(function(){ if (self.runner.rt && self.runner.rt.baud) bd.textContent = '· ' + self.runner.rt.baud + ' baud'; }, 300);
 p.then(function(r){
 if (!r.ok){ self.status('xato', 'bad'); self.res.innerHTML = '<div class="m14-err">:ik-xato: ' + esc(r.err) + '</div>'; }
-else self.status(r.stopped ? 'to‘xtatildi' : 'tugadi', '');
+else self.status(r.stopped ? '已停止' : 'tugadi', '');
 });
 };
 IDE.prototype.check = async function(){
 var self = this, ms = self.o.missions, got = 0, html = '';
 if (self.runner.running){ self.runner.stop(); await new Promise(function(r){ setTimeout(r, 80); }); }
-self.status('tekshirilmoqda…', 'run'); self.res.innerHTML = '<div class="m14-err" style="border-color:var(--line)">测试在虚拟时间快速运行...</div>';
+self.status('检查中……', 'run'); self.res.innerHTML = '<div class="m14-err" style="border-color:var(--line)">测试正在虚拟时间中快速运行……</div>';
 for (var i = 0; i < ms.length; i++){
 var M = ms[i];
 if (self.board.reset) self.board.reset(M.setup);
@@ -1418,15 +1418,15 @@ self.out.textContent = '';
 var r = await self.runner.run(self.ta.value, {fast: true, until: M.until || 5000, events: M.events || []});
 var ok, msg;
 if (!r.ok){ ok = false; msg = r.err; }
-else { try { var c = M.check(r.rt, self.board); ok = c[0]; msg = c[1]; } catch (e){ ok = false; msg = 'Tekshiruvda xato: ' + e.message; } }
+else { try { var c = M.check(r.rt, self.board); ok = c[0]; msg = c[1]; } catch (e){ ok = false; msg = '检查出错： ' + e.message; } }
 if (ok) got++;
 html += '<div class="m14-t ' + (ok ? 'ok' : 'bad') + '">' + (ok ? ':ik-ok: ' : ':ik-yoq: ') + '<b>' + M.nom + '</b> — ' + esc(msg || '') + '</div>';
 if (!r.ok) break;
 }
 if (ms.some(function(m){ return m.setup; }) && self.board.reset) self.board.reset(ms[0].setup || {});
-self.res.innerHTML = html + '<div class="m14-sum">' + got + ' / ' + ms.length + ' test o‘tdi' + (got === ms.length ? ' ，任务完成了！' : '') + '</div>';
-self.status(got === ms.length ? 'hammasi to‘g‘ri' : '请再次尝试', got === ms.length ? 'ok' : 'bad');
-if (window.KG && window.KG.setScore) window.KG.setScore(self.o.id, got, ms.length, self.o.title || 'Sketch topshiriq');
+self.res.innerHTML = html + '<div class="m14-sum">' + got + ' / ' + ms.length + ' 项测试通过' + (got === ms.length ? ' ——很棒，任务完成！' : '') + '</div>';
+self.status(got === ms.length ? '全部正确' : '请再试一次', got === ms.length ? 'ok' : 'bad');
+if (window.KG && window.KG.setScore) window.KG.setScore(self.o.id, got, ms.length, self.o.title || '草图编程任务');
 };
 function edges(rt, pin){ return rt.log.filter(function(x){ return x.k === 'dw' && x.p === pin; }); }
 function toggles(rt, pin){ var e = edges(rt, pin), out = [], last = null; e.forEach(function(x){ if (x.v !== last){ out.push(x); last = x.v; } }); return out; }
@@ -1482,7 +1482,7 @@ parts.appendChild(d); p._r = r;
 var dht = null;
 if (cfg.dht){
 dht = {t: cfg.dht.t, h: cfg.dht.h, off: false};
-var d = h('div', 'm14-pnl'); d.innerHTML = '<span>DHT22 · GPIO' + cfg.dht.pin + '</span><span>T <input type="range" min="-10" max="50" step="0.1" value="' + dht.t + '" aria-label="Harorat"><b class="t">' + dht.t + '</b>°C</span><span>H <input type="range" min="0" max="100" step="0.1" value="' + dht.h + '" aria-label="Namlik"><b class="h">' + dht.h + '</b>%</span><label><input type="checkbox"> sensor uzildi</label>';
+var d = h('div', 'm14-pnl'); d.innerHTML = '<span>DHT22 · GPIO' + cfg.dht.pin + '</span><span>T <input type="range" min="-10" max="50" step="0.1" value="' + dht.t + '" aria-label="Harorat"><b class="t">' + dht.t + '</b>°C</span><span>H <input type="range" min="0" max="100" step="0.1" value="' + dht.h + '" aria-label="湿度"><b class="h">' + dht.h + '</b>%</span><label><input type="checkbox"> 传感器已断开</label>';
 var rs = d.querySelectorAll('input[type=range]');
 rs[0].oninput = function(){ dht.t = +rs[0].value; d.querySelector('b.t').textContent = rs[0].value; };
 rs[1].oninput = function(){ dht.h = +rs[1].value; d.querySelector('b.h').textContent = rs[1].value; };
@@ -1497,7 +1497,7 @@ if (p === 2 && led2) led2.setAttribute('fill', v ? '#60A5FA' : '#1E3A8A');
 var L2 = ledEls[p]; if (!L2) return;
 var lvl = pw != null ? pw / 255 : (v ? 1 : 0);
 L2.el.style.background = lvl ? L2.c : '#333'; L2.el.style.opacity = lvl ? (0.35 + 0.65 * lvl) : 1; L2.el.style.boxShadow = lvl ? '0 0 ' + (4 + 10 * lvl) + 'px ' + L2.c : 'none';
-if (L2.kind === 'pump') L2.el.style.animation = lvl ? 'm14spin . 6s 线性无限' : 'none';
+if (L2.kind === 'pump') L2.el.style.animation = lvl ? 'm14spin .6s linear infinite' : 'none';
 }
 var B = {
 ledBuiltin: 2, a0: 36,
@@ -1531,32 +1531,32 @@ FEAT.wifi = function(B, el, ide, cfg){
 var nets = cfg.nets || [{ssid: 'Issiqxona_WiFi', pass: 'pomidor2026', base: -42, enc: 'WPA2', band: 2.4}, {ssid: 'ADU_Talaba', pass: '', base: -63, enc: 'ochiq', band: 2.4}, {ssid: 'Uy_5G', pass: '12345678', base: -50, enc: 'WPA2', band: 5}, {ssid: 'Uzum_Market_Guest', pass: '', base: -79, enc: 'ochiq', band: 2.4}];
 var W = {router: true, dist: 3}; B.wifi = W;
 var p = h('div', 'm14-pnl'); p.style.cssText += ';padding:8px;border:1px dashed rgba(74,222,128,.35);border-radius:10px;flex-direction:column;align-items:stretch';
-p.innerHTML = '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>:ik-wifi: Router «' + esc(nets[0].ssid) + '»</b><button type="button" class="m14-rt on">已启动</button><span>距离 <input type="range" min="1" max="60" value="3" aria-label="Routergacha masofa"> <b class="d">3</b> m 在</span></div><div class="m14-ws" style="color:#9FD9B0">ESP32： 没有连接</div>';
+p.innerHTML = '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>:ik-wifi: Router «' + esc(nets[0].ssid) + '”</b><button type="button" class="m14-rt on">已开启</button><span>距离 <input type="range" min="1" max="60" value="3" aria-label="Routergacha masofa"> <b class="d">3</b> m</span></div><div class="m14-ws" style="color:#9FD9B0">ESP32：未连接</div>';
 B.ext.appendChild(p);
 var rb = p.querySelector('.m14-rt'), ws = p.querySelector('.m14-ws'), dr = p.querySelector('input');
-rb.onclick = function(){ W.router = !W.router; rb.textContent = W.router ? 'yoqilgan' : 'o‘chirilgan'; rb.classList.toggle('on', W.router); };
+rb.onclick = function(){ W.router = !W.router; rb.textContent = W.router ? 'yoqilgan' : '已关闭'; rb.classList.toggle('on', W.router); };
 dr.oninput = function(){ W.dist = +dr.value; p.querySelector('b.d').textContent = dr.value; };
-B.setRouter = function(on){ W.router = on; rb.textContent = on ? 'yoqilgan' : 'o‘chirilgan'; rb.classList.toggle('on', on); };
+B.setRouter = function(on){ W.router = on; rb.textContent = on ? 'yoqilgan' : '已关闭'; rb.classList.toggle('on', on); };
 B.setDist = function(d){ W.dist = d; dr.value = d; p.querySelector('b.d').textContent = d; };
 function rssi(n){ var d = n === nets[0] ? W.dist : 1; return Math.round(n.base - 30 * Math.log10(Math.max(1, d)) + (Math.random() - .5) * 3); }
 function visible(n){ if (n.band !== 2.4) return false; if (n === nets[0] && !W.router) return false; return rssi(n) > -92; }
-B.hooks.push(function(su){ ws.textContent = 'ESP32: ulanmagan'; if (su){ B.setRouter(su.router !== false); B.setDist(su.dist || 3); } });
+B.hooks.push(function(su){ ws.textContent = 'ESP32：未连接'; if (su){ B.setRouter(su.router !== false); B.setDist(su.dist || 3); } });
 B.apis.push(function(api, rt){
 var S = {s: 6, ssid: null, pass: null, at: 0, ip: null, auto: true, scan: [], mode: 1, ap: null};
 rt.wifi = S;
 function ui(){ var w = B.ide.boardEl.querySelector('.m14-wifi'); if (w) w.setAttribute('opacity', S.s === 3 ? 1 : .25); }
 function upd(){
 var n = nets.filter(function(x){ return x.ssid === S.ssid; })[0];
-if (S.s === 3){ if (!n || !visible(n)){ S.s = 5; S.ip = null; rt.log.push({t: rt.vt, k: 'wifi', v: 'lost'}); ws.textContent = 'ESP32： 连接中断了 （WL_CONNECTION_LOST）'; S.at = rt.vt + 2500; ui(); } return; }
+if (S.s === 3){ if (!n || !visible(n)){ S.s = 5; S.ip = null; rt.log.push({t: rt.vt, k: 'wifi', v: 'lost'}); ws.textContent = 'ESP32：连接丢失（WL_CONNECTION_LOST）'; S.at = rt.vt + 2500; ui(); } return; }
 if (S.ssid == null) return;
 if (S.s === 5 || S.s === 6 || S.s === 1 || S.s === 4){
 if (rt.vt < S.at) return;
 if (S.s === 5 && !S.auto) return;
-if (!n || !visible(n)){ if (S.s !== 5){ S.s = 1; } S.at = rt.vt + 2000; ws.textContent = S.s === 5 ? 'ESP32：连接中断，正在重新尝试...' : 'ESP32: «' + S.ssid + '没有找到 （WL_NO_SSID_AVAIL）'; return; }
-if ((n.pass || '') !== (S.pass || '')){ S.s = 4; S.at = Infinity; ws.textContent = 'ESP32： 错误的密码 （没有）'; rt.log.push({t: rt.vt, k: 'wifi', v: 'fail'}); return; }
-if (S.s !== 6 || !S.pend){ S.pend = true; S.s = 6; S.at = rt.vt + 1400 + Math.random() * 900; ws.textContent = 'ESP32: «' + S.ssid + '» ga ulanmoqda…'; return; }
+if (!n || !visible(n)){ if (S.s !== 5){ S.s = 1; } S.at = rt.vt + 2000; ws.textContent = S.s === 5 ? 'ESP32：连接丢失，正在重试……' : 'ESP32：“' + S.ssid + '”未找到（WL_NO_SSID_AVAIL）'; return; }
+if ((n.pass || '') !== (S.pass || '')){ S.s = 4; S.at = Infinity; ws.textContent = 'ESP32：密码错误（WL_CONNECT_FAILED）'; rt.log.push({t: rt.vt, k: 'wifi', v: 'fail'}); return; }
+if (S.s !== 6 || !S.pend){ S.pend = true; S.s = 6; S.at = rt.vt + 1400 + Math.random() * 900; ws.textContent = 'ESP32：“' + S.ssid + '”——正在连接……'; return; }
 S.pend = false; S.s = 3; S.ip = '192.168.1.' + (100 + (S.ipn = S.ipn || (2 + Math.floor(Math.random() * 90)))); rt.log.push({t: rt.vt, k: 'wifi', v: 'connected'});
-ws.textContent = 'ESP32： 已连接 · IP ' + S.ip + ' · RSSI ' + rssi(n) + ' dBm'; ui();
+ws.textContent = 'ESP32：已连接 · IP ' + S.ip + ' · RSSI ' + rssi(n) + ' dBm'; ui();
 }
 }
 rt.wifiUpd = upd;
@@ -1575,9 +1575,9 @@ encryptionType: function(i){ return S.scan[i] && S.scan[i].enc === 'ochiq' ? 0 :
 channel: function(){ return 6; },
 scanNetworks: function(){ rt.vt += 2200; S.scan = nets.filter(visible).map(function(n){ return {ssid: n.ssid, r: rssi(n), enc: n.enc}; }).sort(function(a, b){ return b.r - a.r; }); rt.log.push({t: rt.vt, k: 'scan', v: S.scan.length}); return S.scan.length; },
 scanDelete: function(){ S.scan = []; },
-disconnect: function(){ S.s = 6; S.ssid = null; S.ip = null; ui(); ws.textContent = 'ESP32： 已断开连接'; rt.log.push({t: rt.vt, k: 'wifi', v: 'disconnect'}); return true; },
+disconnect: function(){ S.s = 6; S.ssid = null; S.ip = null; ui(); ws.textContent = 'ESP32：已断开（disconnect）'; rt.log.push({t: rt.vt, k: 'wifi', v: 'disconnect'}); return true; },
 reconnect: function(){ if (S.ssid){ S.s = 6; S.pend = false; S.at = rt.vt + 300; } return true; },
-softAP: function(ssid, pass){ if (pass && String(pass).length < 8){ ws.textContent = 'softAP错误： WPA2密码必须至少为 8 个字符'; rt.log.push({t: rt.vt, k: 'apfail'}); return false; } S.ap = String(ssid); ws.textContent = 'ESP32 接入点：' + S.ap + '» · 192.168.4.1'; rt.log.push({t: rt.vt, k: 'ap', v: S.ap}); return true; },
+softAP: function(ssid, pass){ if (pass && String(pass).length < 8){ ws.textContent = 'softAP错误：WPA2密码至少需要8个字符'; rt.log.push({t: rt.vt, k: 'apfail'}); return false; } S.ap = String(ssid); ws.textContent = 'ESP32接入点：“' + S.ap + '» · 192.168.4.1'; rt.log.push({t: rt.vt, k: 'ap', v: S.ap}); return true; },
 softAPIP: function(){ return ipObj('192.168.4.1'); },
 toString: function(){ return 'WiFi'; }
 };
@@ -1595,11 +1595,11 @@ return {make: make, matchTopic: matchTopic, boardSvg: boardSvg};
     function avg(rt){ var t = rt.activeMs + rt.sleepMs; return t ? (IA * rt.activeMs + IS * rt.sleepMs) / t : IA; }
     function sleeps(rt){ return rt.log.filter(function(x){ return x.k === 'sleep'; }); }
     var mk = E.make({feats: ['wifi'], dht: {pin: 4, t: 24.8, h: 60}});
-    var ide = new A.IDE(document.getElementById('m14-ide1'), {id: 'm14-ide1', title: '深度睡眠 · 节能电脑', code: document.getElementById('m14-c1').textContent, yechim: document.getElementById('m14-y1').textContent,
+    var ide = new A.IDE(document.getElementById('m14-ide1'), {id: 'm14-ide1', title: 'Deep sleep · 节能传感器', code: document.getElementById('m14-c1').textContent, yechim: document.getElementById('m14-y1').textContent,
       board: function(el, ide){
         var B = mk(el, ide);
         var box = document.createElement('div'); box.style.cssText = 'margin-top:8px;font:12px var(--f-mono);color:#B8F7C8';
-        box.innerHTML = '<div>:ik-tez: Tok ossillogrammasi (taxminiy: faol ' + IA + ' mA, uyqu ' + (IS * 1000) + ' µA)</div><svg viewBox="0 0 300 70" style="width:100%;height:auto;background:#050A07;border-radius:8px"><path class="m14-ow" fill="none" stroke="#4ADE80" stroke-width="1.5"/></svg><div class="m14-en"></div>';
+        box.innerHTML = '<div>:ik-tez: 电流波形（估算：工作 ' + IA + ' mA，休眠 ' + (IS * 1000) + ' µA)</div><svg viewBox="0 0 300 70" style="width:100%;height:auto;background:#050A07;border-radius:8px"><path class="m14-ow" fill="none" stroke="#4ADE80" stroke-width="1.5"/></svg><div class="m14-en"></div>';
         B.ext.appendChild(box);
         var pts = [], st = {sleep: false};
         var os = B.onSleep; B.onSleep = function(on, rt){ os(on, rt); st.sleep = on; };
@@ -1609,21 +1609,21 @@ return {make: make, matchTopic: matchTopic, boardSvg: boardSvg};
           pts.push(st.sleep ? 0 : 1); if (pts.length > 120) pts.shift();
           box.querySelector('.m14-ow').setAttribute('d', pts.map(function(v, i){ return (i ? 'L' : 'M') + (i * 2.5).toFixed(1) + ' ' + (v ? 12 : 62); }).join(' '));
           var a = avg(r.rt), d = 2000 / a / 24;
-          box.querySelector('.m14-en').innerHTML = 'faol: ' + (r.rt.activeMs / 1000).toFixed(1) + ' s · uyqu: ' + (r.rt.sleepMs / 1000).toFixed(1) + ' s · o‘rtacha: ' + a.toFixed(2) + ' mA · 2000 mAh: ~' + (d < 2 ? (d * 24).toFixed(0) + ' soat' : d.toFixed(1) + ' kun');
+          box.querySelector('.m14-en').innerHTML = 'faol: ' + (r.rt.activeMs / 1000).toFixed(1) + ' s · 休眠： ' + (r.rt.sleepMs / 1000).toFixed(1) + ' s · 平均： ' + a.toFixed(2) + ' mA · 2000 mAh: ~' + (d < 2 ? (d * 24).toFixed(0) + ' 小时' : d.toFixed(1) + ' kun');
         }, 250);
         return B;
       },
       missions: [
-        {nom: '使用深度睡眠', until: 45000, check: function(rt){ var n = sleeps(rt).length; return n >= 3 ? [true, n + ' 玛莎已经睡着了'] : [false, 'esp_deep_sleep_start() chaqirilmadi yoki juda kam (' + n + ')']; }},
-        {nom: '在 RTC 内存中保存起床次数', until: 45000, check: function(rt){ return /Uyg‘onish #3/.test(rt.serial) ? [true, '«Uyg‘onish #3» topildi'] : [false, '必须连续发生 #1， #2和 #3的唤醒 （RTC_DATA_ATTR）']; }},
-        {nom: '睡眠时间约为10秒', until: 45000, check: function(rt){ var s = sleeps(rt); if (s.length < 2) return [false, '没有足够的睡眠']; var d = s[1].t - s[0].t; return d >= 10000 && d <= 14000 ? [true, 'davr ≈ ' + (d / 1000).toFixed(1) + ' s'] : [false, 'davr ' + (d / 1000).toFixed(1) + ' s — taymerni 10 s (10 000 000 µs) qiling']; }},
-        {nom: '平均电流下降至少4倍', until: 45000, check: function(rt){ var a = avg(rt); return IA / a >= 4 ? [true, 'o‘rtacha ' + a.toFixed(2) + ' mA (' + (IA / a).toFixed(1) + ' marta kam)'] : [false, 'o‘rtacha ' + a.toFixed(1) + ' mA 芯片几乎始终活跃']; }}
+        {nom: '使用了深度睡眠', until: 45000, check: function(rt){ var n = sleeps(rt).length; return n >= 3 ? [true, n + ' 次进入睡眠'] : [false, 'esp_deep_sleep_start()未被调用或次数太少（' + n + ')']; }},
+        {nom: '唤醒次数保存在RTC存储器中', until: 45000, check: function(rt){ return /Uyg‘onish #3/.test(rt.serial) ? [true, '已找到“Uyg‘onish #3”'] : [false, '应依次输出“Uyg‘onish #1”、“#2”、“#3”（RTC_DATA_ATTR）']; }},
+        {nom: '睡眠约10秒', until: 45000, check: function(rt){ var s = sleeps(rt); if (s.length < 2) return [false, '睡眠次数不足']; var d = s[1].t - s[0].t; return d >= 10000 && d <= 14000 ? [true, '周期 ≈ ' + (d / 1000).toFixed(1) + ' s'] : [false, 'davr ' + (d / 1000).toFixed(1) + ' s——请把定时器设为10 s（10 000 000 µs）']; }},
+        {nom: '平均电流至少降低到原来的1/4', until: 45000, check: function(rt){ var a = avg(rt); return IA / a >= 4 ? [true, '平均 ' + a.toFixed(2) + ' mA (' + (IA / a).toFixed(1) + ' 倍，更省）'] : [false, '平均 ' + a.toFixed(1) + ' mA——芯片几乎一直处于活动状态']; }}
       ]});
   })();
   </script>
   <div class="callout info"><span class="ct">在真实开发板上</span><p>每次deep sleep之后Serial Monitor都会出现启动（boot）信息，这是正常的，芯片在重新启动。可用 <code>esp_sleep_get_wakeup_cause()</code> 查询唤醒原因。Wokwi也能模拟ESP32的deep sleep：把草图复制到 <i>New Project → ESP32</i> 中对比结果。</p></div>
   <div class="w-order" data-title="deep sleep循环的步骤顺序"><script type="application/json">
-  ["Uyg‘onish: chip setup() dan boshlaydi","bootCount++ （RTC 存储在内）","启动并测量数据库","连接Wi-Fi并发送数据","关闭 Wi-Fi 和笔记本","esp_sleep_enable_timer_wakeup(...) — keyingi uyg‘onishni rejalash","esp_deep_sleep_start() — uyquga ketish"]
+  ["唤醒：芯片从setup()开始","bootCount++（保存在RTC存储器中）","给传感器上电并测量","连接Wi-Fi并发送数据","关闭Wi-Fi和传感器","esp_sleep_enable_timer_wakeup(...)——安排下次唤醒","esp_deep_sleep_start()——进入睡眠"]
   </script></div>
 </section>
 
@@ -1649,9 +1649,9 @@ return {make: make, matchTopic: matchTopic, boardSvg: boardSvg};
   }
 }</pre>
   <div class="w-trials" data-title="预测：优化决策"><script type="application/json">
-  [{"t":"每秒发送一个温度","task":"<p>温室的温度通常在几分钟内缓慢变化，ESP32通过Wi-Fi每秒发送一次.</p>","predict":{"q":"最好的优化方式？","o":["每 1  10 分钟或 0.5 °C 的变化发射","增加拍数频率至240MGs","double 而不是 float","增加串行速度"],"a":0},"result":"发送数量减少了几十倍","why":"无线电消耗最多的能量.比物理过程速度快，测量是没有用的.","more":"选择规则：让测量频率与过程变化速度相对应."},
-   {"t":"优诺盘 + LowPower","task":"<p>Talaba Arduino Uno platasini <code>LowPower.powerDown()</code> bilan uxlatdi va multimetrda tokni o‘lchadi.</p>","predict":{"q":"Nima ko‘radi?","o":["Bir necha µA","它们仍然在几十毫安左右.","0 mA","板块会燃烧"],"a":1},"result":"电流将大幅下降","why":"芯片已置，但电池板上的USB-UART芯片，电源LED和稳定器仍在工作.","more":"电池设计使用像Pro Mini一样的板 （除了LED和稳定器） 或裸体ATmega328P."},
-   {"t":"深度睡眠和变量","task":"<pre class=\"code\">int n = 0;\nvoid setup() {\n  n++;\n  Serial.println(n);\n  esp_sleep_enable_timer_wakeup(5000000);\n  esp_deep_sleep_start();\n}</pre>","predict":{"q":"第三次觉醒会发生什么？","o":["3","1","0","错误"],"a":1},"result":"<code>1</code> (har safar)","why":"在深度睡眠之后，普通SRAM会关闭，全球变量重新从0开始.","more":"<code>RTC_DATA_ATTR int n = 0;</code> qilib yozing — qiymat RTC xotirada saqlanadi."}]
+  [{"t":"每秒发送一次温度","task":"<p>温室温度通常几分钟内才缓慢变化。ESP32却每秒经Wi-Fi发送一次。</p>","predict":{"q":"最合理的优化是什么？","o":["每1–10分钟或变化0.5 °C时发送","把时钟频率提高到240 MHz","用double代替float","提高Serial速率"],"a":0},"result":"发送次数减少几十到几百倍","why":"无线模块是耗电最大的部分。测得比物理过程变化还快毫无意义。","more":"选择原则：测量频率应与过程的变化速度相匹配。"},
+   {"t":"Uno开发板＋LowPower","task":"<p>一名学生用<code>LowPower.powerDown()</code>让Arduino Uno开发板休眠，并用万用表测电流。</p>","predict":{"q":"他会看到什么？","o":["几µA","仍有几十mA左右","0 mA","开发板会烧毁"],"a":1},"result":"电流仍然明显偏大","why":"芯片睡眠了，但板上的USB-UART芯片、电源指示灯和稳压器仍在工作。","more":"电池供电项目应用Pro Mini类开发板（拆掉LED和稳压器）或裸片ATmega328P。"},
+   {"t":"Deep sleep与变量","task":"<pre class=\"code\">int n = 0;\nvoid setup() {\n  n++;\n  Serial.println(n);\n  esp_sleep_enable_timer_wakeup(5000000);\n  esp_deep_sleep_start();\n}</pre>","predict":{"q":"第三次唤醒时输出什么？","o":["3","1","0","错误"],"a":1},"result":"<code>1</code>（每次都是）","why":"deep sleep后普通SRAM被清空，全局变量重新从0开始。","more":"写成<code>RTC_DATA_ATTR int n = 0;</code>——值会保存在RTC存储器中。"}]
   </script></div>
 </section>
 
@@ -1684,26 +1684,26 @@ return {make: make, matchTopic: matchTopic, boardSvg: boardSvg};
     <div><span class="e">:ik-soat:</span><b>运动手表</b>只在需要时才开启屏幕和 BLE——所以能用好几天。</div>
   </div>
   <div class="w-tf" data-title="对还是错？"><script type="application/json">
-  [{"s":"ESP32 light-sleep dan uyg‘ongach dastur setup() dan qayta boshlanadi.","a":false,"e":"Light-sleep da RAM saqlanadi va dastur to‘xtagan joyidan davom etadi. setup() dan boshlanish — deep sleep xususiyati."},
-   {"s":"缩短工作周期10倍可以减少平均流量近10倍 （如果睡眠时间很小）.","a":true,"e":"在平均流程中，主动部分占据优势."},
-   {"s":"millis() - oxirgi &gt;= interval yozuvi millis() to‘lib qaytganda ham to‘g‘ri ishlaydi.","a":true,"e":"由于未标记的算法，分辨率是正确的."},
-   {"s":"增加心率总是节省了能量.","a":false,"e":"高频率意味着高电流，有时工作快，睡得快也会带来好处，但这需要被测量."}]
+  [{"s":"ESP32从light-sleep唤醒后，程序从setup()重新开始。","a":false,"e":"light-sleep中RAM保持不变，程序从停下处继续。从setup()开始是deep sleep的特性。"},
+   {"s":"占空比降为1/10，平均电流几乎也降为1/10（若睡眠电流很小）。","a":true,"e":"平均电流中活动部分占主导。"},
+   {"s":"写法millis() - oxirgi &gt;= interval在millis()溢出回零时也能正确工作。","a":true,"e":"由于是无符号运算，差值仍然正确。"},
+   {"s":"提高时钟频率总能省电。","a":false,"e":"频率越高电流越大。有时“快干快睡”划算，但需要实测验证。"}]
   </script></div>
 </section>
 
 <section class="sec" data-toc="总测验" data-sub="考核">
   <h2>总测验</h2>
   <div class="w-quiz" data-title="讲座 14 结业测试"><script type="application/json">
-  [{"q":"在Arduino Uno （ATmega328P） 中，SRAM的容量是多少？","o":["2 KB","32 KB","1 KB","520 KB"],"a":0,"e":"32KB的闪存，1KB的EEPROM，520KB的ESP32SRAM."},
-   {"q":"<code>Serial.print(F(\"Matn\"))</code> nimani tejaydi?","o":["SRAM","Flash","EEPROM","CPU chastotasini"],"a":0,"e":"文本会留在Flash中，不会被复制到SRAM."},
-   {"q":"活动电流是100mA×1s，休眠电流是0.01mA×99s.","o":["≈ 1,01 mA","≈ 50 mA","≈ 100 mA","≈ 0,01 mA"],"a":0,"e":"(100·1 + 0,01·99) / 100 ≈ 1,01 mA."},
-   {"q":"在理论上，一个2000mAh的电池在平均1 mA电流下能运行多长时间？","o":["≈ 83 kun","≈ 2 kun","≈ 20 soat","≈ 2 yil"],"a":0,"e":"2000 soat / 24 ≈ 83 kun."},
-   {"q":"当ESP32从深度睡眠中醒来时，该程序在哪里开始？","o":["setup() dan","loop() ning to‘xtagan joyidan","esp_deep_sleep_start() dan keyingi qatordan","Bootloader menyusidan"],"a":0,"e":"Chip qayta ishga tushadi, setup() dan boshlanadi."},
-   {"q":"在深度睡眠后，如何声明一个值被保留的变量？","o":["RTC_DATA_ATTR int n;","static int n;","volatile int n;","const int n;"],"a":0,"e":"将 RTC_DATA_ATTR 存储在 RTC 内存中."},
-   {"q":"什么是ATmega328P最深的睡眠模式？","o":["Power-down","Idle","ADC Noise Reduction","Modem-sleep"],"a":0,"e":"电源下降会停止几乎所有的节拍."},
-   {"q":"Nega <code>millis()</code> qiymati <code>int</code> da saqlanmasligi kerak?","o":["记住int 2字节很快就会变为负","int 运行缓慢","millis() float qaytaradi","int 存储在闪存中"],"a":0,"e":"使用未签名的long （4字节）."},
-   {"q":"一个电池式芯通常消耗的能量最多的是什么？","o":["无线电传输 （Wi-Fi）","Serial.print ga","if operatorlariga","digitalRead ga"],"a":0,"e":"Radio — eng katta iste’molchi; uni qisqa yoqish va kam yuborish kerak."},
-   {"q":"那么，为什么Uno盘在芯片休眠时会有显著的电流？","o":["板上的USB-UART芯片，LED和稳定器","不能安装ATmega328P","Flash xotira","Bootloader"],"a":0,"e":"虽然芯片很小，但板上的部分仍在运行."}]
+  [{"q":"Arduino Uno（ATmega328P）的SRAM有多大？","o":["2 KB","32 KB","1 KB","520 KB"],"a":0,"e":"32 KB是Flash，1 KB是EEPROM，520 KB是ESP32的SRAM。"},
+   {"q":"<code>Serial.print(F(\"Matn\"))</code> 节省的是什么？","o":["SRAM","Flash","EEPROM","CPU 频率"],"a":0,"e":"文本留在Flash中，不复制到SRAM。"},
+   {"q":"活动100 mA × 1 s，睡眠0.01 mA × 99 s。平均电流约为？","o":["≈ 1,01 mA","≈ 50 mA","≈ 100 mA","≈ 0,01 mA"],"a":0,"e":"(100·1 + 0,01·99) / 100 ≈ 1,01 mA."},
+   {"q":"2000 mAh电池在1 mA平均电流下理论上能用多久？","o":["≈ 83 天","≈ 2 天","≈ 20 小时","≈ 2 年"],"a":0,"e":"2000 小时 / 24 ≈ 83 天。"},
+   {"q":"ESP32从deep sleep唤醒后程序从哪里开始？","o":["从setup()开始","从loop()停下处","从esp_deep_sleep_start()的下一行","从bootloader菜单"],"a":0,"e":"芯片重新启动，从setup()开始。"},
+   {"q":"如何声明一个deep sleep后仍保留值的变量？","o":["RTC_DATA_ATTR int n;","static int n;","volatile int n;","const int n;"],"a":0,"e":"RTC_DATA_ATTR——放入RTC存储器。"},
+   {"q":"ATmega328P最深的睡眠模式是哪个？","o":["掉电模式（Power-down）","Idle","ADC Noise Reduction","Modem-sleep"],"a":0,"e":"Power-down模式下几乎所有时钟都停止。"},
+   {"q":"为什么不应把<code>millis()</code>的值存到<code>int</code>里？","o":["Uno上int为2字节——很快溢出变成负数","int运算很慢","millis()返回float","int存放在Flash中"],"a":0,"e":"请使用unsigned long（4字节）。"},
+   {"q":"电池供电的传感器通常最耗电的是什么？","o":["无线发送（Wi-Fi）","Serial.print ga","给 if 语句","digitalRead ga"],"a":0,"e":"无线模块耗电最大；应短时开启、少发送。"},
+   {"q":"为什么芯片睡眠时Uno开发板仍明显耗电？","o":["板上的USB-UART芯片、LED和稳压器","ATmega328P无法睡眠","Flash存储器","引导加载程序（Bootloader）"],"a":0,"e":"芯片电流很小，但板上其他部件仍在工作。"}]
   </script></div>
 </section>
 
@@ -1731,7 +1731,7 @@ return {make: make, matchTopic: matchTopic, boardSvg: boardSvg};
     <li>能量预算：按每天大致的移动次数计算平均电流和电池续航（计算器或w-py）。</li>
   </ol>
   <div class="w-variant" data-title="个人任务"><script type="application/json">
-  ["走廊灯：在移动时，LED会亮30秒，然后微控制器处于休眠状态 （Uno，INT0）.","仓库警卫：当一个声响起时，它会发出3次信号，这是在EEPROM （Uno） 中的数量.","温室门：通过ESP32 ext0唤醒，在Wi-Fi上发送一个\"门前有动作\"的信号.","学校走廊：如果没有任何动作，5分钟后灯会灭，ESP32将进入深度睡眠状态.","葡萄邮箱：当客户靠近时，显示屏 （LED） 会亮起;否则它会睡觉.","室内摄像机模型：在移动时，ESP32会被唤醒并将时间记入Serial中，RTC_DATA_ATTR中的计数器.","停车场：在入口处的行驶开放，然后睡觉.","鸟巢观察员：每天的行动数量，每6小时都会被计时器唤醒.","电梯前照明：动作 + 光感应器 （白天不亮）.","办公室：如果没有动作10分钟，空调将关闭.","畜牧场的门上有LED灯和声，电池寿命为2个AA.","车库：在移动中，ESP32通过BLE向手机发送通知，然后进入睡眠状态."]
+  ["走廊灯：有人移动时LED亮30 s，之后微控制器睡眠（Uno，INT0）。","仓库看守：检测到移动时蜂鸣3次，移动次数存EEPROM（Uno）。","温室门：ESP32经ext0唤醒，通过Wi-Fi发送“门前有动静”。","学校走廊：5分钟无人移动则关灯，ESP32进入deep sleep。","葡萄自提柜：顾客靠近时屏幕（LED）点亮，否则睡眠。","庭院摄像头模型：有动静时ESP32唤醒，向Serial写时间戳，计数器放在RTC_DATA_ATTR。","停车场：入口车道有动静时道闸（舵机）抬起，之后睡眠。","鸟巢监测器：统计每天的活动次数，另外每6小时定时唤醒上报。","电梯口照明：移动＋光照传感器（白天不亮）。","办公室：10分钟无人移动则空调继电器断开。","畜牧场大门：有动静时LED和蜂鸣器动作，按2节AA电池计算续航。","车库：有动静时ESP32经BLE向手机发通知，然后睡眠。"]
   </script></div>
   <div class="table-wrap"><div class="cap">评分标准（个人任务）</div>
   <table><thead><tr><th>评分标准</th><th>分数</th></tr></thead><tbody>
@@ -1929,7 +1929,7 @@ $$('.w-match').forEach(function(w){
 
 /* ---- ORDER ---- */
 $$('.w-order').forEach(function(w){
-  var data=readJSON(w); if(!data) return; var id=shell(w,'排序','排成正确顺序');
+  var data=readJSON(w); if(!data) return; var id=shell(w,'序列','排成正确顺序');
   if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','拖动各项或使用 ↑ ↓ 按钮将其排成正确顺序，然后点击“检查”。'));
   var ul=el('ul','ord-list'); w.appendChild(ul);
   var row=el('div','row'); row.style.marginTop='14px'; var chk=el('button','btn primary sm','检查'), rs=el('button','btn sm','↻ 打乱'); chk.type=rs.type='button'; row.appendChild(chk); row.appendChild(rs); w.appendChild(row);
@@ -1943,7 +1943,7 @@ $$('.w-order').forEach(function(w){
   function clr(){ $$('li',ul).forEach(function(l){l.classList.remove('ok','no');}); fb.className='fb'; }
   chk.addEventListener('click',function(){ var got=0; $$('li',ul).forEach(function(l,i){ var ok=+l.dataset.i===i; if(ok)got++; l.classList.toggle('ok',ok); l.classList.toggle('no',!ok); });
     fb.className='fb show '+(got===data.length?'ok':'no'); fb.innerHTML=got===data.length?'<b>顺序正确！</b> 太棒了。':'<b>'+got+' / '+data.length+'</b> 项位置正确。请重新排列标红的项。';
-    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'排序'); });
+    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'序列'); });
   rs.addEventListener('click',build); build();
 });
 
@@ -1952,7 +1952,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'关键术语','点击卡片查看定义');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>点击查看定义</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' 已打开';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','全部展开'), b=el('button','btn sm','全部收起'), s=el('button','btn sm','↻ 打乱'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};
@@ -2075,7 +2075,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">实验</span><span class="w-title">'+esc(w.dataset.title||'动手试试并解释')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下你自己的结论。所有标记都保存在此浏览器中。';
+  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下自己的结论。所有标记都保存在本浏览器中。';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">全部展开</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

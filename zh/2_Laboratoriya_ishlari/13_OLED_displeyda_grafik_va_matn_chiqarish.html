@@ -612,7 +612,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/mikrokontroller/2_Laboratoriya_ishlari/13_OLED_displeyda_grafik_va_matn_chiqarish.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/mikrokontroller/en/2_Laboratoriya_ishlari/13_OLED_displeyda_grafik_va_matn_chiqarish.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/mikrokontroller/ru/2_Laboratoriya_ishlari/13_OLED_displeyda_grafik_va_matn_chiqarish.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/mikrokontroller/zh/2_Laboratoriya_ishlari/13_OLED_displeyda_grafik_va_matn_chiqarish.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/mikrokontroller/2_Laboratoriya_ishlari/13_OLED_displeyda_grafik_va_matn_chiqarish.html">
 </head>
 <body data-prog="mk">
-<script type="application/json" id="lesson-meta">{"id": "A13", "kind": "laboratoriya", "num": 13, "prog": "mk", "title": "在 OLED 显示屏上输出图形和文字", "lead": "128×64的OLED是一块由8192个像素组成的小“画布”。今天你将在上面绘制文本、边框、进度条、正弦曲线、弹跳小球、温度曲线图、图标（bitmap）和闪烁警告。所有内容都在虚拟开发板上自动检查，最后是Boss关卡——<b>温室控制面板</b>。", "duration": "2 个学时（80 分钟）", "goals": ["通过 I2C 连接 SSD1306 OLED 并配置 Adafruit SSD1306 和 GFX 库", "把不同大小的文本放到指定坐标，包括居中显示", "用矩形、圆、直线和像素绘制进度条、曲线图和图表", "用 clearDisplay() → 绘制 → display() 的循环制作无闪烁动画", "用 drawBitmap() 显示字节数组中的图标", "在 OLED 面板上以文字和图形结合的方式呈现传感器数值"], "plan": ["在 OLED 显示屏上输出图形和文字"], "file": "13_OLED_displeyda_grafik_va_matn_chiqarish.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "A13", "kind": "laboratoriya", "num": 13, "prog": "mk", "title": "在 OLED 显示屏上输出图形和文字", "lead": "128×64的OLED是一块由8192个像素组成的小“画布”。今天你将在上面绘制文本、边框、进度条、正弦曲线、弹跳小球、温度曲线图、图标（bitmap）和闪烁警告。所有内容都在虚拟开发板上自动检查，最后是Boss关卡——<b>温室控制面板</b>。", "duration": "2课时（80分钟）", "goals": ["通过 I2C 连接 SSD1306 OLED 并配置 Adafruit SSD1306 和 GFX 库", "把不同大小的文本放到指定坐标，包括居中显示", "用矩形、圆、直线和像素绘制进度条、曲线图和图表", "用 clearDisplay() → 绘制 → display() 的循环制作无闪烁动画", "用 drawBitmap() 显示字节数组中的图标", "在 OLED 面板上以文字和图形结合的方式呈现传感器数值"], "plan": ["在 OLED 显示屏上输出图形和文字"], "file": "13_OLED_displeyda_grafik_va_matn_chiqarish.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">µC</span><span>微控制器与编程</span></a>
@@ -665,7 +665,7 @@ var out=[],m,line=1,pre=''; TOKRE.lastIndex=0;
 while((m=TOKRE.exec(src))){
 var v=m[0],k=m[1]!=null?'ws':m[2]!=null?'cm':m[3]!=null?'str':m[4]!=null?'chr':m[5]!=null?'num':m[6]!=null?'id':'p';
 if(k==='ws'||k==='cm'){ pre+=v; }
-else { if(k==='str'&&/\n/.test(v)) throw new CErr('行 （括号） 没有关闭.',line); out.push({k:k,v:v,l:line,pre:pre}); pre=''; }
+else { if(k==='str'&&/\n/.test(v)) throw new CErr('字符串（引号）未闭合。',line); out.push({k:k,v:v,l:line,pre:pre}); pre=''; }
 line+=(v.match(/\n/g)||[]).length;
 }
 return {S:out,tail:pre};
@@ -676,13 +676,13 @@ var lines=src.replace(/\r/g,'').split('\n').map(function(L,i){
 var s=L.trim(); if(s.charAt(0)!=='#') return L; var m;
 if((m=s.match(/^#\s*include\s*[<"]([^>"]+)[>"]/))){ inc[m[1]]=1; return ''; }
 if((m=s.match(/^#\s*define\s+([A-Za-z_]\w*)(\()?\s*(.*)$/))){
-if(m[2]) throw new CErr('在这个模拟器中不能使用参数#define宏. 写一个简单的函数',i+1);
+if(m[2]) throw new CErr('本模拟器不支持带参数的#define宏——请编写普通函数。',i+1);
 var val=m[3].replace(/\/\/.*$/,'').replace(/;\s*$/,'').trim(); if(!val) return '';
 var ty=/^"/.test(val)?'String':(/\d\.\d|\d[eE][-+]?\d|^\.\d/.test(val)&&!/^0[xX]/.test(val)?'float':'long');
 return 'const '+ty+' '+m[1]+' = '+val+';';
 }
 if(/^#\s*(if|ifdef|ifndef|endif|else|elif|pragma|undef|error|warning)\b/.test(s)) return '';
-throw new CErr('不知道的前处理器命令： '+s,i+1);
+throw new CErr('未知的预处理指令： '+s,i+1);
 });
 return {src:lines.join('\n'),inc:inc};
 }
@@ -693,11 +693,11 @@ S.forEach(function(t){
 if(t.k!=='p') return;
 if(OPN[t.v]) st.push(t);
 else if(CLS[t.v]){
-if(!st.length) throw new CErr('Ortiqcha yopuvchi «'+t.v+'没有相应的打开括号.',t.l);
-var o=st.pop(); if(OPN[o.v]!==t.v) throw new CErr('«'+OPN[o.v]+'是预期的，但是'+t.v+'» uchradi ('+o.l+'-qatorda ochilgan «'+o.v+'» yopilmagan).',t.l);
+if(!st.length) throw new CErr('多余的右括号“'+t.v+'”——没有与之匹配的左括号。',t.l);
+var o=st.pop(); if(OPN[o.v]!==t.v) throw new CErr('«'+OPN[o.v]+'”是预期内容，但遇到“'+t.v+'”（'+o.l+'行打开的“'+o.v+'”未闭合）。',t.l);
 }
 });
-if(st.length){ var o=st.pop(); throw new CErr(o.l+'-qatorda ochilgan «'+o.v+'» yopilmagan.',o.l); }
+if(st.length){ var o=st.pop(); throw new CErr(o.l+'行打开的“'+o.v+'”未闭合。',o.l); }
 var byL={},depth=0,endDepth={},bst=[],idp=0,pv=null;
 S.forEach(function(t){ (byL[t.l]=byL[t.l]||[]).push(t); if(t.v==='('||t.v==='[') depth++; if(t.v===')'||t.v===']') depth--;
 if(t.v==='{'){ var ini=pv&&(pv.v==='='||(idp>0&&(pv.v===','||pv.v==='{'))); bst.push(ini?1:0); if(ini) idp++; } if(t.v==='}'){ if(bst.pop()) idp--; }
@@ -711,7 +711,7 @@ if(last.k==='p'&&last.v!==')'&&last.v!==']'&&!(last.v==='++'||last.v==='--')) co
 if(/^(if|for|while|else|switch|do)$/.test(first.v)&&first.k==='id') continue;
 if(last.v==='else'||last.v==='do') continue;
 if(nxt&&nxt.k==='p'&&CONT[nxt.v]) continue;
-throw new CErr('Qator oxirida «;» tushib qolgan (yoki qavs yopilmagan).',ls[n]);
+throw new CErr('行尾缺少“;”（或括号未闭合）。',ls[n]);
 }
 }
 function translate(src){
@@ -722,9 +722,9 @@ var fns={},floatV={},charV={},strV={},arrE={},varE={};
 // check includes for classes / Wire / SPI
 S.forEach(function(t,i){
 if(t.k!=='id') return;
-if(CLASSES[t.v]&&S[i+1]&&S[i+1].k==='id'&&!P.inc[CLASSES[t.v]]) throw new CErr(t.v+' ishlatilgan, lekin «#include <'+CLASSES[t.v]+'>» yozilmagan.',t.l);
-if(NEEDINC[t.v]&&S[i+1]&&S[i+1].v==='.'&&!P.inc[NEEDINC[t.v]]&&!P.inc['LiquidCrystal_I2C.h']&&!P.inc['Adafruit_SSD1306.h']) throw new CErr(t.v+' ishlatilgan, lekin «#include <'+NEEDINC[t.v]+'>» yozilmagan.',t.l);
-if(t.v==='->') throw new CErr('Ko‘rsatkich (->) bu simulyatorda qo‘llanmaydi.',t.l);
+if(CLASSES[t.v]&&S[i+1]&&S[i+1].k==='id'&&!P.inc[CLASSES[t.v]]) throw new CErr(t.v+' 已被使用，但“#include <'+CLASSES[t.v]+'>» yozilmagan.',t.l);
+if(NEEDINC[t.v]&&S[i+1]&&S[i+1].v==='.'&&!P.inc[NEEDINC[t.v]]&&!P.inc['LiquidCrystal_I2C.h']&&!P.inc['Adafruit_SSD1306.h']) throw new CErr(t.v+' 已被使用，但“#include <'+NEEDINC[t.v]+'>» yozilmagan.',t.l);
+if(t.v==='->') throw new CErr('本模拟器不支持指针操作符（->）。',t.l);
 });
 // prescan: functions + typed names
 var bd=0;
@@ -734,7 +734,7 @@ if(t.v==='{') bd++; if(t.v==='}') bd--;
 if(isT(t)&&!isT(S[i-1])){
 var j=i,base='i',cls=false; while(isT(S[j])){ if(TYPES[S[j].v]&&S[j].v!=='unsigned'&&S[j].v!=='signed') base=TYPES[S[j].v]; if(CLASSES[S[j].v]) cls=true; j++; }
 if(S[i].v==='unsigned'&&!TYPES[S[i+1]&&S[i+1].v]) base='i';
-if(S[j]&&S[j].v==='*'&&!cls) throw new CErr('在这个模拟器中不能使用指标 （*）.  使用大规模或简单的变量.',S[j].l);
+if(S[j]&&S[j].v==='*'&&!cls) throw new CErr('本模拟器不支持指针（*）——请使用数组或普通变量。',S[j].l);
 if(!S[j]||S[j].k!=='id') continue;
 if(bd===0&&S[j+1]&&S[j+1].v==='('&&!cls){ fns[S[j].v]=base; var q=j+2,pb2=null; while(q<S.length&&S[q].v!==')'){ if(TYPES[S[q].v]&&S[q].v!=='unsigned') pb2=TYPES[S[q].v]; else if(S[q].k==='id'&&!isT(S[q])){ if(pb2==='f') floatV[S[q].v]=1; if(pb2==='c') charV[S[q].v]=1; if(pb2==='s') strV[S[q].v]=1; varE[S[q].v]=ESZ[pb2]||2; } if(S[q].v===',') pb2=null; q++; } continue; }
 if(cls) continue;
@@ -801,22 +801,22 @@ else out+=tr(a,e);
 out+=tr(e,k)+S[k].pre+')';
 return {s:out,n:k+1};
 }
-function chrStr(t){ var s=t.v.slice(1,-1); var m={'n':'\n','t':'\t','r':'\r','0':'\0','\\':'\\','\'':'\'','"':'"'}; if(s.charAt(0)==='\\'){ if(m[s.charAt(1)]==null) throw new CErr('Noma’lum belgi: '+t.v,t.l); s=m[s.charAt(1)]; } if(s.length!==1) throw new CErr('每个副本只能包含一个字符： '+t.v+' (matn uchun "…" ishlating).',t.l); return s; }
+function chrStr(t){ var s=t.v.slice(1,-1); var m={'n':'\n','t':'\t','r':'\r','0':'\0','\\':'\\','\'':'\'','"':'"'}; if(s.charAt(0)==='\\'){ if(m[s.charAt(1)]==null) throw new CErr('未知字符： '+t.v,t.l); s=m[s.charAt(1)]; } if(s.length!==1) throw new CErr('单引号内只能有一个字符： '+t.v+' （文本请用"…"）。',t.l); return s; }
 function decl(i,constant){
 // i: first type token
 var j=i,base='i',cls=null,stat=false,w16=false; while(isT(S[j])){ if(S[j].v==='int16_t'||S[j].v==='short') w16=true; if(TYPES[S[j].v]&&S[j].v!=='unsigned'&&S[j].v!=='signed') base=TYPES[S[j].v]; if(CLASSES[S[j].v]) cls=S[j].v; if(S[j].v==='static') stat=true; if(S[j].v==='const') constant=true; j++; }
-if(stat&&bdep>0) throw new CErr('在这个模拟器中不支持函数内静态变量 声明它为全局 （功能之外）.',S[i].l);
+if(stat&&bdep>0) throw new CErr('本模拟器不支持函数内的static变量——请在函数外部全局声明。',S[i].l);
 var out=S[i].pre;
 var nm=S[j];
-if(!nm||nm.k!=='id') throw new CErr('在巡回演出之后，人们期待着一个更名的节目.',S[i].l);
+if(!nm||nm.k!=='id') throw new CErr('类型之后应为变量名。',S[i].l);
 if(S[j+1]&&S[j+1].v==='('&&bdep===0&&!cls){
 var k=matchF(j+1), aft=S[k+1];
 if(aft&&aft.v===';') return {s:out,n:k+2};
-if(!aft||aft.v!=='{') throw new CErr('Funksiya sarlavhasidan keyin «{» kutilgan edi.',nm.l);
+if(!aft||aft.v!=='{') throw new CErr('函数头之后应为“{”。',nm.l);
 var ps=[],a=j+2; var chunks=[],cur=[];
 for(var q=a;q<k;q++){ if(S[q].v===','){ chunks.push(cur); cur=[]; } else cur.push(q); }
 chunks.push(cur);
-chunks.forEach(function(c){ if(!c.length) return; if(c.length===1&&S[c[0]].v==='void') return; var eq=-1; c.forEach(function(q,ix){ if(S[q].v==='='&&eq<0) eq=ix; }); var body=eq>=0?c.slice(0,eq):c; var nmq=null,pb='i'; body.forEach(function(q){ if(S[q].k==='id'&&!isT(S[q])) nmq=S[q].v; else if(TYPES[S[q].v]&&S[q].v!=='unsigned') pb=TYPES[S[q].v]; }); if(!nmq) throw new CErr('没有找到参数名称',nm.l); if(pb==='f') floatV[nmq]=1; if(pb==='c') charV[nmq]=1; if(pb==='s') strV[nmq]=1; ps.push(nmq+(eq>=0?' = '+tr(c[eq]+1,c[c.length-1]+1):'')); });
+chunks.forEach(function(c){ if(!c.length) return; if(c.length===1&&S[c[0]].v==='void') return; var eq=-1; c.forEach(function(q,ix){ if(S[q].v==='='&&eq<0) eq=ix; }); var body=eq>=0?c.slice(0,eq):c; var nmq=null,pb='i'; body.forEach(function(q){ if(S[q].k==='id'&&!isT(S[q])) nmq=S[q].v; else if(TYPES[S[q].v]&&S[q].v!=='unsigned') pb=TYPES[S[q].v]; }); if(!nmq) throw new CErr('未找到参数名。',nm.l); if(pb==='f') floatV[nmq]=1; if(pb==='c') charV[nmq]=1; if(pb==='s') strV[nmq]=1; ps.push(nmq+(eq>=0?' = '+tr(c[eq]+1,c[c.length-1]+1):'')); });
 return {s:out+'async function '+nm.v+'('+ps.join(', ')+')',n:k+1};
 }
 if(cls){
@@ -835,7 +835,7 @@ if(S[k]&&S[k].v==='='){
 if(dims.length&&S[k+1]&&S[k+1].v==='{'){ var m=matchF(k+1); out+=S[k].pre+'= '+initList(k+1,m); k=m+1; }
 else { var e=exprEnd(k+1); out+=S[k].pre+'='+(w16?' __i16(':'')+tr(k+1,e)+(w16?')':''); k=e; }
 } else if(S[k]&&S[k].v==='('&&!dims.length){ var m=matchF(k); out+=' = '+tr(k+1,m); k=m+1; }
-else if(dims.length){ if(dims.some(function(d){return !d.trim();})) throw new CErr('没有指定大小，也没有初始值.',nmt.l); out+=' = __arr(['+dims.join(',')+'], '+(base==='s'?'""':'0')+')'; }
+else if(dims.length){ if(dims.some(function(d){return !d.trim();})) throw new CErr('未指定数组大小，也没有初始值。',nmt.l); out+=' = __arr(['+dims.join(',')+'], '+(base==='s'?'""':'0')+')'; }
 else out+=' = '+(base==='s'?'""':'0');
 if(S[k]&&S[k].v===','&&S[k+1]&&S[k+1].k==='id'&&!isT(S[k+1])){ out+=S[k].pre+','; k++; continue; }
 break;
@@ -857,7 +857,7 @@ if(t.v==='while'&&closedDo){ closedDo=false; o+=t.pre+t.v; i++; continue; }
 var k=matchF(i+1); o+=t.pre+t.v+tr(i+1,k+1); var n=S[k+1];
 if(n&&n.v==='{'){ o+=n.pre+'{ await __g();'; bdep++; i=k+2; continue; }
 if(n&&n.v===';'){ o+=n.pre+'{ await __g(); }'; i=k+2; continue; }
-var e=k+1; if(S[e]&&(S[e].v==='if'||S[e].v==='for'||S[e].v==='while')) throw new CErr('Sikl tanasini { } ichiga oling.',S[e].l);
+var e=k+1; if(S[e]&&(S[e].v==='if'||S[e].v==='for'||S[e].v==='while')) throw new CErr('请把循环体放在 { } 中。',S[e].l);
 e=exprEnd(k+1); o+=' { await __g();'+tr(k+1,e+1)+' }'; i=e+1; continue;
 }
 if(t.v==='do'&&nx&&nx.v==='{'){ o+=t.pre+'do'+nx.pre+'{ await __g();'; doStack.push(bdep); bdep++; i+=2; continue; }
@@ -879,7 +879,7 @@ if(t.v==='&'&&prev&&(prev.v==='('||prev.v===',')&&nx&&nx.k==='id'){ o+=t.pre; i+
 if(t.v==='+='&&prev&&prev.k==='id'&&strV[prev.v]){ var e=exprEnd(i+1); if(e===i+2&&nx.k==='chr'){ o+=t.pre+'+='+nx.pre+JSON.stringify(chrStr(nx)); i=e; continue; } if(e===i+2&&nx.k==='id'&&charV[nx.v]){ o+=t.pre+'+='+nx.pre+'__chr('+nx.v+')'; i=e; continue; } }
 if(t.v==='{') bdep++;
 if(t.v==='}'){ bdep--; if(doStack.length&&doStack[doStack.length-1]===bdep){ doStack.pop(); o+=t.pre+'}'; i++; closedDo=true; continue; } }
-if(t.v==='::') throw new CErr('：： 在模拟器中不支持.',t.l);
+if(t.v==='::') throw new CErr('本模拟器不支持“::”。',t.l);
 o+=t.pre+t.v; i++;
 }
 return o;
@@ -923,7 +923,7 @@ if(rt.scen) rt.scen(rt.io,rt.t);
 if(rt.fast){
 if(rt.t>=rt.tEnd) return Promise.reject(DONE);
 rt.ops++;
-if((rt.ops&1023)===0){ if(performance.now()-rt.wall0>6000) return Promise.reject(new RtErr('检查时间过长 （可能是无限循环）.')); return new Promise(function(r){ setTimeout(r,0); }); }
+if((rt.ops&1023)===0){ if(performance.now()-rt.wall0>6000) return Promise.reject(new RtErr('检查耗时过长（可能存在死循环）。')); return new Promise(function(r){ setTimeout(r,0); }); }
 return Promise.resolve();
 }
 var target=rt.t/rt.speed, now=performance.now()-rt.real0;
@@ -939,18 +939,18 @@ A.HIGH=1;A.LOW=0;A.INPUT=0;A.OUTPUT=1;A.INPUT_PULLUP=2;A.LED_BUILTIN=isEsp?2:13;
 for(var k=0;k<8;k++) A['A'+k]=isEsp?[36,39,34,35,32,33,25,26][k]:14+k;
 A.HEX=16;A.DEC=10;A.BIN=2;A.OCT=8;A.MSBFIRST=1;A.LSBFIRST=0;A.PI=Math.PI;A.SPI_MODE0=0;A.SPI_MODE1=1;A.SPI_MODE2=2;A.SPI_MODE3=3;
 A.SSD1306_SWITCHCAPVCC=2;A.SSD1306_EXTERNALVCC=1;A.SSD1306_WHITE=1;A.SSD1306_BLACK=0;A.SSD1306_INVERSE=2;A.WHITE=1;A.BLACK=0;A.INVERSE=2;A.LCD_5x8DOTS=0;A.LOWER=0;A.UPPER=1;
-function chkPin(p,fn){ if(typeof p!=='number'||isNaN(p)) throw new RtErr(fn+'(): pin raqami noto‘g‘ri ('+p+').'); }
+function chkPin(p,fn){ if(typeof p!=='number'||isNaN(p)) throw new RtErr(fn+'()：引脚编号错误（'+p+').'); }
 A.pinMode=function(p,m){ chkPin(p,'pinMode'); rt.pre(); rt.P(p).mode=m; if(m===1) rt.pinChange(p,rt.P(p).out); };
-A.digitalWrite=function(p,v){ chkPin(p,'digitalWrite'); var o=rt.P(p); v=v?1:0; rt.pre(); if(o.mode!==1){ if(o.mode===-1||o.mode===0||o.mode===2){ rt.note('D'+p+' pini OUTPUT qilinmagan: pinMode('+p+', OUTPUT) yozing.'); o.pull=v; return; } } o.pwm=-1; if(o.out!==v){ o.out=v; rt.pinChange(p,v); } };
-A.digitalRead=function(p){ chkPin(p,'digitalRead'); var o=rt.P(p); if(o.mode===1) return o.out; if(o.inp!=null) return o.inp; if(o.mode===2) return 1; if(o.idle!=null) return o.idle; if(o.mode===-1) rt.note('D'+p+' uchun pinMode() yozilmagan.'); return 0; };
+A.digitalWrite=function(p,v){ chkPin(p,'digitalWrite'); var o=rt.P(p); v=v?1:0; rt.pre(); if(o.mode!==1){ if(o.mode===-1||o.mode===0||o.mode===2){ rt.note('D'+p+' 引脚未设为 OUTPUT：pinMode('+p+', OUTPUT)——请写上。'); o.pull=v; return; } } o.pwm=-1; if(o.out!==v){ o.out=v; rt.pinChange(p,v); } };
+A.digitalRead=function(p){ chkPin(p,'digitalRead'); var o=rt.P(p); if(o.mode===1) return o.out; if(o.inp!=null) return o.inp; if(o.mode===2) return 1; if(o.idle!=null) return o.idle; if(o.mode===-1) rt.note('D'+p+' ：没有为它写pinMode()。'); return 0; };
 A.analogReadResolution=function(b){ rt.ares=b; };
 A.analogRead=function(p){ chkPin(p,'analogRead'); if(!isEsp&&p>=0&&p<=5) p+=14; var o=rt.P(p); var v=o.ain!=null?o.ain:0; var max=isEsp?4095:1023; if(rt.ares) max=(1<<rt.ares)-1; return Math.max(0,Math.min(max,Math.round(v*max))); };
-A.analogWrite=function(p,v){ chkPin(p,'analogWrite'); var o=rt.P(p); v=Math.max(0,Math.min(255,Math.round(v))); if(o.mode!==1) rt.note('analogWrite('+p+'): pinMode('+p+'， OUTPUT） 建议使用.'); o.mode=1; if(!isEsp&&[3,5,6,9,10,11].indexOf(p)<0){ rt.note('Arduino Uno’da D'+p+' 不是PWM引脚 （PWM： 3， 5， 6， 9， 10， 11）  analogWrite只能提供0/1.'); A.digitalWrite(p,v>=128?1:0); return; } o.pwm=v; o.out=v>0?1:0; rt.pinChange(p,v>0?1:0); };
+A.analogWrite=function(p,v){ chkPin(p,'analogWrite'); var o=rt.P(p); v=Math.max(0,Math.min(255,Math.round(v))); if(o.mode!==1) rt.note('analogWrite('+p+'): pinMode('+p+', OUTPUT)建议写上。'); o.mode=1; if(!isEsp&&[3,5,6,9,10,11].indexOf(p)<0){ rt.note('在Arduino Uno上，D'+p+' 不是PWM引脚（PWM：3、5、6、9、10、11）——analogWrite只能给出0/1。'); A.digitalWrite(p,v>=128?1:0); return; } o.pwm=v; o.out=v>0?1:0; rt.pinChange(p,v>0?1:0); };
 A.delay=function(ms){ ms=+ms||0; if(ms<0) ms=0; rt.t+=ms; return rt.sync(); };
 A.delayMicroseconds=function(us){ rt.t+=(+us||0)/1000; return rt.sync(); };
 A.millis=function(){ return Math.floor(rt.t); };
 A.micros=function(){ return Math.floor(rt.t*1000); };
-A.map=function(x,a,b,c,d){ if(b===a) throw new RtErr('map(): diapazon nolga teng.'); return Math.trunc((x-a)*(d-c)/(b-a))+c; };
+A.map=function(x,a,b,c,d){ if(b===a) throw new RtErr('map()：范围为零。'); return Math.trunc((x-a)*(d-c)/(b-a))+c; };
 A.constrain=function(x,a,b){ return x<a?a:x>b?b:x; };
 A.min=function(a,b){return a<b?a:b;}; A.max=function(a,b){return a>b?a:b;}; A.abs=function(a){return a<0?-a:a;}; A.sq=function(a){return a*a;};
 ['sqrt','pow','sin','cos','tan','atan','atan2','log','log10','exp','round','floor','ceil'].forEach(function(n){ A[n]=Math[n]; }); A.fabs=Math.abs;
@@ -964,7 +964,7 @@ A.shiftIn=function(){ return 0; };
 A.bitRead=function(x,n){ return (x>>n)&1; }; A.bitSet=function(x,n){ return x|(1<<n); }; A.bitClear=function(x,n){ return x&~(1<<n); }; A.bitWrite=function(x,n,b){ return b?(x|(1<<n)):(x&~(1<<n)); }; A.bit=function(n){ return 1<<n; };
 A.lowByte=function(x){ return x&255; }; A.highByte=function(x){ return (x>>8)&255; };
 A.isDigit=function(c){ return c>=48&&c<=57; }; A.isAlpha=function(c){ return (c>=65&&c<=90)||(c>=97&&c<=122); }; A.isSpace=function(c){ return c===32||(c>=9&&c<=13); };
-A.__g=function(){ rt.t+=0.004; rt.gn++; if(rt.fast&&rt.gn>4e6) return Promise.reject(new RtErr('无限循环：没有结束的while/for循环')); if((rt.gn&1023)===0) return rt.sync(); return Promise.resolve(); };
+A.__g=function(){ rt.t+=0.004; rt.gn++; if(rt.fast&&rt.gn>4e6) return Promise.reject(new RtErr('死循环：while/for循环无法结束。')); if((rt.gn&1023)===0) return rt.sync(); return Promise.resolve(); };
 A.__int=function(x){ if(typeof x==='string') return parseInt(x,10)||0; return Math.trunc(Number(x))||0; };
 A.__i16=function(x){ x=(Math.trunc(Number(x))||0)&0xFFFF; return x>32767?x-65536:x; };
 A.__byte=function(x){ return (Math.trunc(Number(x))||0)&255; };
@@ -973,15 +973,15 @@ A.__chr=function(x){ return typeof x==='string'?x:String.fromCharCode(x&255); };
 A.__bool=function(x){ return !!x; };
 A.__fp=function(x){ return (typeof x==='number')?{__f:x,valueOf:function(){return x;},toString:function(){return x.toFixed(2);}}:x; };
 A.__S=function(x,d){ if(x&&x.__f!=null) return d!=null?fmtNum(x.__f,d,true):x.__f.toFixed(2); if(typeof x==='number') return d!=null?fmtNum(x,d):fmtNum(x); if(typeof x==='boolean') return x?'1':'0'; return x==null?'':String(x); };
-A.__idiv=function(a,b){ if(a&&a.__f!=null) a=a.__f; if(b&&b.__f!=null) b=b.__f; if(b===0||b===false) throw new RtErr('由零除法'); var q=a/b; return (Number.isInteger(a)&&Number.isInteger(b))?Math.trunc(q):q; };
-A.__arr=function(d,f){ function mk(k){ var n=d[k]|0; if(n<=0||n>10000) throw new RtErr('错误的数组大小： '+d[k]); var a=new Array(n); for(var i=0;i<n;i++) a[i]=k+1<d.length?mk(k+1):f; return a; } return mk(0); };
+A.__idiv=function(a,b){ if(a&&a.__f!=null) a=a.__f; if(b&&b.__f!=null) b=b.__f; if(b===0||b===false) throw new RtErr('除以零（division by zero）。'); var q=a/b; return (Number.isInteger(a)&&Number.isInteger(b))?Math.trunc(q):q; };
+A.__arr=function(d,f){ function mk(k){ var n=d[k]|0; if(n<=0||n>10000) throw new RtErr('数组大小错误： '+d[k]); var a=new Array(n); for(var i=0;i<n;i++) a[i]=k+1<d.length?mk(k+1):f; return a; } return mk(0); };
 A.__sizeof=function(x,es){ function cnt(a){ return Array.isArray(a)?a.length*(a.length?cnt(a[0]):0):1; } if(typeof x==='string') return x.length+1; return Array.isArray(x)?cnt(x)*es:es; };
 // Serial
 function sp(v,a){ return fmtNum(v,a); }
 A.Serial={
 begin:function(b){ rt.baud=b; }, end:function(){},
-print:function(v,a){ if(!rt.baud) rt.note('Serial.begin() chaqirilmagan — Serial Monitor’da hech narsa ko‘rinmaydi.'); else rt.out(sp(v,a)); return 1; },
-println:function(v,a){ if(!rt.baud){ rt.note('Serial.begin() chaqirilmagan — Serial Monitor’da hech narsa ko‘rinmaydi.'); return 1; } rt.out((v===undefined?'':sp(v,a))+'\n'); return 1; },
+print:function(v,a){ if(!rt.baud) rt.note('未调用Serial.begin()——Serial Monitor中不会显示任何内容。'); else rt.out(sp(v,a)); return 1; },
+println:function(v,a){ if(!rt.baud){ rt.note('未调用Serial.begin()——Serial Monitor中不会显示任何内容。'); return 1; } rt.out((v===undefined?'':sp(v,a))+'\n'); return 1; },
 write:function(v){ if(!rt.baud) return 0; rt.out(typeof v==='string'?v:String.fromCharCode(v&255)); return 1; },
 available:function(){ return rt.sin.length; },
 read:function(){ if(!rt.sin.length) return -1; var c=rt.sin.charCodeAt(0); rt.sin=rt.sin.slice(1); return c; },
@@ -996,8 +996,8 @@ flush:function(){}, setTimeout:function(){}
 var tx=null, rxb=[];
 A.Wire={
 begin:function(){ rt.wireOn=true; }, setClock:function(f){ rt.i2cClk=f; },
-beginTransmission:function(a){ if(!rt.wireOn) rt.note('Wire.begin() chaqirilmagan.'); tx={addr:a,data:[]}; },
-write:function(b){ if(!tx){ rt.note('Wire.write() — avval Wire.beginTransmission(manzil) chaqiring.'); return 0; } if(typeof b==='string'){ for(var i=0;i<b.length;i++) tx.data.push(b.charCodeAt(i)&255); return b.length; } if(Array.isArray(b)){ var n=arguments[1]!=null?arguments[1]:b.length; for(var i=0;i<n;i++) tx.data.push(b[i]&255); return n; } tx.data.push(b&255); return 1; },
+beginTransmission:function(a){ if(!rt.wireOn) rt.note('未调用 Wire.begin()。'); tx={addr:a,data:[]}; },
+write:function(b){ if(!tx){ rt.note('Wire.write()——请先调用 Wire.beginTransmission(地址)。'); return 0; } if(typeof b==='string'){ for(var i=0;i<b.length;i++) tx.data.push(b.charCodeAt(i)&255); return b.length; } if(Array.isArray(b)){ var n=arguments[1]!=null?arguments[1]:b.length; for(var i=0;i<n;i++) tx.data.push(b[i]&255); return n; } tx.data.push(b&255); return 1; },
 endTransmission:function(){ if(!tx) return 4; var d=rt.i2c[tx.addr]; var ack=!!d; rt.i2cLog.push({t:rt.t,addr:tx.addr,rw:0,data:tx.data.slice(),ack:ack}); if(rt.i2cLog.length>500) rt.i2cLog.shift(); rt.t+=(tx.data.length+1)*0.09; if(d&&d.write&&tx.data.length) d.write(tx.data,rt); tx=null; return ack?0:2; },
 requestFrom:function(a,n){ n=n|0; var d=rt.i2c[a]; rxb=[]; if(d&&d.read){ rxb=d.read(n,rt).slice(0,n); } rt.i2cLog.push({t:rt.t,addr:a,rw:1,data:rxb.slice(),ack:!!d}); if(rt.i2cLog.length>500) rt.i2cLog.shift(); rt.t+=(n+1)*0.09; return rxb.length; },
 available:function(){ return rxb.length; },
@@ -1010,10 +1010,10 @@ A.SPI={
 begin:function(){ rt.spiOn=true; var ss=isEsp?5:10; if(rt.P(ss).mode!==1) rt.P(ss).mode=1; },
 end:function(){}, beginTransaction:function(s){ if(s) spiSet=s; }, endTransaction:function(){},
 setBitOrder:function(o){ spiSet.order=o; }, setDataMode:function(m){ spiSet.mode=m; }, setClockDivider:function(){},
-transfer:function(b){ if(!rt.spiOn) rt.note('SPI.begin() chaqirilmagan.'); b&=255; var miso=0xFF; for(var i=0;i<rt.parts.length;i++){ var pt=rt.parts[i]; if(pt.onSpi){ var r=pt.onSpi(b,rt,spiSet); if(r!=null) miso=r; } } rt.spiLog.push({t:rt.t,mosi:b,miso:miso,mode:spiSet.mode,order:spiSet.order}); if(rt.spiLog.length>2000) rt.spiLog.shift(); rt.t+=8/(spiSet.clk||4e6)*1000; return miso; },
+transfer:function(b){ if(!rt.spiOn) rt.note('未调用 SPI.begin()。'); b&=255; var miso=0xFF; for(var i=0;i<rt.parts.length;i++){ var pt=rt.parts[i]; if(pt.onSpi){ var r=pt.onSpi(b,rt,spiSet); if(r!=null) miso=r; } } rt.spiLog.push({t:rt.t,mosi:b,miso:miso,mode:spiSet.mode,order:spiSet.order}); if(rt.spiLog.length>2000) rt.spiLog.shift(); rt.t+=8/(spiSet.clk||4e6)*1000; return miso; },
 transfer16:function(w){ var h=A.SPI.transfer((w>>8)&255), l=A.SPI.transfer(w&255); return (h<<8)|l; }
 };
-A.__new=function(cls){ var args=Array.prototype.slice.call(arguments,1); var f=rt.classes[cls]||CLASSF[cls]; if(!f) throw new RtErr(cls+' 在这个模拟器中没有.'); return f(rt,args,A); };
+A.__new=function(cls){ var args=Array.prototype.slice.call(arguments,1); var f=rt.classes[cls]||CLASSF[cls]; if(!f) throw new RtErr(cls+' 类在本模拟器中不存在。'); return f(rt,args,A); };
 return A;
 };
 function rev8(v){ var r=0; for(var i=0;i<8;i++) if(v&(1<<i)) r|=1<<(7-i); return r; }
@@ -1031,9 +1031,9 @@ function circ(x0,y0,r,c,fill){ for(var y=-r;y<=r;y++) for(var x=-r;x<=r;x++){ va
 function tri(x0,y0,x1,y1,x2,y2,c,fill){ if(!fill){ line(x0,y0,x1,y1,c); line(x1,y1,x2,y2,c); line(x2,y2,x0,y0,c); return; } var minY=Math.min(y0,y1,y2),maxY=Math.max(y0,y1,y2); for(var y=minY;y<=maxY;y++){ var xs=[]; [[x0,y0,x1,y1],[x1,y1,x2,y2],[x2,y2,x0,y0]].forEach(function(e){ var ya=e[1],yb=e[3]; if((y>=Math.min(ya,yb))&&(y<=Math.max(ya,yb))&&ya!==yb) xs.push(e[0]+(y-ya)*(e[2]-e[0])/(yb-ya)); }); if(xs.length>=2){ var a1=Math.min.apply(null,xs),b1=Math.max.apply(null,xs); hl(Math.round(a1),y,Math.round(b1)-Math.round(a1)+1,c); } } }
 function ch(c){ if(c===10){ st.x=0; st.y+=8*st.sz; return; } if(c===13) return; if(st.wrap&&st.x+6*st.sz>W){ st.x=0; st.y+=8*st.sz; } var g=glyph(c>126?63:c); for(var cx=0;cx<6;cx++){ var col=cx<5?g[cx]:0; for(var cy=0;cy<8;cy++){ var on=(col>>cy)&1; if(on||st.bg>=0){ var cc=on?st.fg:st.bg; for(var a1=0;a1<st.sz;a1++) for(var b1=0;b1<st.sz;b1++) px(st.x+cx*st.sz+a1,st.y+cy*st.sz+b1,cc); } } } st.x+=6*st.sz; }
 function txt(v,a){ var s=fmtNum(v,a); if(p) p.texts.push({x:st.x,y:st.y,sz:st.sz,s:s}); for(var i=0;i<s.length;i++) ch(s.charCodeAt(i)); return s.length; }
-function splash(){ fb.fill(0); var sx=st.x,sy=st.y,sz=st.sz; st.sz=2; st.x=16; st.y=20; var s='ADAFRUIT'; for(var i=0;i<s.length;i++) ch(s.charCodeAt(i)); st.sz=1; st.x=28; st.y=44; s='splash ekran'; for(var i=0;i<s.length;i++) ch(s.charCodeAt(i)); for(var x=0;x<W;x++){ px(x,0,1); px(x,H-1,1); } st.x=sx; st.y=sy; st.sz=sz; }
+function splash(){ fb.fill(0); var sx=st.x,sy=st.y,sz=st.sz; st.sz=2; st.x=16; st.y=20; var s='ADAFRUIT'; for(var i=0;i<s.length;i++) ch(s.charCodeAt(i)); st.sz=1; st.x=28; st.y=44; s='启动画面'; for(var i=0;i<s.length;i++) ch(s.charCodeAt(i)); for(var x=0;x<W;x++){ px(x,0,1); px(x,H-1,1); } st.x=sx; st.y=sy; st.sz=sz; }
 return {
-begin:function(vcc,addr){ addr=addr==null?0x3C:addr; p=findPart(rt,'oled',function(q){return q.cfg.addr===addr;}); rt.t+=5; if(!p){ var q=findPart(rt,'oled'); rt.note('OLED: '+hex2(addr)+' 地址没有显示'+(q?' (sxemadagi OLED manzili '+hex2(q.cfg.addr)+')':'')+' — begin() false qaytardi.'); return false; } st.ok=true; p.api=true; splash(); p.texts=[]; return true; },
+begin:function(vcc,addr){ addr=addr==null?0x3C:addr; p=findPart(rt,'oled',function(q){return q.cfg.addr===addr;}); rt.t+=5; if(!p){ var q=findPart(rt,'oled'); rt.note('OLED: '+hex2(addr)+' 地址处没有显示屏'+(q?' （电路图中 OLED 的地址 '+hex2(q.cfg.addr)+')':'')+' ——begin() 返回 false。'); return false; } st.ok=true; p.api=true; splash(); p.texts=[]; return true; },
 clearDisplay:function(){ fb.fill(0); if(p) p.texts=[]; }, display:function(){ if(!p) return; p.shown.set(fb); p.flips++; p.dirty=1; rt.t+=W*H/8*0.0025*10; },
 drawPixel:function(x,y,c){ px(x,y,c); }, getPixel:function(x,y){ return (x>=0&&y>=0&&x<W&&y<H)?fb[y*W+x]:0; },
 drawLine:function(a,b,c,d,e){ line(a,b,c,d,e); }, drawFastHLine:function(x,y,w,c){ hl(x,y,w,c); }, drawFastVLine:function(x,y,h,c){ vl(x,y,h,c); },
@@ -1059,7 +1059,7 @@ me.render=function(rt){ var o=rt.pins[cfg.pin], v=0; if(o&&o.mode===1){ v=o.pwm>
 me.val=function(rt){ var o=rt.pins[cfg.pin]; return o&&o.mode===1?(o.pwm>=0?o.pwm/255:o.out):0; };
 return me; };
 PARTS.btn=function(cfg){ var me={type:'btn',cfg:cfg}; var pull=cfg.pull||'up';
-me.el=svgEl('<div class="ap-part ap-btn"><button type="button" class="ap-push" aria-label="'+esc(cfg.label||'Tugma')+'"><i></i></button><span>'+esc(cfg.label||('Tugma D'+cfg.pin))+'</span></div>');
+me.el=svgEl('<div class="ap-part ap-btn"><button type="button" class="ap-push" aria-label="'+esc(cfg.label||'按钮')+'"><i></i></button><span>'+esc(cfg.label||('按钮 D'+cfg.pin))+'</span></div>');
 var b=me.el.querySelector('button'); me.rt=null;
 function set(d){ if(!me.rt) return; var o=me.rt.P(cfg.pin); o.inp=d?(pull==='up'?0:1):null; o.idle=pull==='down'?0:null; b.classList.toggle('on',!!d); me.rt.pinChange(cfg.pin,'in'); }
 b.addEventListener('pointerdown',function(e){ e.preventDefault(); set(true); }); ['pointerup','pointerleave','pointercancel'].forEach(function(ev){ b.addEventListener(ev,function(){ if(b.classList.contains('on')) set(false); }); });
@@ -1100,10 +1100,10 @@ function boardSvg(board,used){
 if(board==='esp32'){ var pins=used&&used.length?used:[2,4,5,13,14,18,19,21,22,23,25,26,27,32,33]; var w=40+pins.length*30; var h='<svg viewBox="0 0 '+w+' 96"><rect x="1" y="1" width="'+(w-2)+'" height="94" rx="8" fill="#1c1c22" stroke="#3a3a48"/><rect x="'+(w/2-40)+'" y="30" width="80" height="40" rx="3" fill="#b8bcc4"/><text x="'+(w/2)+'" y="54" font-size="10" text-anchor="middle" fill="#222" font-family="monospace">ESP32-WROOM</text>';
 pins.forEach(function(p,i){ h+='<rect class="pn" data-p="'+p+'" x="'+(24+i*30)+'" y="8" width="16" height="12" rx="2"/><text x="'+(32+i*30)+'" y="30" font-size="8" text-anchor="middle" fill="#c9d2dc" font-family="monospace">'+p+'</text>'; });
 return h+'<circle class="ld" cx="16" cy="80" r="4"/><text x="24" y="84" font-size="8" fill="#9aa" font-family="monospace">GPIO2</text><text x="'+(w-10)+'" y="88" font-size="9" fill="#9aa" text-anchor="end" font-family="monospace">ESP32 DevKit</text></svg>'; }
-var h='<svg viewBox="0 0 520 120"><rect x="1" y="1" width="518" height="118" rx="10" fill="#0e5a6b" stroke="#2b8ca0"/><rect x="0" y="44" width="34" height="34" fill="#9aa3ad"/><rect x="0" y="86" width="26" height="24" fill="#222"/><text x="300" y="70" font-size="18" fill="#cfeff5" font-family="Space Grotesk,sans-serif" font-weight="700">一个是Arduino</text><text x="300" y="86" font-size="9" fill="#9fd6e0" font-family="monospace">ATmega328P · 16 MHz 的时间</text><rect x="190" y="56" width="90" height="26" rx="2" fill="#1a1a1a"/>';
+var h='<svg viewBox="0 0 520 120"><rect x="1" y="1" width="518" height="118" rx="10" fill="#0e5a6b" stroke="#2b8ca0"/><rect x="0" y="44" width="34" height="34" fill="#9aa3ad"/><rect x="0" y="86" width="26" height="24" fill="#222"/><text x="300" y="70" font-size="18" fill="#cfeff5" font-family="Space Grotesk,sans-serif" font-weight="700">ARDUINO UNO</text><text x="300" y="86" font-size="9" fill="#9fd6e0" font-family="monospace">ATmega328P · 16 MHz</text><rect x="190" y="56" width="90" height="26" rx="2" fill="#1a1a1a"/>';
 for(var d=13;d>=0;d--){ var x=150+(13-d)*25; h+='<rect class="pn" data-p="'+d+'" x="'+x+'" y="8" width="14" height="12" rx="2"/><text x="'+(x+7)+'" y="31" font-size="8.5" text-anchor="middle" fill="#cfeff5" font-family="monospace">'+([3,5,6,9,10,11].indexOf(d)>=0?'~':'')+d+'</text>'; }
 for(var a=0;a<6;a++){ var x=360+a*25; h+='<rect class="pn" data-p="'+(14+a)+'" x="'+x+'" y="100" width="14" height="12" rx="2"/><text x="'+(x+7)+'" y="96" font-size="8.5" text-anchor="middle" fill="#cfeff5" font-family="monospace">A'+a+'</text>'; }
-h+='<text x="200" y="108" font-size="8.5" fill="#cfeff5" font-family="monospace">5V GND 的</text><circle class="ld" cx="120" cy="40" r="4"/><text x="104" y="43" font-size="8" fill="#cfeff5" font-family="monospace">标签：</text><circle class="tx" cx="120" cy="54" r="4"/><text x="98" y="57" font-size="8" fill="#cfeff5" font-family="monospace">TX</text><circle cx="120" cy="68" r="4" fill="#4ADE80"/><text x="98" y="71" font-size="8" fill="#cfeff5" font-family="monospace">ON</text>';
+h+='<text x="200" y="108" font-size="8.5" fill="#cfeff5" font-family="monospace">5V GND</text><circle class="ld" cx="120" cy="40" r="4"/><text x="104" y="43" font-size="8" fill="#cfeff5" font-family="monospace">L</text><circle class="tx" cx="120" cy="54" r="4"/><text x="98" y="57" font-size="8" fill="#cfeff5" font-family="monospace">TX</text><circle cx="120" cy="68" r="4" fill="#4ADE80"/><text x="98" y="71" font-size="8" fill="#cfeff5" font-family="monospace">ON</text>';
 return h+'</svg>'; }
 function mount(id,cfg){
 css(); var root=typeof id==='string'?document.getElementById(id):id; if(!root) return;
@@ -1112,9 +1112,9 @@ var code0=(kodS?kodS.textContent:'').replace(/^\s*\n/,'').replace(/\s+$/,'')+'\n
 var key='mk26:'+(root.id||'ard'); var saved=null; try{ saved=localStorage.getItem(key); }catch(e){}
 var rt=new Runtime(cfg.board); if(cfg.classes) for(var k in cfg.classes) rt.classes[k]=cfg.classes[k];
 root.classList.add('ard');
-var html='<div class="a-head"><span class="a-badge">'+(cfg.badge||(cfg.board==='esp32'?'ESP32 simulyatori':'Arduino simulyatori'))+'</span><span class="a-title">'+(cfg.title||'')+'</span></div>'+(cfg.desc?'<p class="a-desc">'+cfg.desc+'</p>':'')+
-'<div class="a-grid"><div><textarea spellcheck="false" aria-label="Arduino kodi" rows="'+(cfg.rows||16)+'"></textarea></div><div class="a-hw">'+(cfg.noBoard?'':'<div class="a-board">'+boardSvg(cfg.board,cfg.espPins)+'</div>')+'<div class="a-parts"></div>'+(cfg.serial===false?'':'<div class="a-ser"><div class="a-sh">:ik-terminal: Serial Monitor <span class="a-baud"></span><button type="button" class="btn sm a-clr" style="margin-left:auto;padding:2px 8px">Tozalash</button></div><pre></pre>'+(cfg.serialIn?'<div class="a-sin"><input type="text" placeholder="Plataga yuboriladigan matn…" aria-label="Serial kiritish"><button type="button" class="btn sm a-send">Yuborish</button></div>':'')+'</div>')+'</div></div>'+
-'<div class="a-bar"><button type="button" class="btn sm primary a-run">:ik-ijro: Ishga tushirish</button><button type="button" class="btn sm a-stop" disabled>:ik-toxta: To‘xtatish</button>'+(cfg.tests?'<button type="button" class="btn sm a-chk">:ik-tekshir: Tekshirish</button>':'')+(yS?'<button type="button" class="btn sm a-sol">:ik-yechim: Yechim</button>':'')+'<button type="button" class="btn sm a-rst">:ik-takror: Asl kod</button><span class="a-time"></span></div><div class="a-notes"></div><div class="a-st">Kodni o‘zgartiring va «Ishga tushirish» tugmasini bosing.</div><div class="a-tests"></div>';
+var html='<div class="a-head"><span class="a-badge">'+(cfg.badge||(cfg.board==='esp32'?'ESP32 模拟器':'Arduino 模拟器'))+'</span><span class="a-title">'+(cfg.title||'')+'</span></div>'+(cfg.desc?'<p class="a-desc">'+cfg.desc+'</p>':'')+
+'<div class="a-grid"><div><textarea spellcheck="false" aria-label="Arduino kodi" rows="'+(cfg.rows||16)+'"></textarea></div><div class="a-hw">'+(cfg.noBoard?'':'<div class="a-board">'+boardSvg(cfg.board,cfg.espPins)+'</div>')+'<div class="a-parts"></div>'+(cfg.serial===false?'':'<div class="a-ser"><div class="a-sh">:ik-terminal: Serial Monitor <span class="a-baud"></span><button type="button" class="btn sm a-clr" style="margin-left:auto;padding:2px 8px">清空</button></div><pre></pre>'+(cfg.serialIn?'<div class="a-sin"><input type="text" placeholder="Plataga yuboriladigan matn…" aria-label="Serial kiritish"><button type="button" class="btn sm a-send">发送</button></div>':'')+'</div>')+'</div></div>'+
+'<div class="a-bar"><button type="button" class="btn sm primary a-run">:ik-ijro: 运行</button><button type="button" class="btn sm a-stop" disabled>:ik-toxta: 停止</button>'+(cfg.tests?'<button type="button" class="btn sm a-chk">:ik-tekshir: 检查</button>':'')+(yS?'<button type="button" class="btn sm a-sol">:ik-yechim: 答案</button>':'')+'<button type="button" class="btn sm a-rst">:ik-takror: 原始代码</button><span class="a-time"></span></div><div class="a-notes"></div><div class="a-st">修改代码后按“运行”。</div><div class="a-tests"></div>';
 var kods=Array.prototype.slice.call(root.querySelectorAll('script'));
 root.innerHTML=html; kods.forEach(function(s){ root.appendChild(s); });
 var ta=root.querySelector('textarea'); ta.value=saved||code0;
@@ -1131,18 +1131,18 @@ if(pre){ var s=rt.ser; if(pre.textContent.length!==s.length){ pre.textContent=s.
 tm.textContent='millis() = '+Math.floor(rt.t); if(cfg.onRender) cfg.onRender(rt,api); }
 function loopRender(){ render(); if(running) raf=requestAnimationFrame(loopRender); }
 function errMsg(e,js){
-if(e instanceof CErr) return ':ik-xato: <b>Kompilyatsiya xatosi'+(e.line?' ('+e.line+'-qator)':'')+':</b> '+esc(e.msg);
+if(e instanceof CErr) return ':ik-xato: <b>编译错误'+(e.line?' ('+e.line+'号行）':'')+':</b> '+esc(e.msg);
 var m=String(e&&e.message||e), ln='';
-var mm=/<anonymous>:(\d+):/.exec(e&&e.stack||''); if(mm&&LINEOFF!=null){ var L=+mm[1]-LINEOFF-USER_OFF; if(L>0) ln=' ('+L+'-qator)'; }
-if(e instanceof RtErr) return ':ik-xato: <b>Ishlash vaqtidagi xato'+ln+':</b> '+esc(e.msg);
+var mm=/<anonymous>:(\d+):/.exec(e&&e.stack||''); if(mm&&LINEOFF!=null){ var L=+mm[1]-LINEOFF-USER_OFF; if(L>0) ln=' ('+L+'号行）'; }
+if(e instanceof RtErr) return ':ik-xato: <b>运行时错误'+ln+':</b> '+esc(e.msg);
 var r;
-if((r=/^(\w+) is not defined/.exec(m))) return ':ik-xato: <b>Xato'+ln+':</b> «'+esc(r[1])+'未公布. 请检查名称 （大小写不同） 或声明变量. 这个模拟器支持 Arduino 的基本功能和课堂图书馆.';
-if((r=/(\S+) is not a function/.exec(m))) return ':ik-xato: <b>Xato'+ln+':</b> «'+esc(r[1])+'不是函数/方法，或者它不在模拟器中.';
-if(/Cannot read prop|undefined \(reading/.test(m)) return ':ik-xato: <b>Xato'+ln+':</b> mavjud bo‘lmagan qiymatga murojaat (massiv chegarasidan chiqish yoki obyekt yaratilmagan bo‘lishi mumkin).';
-if(/already been declared/.test(m)) return ':ik-xato: <b>Kompilyatsiya xatosi:</b> bitta nom ikki marta e’lon qilingan: '+esc(m.replace(/^Identifier /,'').replace(/ has already been declared/,''));
-if(e instanceof SyntaxError) return ':ik-xato: <b>Sintaksis xatosi:</b> kod tuzilishini tekshiring (qavslar, «;», operatorlar, funksiya sarlavhasi). Tafsilot: '+esc(m);
-if(/Assignment to constant/.test(m)) return ':ik-xato: <b>Xato'+ln+':</b> const o‘zgaruvchi qiymatini o‘zgartirib bo‘lmaydi.';
-return ':ik-xato: <b>Xato'+ln+':</b> '+esc(m);
+if((r=/^(\w+) is not defined/.exec(m))) return ':ik-xato: <b>错误'+ln+':</b> «'+esc(r[1])+'”未声明。请检查名称（区分大小写）或声明该变量。本模拟器支持Arduino的基本函数和本课用到的库。';
+if((r=/(\S+) is not a function/.exec(m))) return ':ik-xato: <b>错误'+ln+':</b> «'+esc(r[1])+'”不是函数/方法，或本模拟器中不存在。';
+if(/Cannot read prop|undefined \(reading/.test(m)) return ':ik-xato: <b>错误'+ln+'：</b>访问了不存在的值（可能数组越界，或对象尚未创建）。';
+if(/already been declared/.test(m)) return ':ik-xato: <b>编译错误：</b>同一名称声明了两次： '+esc(m.replace(/^Identifier /,'').replace(/ has already been declared/,''));
+if(e instanceof SyntaxError) return ':ik-xato: <b>语法错误：</b>请检查代码结构（括号、“;”、运算符、函数头）。详情： '+esc(m);
+if(/Assignment to constant/.test(m)) return ':ik-xato: <b>错误'+ln+'：</b>const变量的值不能修改。';
+return ':ik-xato: <b>错误'+ln+':</b> '+esc(m);
 }
 var USER_OFF=3;
 async function exec(fast,tEnd,scen){
@@ -1160,28 +1160,28 @@ while(true){ rt.gn=0; await fns.loop(); rt.t+=0.01; n++; if(fast&&rt.t>=rt.tEnd)
 async function run(){
 if(running) stop(); var myRt=rt;
 running=true; root.querySelector('.a-run').disabled=true; root.querySelector('.a-stop').disabled=false; tests.innerHTML='';
-status(':ik-ijro: Ishlamoqda… (kod real vaqtda bajariladi; tugma, slayderlar bilan o‘zaro ta’sir qiling)');
+status(':ik-ijro: 运行中……（代码实时执行，可用按钮和滑块交互）');
 raf=requestAnimationFrame(loopRender);
-try{ await exec(false); status(':ik-ok: Dastur tugadi.','ok'); }
-catch(e){ if(e===STOP) status('To‘xtatildi. millis() = '+Math.floor(rt.t)+' ms.'); else { status(errMsg(e),'err'); if(!(e instanceof CErr||e instanceof RtErr||e instanceof SyntaxError||e instanceof ReferenceError||e instanceof TypeError)) console.error(e); } }
+try{ await exec(false); status(':ik-ok: 程序结束。','ok'); }
+catch(e){ if(e===STOP) status('已停止。millis() = '+Math.floor(rt.t)+' ms.'); else { status(errMsg(e),'err'); if(!(e instanceof CErr||e instanceof RtErr||e instanceof SyntaxError||e instanceof ReferenceError||e instanceof TypeError)) console.error(e); } }
 running=false; root.querySelector('.a-run').disabled=false; root.querySelector('.a-stop').disabled=true; cancelAnimationFrame(raf); render();
 }
 function stop(){ rt.stopped=true; }
 async function check(){
 if(running){ stop(); await new Promise(function(r){ setTimeout(r,60); }); }
-var T=cfg.tests||[], ok=0, h=''; root.querySelector('.a-chk').disabled=true; status(':ik-kutish: Tekshirilmoqda (virtual vaqtda tez ishga tushiriladi)…'); tests.innerHTML='';
+var T=cfg.tests||[], ok=0, h=''; root.querySelector('.a-chk').disabled=true; status(':ik-kutish: 正在检查（在虚拟时间中快速运行）……'); tests.innerHTML='';
 for(var i=0;i<T.length;i++){
 var t=T[i], res;
 try{ if(t.pre) t.pre(api); await exec(true,t.ms||3000,t.scen); res=t.check(api); }
-catch(e){ if(e===DONE){ try{ res=t.check(api); }catch(e2){ res='Tekshiruvda xato: '+e2.message; } } else { res=errMsg(e).replace(/:ik-xato: /,''); } }
+catch(e){ if(e===DONE){ try{ res=t.check(api); }catch(e2){ res='检查出错： '+e2.message; } } else { res=errMsg(e).replace(/:ik-xato: /,''); } }
 render();
 if(typeof res!=="string"&&res){ ok++; h+='<div class="p">✓ '+esc(t.nom)+'</div>'; } else h+='<div class="f">✗ '+esc(t.nom)+(typeof res==='string'?' — '+res:'')+'</div>';
 tests.innerHTML=h;
 }
 root.querySelector('.a-chk').disabled=false;
-if(ok===T.length){ status(':ik-tabrik: Barcha talablar bajarildi! '+(cfg.xp?'<span class="xp">+'+cfg.xp+' XP</span>':''),'ok'); }
-else status(':ik-ogoh: '+ok+'/'+T.length+' 已完成.请阅读邮件，修复代码并重新检查.','err');
-try{ if(window.KG&&window.KG.setScore) window.KG.setScore('ard-'+(root.id||''),ok,T.length,cfg.title?String(cfg.title).replace(/<[^>]+>/g,''):'Arduino topshiriq'); }catch(e){}
+if(ok===T.length){ status(':ik-tabrik: 所有要求均已满足！ '+(cfg.xp?'<span class="xp">+'+cfg.xp+' XP</span>':''),'ok'); }
+else status(':ik-ogoh: '+ok+'/'+T.length+' 项要求已满足。请阅读提示信息，修改代码后重新检查。','err');
+try{ if(window.KG&&window.KG.setScore) window.KG.setScore('ard-'+(root.id||''),ok,T.length,cfg.title?String(cfg.title).replace(/<[^>]+>/g,''):'Arduino 任务'); }catch(e){}
 }
 var api={ rt:rt, get t(){ return rt.t; }, get ser(){ return rt.ser; }, part:function(type,i){ var c=0; for(var k=0;k<rt.parts.length;k++){ if(rt.parts[k].type===type){ if(c===(i||0)) return rt.parts[k]; c++; } } return null; },
 lcd:function(r){ var p=api.part('lcd'); return p?p.text(r):''; }, pin:function(p){ var o=rt.pins[p]; return o?o.out:0; }, mode:function(p){ var o=rt.pins[p]; return o?o.mode:-1; }, pwm:function(p){ var o=rt.pins[p]; return o?o.pwm:-1; },
@@ -1190,9 +1190,9 @@ press:function(p,d){ var o=rt.P(p); var bt=null; rt.parts.forEach(function(q){ i
 analog:function(p,v){ rt.P(p).ain=v/1023; }, send:function(x){ rt.sin+=x; }, i2cLog:function(){ return rt.i2cLog; }, spiLog:function(){ return rt.spiLog; }, notes:function(){ return rt.notes; } };
 root.querySelector('.a-run').addEventListener('click',function(){ run(); });
 root.querySelector('.a-stop').addEventListener('click',stop);
-root.querySelector('.a-rst').addEventListener('click',function(){ if(confirm('将代码恢复到原始状态吗？ 您的更改将会被删除.')){ ta.value=code0; try{ localStorage.removeItem(key); }catch(e){} } });
+root.querySelector('.a-rst').addEventListener('click',function(){ if(confirm('恢复原始代码吗？你的修改将丢失。')){ ta.value=code0; try{ localStorage.removeItem(key); }catch(e){} } });
 var cb=root.querySelector('.a-chk'); if(cb) cb.addEventListener('click',check);
-var sb=root.querySelector('.a-sol'); if(sb) sb.addEventListener('click',function(){ if(confirm('试一下你自己！ 你还想看这个解决方案吗？ （代码会被更换）')){ ta.value=yS.textContent.replace(/^\s*\n/,'').replace(/\s+$/,'')+'\n'; try{ localStorage.setItem(key,ta.value); }catch(e){} } });
+var sb=root.querySelector('.a-sol'); if(sb) sb.addEventListener('click',function(){ if(confirm('请先自己尝试！仍要显示答案吗？（你的代码将被替换。）')){ ta.value=yS.textContent.replace(/^\s*\n/,'').replace(/\s+$/,'')+'\n'; try{ localStorage.setItem(key,ta.value); }catch(e){} } });
 var cl=root.querySelector('.a-clr'); if(cl) cl.addEventListener('click',function(){ rt.ser=''; if(pre) pre.textContent=''; });
 var snd=root.querySelector('.a-send'); if(snd){ var inp=root.querySelector('.a-sin input'); function send(){ rt.sin+=inp.value+'\n'; rt.out(''); inp.value=''; } snd.addEventListener('click',send); inp.addEventListener('keydown',function(e){ if(e.key==='Enter') send(); }); }
 attach(); render();
@@ -1206,14 +1206,14 @@ window[NS]={tokenize:tokenize,mount:mount,translate:translate,PARTS:PARTS,CLASSF
   <h2>关键术语</h2>
   <div class="w-flip" data-title="8 个术语"><script type="application/json">
   [
-   {"t":"Adafruit_SSD1306","d":"SSD1306 kontrolleri uchun kutubxona. Obyekt: <code>Adafruit_SSD1306 display(128, 64, &amp;Wire, -1);</code> (−1 — reset pini ishlatilmaydi)."},
-   {"t":"Adafruit GFX","d":"它的图形库包括线，图形，文本和位图函数.SSD1306从它继承了这些功能."},
-   {"t":"Koordinata tizimi","d":"(0, 0) — chap yuqori burchak; x: 0…127 o‘ngga, y: 0…63 pastga."},
-   {"t":"Kadr (frame)","d":"Ekranning bitta to‘liq tasviri: clearDisplay() → chizish → display()."},
-   {"t":"setTextSize(n)","d":"字体的尺寸： 1 → 6×8， 2 → 12×16， 3 → 18×24个像素每一个符号."},
-   {"t":"Progress-bar","d":"在轮矩形中 ，宽度与值成比例的填充矩形 （drawRect + fillRect）."},
-   {"t":"Bitmap","d":"图像的字节量：每行 （en + 7） / 8个字节，每个位一个像素， MSB在左边."},
-   {"t":"invertDisplay()","d":"整屏色调反向 （白黑） 不改变缓冲区，方便提醒."}
+   {"t":"Adafruit_SSD1306","d":"用于 SSD1306 控制器的库。对象：<code>Adafruit_SSD1306 display(128, 64, &amp;Wire, -1);</code>（−1 表示不使用复位引脚）。"},
+   {"t":"Adafruit GFX","d":"通用图形库：提供线条、图形、文字、位图函数。SSD1306 库继承自它。"},
+   {"t":"坐标系","d":"(0, 0) 是左上角；x：0…127 向右，y：0…63 向下。"},
+   {"t":"帧（frame）","d":"屏幕的一幅完整画面：clearDisplay() → 绘制 → display()。"},
+   {"t":"setTextSize(n)","d":"字号倍率：1 → 6×8，2 → 12×16，3 → 18×24 像素/字符。"},
+   {"t":"进度条（Progress bar）","d":"在矩形边框内画一个宽度与数值成比例的实心矩形（drawRect + fillRect）。"},
+   {"t":"位图（Bitmap）","d":"图片的字节数组：每行（宽 + 7）/ 8 字节，每位代表一个像素，MSB 在左。"},
+   {"t":"invertDisplay()","d":"整屏反色（白 ↔ 黑），不改动缓冲区——适合做警示。"}
   ]
   </script></div>
 </section>
@@ -1237,7 +1237,7 @@ window[NS]={tokenize:tokenize,mount:mount,translate:translate,PARTS:PARTS,CLASSF
   </tbody></table></div>
   <div class="callout warn"><span class="ct">注意</span><p>有些 OLED 模块的引脚顺序是 <b>VCC、GND、SCL、SDA</b>，另一些则是 <b>GND、VCC、SCL、SDA</b>。接线前请看清板上的丝印——电源接反可能烧坏模块。</p></div>
   <div class="w-order" data-title="执行步骤" data-desc="还原绘制一帧画面的顺序。"><script type="application/json">
-  ["display.begin(SSD1306_SWITCHCAPVCC, 0x3C) — bir marta, setup() da","display.clearDisplay() — buferni tozalash","文本设置：setTextSize，setTextColor和setCursor","绘制：打印，画直线，填写直线，画线...","display.display() — buferni ekranga yuborish"]
+  ["display.begin(SSD1306_SWITCHCAPVCC, 0x3C)——在 setup() 中调用一次","display.clearDisplay() — 清除缓冲区","文字参数：setTextSize、setTextColor、setCursor","绘制：print、drawRect、fillRect、drawLine……","display.display()——把缓冲区发送到屏幕"]
   </script></div>
 </section>
 
@@ -1280,10 +1280,10 @@ void loop() {
   delay(100);
 }</pre>
   <div class="w-tf" data-title="热身：4个要点"><script type="application/json">
-  [{"s":"字体尺寸为2的ADU是36个像素宽.","a":true,"e":"3 belgi × 12 piksel = 36."},
-   {"s":"fillRect(0, 0, 10, 10, SSD1306_WHITE) chap pastki burchakni bo‘yaydi.","a":false,"e":"(0, 0) — chap yuqori burchak; y pastga o‘sadi."},
-   {"s":"clearDisplay() ekranni darhol tozalaydi.","a":false,"e":"Faqat buferni tozalaydi; ekran display() dan keyin yangilanadi."},
-   {"s":"一个16x16位的文件需要32字节.","a":true,"e":"Har qator 2 bayt × 16 qator = 32 bayt."}]
+  [{"s":"字号 2 时单词“ADU”宽 36 像素。","a":true,"e":"3 个字符 × 12 像素 = 36。"},
+   {"s":"fillRect(0, 0, 10, 10, SSD1306_WHITE) 会填充左下角。","a":false,"e":"(0, 0) 是左上角；y 向下增大。"},
+   {"s":"clearDisplay() 立即清屏。","a":false,"e":"只清除缓冲区；屏幕要在 display() 之后才更新。"},
+   {"s":"16×16 位图需要 32 字节。","a":true,"e":"每行 2 字节 × 16 行 = 32 字节。"}]
   </script></div>
 </section>
 
@@ -1330,16 +1330,16 @@ void loop() {
   </div>
   <script>
   (function(){ var A=window.a13ARD; if(!A) return;
-    A.mount('a13-n',{title:'模板： 文本尺寸',rows:22,parts:[{t:'oled',addr:0x3C}],
-      tests:[{nom:'屏幕更新了 ， 有3个记录',ms:300,check:function(io){ var p=io.part('oled'); return (p.flips>0&&p.texts.length===3)||'display() yoki yozuvlar yetishmaydi'; }}]});
+    A.mount('a13-n',{title:'示例：文字大小',rows:22,parts:[{t:'oled',addr:0x3C}],
+      tests:[{nom:'屏幕已刷新，有 3 处文字',ms:300,check:function(io){ var p=io.part('oled'); return (p.flips>0&&p.texts.length===3)||'缺少 display() 或文字'; }}]});
   })();
   </script>
 
   <h3>测试：先预测，再验证</h3>
   <div class="w-trials" data-title="OLED 的秘密"><script type="application/json">
-  [{"t":"display() siz","task":"<p>Namunadan <code>display.display();</code> qatorini o‘chiring.</p>","predict":{"q":"屏幕上会发生什么？","o":["Hammasi chiqadi","没有 （或旧图像）","仅限第一个记录","Xato chiqadi"],"a":1},"result":"Ekran o‘zgarmaydi.","why":"绘图函数只能写入内存中的缓冲区.","more":"Real platada begin() dan keyin bufer Adafruit «splash» tasvirini saqlaydi — clearDisplay() siz display() qilsangiz, u ko‘rinadi."},
-   {"t":"Noto‘g‘ri manzil","task":"<p><code>0x3C</code> 时间： <code>0x3D</code> 把它换成一个</p>","predict":{"q":"Natija?","o":["Ekran ishlayveradi","begin() false qaytaradi, Serial’da «OLED topilmadi»","只有半屏幕工作","图像倒置"],"a":1},"result":"无法找到OLED，此程序将停止.","why":"在I2C中，一个设备只能响应它的地址.","more":"在某些模块上，可以通过移动背面的电阻来改变位置为0x3D."},
-   {"t":"如果文本是外部的","task":"<pre class=\"code\">display.setTextSize(2);\ndisplay.setCursor(100, 0);\ndisplay.print(\"ABC\");</pre>","predict":{"q":"ABC是什么意思？","o":["Kesilib qoladi","AB在上方，C在后面的行","屏幕从边缘退回，从左出发","Umuman chiqmaydi"],"a":1},"result":"自动排列 （wrap）：未包含的字符可以继续下一行.","why":"GFX’da setTextWrap(true) sukut bo‘yicha yoqilgan.","more":"setTextWrap(false) bilan belgilar chetdan kesiladi."}]
+  [{"t":"不调用 display()","task":"<p>删除示例中的 <code>display.display();</code> 这一行。</p>","predict":{"q":"屏幕上会出现什么？","o":["全部显示出来","什么都不显示（或旧画面）","只显示第一处文字","会报错"],"a":1},"result":"屏幕没有变化。","why":"绘图函数只写入 RAM 中的缓冲区。","more":"在真实电路板上，begin() 之后缓冲区里存着 Adafruit 的启动画面——不调用 clearDisplay() 就 display()，它会显示出来。"},
+   {"t":"地址错误","task":"把 <p><code>0x3C</code> 改为 <code>0x3D</code>。</p>","predict":{"q":"结果是什么？","o":["屏幕照常工作","begin() 返回 false，Serial 输出“OLED topilmadi”","只有半个屏幕工作","画面反色显示"],"a":1},"result":"输出“OLED topilmadi”，程序停止。","why":"I2C 总线上的设备只响应自己的地址。","more":"有些模块可以通过改焊背面的电阻把地址改为 0x3D。"},
+   {"t":"文字超出边缘时","task":"<pre class=\"code\">display.setTextSize(2);\ndisplay.setCursor(100, 0);\ndisplay.print(\"ABC\");</pre>","predict":{"q":"“ABC”会怎样显示？","o":["被截断","“AB”在上面，“C”在下一行","从屏幕边缘绕回，出现在左侧","完全不显示"],"a":1},"result":"自动换行（wrap）：放不下的字符从下一行继续。","why":"GFX 中 setTextWrap(true) 默认开启。","more":"设为 setTextWrap(false) 时，字符在边缘处被裁掉。"}]
   </script></div>
 </section>
 
@@ -1390,9 +1390,9 @@ void loop() {
   </div>
   <script>
   (function(){ var A=window.a13ARD; if(!A) return;
-    A.mount('a13-t1',{title:'1. 框和中心的标志',desc:'Butun ekran bo‘ylab ramka va aniq markazda size 2 bilan <code>ADU</code>: x = (128 − 3×12) / 2, y = (64 − 16) / 2.',xp:10,rows:20,serial:false,parts:[{t:'oled',addr:0x3C}],
-      tests:[{nom:'框： 4个角和边缘亮起',ms:300,check:function(io){ var p=io.part('oled'); var ok=[[0,0],[127,0],[0,63],[127,63],[64,0],[0,32],[127,32],[64,63]].every(function(a){ return p.px(a[0],a[1]); }); return (ok&&!p.px(5,5))||'框没有完整'; }},
-             {nom:'ADU size 2 在 （46，24）',ms:300,check:function(io){ var t=io.part('oled').texts.filter(function(x){ return x.s==='ADU'; })[0]; if(!t) return '«ADU» topilmadi'; return (t.sz===2&&t.x===46&&t.y===24)||('size '+t.sz+', ('+t.x+', '+t.y+')'); }}]});
+    A.mount('a13-t1',{title:'1. 边框与居中文字',desc:'沿整个屏幕画边框，并在正中央用字号 2 显示 <code>ADU</code>：x = (128 − 3×12) / 2，y = (64 − 16) / 2。',xp:10,rows:20,serial:false,parts:[{t:'oled',addr:0x3C}],
+      tests:[{nom:'边框：4 个角和各边点亮',ms:300,check:function(io){ var p=io.part('oled'); var ok=[[0,0],[127,0],[0,63],[127,63],[64,0],[0,32],[127,32],[64,63]].every(function(a){ return p.px(a[0],a[1]); }); return (ok&&!p.px(5,5))||'边框不完整'; }},
+             {nom:'“ADU”以字号 2 位于 (46, 24)',ms:300,check:function(io){ var t=io.part('oled').texts.filter(function(x){ return x.s==='ADU'; })[0]; if(!t) return '没有找到“ADU”'; return (t.sz===2&&t.x===46&&t.y===24)||('size '+t.sz+', ('+t.x+', '+t.y+')'); }}]});
   })();
   </script>
 
@@ -1455,8 +1455,8 @@ void loop() {
   <script>
   (function(){ var A=window.a13ARD; if(!A) return;
     function row(p){ var n=0; for(var x=2;x<126;x++) n+=p.px(x,46); return n; }
-    function T(v){ var en=Math.trunc(v*124/1023); return {nom:'A0 = '+v+' → to‘ldirilgan qism '+en+' px',ms:400,scen:function(io){ io.analog(14,v); },check:function(io){ var p=io.part('oled'); if(!p.px(0,40)||!p.px(127,51)) return '没有轮 （drawRect）'; var n=row(p); return n===en||('to‘ldirilgan: '+n+' px'); }}; }
-    A.mount('a13-t2',{title:'2. Progress-bar',desc:'A0 qiymatiga qarab progress-bar chizing: kontur <code>drawRect(0, 40, 128, 12)</code>, ichi <code>fillRect(2, 42, en, 8)</code>.',xp:15,rows:24,serial:false,parts:[{t:'oled',addr:0x3C},{t:'pot',pin:14,label:'Yuklanish (A0)',val:512}],
+    function T(v){ var en=Math.trunc(v*124/1023); return {nom:'A0 = '+v+' → 填充部分 '+en+' px',ms:400,scen:function(io){ io.analog(14,v); },check:function(io){ var p=io.part('oled'); if(!p.px(0,40)||!p.px(127,51)) return '缺少边框（drawRect）'; var n=row(p); return n===en||('已填充： '+n+' px'); }}; }
+    A.mount('a13-t2',{title:'2. Progress-bar',desc:'A0 qiymatiga qarab progress-bar chizing: kontur <code>drawRect(0, 40, 128, 12)</code>, ichi <code>fillRect(2, 42, en, 8)</code>.',xp:15,rows:24,serial:false,parts:[{t:'oled',addr:0x3C},{t:'pot',pin:14,label:'加载进度（A0）',val:512}],
       tests:[T(512),T(1023),T(0)]});
   })();
   </script>
@@ -1503,9 +1503,9 @@ void loop() {
   </div>
   <script>
   (function(){ var A=window.a13ARD; if(!A) return;
-    A.mount('a13-t3',{title:'3 ， 侧影像 （振荡仪屏幕）',desc:'Davri 64 piksel, amplitudasi 20 piksel bo‘lgan sinusoidani nuqtalar bilan chizing: <code>y = 32 − 20·sin(2π·x/64)</code>. Har x uchun bitta nuqta.',xp:15,rows:20,serial:false,parts:[{t:'oled',addr:0x3C}],
-      tests:[{nom:'Tayanch nuqtalar: (0,32), (16,12), (48,52), (64,32)',ms:300,check:function(io){ var p=io.part('oled'); var pts=[[0,32],[16,12],[48,52],[64,32],[80,12],[112,52]]; var bad=pts.filter(function(a){ return !(p.px(a[0],a[1])||p.px(a[0],a[1]-1)||p.px(a[0],a[1]+1)); }); return !bad.length||('yonmagan: '+bad.map(function(a){return '('+a+')';}).join(' ')); }},
-             {nom:'每个列一个点 （共128个）',ms:300,check:function(io){ var n=io.part('oled').count(); return (n>=120&&n<=135)||('点燃的像素： '+n); }}]});
+    A.mount('a13-t3',{title:'3. 正弦波（示波器画面）',desc:'用点画出周期 64 像素、振幅 20 像素的正弦波：<code>y = 32 − 20·sin(2π·x/64)</code>。每个 x 画一个点。',xp:15,rows:20,serial:false,parts:[{t:'oled',addr:0x3C}],
+      tests:[{nom:'参考点：(0,32)、(16,12)、(48,52)、(64,32)',ms:300,check:function(io){ var p=io.part('oled'); var pts=[[0,32],[16,12],[48,52],[64,32],[80,12],[112,52]]; var bad=pts.filter(function(a){ return !(p.px(a[0],a[1])||p.px(a[0],a[1]-1)||p.px(a[0],a[1]+1)); }); return !bad.length||('yonmagan: '+bad.map(function(a){return '('+a+')';}).join(' ')); }},
+             {nom:'每列一个点（共 128 个）',ms:300,check:function(io){ var n=io.part('oled').count(); return (n>=120&&n<=135)||('点亮的像素： '+n); }}]});
   })();
   </script>
 
@@ -1564,9 +1564,9 @@ void loop() {
   (function(){ var A=window.a13ARD; if(!A) return;
     var mx=[];
     function rec(io,t){ var p=io.part('oled'); if(!p.shown) return; var sx=0,n=0; for(var i=0;i<p.shown.length;i+=1){ if(p.shown[i]){ sx+=i; n++; } } mx.push(n); }
-    A.mount('a13-t4',{title:'4. 跳球 （动画）',desc:'按一下屏幕边缘的球，然后从屏幕上永远不要离开.每个：clearDisplay → fillCircle → display.',xp:20,rows:24,serial:false,parts:[{t:'oled',addr:0x3C}],
-      tests:[{nom:'动画： 1 秒内 15+ 个',ms:1000,check:function(io){ var f=io.part('oled').flips; return f>=15||('kadrlar: '+f); }},
-             {nom:'10 秒内保持在屏幕上',ms:10000,pre:function(){ mx=[]; },scen:rec,check:function(){ var zero=mx.filter(function(n){ return n<30; }).length; return zero<=2||('to‘p '+zero+' 从屏幕上消失了'); }}]});
+    A.mount('a13-t4',{title:'4. 弹跳小球（动画）',desc:'小球碰到屏幕边缘要反弹，绝不能跑出屏幕。每帧：clearDisplay → fillCircle → display。',xp:20,rows:24,serial:false,parts:[{t:'oled',addr:0x3C}],
+      tests:[{nom:'动画：1 s 内 15 帧以上',ms:1000,check:function(io){ var f=io.part('oled').flips; return f>=15||('帧数： '+f); }},
+             {nom:'10 s 内小球始终在屏幕内',ms:10000,pre:function(){ mx=[]; },scen:rec,check:function(){ var zero=mx.filter(function(n){ return n<30; }).length; return zero<=2||('组 '+zero+' 次从屏幕上消失'); }}]});
   })();
   </script>
 
@@ -1625,9 +1625,9 @@ void loop() {
   <script>
   (function(){ var A=window.a13ARD; if(!A) return;
     function band(p,y0,y1){ var n=0; for(var y=y0;y<=y1;y++) for(var x=0;x<128;x++) n+=p.px(x,y); return n; }
-    A.mount('a13-t5',{title:'5. 脉冲图 （跑动图）',desc:'在每一个尺度上，向左移动图表，最后输入新的值并绘制线性图形. 按下滑块，图形将从右到左转过来.',xp:20,rows:26,serial:false,parts:[{t:'oled',addr:0x3C},{t:'pot',pin:14,label:'Datchik (A0)',val:300}],
-      tests:[{nom:'在图表中同时显示高值和低值',ms:2200,scen:function(io,t){ io.analog(14,(t<800||t>1500)?1023:0); },check:function(io){ var p=io.part('oled'); var u=band(p,0,4), d=band(p,59,63); return (u>5&&d>5)||('yuqorida '+u+', pastda '+d+' piksel'); }},
-             {nom:'图表没有连续性 （有垂直线）',ms:2200,scen:function(io,t){ io.analog(14,(t<800||t>1500)?1023:0); },check:function(io){ var p=io.part('oled'); var best=0; for(var x=0;x<127;x++){ var n=0; for(var y=0;y<64;y++) n+=p.px(x,y)+p.px(x+1,y); if(n>best) best=n; } return best>=55||'邻近的点与 drawLine 不相连'; }}]});
+    A.mount('a13-t5',{title:'5. 脉搏曲线（滚动图表）',desc:'每次采样把数组左移，在末尾写入新值并画折线图。拖动滑块，曲线从右向左“流动”。',xp:20,rows:26,serial:false,parts:[{t:'oled',addr:0x3C},{t:'pot',pin:14,label:'传感器（A0）',val:300}],
+      tests:[{nom:'图上同时可见高值和低值',ms:2200,scen:function(io,t){ io.analog(14,(t<800||t>1500)?1023:0); },check:function(io){ var p=io.part('oled'); var u=band(p,0,4), d=band(p,59,63); return (u>5&&d>5)||('上方 '+u+'，下方 '+d+' 像素'); }},
+             {nom:'曲线连续（有竖直线段）',ms:2200,scen:function(io,t){ io.analog(14,(t<800||t>1500)?1023:0); },check:function(io){ var p=io.part('oled'); var best=0; for(var x=0;x<127;x++){ var n=0; for(var y=0;y<64;y++) n+=p.px(x,y)+p.px(x+1,y); if(n>best) best=n; } return best>=55||'相邻点没有用 drawLine 连接'; }}]});
   })();
   </script>
 
@@ -1688,9 +1688,9 @@ void loop() {
   <script>
   (function(){ var A=window.a13ARD; if(!A) return;
     var B=[0x00,0x00,0x38,0x1C,0x7C,0x3E,0xFE,0x7F,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0x7F,0xFE,0x3F,0xFC,0x1F,0xF8,0x0F,0xF0,0x07,0xE0,0x03,0xC0,0x01,0x80,0x00,0x00,0x00,0x00];
-    A.mount('a13-t6',{title:'6. 图标： 心脏 （drawBitmap）',desc:'Tayyor 16×16 bitmapni <code>drawBitmap(56, 8, yurak, 16, 16, SSD1306_WHITE)</code> bilan chizing va ostiga <code>72 bpm</code> yozing (46, 30).',xp:15,rows:24,serial:false,parts:[{t:'oled',addr:0x3C}],
-      tests:[{nom:'像素直线在心 （56，8）',ms:300,check:function(io){ var p=io.part('oled'), bad=0; for(var j=0;j<16;j++) for(var i=0;i<16;i++){ var on=(B[j*2+(i>>3)]>>(7-(i&7)))&1; if(p.px(56+i,8+j)!==on) bad++; } return bad===0||(bad+' 每个像素不匹配'); }},
-             {nom:'在 72 bpm （46，30）',ms:300,check:function(io){ var t=io.part('oled').texts.filter(function(x){ return x.s.indexOf('72 bpm')>=0; })[0]; return (t&&t.x===46&&t.y===30)||'没有找到或位置不同的记录'; }}]});
+    A.mount('a13-t6',{title:'6. 图标：爱心（drawBitmap）',desc:'用 <code>drawBitmap(56, 8, yurak, 16, 16, SSD1306_WHITE)</code> 画出现成的 16×16 位图，并在其下方 (46, 30) 处写 <code>72 bpm</code>。',xp:15,rows:24,serial:false,parts:[{t:'oled',addr:0x3C}],
+      tests:[{nom:'爱心在 (56, 8) 处逐像素正确',ms:300,check:function(io){ var p=io.part('oled'), bad=0; for(var j=0;j<16;j++) for(var i=0;i<16;i++){ var on=(B[j*2+(i>>3)]>>(7-(i&7)))&1; if(p.px(56+i,8+j)!==on) bad++; } return bad===0||(bad+' 个像素不一致'); }},
+             {nom:'“72 bpm”文字位于 (46, 30)',ms:300,check:function(io){ var t=io.part('oled').texts.filter(function(x){ return x.s.indexOf('72 bpm')>=0; })[0]; return (t&&t.x===46&&t.y===30)||'没有找到文字或位置不对'; }}]});
   })();
   </script>
 
@@ -1754,9 +1754,9 @@ void loop() {
   (function(){ var A=window.a13ARD; if(!A) return;
     var lg=[]; function rec(io,t){ lg.push([t,!!io.part('oled').inv]); }
     function at(x){ for(var i=0;i<lg.length;i++) if(lg[i][0]>=x) return lg[i][1]; return null; }
-    A.mount('a13-t7',{title:'7 ， 气体信号：闪屏幕',desc:'Oshxonadagi gaz datchigi (A0) 800 dan oshsa, ekran har 500 ms da teskari rangga o‘tib miltillasin; xavf yo‘qolsa — oddiy holat.',xp:15,rows:24,serial:false,parts:[{t:'oled',addr:0x3C},{t:'pot',pin:14,label:'Gaz datchigi (A0)',val:200}],
-      tests:[{nom:'危险：屏幕正在缩',ms:2600,pre:function(){ lg=[]; },scen:function(io,t){ io.analog(14,950); rec(io,t); },check:function(){ var a=at(750),b=at(1250),c=at(1750); return (a!==b&&b!==c)||'holat almashmayapti: '+a+', '+b+', '+c; }},
-             {nom:'没有危险：普通屏幕',ms:2600,pre:function(){ lg=[]; },scen:function(io,t){ io.analog(14,t<1200?950:100); rec(io,t); },check:function(io){ return io.part('oled').inv===false||'屏幕被倒置了'; }}]});
+    A.mount('a13-t7',{title:'7. 燃气报警器：屏幕闪烁',desc:'厨房燃气传感器（A0）超过 800 时，屏幕每 500 ms 反色一次进行闪烁；危险解除后恢复正常。',xp:15,rows:24,serial:false,parts:[{t:'oled',addr:0x3C},{t:'pot',pin:14,label:'气体传感器（A0）',val:200}],
+      tests:[{nom:'危险：屏幕闪烁',ms:2600,pre:function(){ lg=[]; },scen:function(io,t){ io.analog(14,950); rec(io,t); },check:function(){ var a=at(750),b=at(1250),c=at(1750); return (a!==b&&b!==c)||'状态没有切换： '+a+', '+b+', '+c; }},
+             {nom:'无危险：正常画面',ms:2600,pre:function(){ lg=[]; },scen:function(io,t){ io.analog(14,t<1200?950:100); rec(io,t); },check:function(io){ return io.part('oled').inv===false||'屏幕停留在反色状态'; }}]});
   })();
   </script>
 </section>
@@ -1856,13 +1856,13 @@ void loop() {
     (function(){ var A=window.a13ARD; if(!A) return;
       function txt(io){ return io.part('oled').texts.map(function(x){ return x.s; }).join(''); }
       function S(a0,a1){ return function(io){ io.analog(14,a0); io.analog(15,a1); }; }
-      A.mount('a13-boss',{title:'温室控制面板',xp:50,rows:30,serial:false,parts:[{t:'oled',addr:0x3C,twotone:true},{t:'pot',pin:14,label:'LM35 (A0)',val:51,max:205,fmt:function(v){ return (v*500/1023).toFixed(1)+' °C'; }},{t:'pot',pin:15,label:'Namlik (A1)',val:512,fmt:function(v){ return Math.trunc(v*100/1023)+' %'; }}],
-        tests:[{nom:'标题和线条',ms:600,scen:S(51,512),check:function(io){ var p=io.part('oled'); return (txt(io).indexOf('ISSIQXONA #3')>=0&&p.px(0,9)&&p.px(127,9))||'sarlavha yoki y=9 dagi chiziq yo‘q'; }},
-               {nom:'«T: 24.9 C» va «N: 50%»',ms:600,scen:S(51,512),check:function(io){ var s=txt(io); return (s.indexOf('T: 24.9 C')>=0&&s.indexOf('N: 50%')>=0)||('matnlar: «'+s+'»'); }},
-               {nom:'Shkalalar (konturlar x=70, y=16 va y=28)',ms:600,scen:S(51,512),check:function(io){ var p=io.part('oled'); return (p.px(70,16)&&p.px(125,23)&&p.px(70,28)&&p.px(125,35))||'没有找到尺度轮'; }},
-               {nom:'湿度范围在50%左右',ms:600,scen:S(51,512),check:function(io){ var p=io.part('oled'); var n=0; for(var x=72;x<124;x++) n+=p.px(x,31); return (n>=20&&n<=32)||('to‘ldirilgan: '+n+' px'); }},
-               {nom:'在35°C以上是HISQ！',ms:600,scen:S(80,512),check:function(io){ return txt(io).indexOf('ISSIQ!')>=0||'ogohlantirish yo‘q'; }},
-               {nom:'ISSIQ！消失在沙维根，人员更新',ms:1500,scen:function(io,t){ io.analog(14,t<700?80:51); io.analog(15,512); },check:function(io){ return (txt(io).indexOf('ISSIQ!')<0&&io.part('oled').flips>=4)||'旧的记录存在或没有更新'; }}]});
+      A.mount('a13-boss',{title:'温室控制面板',xp:50,rows:30,serial:false,parts:[{t:'oled',addr:0x3C,twotone:true},{t:'pot',pin:14,label:'LM35 (A0)',val:51,max:205,fmt:function(v){ return (v*500/1023).toFixed(1)+' °C'; }},{t:'pot',pin:15,label:'湿度（A1）',val:512,fmt:function(v){ return Math.trunc(v*100/1023)+' %'; }}],
+        tests:[{nom:'标题与分隔线',ms:600,scen:S(51,512),check:function(io){ var p=io.part('oled'); return (txt(io).indexOf('ISSIQXONA #3')>=0&&p.px(0,9)&&p.px(127,9))||'缺少标题或 y=9 处的横线'; }},
+               {nom:'“T: 24.9 C”和“N: 50%”',ms:600,scen:S(51,512),check:function(io){ var s=txt(io); return (s.indexOf('T: 24.9 C')>=0&&s.indexOf('N: 50%')>=0)||('文字：“'+s+'»'); }},
+               {nom:'刻度条（边框位于 x=70、y=16 和 y=28）',ms:600,scen:S(51,512),check:function(io){ var p=io.part('oled'); return (p.px(70,16)&&p.px(125,23)&&p.px(70,28)&&p.px(125,35))||'没有找到刻度条边框'; }},
+               {nom:'湿度 50% 时刻度条填充一半',ms:600,scen:S(51,512),check:function(io){ var p=io.part('oled'); var n=0; for(var x=72;x<124;x++) n+=p.px(x,31); return (n>=20&&n<=32)||('已填充： '+n+' px'); }},
+               {nom:'超过 35 °C 时显示“ISSIQ!”',ms:600,scen:S(80,512),check:function(io){ return txt(io).indexOf('ISSIQ!')>=0||'没有警告'; }},
+               {nom:'降温后“ISSIQ!”消失，画面刷新',ms:1500,scen:function(io,t){ io.analog(14,t<700?80:51); io.analog(15,512); },check:function(io){ return (txt(io).indexOf('ISSIQ!')<0&&io.part('oled').flips>=4)||'旧文字残留或画面没有刷新'; }}]});
     })();
     </script>
   </div>
@@ -1871,11 +1871,11 @@ void loop() {
 <section class="sec" data-toc="巩固" data-sub="练习">
   <h2>巩固</h2>
   <div class="w-quiz" data-title="5 个问题"><script type="application/json">
-  [{"q":"让我们看一下21个字符的文本是多少像素宽？","o":["126","105","168","128"],"a":0,"e":"21 × 6 = 126 piksel — 128 piksellik qatorga sig‘adi."},
-   {"q":"在屏幕中心的 20×20 平方中，正确的调用：","o":["drawRect(54, 22, 20, 20, SSD1306_WHITE)","drawRect(64, 32, 20, 20, SSD1306_WHITE)","drawRect(44, 12, 20, 20, SSD1306_WHITE)","drawRect(54, 22, 74, 42, SSD1306_WHITE)"],"a":0,"e":"(128 − 20) / 2 = 54, (64 − 20) / 2 = 22; oxirgi ikki parametr — en va bo‘y."},
-   {"q":"动画是什么？","o":["Har kadr boshida clearDisplay()","Har kadrdan keyin delay(1000)","invertDisplay(true)","setTextWrap(false)"],"a":0,"e":"如果不清除缓冲区，就会留下前的像素."},
-   {"q":"24×24位图有多少字节？","o":["72","24","48","576"],"a":0,"e":"Har qator (24 + 7) / 8 = 3 bayt × 24 qator = 72."},
-   {"q":"设置最大值在图表上方：","o":["map(raw, 0, 1023, 63, 0)","map(raw, 0, 1023, 0, 63)","raw / 16","63 + raw"],"a":0,"e":"y向下移动，所以这个范围是反向绘制的."}]
+  [{"q":"字号 1 时，21 个字符的文本宽多少像素？","o":["126","105","168","128"],"a":0,"e":"21 × 6 = 126 像素——能放进 128 像素宽的一行。"},
+   {"q":"在屏幕中央画 20×20 正方形的正确调用是：","o":["drawRect(54, 22, 20, 20, SSD1306_WHITE)","drawRect(64, 32, 20, 20, SSD1306_WHITE)","drawRect(44, 12, 20, 20, SSD1306_WHITE)","drawRect(54, 22, 74, 42, SSD1306_WHITE)"],"a":0,"e":"(128 − 20) / 2 = 54，(64 − 20) / 2 = 22；最后两个参数是宽和高。"},
+   {"q":"动画中怎样避免留下“拖影”？","o":["在每帧开头调用 clearDisplay()","在每帧之后调用 delay(1000)","invertDisplay(true)","setTextWrap(false)"],"a":0,"e":"缓冲区不清除，上一帧的像素就会留下。"},
+   {"q":"24×24 位图占多少字节？","o":["72","24","48","576"],"a":0,"e":"每行 (24 + 7) / 8 = 3 字节 × 24 行 = 72。"},
+   {"q":"要让大的数值在图上位置更高：","o":["map(raw, 0, 1023, 63, 0)","map(raw, 0, 1023, 0, 63)","raw / 16","63 + raw"],"a":0,"e":"y 向下增大，所以要反向映射范围。"}]
   </script></div>
 </section>
 
@@ -1897,7 +1897,7 @@ void loop() {
   <h2>自主学习</h2>
   <p>课程大纲中的自主学习题目：<b>“完成一个用 LCD/OLED 显示屏呈现传感器数据的项目。”</b>（6学时）。按你的题目变体在 Wokwi（或实物开发板）上制作 OLED 面板。</p>
   <div class="w-variant" data-title="个人任务"><script type="application/json">
-  ["Aqlli soat: millis() asosida soat:daqiqa:soniya (size 2) va pastda soniyalar progress-bari.","温室：温度图 （最近128次测量） + 当前值和min/max.","健身：心率图 （A0） 和心跳图标，当心率超过100时动.","电池指示器：A0电压为05V，带有五个区块的电池图标和百分比.","停车场：有8个空间，按下一个按就能填满.","气象站：温度，湿度和你自己绘制的太阳/云图标.","速度计：根据A0值，一个半圆针式的测量仪 （drawLine + sin/cos）.","转灯计时器：将剩余的秒数加上3分 ，然后循环进度 .","声音级别：以A0为值的16列平衡器动画.","地铁道：卡片图标 （bitmap）， OUTING和剩余的行程数.","游戏：Ilon （蛇） 的初始版本带有按键的方向.","实验室振荡图：在实时绘制A0信号，并在顶部显示最大值."]
+  ["智能手表：基于 millis() 显示时:分:秒（字号 2），下方是秒进度条。","温室：温度曲线（最近 128 次采样）+ 当前值和最小/最大值。","健身：脉搏（A0）曲线和爱心图标，脉搏超过 100 时闪烁。","电量指示器：A0 电压 0–5 V，5 格电池图标和百分比。","停车场：用矩形表示 8 个车位，按键后被占车位填充为实心。","气象站：温度、湿度和自己绘制的太阳/云朵图标。","车速表：按 A0 数值显示的半圆指针表盘（drawLine + sin/cos）。","交通灯倒计时：用字号 3 显示剩余秒数和圆形进度（由点组成）。","声音电平：按 A0 数值显示 16 柱均衡器动画。","地铁闸机：卡片图标（位图）、“O‘TING”和剩余乘车次数。","游戏：“贪吃蛇”（snake）初版——用按键控制方向。","实验室示波器：实时绘制 A0 信号，顶部显示最小/最大值。"]
   </script></div>
   <div class="table-wrap"><div class="cap">评分标准（个人任务）</div>
   <table><thead><tr><th>评分标准</th><th>分数</th></tr></thead><tbody>
@@ -2102,7 +2102,7 @@ $$('.w-match').forEach(function(w){
 
 /* ---- ORDER ---- */
 $$('.w-order').forEach(function(w){
-  var data=readJSON(w); if(!data) return; var id=shell(w,'排序','排成正确顺序');
+  var data=readJSON(w); if(!data) return; var id=shell(w,'序列','排成正确顺序');
   if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','拖动各项或使用 ↑ ↓ 按钮将其排成正确顺序，然后点击“检查”。'));
   var ul=el('ul','ord-list'); w.appendChild(ul);
   var row=el('div','row'); row.style.marginTop='14px'; var chk=el('button','btn primary sm','检查'), rs=el('button','btn sm','↻ 打乱'); chk.type=rs.type='button'; row.appendChild(chk); row.appendChild(rs); w.appendChild(row);
@@ -2116,7 +2116,7 @@ $$('.w-order').forEach(function(w){
   function clr(){ $$('li',ul).forEach(function(l){l.classList.remove('ok','no');}); fb.className='fb'; }
   chk.addEventListener('click',function(){ var got=0; $$('li',ul).forEach(function(l,i){ var ok=+l.dataset.i===i; if(ok)got++; l.classList.toggle('ok',ok); l.classList.toggle('no',!ok); });
     fb.className='fb show '+(got===data.length?'ok':'no'); fb.innerHTML=got===data.length?'<b>顺序正确！</b> 太棒了。':'<b>'+got+' / '+data.length+'</b> 项位置正确。请重新排列标红的项。';
-    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'排序'); });
+    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'序列'); });
   rs.addEventListener('click',build); build();
 });
 
@@ -2125,7 +2125,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'关键术语','点击卡片查看定义');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>点击查看定义</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' 已打开';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','全部展开'), b=el('button','btn sm','全部收起'), s=el('button','btn sm','↻ 打乱'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};
@@ -2137,7 +2137,7 @@ $$('.w-kbd').forEach(function(w){
   var data=readJSON(w); if(!data||data.length<2) return; var id=shell(w,'Trenajyor','记住快捷键');
   var box=el('div'); w.appendChild(box); var right=0, total=0, streak=0, best=0, pool=[];
   var stats=el('div','kt-stats'); w.appendChild(stats);
-  var tbl=el('details','acc','<summary>全部快捷键</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>操作</th><th>按键</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' yoki ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
+  var tbl=el('details','acc','<summary>全部快捷键</summary><div class="acc-body"><div class="table-wrap" style="margin:6px 0"><table><thead><tr><th>操作</th><th>按键</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.d+'</td><td>'+d.k.split(' / ').map(function(k){return k.split('+').map(function(x){return '<kbd>'+esc(x)+'</kbd>';}).join('+');}).join(' 或 ')+'</td></tr>';}).join('')+'</tbody></table></div></div>');
   w.appendChild(tbl);
   function next(){ if(!pool.length) pool=shuffle(data.map(function(d,i){return i;})); var i=pool.pop(); var d=data[i];
     var others=shuffle(data.filter(function(x,j){return j!==i && x.k!==d.k;})).slice(0,3).map(function(x){return x.k;}); var opts=shuffle([d.k].concat(others));
@@ -2248,7 +2248,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">实验</span><span class="w-title">'+esc(w.dataset.title||'动手试试并解释')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下你自己的结论。所有标记都保存在此浏览器中。';
+  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下自己的结论。所有标记都保存在本浏览器中。';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">全部展开</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

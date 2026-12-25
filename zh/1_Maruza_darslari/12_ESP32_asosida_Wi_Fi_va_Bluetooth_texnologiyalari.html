@@ -612,7 +612,7 @@ code{color:var(--accent)}
 <link rel="alternate" hreflang="uz" href="https://eduhakimov.github.io/mikrokontroller/1_Maruza_darslari/12_ESP32_asosida_Wi_Fi_va_Bluetooth_texnologiyalari.html"><link rel="alternate" hreflang="en" href="https://eduhakimov.github.io/mikrokontroller/en/1_Maruza_darslari/12_ESP32_asosida_Wi_Fi_va_Bluetooth_texnologiyalari.html"><link rel="alternate" hreflang="ru" href="https://eduhakimov.github.io/mikrokontroller/ru/1_Maruza_darslari/12_ESP32_asosida_Wi_Fi_va_Bluetooth_texnologiyalari.html"><link rel="alternate" hreflang="zh" href="https://eduhakimov.github.io/mikrokontroller/zh/1_Maruza_darslari/12_ESP32_asosida_Wi_Fi_va_Bluetooth_texnologiyalari.html"><link rel="alternate" hreflang="x-default" href="https://eduhakimov.github.io/mikrokontroller/1_Maruza_darslari/12_ESP32_asosida_Wi_Fi_va_Bluetooth_texnologiyalari.html">
 </head>
 <body data-prog="mk">
-<script type="application/json" id="lesson-meta">{"id": "M12", "kind": "maruza", "num": 12, "prog": "mk", "title": "基于 ESP32 的 Wi Fi 与蓝牙技术", "lead": "安集延温室里的番茄需要浇水，而你在大学里。在手机上按一个按钮——水泵就启动了。这不需要导线：<b>ESP32</b>芯片内部除了单片机，还有<b>Wi-Fi</b>和<b>Bluetooth</b>无线模块。本课中你将学习ESP32的结构、如何把它接入Wi-Fi网络、Bluetooth Classic与BLE的区别，并在浏览器中的虚拟ESP32上运行真正的Arduino代码。", "duration": "2 个学时（80 分钟）", "goals": ["解释ESP32的主要硬件能力（内核、存储器、无线、GPIO、ADC、DAC）和引脚限制", "区分STA、AP和AP+STA模式，并编写让ESP32连接Wi-Fi网络的草图", "通过分析 WiFi.status() 状态码和 RSSI 值定位连接问题", "说明Bluetooth Classic（SPP）与BLE（GATT）的区别以及各自的适用场合", "读懂BLE服务与特征值的结构，解码字节形式的数值", "在无线设备中运用重连、安全和节能原则"], "plan": ["ESP32单片机概述", "在ESP32上使用Wi-Fi技术", "ESP32上的蓝牙（Classic与BLE）技术", "基于ESP32的无线设备编程"], "file": "12_ESP32_asosida_Wi_Fi_va_Bluetooth_texnologiyalari.html"}</script>
+<script type="application/json" id="lesson-meta">{"id": "M12", "kind": "maruza", "num": 12, "prog": "mk", "title": "基于 ESP32 的 Wi Fi 与蓝牙技术", "lead": "安集延温室里的番茄需要浇水，而你在大学里。在手机上按一个按钮——水泵就启动了。这不需要导线：<b>ESP32</b>芯片内部除了单片机，还有<b>Wi-Fi</b>和<b>Bluetooth</b>无线模块。本课中你将学习ESP32的结构、如何把它接入Wi-Fi网络、Bluetooth Classic与BLE的区别，并在浏览器中的虚拟ESP32上运行真正的Arduino代码。", "duration": "2课时（80分钟）", "goals": ["解释ESP32的主要硬件能力（内核、存储器、无线、GPIO、ADC、DAC）和引脚限制", "区分STA、AP和AP+STA模式，并编写让ESP32连接Wi-Fi网络的草图", "通过分析 WiFi.status() 状态码和 RSSI 值定位连接问题", "说明Bluetooth Classic（SPP）与BLE（GATT）的区别以及各自的适用场合", "读懂BLE服务与特征值的结构，解码字节形式的数值", "在无线设备中运用重连、安全和节能原则"], "plan": ["ESP32单片机概述", "在ESP32上使用Wi-Fi技术", "ESP32上的蓝牙（Classic与BLE）技术", "基于ESP32的无线设备编程"], "file": "12_ESP32_asosida_Wi_Fi_va_Bluetooth_texnologiyalari.html"}</script>
 <header class="topbar">
   <button class="icon-btn toc-toggle" id="tocBtn" type="button" aria-label="目录"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
   <a class="brand" href="../index.html"><span class="logo">µC</span><span>微控制器与编程</span></a>
@@ -651,16 +651,16 @@ code{color:var(--accent)}
   <p class="lead-p">先试着自己回忆术语的含义，再点击卡片核对。</p>
   <div class="w-flip" data-title="10个核心术语"><script type="application/json">
   [
-   {"t":"SoC (System on Chip)","d":"处理器，内存，外围设备和无线电都在一个晶体中. ESP32  SoC 带有 Wi-Fi 和蓝牙."},
-   {"t":"在STA模式 （Station）","d":"ESP32将作为一个客户端连接到现有路由器，并从中获取IP地址 - 就像您的手机一样."},
-   {"t":"软AP模式","d":"ESP32 o‘zi kirish nuqtasiga aylanadi: telefon to‘g‘ridan-to‘g‘ri ESP32 tarmog‘iga ulanadi (odatda 192.168.4.1)."},
-   {"t":"SSID","d":"Wi-Fi 网络的名称 （服务集标识符），例如 温室_WiFi. 大小写不同"},
-   {"t":"RSSI","d":"收到的信号强度指标 （Received Signal Strength Indicator），以dBm表示，一个负数： -45是很强， -85是非常弱."},
-   {"t":"DHCP","d":"连接的最后一步是路由器自动向设备提供IP地址，网关和DNS服务."},
-   {"t":"经典蓝牙（BR/EDR）","d":"连续流的经典蓝牙： SPP （虚拟串行端口），音频 （A2DP）."},
-   {"t":"BLE (Bluetooth Low Energy)","d":"低功耗蓝牙：短的数据包，长时间的电池寿命."},
-   {"t":"GATT","d":"通用属性配置文件：以服务和特性形式组织设备数据."},
-   {"t":"Xarakteristika (characteristic)","d":"它是由GATT中的一个值 （温度，状态） 和它的属性：读取，写入，通知."}
+   {"t":"片上系统（SoC，System on Chip）","d":"处理器、存储器、外设和无线模块集成在一颗芯片上。ESP32就是带Wi-Fi和蓝牙的SoC。"},
+   {"t":"STA模式（Station）","d":"ESP32作为普通客户端连接到已有路由器并从中获取IP地址——就像你的手机一样。"},
+   {"t":"AP模式（SoftAP）","d":"ESP32自己成为接入点：手机直接连到ESP32的网络（通常为192.168.4.1）。"},
+   {"t":"SSID","d":"Wi-Fi网络名称（Service Set Identifier），如“Issiqxona_WiFi”。区分大小写。"},
+   {"t":"RSSI","d":"接收信号强度（Received Signal Strength Indicator），单位dBm，为负数：−45很强，−85很弱。"},
+   {"t":"DHCP","d":"路由器自动给设备分配IP地址、网关和DNS的服务。是连接的最后阶段。"},
+   {"t":"经典蓝牙（BR/EDR）","d":"用于连续数据流的“经典”蓝牙：SPP（虚拟串口）、音频（A2DP）。"},
+   {"t":"低功耗蓝牙（BLE，Bluetooth Low Energy）","d":"低功耗蓝牙：数据包短、电池续航长。数据通过GATT表交换。"},
+   {"t":"GATT","d":"Generic Attribute Profile：把BLE设备的数据组织为服务和特征值。"},
+   {"t":"特征值（characteristic）","d":"GATT中的一个值（温度、水泵状态）及其属性：Read、Write、Notify。用UUID标识。"}
   ]
   </script></div>
 </section>
@@ -680,7 +680,7 @@ code{color:var(--accent)}
     <tr><td>ADC</td><td>10位（0…1023）</td><td>12位（0…4095），最多18个通道</td></tr>
     <tr><td>DAC（真正的模拟输出）</td><td>否</td><td>2个，8位（GPIO25、GPIO26）</td></tr>
     <tr><td>无线通信</td><td>否</td><td>Wi-Fi 802.11 b/g/n（2.4 GHz），蓝牙4.2（Classic + BLE）</td></tr>
-    <tr><td>逻辑电平</td><td>5 V 的</td><td>3.3 V（引脚不耐受5 V！）</td></tr>
+    <tr><td>逻辑电平</td><td>5 V</td><td>3.3 V（引脚不耐受5 V！）</td></tr>
   </tbody></table></div>
 
   <figure class="fig">
@@ -732,60 +732,60 @@ code{color:var(--accent)}
   (function(){
     var w = document.getElementById('m12-pin'); if (!w) return;
     var P = {
-      0: ['ADC2_CH1', 'TOUCH1', 'strapping'], 1: ['UART0 TX', 'USB-Serial'], 2: ['ADC2_CH2', 'TOUCH2', 'strapping', '多板式 LED'], 3: ['UART0 RX', 'USB-Serial'], 4: ['ADC2_CH0', 'TOUCH0'], 5: ['strapping', 'VSPI SS'],
+      0: ['ADC2_CH1', 'TOUCH1', 'strapping'], 1: ['UART0 TX', 'USB-Serial'], 2: ['ADC2_CH2', 'TOUCH2', 'strapping', '许多开发板上接LED'], 3: ['UART0 RX', 'USB-Serial'], 4: ['ADC2_CH0', 'TOUCH0'], 5: ['strapping', 'VSPI SS'],
       6: ['Flash'], 7: ['Flash'], 8: ['Flash'], 9: ['Flash'], 10: ['Flash'], 11: ['Flash'],
-      12: ['ADC2_CH5', 'TOUCH5', '紧 （闪电压力）'], 13: ['ADC2_CH4', 'TOUCH4'], 14: ['ADC2_CH6', 'TOUCH6'], 15: ['ADC2_CH3', 'TOUCH3', 'strapping'], 16: ['UART2 RX'], 17: ['UART2 TX'], 18: ['VSPI SCK'], 19: ['VSPI MISO'],
-      21: ['I2C SDA (sukut)'], 22: ['I2C SCL (sukut)'], 23: ['VSPI MOSI'], 25: ['ADC2_CH8', 'DAC1'], 26: ['ADC2_CH9', 'DAC2'], 27: ['ADC2_CH7', 'TOUCH7'],
-      32: ['ADC1_CH4', 'TOUCH9'], 33: ['ADC1_CH5', 'TOUCH8'], 34: ['ADC1_CH6', 'faqat kirish'], 35: ['ADC1_CH7', 'faqat kirish'], 36: ['ADC1_CH0', 'faqat kirish', 'VP'], 39: ['ADC1_CH3', 'faqat kirish', 'VN']
+      12: ['ADC2_CH5', 'TOUCH5', 'strapping（flash电压）'], 13: ['ADC2_CH4', 'TOUCH4'], 14: ['ADC2_CH6', 'TOUCH6'], 15: ['ADC2_CH3', 'TOUCH3', 'strapping'], 16: ['UART2 RX'], 17: ['UART2 TX'], 18: ['VSPI SCK'], 19: ['VSPI MISO'],
+      21: ['I2C SDA（默认）'], 22: ['I2C SCL（默认）'], 23: ['VSPI MOSI'], 25: ['ADC2_CH8', 'DAC1'], 26: ['ADC2_CH9', 'DAC2'], 27: ['ADC2_CH7', 'TOUCH7'],
+      32: ['ADC1_CH4', 'TOUCH9'], 33: ['ADC1_CH5', 'TOUCH8'], 34: ['ADC1_CH6', '仅输入'], 35: ['ADC1_CH7', '仅输入'], 36: ['ADC1_CH0', '仅输入', 'VP'], 39: ['ADC1_CH3', '仅输入', 'VN']
     };
     var NOTE = {
-      0: '如果加载是LOW，则芯片将进入加载模式 （BOOT按在这里）. 不建议连接按或LED.',
-      1: '通过USB连接的Serial Monitor是通过这个引脚来运行.如果你把它连接到其他设备上，你会混Serial.', 3: '连接式接收.请保持空白.',
-      2: 'Yuklanishda ma’lum holatda bo‘lishi kerak; ko‘p DevKit platalarida ko‘k LED shu pinga ulangan. LED uchun mos, lekin muhim tashqi qurilmalarga ehtiyot bo‘ling.',
-      5: '杆的位置在加载时很重要，但要小心做一些简单的工作.', 12: '如果 HIGH 是在加载时的，那么闪存电压可能是错误的，所以它不会加载到磁盘.尽量不要使用它.', 15: '拉链引脚：它会影响上传日志.',
-      6: '现在，GPIO 611已经连接到SPI Flash存储器上了.不管你对它们做什么，它都不会运行.',
-      21: 'Arduino yadrosida Wire (I2C) sukut bo‘yicha SDA = 21, SCL = 22.', 22: 'Arduino yadrosida Wire (I2C) sukut bo‘yicha SCL = 22.',
-      25: 'DAC1：一个简单的模拟信号发生器，能够产生真实 （8位） 电压声.', 26: 'DAC2：真实模拟电压 （8位）.',
-      34: '只有输入：没有输出功能，并且没有内部拉上/拉下电阻.非常适合模拟触摸器 （ADC1）.'
+      0: '启动时为LOW则芯片进入固件下载模式（BOOT按钮就在该引脚上）。不建议接按钮或LED。',
+      1: '经USB的Serial Monitor通过此引脚工作。用于其他设备会造成Serial混乱。', 3: 'USB-Serial的接收引脚。请保持空置。',
+      2: '启动时应处于已知状态；许多DevKit板的蓝色LED接在此引脚。适合接LED，但接重要外部设备要小心。',
+      5: 'strapping引脚：启动时的状态很重要。普通用途需谨慎。', 12: '启动时为HIGH会选错flash电压，开发板可能无法启动。尽量不要使用。', 15: 'strapping引脚：影响启动时的日志输出。',
+      6: 'GPIO 6–11接在板载SPI Flash存储器上。不要接任何东西——否则开发板无法工作。',
+      21: 'Arduino核心中Wire（I2C）默认SDA = 21，SCL = 22。', 22: 'Arduino核心中Wire（I2C）默认SCL = 22。',
+      25: 'DAC1：可输出真正的模拟电压（8位）——声音、简易信号发生器。', 26: 'DAC2：真正的模拟电压（8位）。',
+      34: '仅输入：不能作输出，也没有内部上拉/下拉电阻。非常适合模拟传感器（ADC1）。'
     };
     [35, 36, 39].forEach(function(p){ NOTE[p] = NOTE[34]; }); [7, 8, 9, 10, 11].forEach(function(p){ NOTE[p] = NOTE[6]; });
     var T = [
-      {q: '测试土壤湿度的模拟仪，无线网络总是没有.', ok: [32, 33, 34, 35, 36, 39], why: '在Wi-Fi上不能使用ADC2 ，只能使用ADC1 （GPIO 3239）.'},
-      {q: '这是一个安全的选择吗？', ok: [4, 13, 14, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33], why: '34–39 faqat kirish; 6–11 Flash; 0, 2, 5, 12, 15 strapping; 1, 3 USB-Serial — ulardan qoching.'},
-      {q: '这是一个内置的拉开按. 哪个引脚？', ok: [4, 13, 14, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33], why: '在GPIO 3439中，没有内置的pull-up，避免了带条和Flash引脚.'},
-      {q: '这是一个真实模拟电压 （DAC） 的声音信号.', ok: [25, 26], why: '在ESP32中，DAC只能在GPIO25和GPIO26上使用.'},
-      {q: '触摸式启动按，没有带条的引脚？', ok: [4, 13, 14, 27, 32, 33], why: 'Touch kanallari: 4, 0, 2, 15, 13, 12, 14, 27, 33, 32; ulardan 0, 2, 12, 15 strapping.'},
-      {q: '一个OLED显示器的I2C SDA线 （按点）. 哪一个引脚？', ok: [21], why: 'Arduino yadrosida Wire.begin() sukut bo‘yicha SDA = 21, SCL = 22.'}
+      {q: '土壤湿度传感器（模拟量），Wi-Fi始终开启。接哪个引脚？', ok: [32, 33, 34, 35, 36, 39], why: 'Wi-Fi工作时不能使用ADC2——只能用ADC1（GPIO 32–39）。'},
+      {q: '继电器（水泵）的输出引脚。安全的选择是？', ok: [4, 13, 14, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33], why: '34–39仅输入；6–11接Flash；0、2、5、12、15是strapping引脚；1、3为USB-Serial——应避开。'},
+      {q: '使用内部上拉的按钮。接哪个引脚？', ok: [4, 13, 14, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33], why: 'GPIO 34–39没有内部上拉电阻，strapping和Flash引脚也要避开。'},
+      {q: '用真正的模拟电压（DAC）输出声音信号。哪个引脚？', ok: [25, 26], why: 'ESP32的DAC只在GPIO25和GPIO26上。'},
+      {q: '触摸开关按钮，要用非strapping引脚？', ok: [4, 13, 14, 27, 32, 33], why: '触摸通道：4、0、2、15、13、12、14、27、33、32；其中0、2、12、15为strapping引脚。'},
+      {q: 'OLED显示屏的I2C SDA线（默认）。哪个引脚？', ok: [21], why: 'Arduino核心中Wire.begin()默认SDA = 21，SCL = 22。'}
     ];
     var g = w.querySelector('.m12p-g'), info = w.querySelector('.m12p-i'), qi = 0, score = 0, done = {};
     Object.keys(P).forEach(function(k){
       var p = +k, t = P[k], b = document.createElement('button'); b.type = 'button'; b.textContent = 'GPIO' + p;
       if (t.some(function(x){ return /^ADC1/.test(x); })) b.classList.add('adc1');
-      if (t.indexOf('faqat kirish') >= 0) b.classList.add('inp');
+      if (t.indexOf('仅输入') >= 0) b.classList.add('inp');
       if (t.some(function(x){ return /strapping/.test(x); })) b.classList.add('str');
       if (t[0] === 'Flash') b.classList.add('no');
       b.onclick = function(){ g.querySelectorAll('button').forEach(function(x){ x.classList.remove('sel'); }); b.classList.add('sel');
-        info.innerHTML = '<b style="font-family:var(--f-mono)">GPIO' + p + '</b><div class="m12p-tags">' + t.map(function(x){ return '<span>' + x + '</span>'; }).join('') + '</div><p style="margin:.3em 0 0">' + (NOTE[p] || '一个通用输入/输出引脚，适用于简单的数字任务.') + '</p>';
+        info.innerHTML = '<b style="font-family:var(--f-mono)">GPIO' + p + '</b><div class="m12p-tags">' + t.map(function(x){ return '<span>' + x + '</span>'; }).join('') + '</div><p style="margin:.3em 0 0">' + (NOTE[p] || '通用输入/输出引脚。适合简单的数字任务。') + '</p>';
         var q = T[qi];
         if (q && !done[qi]){ var ok = q.ok.indexOf(p) >= 0; done[qi] = true; if (ok) score++;
-          w.querySelector('.m12p-q').innerHTML = q.q + '<br><b style="color:' + (ok ? 'var(--ok)' : 'var(--bad)') + '">' + (ok ? ':ik-ok: To‘g‘ri! ' : ':ik-yoq: Mos emas. ') + '</b>' + q.why;
+          w.querySelector('.m12p-q').innerHTML = q.q + '<br><b style="color:' + (ok ? 'var(--ok)' : 'var(--bad)') + '">' + (ok ? ':ik-ok: 正确！ ' : ':ik-yoq: 不合适。 ') + '</b>' + q.why;
           w.querySelector('.m12p-sc').textContent = 'ball: ' + score + ' / ' + T.length;
-          if (Object.keys(done).length === T.length && window.KG) window.KG.setScore('m12-pin', score, T.length, '选择 ESP32 引脚');
+          if (Object.keys(done).length === T.length && window.KG) window.KG.setScore('m12-pin', score, T.length, 'ESP32引脚选择');
         }
       };
       g.appendChild(b);
     });
     function ask(){ w.querySelector('.m12p-q').textContent = (qi + 1) + '/' + T.length + '. ' + T[qi].q; }
-    w.querySelector('.m12p-next').onclick = function(){ if (qi < T.length - 1){ qi++; ask(); } else { w.querySelector('.m12p-q').textContent = '所有任务都完成了.结果是： ' + score + ' / ' + T.length + '.'; } };
+    w.querySelector('.m12p-next').onclick = function(){ if (qi < T.length - 1){ qi++; ask(); } else { w.querySelector('.m12p-q').textContent = '全部任务已完成。成绩： ' + score + ' / ' + T.length + '.'; } };
     ask();
   })();
   </script>
   <div class="callout warn"><span class="ct">注意：3.3 V</span><p>向ESP32引脚施加5 V可能烧毁芯片。5 V传感器（例如某些HC-SR04模块）的输出应经<b>分压电路</b>或<b>电平转换器</b>（level shifter）连接。LED电阻也按3.3 V计算：R = (3,3 − 2,0) / 0,010 ≈ 130 Ω → 实际取150–220 Ω。</p></div>
   <div class="w-tf" data-title="快速检测：主题 12.1"><script type="application/json">
-  [{"s":"在ESP32的ADC中，值为0~4095，即12位.","a":true,"e":"2^12 = 4096 ta pog‘ona: 0 dan 4095 gacha."},
-   {"s":"GPIO 34–39 pinlariga LED ulab, digitalWrite() bilan yoqish mumkin.","a":false,"e":"这些引脚只有输入，没有输出驱动器."},
-   {"s":"蓝牙经典 （SPP） 也可以在ESP32-C3和ESP32-S3中使用.","a":false,"e":"这里只有BLE5.Classic和ESP32."},
-   {"s":"ESP32 Wi-Fi 无线电不能看到 5G网络.","a":true,"e":"经典的ESP32只能在2.4GHz频段工作.像Uy_5G这样的网络没有出现在列表中."}]
+  [{"s":"ESP32的ADC为12位，即输出0…4095范围内的值。","a":true,"e":"2^12 = 4096级：从0到4095。"},
+   {"s":"可以在GPIO 34–39上接LED并用digitalWrite()点亮。","a":false,"e":"这些引脚仅能输入（input-only），没有输出驱动。"},
+   {"s":"ESP32-C3和ESP32-S3也支持经典蓝牙（SPP）。","a":false,"e":"这些芯片只有BLE 5。经典蓝牙只有经典款ESP32支持。"},
+   {"s":"ESP32的Wi-Fi无线模块看不到5 GHz网络。","a":true,"e":"经典ESP32只工作在2.4 GHz频段。“Uy_5G”之类的网络不会出现在列表中。"}]
   </script></div>
 </section>
 
@@ -801,7 +801,7 @@ code{color:var(--accent)}
   <h3>连接要经过哪些阶段？</h3>
   <p>调用 <code>WiFi.begin(ssid, parol)</code> 后，射频在后台依次完成几个阶段。此时 <code>WiFi.status()</code> 还不是 <code>WL_CONNECTED</code>，因此程序必须等待。请把各阶段排成正确顺序：</p>
   <div class="w-order" data-title="连接Wi-Fi的阶段" data-desc="拖动各行或用 ↑ ↓ 按钮排成正确顺序。"><script type="application/json">
-  ["扫描：从周边网络中查找已发送的SSID","认证和关联： 了解路由器","WPA2 密钥交换 （四级握手）：检查密码的正确性","DHCP：从路由器获取IP地址，网关和DNS","WiFi.status() == WL_CONNECTED — endi Internetga chiqish mumkin"]
+  ["扫描：在周围的网络中找到指定的SSID","认证与关联：与路由器“建立联系”","WPA2密钥交换（四次握手）：校验密码是否正确","DHCP：从路由器获取IP地址、网关和DNS","WiFi.status() == WL_CONNECTED——现在可以访问互联网了"]
   </script></div>
 
   <pre class="code"><span class="code-cap">ESP32 连接 Wi-Fi 的经典草图程序</span><span class="tk">#include</span> <span class="ts">&lt;WiFi.h&gt;</span>
@@ -914,7 +914,7 @@ void loop() {
 rssi = int(input())
 # shart operatorlari bilan sifatni aniqlang
   </script>
-  <script type="application/json" class="testlar">[{"in":"-45","out":"A’lo"},{"in":"-50","out":"A’lo","nom":"chegara −50"},{"in":"-51","out":"Yaxshi"},{"in":"-60","out":"Yaxshi","nom":"chegara −60"},{"in":"-65","out":"O‘rtacha"},{"in":"-70","out":"O‘rtacha","nom":"chegara −70"},{"in":"-80","out":"Kuchsiz","nom":"chegara −80"},{"in":"-81","out":"Aloqa yo‘q"},{"in":"-95","out":"Aloqa yo‘q"}]</script>
+  <script type="application/json" class="testlar">[{"in":"-45","out":"A’lo"},{"in":"-50","out":"A’lo","nom":"阈值 −50"},{"in":"-51","out":"Yaxshi"},{"in":"-60","out":"Yaxshi","nom":"阈值 −60"},{"in":"-65","out":"O‘rtacha"},{"in":"-70","out":"O‘rtacha","nom":"阈值 −70"},{"in":"-80","out":"Kuchsiz","nom":"阈值 −80"},{"in":"-81","out":"Aloqa yo‘q"},{"in":"-95","out":"Aloqa yo‘q"}]</script>
   <script type="text/plain" class="yechim">
 rssi = int(input())
 if rssi >= -50:
@@ -937,7 +937,7 @@ else:
   <div class="table-wrap"><div class="cap">表12.5 经典蓝牙与BLE对比</div>
   <table><thead><tr><th>特性</th><th>经典蓝牙（BR/EDR）</th><th>BLE（低功耗蓝牙）</th></tr></thead><tbody>
     <tr><td>核心思想</td><td>持续连接、连续数据流</td><td>短数据包，大部分时间“休眠”</td></tr>
-    <tr><td>能耗</td><td>yuqoriroq</td><td>极低，一颗纽扣电池可用数月</td></tr>
+    <tr><td>能耗</td><td>更高</td><td>极低，一颗纽扣电池可用数月</td></tr>
     <tr><td>数据结构</td><td>规范（profile）：SPP（虚拟COM口）、A2DP（音频）、HFP</td><td>GATT：服务 → 特征值 → 数值</td></tr>
     <tr><td>ESP32库</td><td><code>BluetoothSerial</code></td><td><code>BLEDevice</code>、<code>BLEServer</code>（或NimBLE）</td></tr>
     <tr><td>手机应用</td><td>Android：如“Serial Bluetooth Terminal”</td><td>Android和iPhone：如nRF Connect、LightBlue</td></tr>
@@ -995,38 +995,38 @@ else:
     function hex(n){ return ('0' + (n & 255).toString(16).toUpperCase()).slice(-2); }
     function tBytes(){ var v = Math.round(+tIn.value * 100); if (v < 0) v += 65536; return [v & 255, (v >> 8) & 255]; }
     function hBytes(){ var v = 5500; return [v & 255, v >> 8]; }
-    function mark(k){ steps[k] = 1; var n = Object.keys(steps).length; if (window.KG) window.KG.setScore('m12-ble', n, 5, 'BLE 扫描程序的操作'); }
+    function mark(k){ steps[k] = 1; var n = Object.keys(steps).length; if (window.KG) window.KG.setScore('m12-ble', n, 5, 'BLE扫描器的操作'); }
     tIn.oninput = function(){ w.querySelector('.m12b-t').textContent = (+tIn.value).toFixed(2); };
     w.querySelector('.m12b-scan').onclick = function(){
-      list.innerHTML = '<p style="color:var(--text-2)">Skanerlanmoqda…</p>'; L('SCAN： 收听广告包 （37 ， 38 ， 39频道）');
+      list.innerHTML = '<p style="color:var(--text-2)">正在扫描……</p>'; L('SCAN：监听广播（advertising）包（37、38、39信道）');
       setTimeout(function(){
-        var D = [['Issiqxona-BLE', -58, '服务： 0x181A · 可连接', 1], ['这是一个Mi Smart Band', -71, 'Servis: 0xFEE0', 0], ['(nomsiz) mayoq', -84, '在 iBeacon 中发布广告', 0]];
-        list.innerHTML = D.map(function(d, i){ return '<div class="m12b-dev"><b>' + d[0] + '</b> <span style="font-family:var(--f-mono);color:var(--text-2)">' + d[1] + ' dBm</span><br><small>' + d[2] + '</small><br>' + (d[3] ? '<button type="button" class="btn sm m12b-con">Ulanish</button>' : '<small style="color:var(--muted)">在这个课程中我们不会连接</small>') + '</div>'; }).join('');
+        var D = [['Issiqxona-BLE', -58, '服务：0x181A · 可连接', 1], ['Mi Smart Band', -71, '服务：0xFEE0', 0], ['（无名称）信标', -84, 'iBeacon格式的广播', 0]];
+        list.innerHTML = D.map(function(d, i){ return '<div class="m12b-dev"><b>' + d[0] + '</b> <span style="font-family:var(--f-mono);color:var(--text-2)">' + d[1] + ' dBm</span><br><small>' + d[2] + '</small><br>' + (d[3] ? '<button type="button" class="btn sm m12b-con">连接</button>' : '<small style="color:var(--muted)">本课不连接它</small>') + '</div>'; }).join('');
         L('ADV  Issiqxona-BLE  RSSI -58  flags=06  uuid16=181A'); mark('scan');
         list.querySelector('.m12b-con').onclick = connect;
       }, 700);
     };
     function connect(){
-      conn = true; L('CONNECT → 温室- BLE （ESP32）'); L('发现服务 ...'); mark('conn');
-      list.innerHTML = '<div class="m12b-ch"><b>服务 0x181A</b> 环境传感</div>' +
-        '<div class="m12b-ch">0x2A6E 时间 <b>温度：</b> · 阅读，通知<br><button type="button" class="btn sm" data-a="rt">阅读</button><button type="button" class="btn sm" data-a="nt">通知：启动</button><div class="m12b-v1" style="font-family:var(--f-mono)"></div></div>' +
-        '<div class="m12b-ch">0x2A6F 时间 <b>湿度：</b> 阅读<br><button type="button" class="btn sm" data-a="rh">阅读</button><div class="m12b-v2" style="font-family:var(--f-mono)"></div></div>' +
-        '<div class="m12b-ch"><b>服务 4fafc201-1fb5-459e-8fcc-c5c9c331914b</b><br><code>beb5483e-36e1-4688-b7f5-ea07361b26a8</code> <b>的使用</b> · 写入<br><button type="button" class="btn sm" data-a="w1">写入01</button><button type="button" class="btn sm" data-a="w0">写入00</button></div>' +
-        '<div class="row"><button type="button" class="btn sm" data-a="dc">Uzish</button></div>';
+      conn = true; L('CONNECT → Issiqxona-BLE (ESP32)'); L('正在查找服务（service discovery）……'); mark('conn');
+      list.innerHTML = '<div class="m12b-ch"><b>服务 0x181A</b> — Environmental Sensing</div>' +
+        '<div class="m12b-ch">0x2A6E <b>温度</b> · READ, NOTIFY<br><button type="button" class="btn sm" data-a="rt">Read</button><button type="button" class="btn sm" data-a="nt">Notify：开启</button><div class="m12b-v1" style="font-family:var(--f-mono)"></div></div>' +
+        '<div class="m12b-ch">0x2A6F <b>湿度</b> · READ<br><button type="button" class="btn sm" data-a="rh">Read</button><div class="m12b-v2" style="font-family:var(--f-mono)"></div></div>' +
+        '<div class="m12b-ch"><b>服务 4fafc201-1fb5-459e-8fcc-c5c9c331914b</b><br><code>beb5483e-36e1-4688-b7f5-ea07361b26a8</code> <b>水泵</b> · WRITE<br><button type="button" class="btn sm" data-a="w1">Write 01</button><button type="button" class="btn sm" data-a="w0">Write 00</button></div>' +
+        '<div class="row"><button type="button" class="btn sm" data-a="dc">断开</button></div>';
       list.querySelectorAll('button[data-a]').forEach(function(b){ b.onclick = function(){ act(b.getAttribute('data-a'), b); }; });
     }
-    function showT(el, by){ var raw = by[0] | (by[1] << 8); if (raw > 32767) raw -= 65536; el.innerHTML = 'baytlar: ' + by.map(hex).join(' ') + ' → sint16 = ' + raw + ' → <b>' + (raw / 100).toFixed(2) + ' °C</b>'; }
+    function showT(el, by){ var raw = by[0] | (by[1] << 8); if (raw > 32767) raw -= 65536; el.innerHTML = '字节： ' + by.map(hex).join(' ') + ' → sint16 = ' + raw + ' → <b>' + (raw / 100).toFixed(2) + ' °C</b>'; }
     function act(a, b){
       if (!conn) return;
       if (a === 'rt'){ var by = tBytes(); L('READ 0x2A6E → ' + by.map(hex).join(' ')); showT(list.querySelector('.m12b-v1'), by); mark('read'); }
-      if (a === 'rh'){ var hb = hBytes(); L('READ 0x2A6F → ' + hb.map(hex).join(' ')); list.querySelector('.m12b-v2').innerHTML = 'baytlar: ' + hb.map(hex).join(' ') + ' → uint16 = 5500 → <b>55.00 %</b>'; }
+      if (a === 'rh'){ var hb = hBytes(); L('READ 0x2A6F → ' + hb.map(hex).join(' ')); list.querySelector('.m12b-v2').innerHTML = '字节： ' + hb.map(hex).join(' ') + ' → uint16 = 5500 → <b>55.00 %</b>'; }
       if (a === 'nt'){
-        if (notif){ clearInterval(notif); notif = null; b.textContent = 'Notify: yoqish'; L('WRITE CCCD 00 00 → 通知已关闭'); return; }
-        L('写CCCD01 00 → 订阅通知'); b.textContent = 'Notify: o‘chirish'; mark('notify');
+        if (notif){ clearInterval(notif); notif = null; b.textContent = 'Notify：开启'; L('WRITE CCCD 00 00 → 通知已关闭'); return; }
+        L('WRITE CCCD 01 00 → 订阅通知'); b.textContent = 'Notify：关闭'; mark('notify');
         notif = setInterval(function(){ if (!conn || !document.body.contains(w)){ clearInterval(notif); return; } var by = tBytes(); L('NOTIFY 0x2A6E ← ' + by.map(hex).join(' ') + '  (' + (+tIn.value).toFixed(2) + ' °C)'); showT(list.querySelector('.m12b-v1'), by); }, 1500);
       }
-      if (a === 'w1' || a === 'w0'){ pump = a === 'w1' ? 1 : 0; L('WRITE beb5483e… ← ' + (pump ? '01' : '00') + '  → ESP32: onWrite() → digitalWrite(26, ' + (pump ? 'HIGH' : 'LOW') + ')'); var ps = w.querySelector('.m12b-pump'); ps.classList.toggle('on', !!pump); w.querySelector('.m12b-ps').textContent = pump ? 'yoqiq' : 'o‘chiq'; if (pump) mark('write'); }
-      if (a === 'dc'){ conn = false; if (notif){ clearInterval(notif); notif = null; } L('DISCONNECT'); list.innerHTML = '<p style="color:var(--text-2)">断开了. 再扫描一次.</p>'; }
+      if (a === 'w1' || a === 'w0'){ pump = a === 'w1' ? 1 : 0; L('WRITE beb5483e… ← ' + (pump ? '01' : '00') + '  → ESP32: onWrite() → digitalWrite(26, ' + (pump ? 'HIGH' : 'LOW') + ')'); var ps = w.querySelector('.m12b-pump'); ps.classList.toggle('on', !!pump); w.querySelector('.m12b-ps').textContent = pump ? 'yoqiq' : '已删除'; if (pump) mark('write'); }
+      if (a === 'dc'){ conn = false; if (notif){ clearInterval(notif); notif = null; } L('DISCONNECT'); list.innerHTML = '<p style="color:var(--text-2)">已断开。请重新扫描。</p>'; }
     }
   })();
   </script>
@@ -1036,7 +1036,7 @@ else:
 b0, b1 = input().split()
 # qiymat = b0 + b1 * 256 (little-endian)
   </script>
-  <script type="application/json" class="testlar">[{"in":"E9 09","out":"25.37 °C"},{"in":"C4 09","out":"25.00 °C"},{"in":"00 00","out":"0.00 °C"},{"in":"38 FF","out":"-2.00 °C","nom":"manfiy harorat (qish kechasi)"},{"in":"BC 02","out":"7.00 °C"}]</script>
+  <script type="application/json" class="testlar">[{"in":"E9 09","out":"25.37 °C"},{"in":"C4 09","out":"25.00 °C"},{"in":"00 00","out":"0.00 °C"},{"in":"38 FF","out":"-2.00 °C","nom":"负温度（冬夜）"},{"in":"BC 02","out":"7.00 °C"}]</script>
   <script type="text/plain" class="yechim">
 b0, b1 = input().split()
 qiymat = int(b0, 16) + int(b1, 16) * 256
@@ -1069,7 +1069,7 @@ BLECharacteristic* tempChar;
   <span class="tb">delay</span>(<span class="tn">2000</span>);
 }</pre>
   <div class="w-match" data-title="配对BLE术语"><script type="application/json">
-  [["Advertising","设备的\"我在这里\"公告包"],["Servis (service)","相关特征组，与 UUID"],["Xarakteristika","一个值及其属性 （读/写/通知）"],["Notify","服务器在变更值时自动发送给客户端"],["CCCD (0x2902)","编写客户端 Notify 的描述符"],["Central","扫描接入方 （通常是电话）"]]
+  [["Advertising","设备宣告“我在这里”的广播包"],["服务（service）","一组相关的特征值，带UUID"],["特性","一个值及其属性（Read/Write/Notify）"],["Notify","值变化时服务器主动发给客户端"],["CCCD (0x2902)","客户端写入它来开启Notify的描述符"],["Central","扫描并发起连接的一方（通常是手机）"]]
   </script></div>
 </section>
 
@@ -1206,14 +1206,14 @@ if (k > 0 && e2 > 0){ var raw = src.slice(k+1, e2); strs.push(raw); out += '__S'
 }
 if (c === '"'){
 var s = '', j2 = i+1;
-while (j2 < n && src[j2] !== '"'){ if (src[j2] === '\\'){ s += src[j2] + src[j2+1]; j2 += 2; } else { if (src[j2] === '\n') throw Err('Qo‘shtirnoq yopilmagan: "' + s.slice(0, 20) + '…'); s += src[j2++]; } }
-if (j2 >= n) throw Err('Qo‘shtirnoq yopilmagan: "' + s.slice(0, 20) + '…');
+while (j2 < n && src[j2] !== '"'){ if (src[j2] === '\\'){ s += src[j2] + src[j2+1]; j2 += 2; } else { if (src[j2] === '\n') throw Err('引号未闭合："' + s.slice(0, 20) + '…'); s += src[j2++]; } }
+if (j2 >= n) throw Err('引号未闭合："' + s.slice(0, 20) + '…');
 strs.push(JSON.parse('"' + s.replace(/\\'/g, "'") + '"')); out += '__S' + (strs.length-1) + '__'; i = j2+1; continue;
 }
 if (c === "'"){
 var j3 = src.indexOf("'", i + (src[i+1] === '\\' ? 3 : 2) - 1 + 1);
 var body = src.slice(i+1, j3);
-if (j3 < 0 || body.length > 2 || body.length === 0) throw Err("Belgi (char) yozuvi xato: bitta belgini '' ichida yozing, matn uchun \"\" ishlating.");
+if (j3 < 0 || body.length > 2 || body.length === 0) throw Err("字符（char）写法错误：单个字符写在''中，文本请用\"\"。");
 out += String(charCode(body)); i = j3+1; continue;
 }
 out += c; i++;
@@ -1235,9 +1235,9 @@ function matchParen(code, i){ var d = 0; for (; i < code.length; i++){ if (code[
 function lint(code){
 var L = code.split('\n');
 var ob = (code.match(/\{/g) || []).length, cb = (code.match(/\}/g) || []).length;
-if (ob !== cb) throw Err('Figurali qavslar soni mos emas: «{» — ' + ob + ' ta, «}» — ' + cb + ' ta.');
+if (ob !== cb) throw Err('花括号数量不匹配：“{” — ' + ob + ' ta, «}» — ' + cb + ' ta.');
 var op = (code.match(/\(/g) || []).length, cp = (code.match(/\)/g) || []).length;
-if (op !== cp) throw Err('简单的括号数不匹配： （ ' + op + ' ta, «)» — ' + cp + ' ta.');
+if (op !== cp) throw Err('圆括号数量不匹配：“(” — ' + op + ' ta, «)» — ' + cp + ' ta.');
 for (var i = 0; i < L.length; i++){
 var t = L[i].trim(); if (!t || t[0] === '#') continue;
 if (/[;{}:,(]$/.test(t) || /(&&|\|\||[+\-*\/%=<>!?&|])$/.test(t)) continue;
@@ -1390,7 +1390,7 @@ t0: performance.now(), calls: 0, pending: [], rtc: {}, wake: null, boots: 0, sle
 self.stopReq = false; self.running = true;
 var info;
 try { info = translate(src, {classes: opt.classes, asyncMethods: opt.asyncMethods, pre: opt.pre}); }
-catch (e){ self.running = false; return Promise.resolve({ok: false, err: e.uz ? e.message : ('Tarjima xatosi: ' + e.message), rt: rt}); }
+catch (e){ self.running = false; return Promise.resolve({ok: false, err: e.uz ? e.message : ('翻译错误： ' + e.message), rt: rt}); }
 function sleepReal(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
 async function pace(){
 if (self.stopReq) throw STOP;
@@ -1493,15 +1493,15 @@ var rtcSave = info.rtc.map(function(n){ return '__rtc.' + n + ' = ' + n + ';'; }
 var body = 'const {' + keys.join(', ') + '} = __api;\n' + info.js + '\n;return {setup: (typeof setup === "function" ? setup : null), loop: (typeof loop === "function" ? loop : null), __save: function(){ ' + rtcSave + ' }, __fns: {' + fnNames.map(function(n){ return n + ': (typeof ' + n + ' === "function" ? ' + n + ' : null)'; }).join(', ') + '}};';
 var factory;
 try { factory = new Function('__api', 'return (async function(){\n' + body + '\n})();'); }
-catch (e){ self.running = false; return Promise.resolve({ok: false, err: 'Sintaksis xatosi: ' + e.message + '. Qavslar, «;» va operatorlarni tekshiring.', rt: rt, js: info.js}); }
+catch (e){ self.running = false; return Promise.resolve({ok: false, err: '语法错误： ' + e.message + '。请检查括号、“;”和运算符。', rt: rt, js: info.js}); }
 function uzErr(e){
 var s = String(e && e.message || e);
-var r = /^(\w+) is not defined/.exec(s); if (r) return '«' + r[1] + '名称无法找到：未声明，错误编写或不支持模拟器.';
-r = /([\w.]+) is not a function/.exec(s); if (r) return '«' + r[1] + '不是函数，或者在模拟器中不存在.';
-r = /Assignment to constant variable/.exec(s); if (r) return '不能更改 const 的值.';
-r = /Cannot access '(\w+)' before initialization/.exec(s); if (r) return '«' + r[1] + '在公布之前使用.';
-r = /has already been declared/.exec(s); if (r) return '一个名字发布两次： ' + s;
-return 'Bajarishda xato: ' + s;
+var r = /^(\w+) is not defined/.exec(s); if (r) return '«' + r[1] + '”：未声明、拼写错误或本模拟器不支持。';
+r = /([\w.]+) is not a function/.exec(s); if (r) return '«' + r[1] + '”不是函数，或模拟器中不存在。';
+r = /Assignment to constant variable/.exec(s); if (r) return 'const（常量）的值不能修改。';
+r = /Cannot access '(\w+)' before initialization/.exec(s); if (r) return '«' + r[1] + '”在声明之前就被使用了。';
+r = /has already been declared/.exec(s); if (r) return '同一名称声明了两次： ' + s;
+return '执行错误： ' + s;
 }
 async function main(){
 var maxLoops = ro.maxLoops || Infinity, loops = 0;
@@ -1523,7 +1523,7 @@ if (e !== SLEEP) throw e;
 prog.__save(); rt.log.push({t: rt.vt, k: 'sleep'});
 if (opt.onSleep) opt.onSleep(true, rt);
 var w = rt.wake; rt.wake = null;
-if (!w) throw Err('睡眠开始了，但没有设置唤醒源：设备已经进入"永恒的睡眠".');
+if (!w) throw Err('已进入睡眠但没有配置唤醒源——设备“永远”睡下去了。');
 if (w.t != null){ var tEnd = rt.vt + w.t; while (rt.vt < tEnd){ var st = Math.min(tEnd - rt.vt, rt.fast ? 1000 : 50); rt.vt += st; rt.sleepMs += st; await pace(); } rt.wakeCause = 4; }
 else { while ((B.digitalRead ? (B.digitalRead(w.pin, rt) ? 1 : 0) : 0) !== w.lvl){ rt.vt += rt.fast ? 100 : 20; rt.sleepMs += rt.fast ? 100 : 20; await pace(); } rt.wakeCause = 2; }
 if (opt.onSleep) opt.onSleep(false, rt);
@@ -1543,14 +1543,14 @@ function IDE(root, o){
 var self = this; this.o = o; this.root = root;
 var orig = o.code;
 root.classList.add('m12-ide');
-root.innerHTML = '<div class="m12-top"><b>' + (o.title || 'Sketch') + '</b><span class="m12-st">tayyor</span></div>' +
+root.innerHTML = '<div class="m12-top"><b>' + (o.title || 'Sketch') + '</b><span class="m12-st">就绪</span></div>' +
 '<div class="m12-grid"><div class="m12-ed"><textarea spellcheck="false" aria-label="Arduino kodi"></textarea>' +
-'<div class="m12-bar"><button type="button" class="btn sm primary m12-run">▶ Ishga tushirish</button><button type="button" class="btn sm m12-stop">:ik-toxta: To‘xtatish</button>' +
-'<button type="button" class="btn sm m12-rst">:ik-takror: Asl kod</button>' + (o.missions && o.missions.length ? '<button type="button" class="btn sm m12-chk">:ik-tekshir: Tekshirish</button>' : '') +
-(o.yechim ? '<button type="button" class="btn sm m12-sol">:ik-yechim: Yechim</button>' : '') +
-'<label class="m12-spd">tezlik <select><option value="1">1×</option><option value="4">4×</option><option value="20">20×</option></select></label></div></div>' +
-'<div class="m12-side"><div class="m12-board"></div><div class="m12-mon"><div class="m12-mh">连续显示器 <span class="m12-baud"></span><button type="button" class="m12-clr" aria-label="Tozalash">清理时间</button></div><pre class="m12-out"></pre>' +
-(o.serialInput ? '<div class="m12-in"><input type="text" placeholder="Serial’ga yuborish (Enter)" aria-label="Serial kiritish"><button type="button" class="btn sm">Yuborish</button></div>' : '') + '</div></div></div>' +
+'<div class="m12-bar"><button type="button" class="btn sm primary m12-run">▶ 运行</button><button type="button" class="btn sm m12-stop">:ik-toxta: 停止</button>' +
+'<button type="button" class="btn sm m12-rst">:ik-takror: Asl kod</button>' + (o.missions && o.missions.length ? '<button type="button" class="btn sm m12-chk">:ik-tekshir: 检查</button>' : '') +
+(o.yechim ? '<button type="button" class="btn sm m12-sol">:ik-yechim: 答案</button>' : '') +
+'<label class="m12-spd">速度 <select><option value="1">1×</option><option value="4">4×</option><option value="20">20×</option></select></label></div></div>' +
+'<div class="m12-side"><div class="m12-board"></div><div class="m12-mon"><div class="m12-mh">Serial Monitor <span class="m12-baud"></span><button type="button" class="m12-clr" aria-label="Tozalash">清空</button></div><pre class="m12-out"></pre>' +
+(o.serialInput ? '<div class="m12-in"><input type="text" placeholder="Serial’ga yuborish (Enter)" aria-label="Serial kiritish"><button type="button" class="btn sm">发送</button></div>' : '') + '</div></div></div>' +
 '<div class="m12-res"></div>';
 var ta = root.querySelector('textarea'); ta.value = orig; this.ta = ta;
 ta.addEventListener('keydown', function(e){ if (e.key === 'Tab'){ e.preventDefault(); var s = ta.selectionStart; ta.value = ta.value.slice(0, s) + '  ' + ta.value.slice(ta.selectionEnd); ta.selectionStart = ta.selectionEnd = s + 2; } if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)){ e.preventDefault(); self.start(); } });
@@ -1564,10 +1564,10 @@ root.querySelector('.m12-run').onclick = function(){ self.start(); };
 root.querySelector('.m12-stop').onclick = function(){ self.runner.stop(); };
 root.querySelector('.m12-rst').onclick = function(){ ta.value = orig; };
 root.querySelector('.m12-clr').onclick = function(){ self.out.textContent = ''; };
-var sol = root.querySelector('.m12-sol'); if (sol) sol.onclick = function(){ if (confirm('让我展示一个解决方案吧？请先尝试一下.')) ta.value = o.yechim; };
+var sol = root.querySelector('.m12-sol'); if (sol) sol.onclick = function(){ if (confirm('要显示答案吗？请先自己试一试。')) ta.value = o.yechim; };
 var chk = root.querySelector('.m12-chk'); if (chk) chk.onclick = function(){ self.check(); };
 var inp = root.querySelector('.m12-in input');
-if (inp){ var send = function(){ if (!self.runner.rt || !self.runner.running) { self.status('首先运行素描', 'warn'); return; } var v = inp.value + '\n'; for (var i = 0; i < v.length; i++) self.runner.rt.inq.push(v.charCodeAt(i)); self.serialAdd(''); inp.value = ''; }; inp.addEventListener('keydown', function(e){ if (e.key === 'Enter') send(); }); root.querySelector('.m12-in button').onclick = send; }
+if (inp){ var send = function(){ if (!self.runner.rt || !self.runner.running) { self.status('请先运行sketch', 'warn'); return; } var v = inp.value + '\n'; for (var i = 0; i < v.length; i++) self.runner.rt.inq.push(v.charCodeAt(i)); self.serialAdd(''); inp.value = ''; }; inp.addEventListener('keydown', function(e){ if (e.key === 'Enter') send(); }); root.querySelector('.m12-in button').onclick = send; }
 this.spd = root.querySelector('.m12-spd select');
 }
 IDE.prototype.serialAdd = function(s){ if (this.quiet) return; var o = this.out; o.textContent += s; if (o.textContent.length > 6000) o.textContent = o.textContent.slice(-5000); o.scrollTop = o.scrollHeight; };
@@ -1576,19 +1576,19 @@ IDE.prototype.start = function(){
 var self = this;
 if (self.runner.running){ self.runner.stop(); setTimeout(function(){ self.start(); }, 60); return; }
 self.out.textContent = ''; self.res.innerHTML = ''; if (self.board.reset) self.board.reset();
-self.status('ishlayapti…', 'run');
+self.status('运行中…', 'run');
 var p = self.runner.run(self.ta.value, {speed: +self.spd.value});
 var bd = self.root.querySelector('.m12-baud');
 setTimeout(function(){ if (self.runner.rt && self.runner.rt.baud) bd.textContent = '· ' + self.runner.rt.baud + ' baud'; }, 300);
 p.then(function(r){
 if (!r.ok){ self.status('xato', 'bad'); self.res.innerHTML = '<div class="m12-err">:ik-xato: ' + esc(r.err) + '</div>'; }
-else self.status(r.stopped ? 'to‘xtatildi' : 'tugadi', '');
+else self.status(r.stopped ? '已停止' : 'tugadi', '');
 });
 };
 IDE.prototype.check = async function(){
 var self = this, ms = self.o.missions, got = 0, html = '';
 if (self.runner.running){ self.runner.stop(); await new Promise(function(r){ setTimeout(r, 80); }); }
-self.status('tekshirilmoqda…', 'run'); self.res.innerHTML = '<div class="m12-err" style="border-color:var(--line)">测试在虚拟时间快速运行...</div>';
+self.status('检查中……', 'run'); self.res.innerHTML = '<div class="m12-err" style="border-color:var(--line)">测试正在虚拟时间中快速运行……</div>';
 for (var i = 0; i < ms.length; i++){
 var M = ms[i];
 if (self.board.reset) self.board.reset(M.setup);
@@ -1596,15 +1596,15 @@ self.out.textContent = '';
 var r = await self.runner.run(self.ta.value, {fast: true, until: M.until || 5000, events: M.events || []});
 var ok, msg;
 if (!r.ok){ ok = false; msg = r.err; }
-else { try { var c = M.check(r.rt, self.board); ok = c[0]; msg = c[1]; } catch (e){ ok = false; msg = 'Tekshiruvda xato: ' + e.message; } }
+else { try { var c = M.check(r.rt, self.board); ok = c[0]; msg = c[1]; } catch (e){ ok = false; msg = '检查出错： ' + e.message; } }
 if (ok) got++;
 html += '<div class="m12-t ' + (ok ? 'ok' : 'bad') + '">' + (ok ? ':ik-ok: ' : ':ik-yoq: ') + '<b>' + M.nom + '</b> — ' + esc(msg || '') + '</div>';
 if (!r.ok) break;
 }
 if (ms.some(function(m){ return m.setup; }) && self.board.reset) self.board.reset(ms[0].setup || {});
-self.res.innerHTML = html + '<div class="m12-sum">' + got + ' / ' + ms.length + ' test o‘tdi' + (got === ms.length ? ' ，任务完成了！' : '') + '</div>';
-self.status(got === ms.length ? 'hammasi to‘g‘ri' : '请再次尝试', got === ms.length ? 'ok' : 'bad');
-if (window.KG && window.KG.setScore) window.KG.setScore(self.o.id, got, ms.length, self.o.title || 'Sketch topshiriq');
+self.res.innerHTML = html + '<div class="m12-sum">' + got + ' / ' + ms.length + ' 项测试通过' + (got === ms.length ? ' ——很棒，任务完成！' : '') + '</div>';
+self.status(got === ms.length ? '全部正确' : '请再试一次', got === ms.length ? 'ok' : 'bad');
+if (window.KG && window.KG.setScore) window.KG.setScore(self.o.id, got, ms.length, self.o.title || '草图编程任务');
 };
 function edges(rt, pin){ return rt.log.filter(function(x){ return x.k === 'dw' && x.p === pin; }); }
 function toggles(rt, pin){ var e = edges(rt, pin), out = [], last = null; e.forEach(function(x){ if (x.v !== last){ out.push(x); last = x.v; } }); return out; }
@@ -1660,7 +1660,7 @@ parts.appendChild(d); p._r = r;
 var dht = null;
 if (cfg.dht){
 dht = {t: cfg.dht.t, h: cfg.dht.h, off: false};
-var d = h('div', 'm12-pnl'); d.innerHTML = '<span>DHT22 · GPIO' + cfg.dht.pin + '</span><span>T <input type="range" min="-10" max="50" step="0.1" value="' + dht.t + '" aria-label="Harorat"><b class="t">' + dht.t + '</b>°C</span><span>H <input type="range" min="0" max="100" step="0.1" value="' + dht.h + '" aria-label="Namlik"><b class="h">' + dht.h + '</b>%</span><label><input type="checkbox"> sensor uzildi</label>';
+var d = h('div', 'm12-pnl'); d.innerHTML = '<span>DHT22 · GPIO' + cfg.dht.pin + '</span><span>T <input type="range" min="-10" max="50" step="0.1" value="' + dht.t + '" aria-label="Harorat"><b class="t">' + dht.t + '</b>°C</span><span>H <input type="range" min="0" max="100" step="0.1" value="' + dht.h + '" aria-label="湿度"><b class="h">' + dht.h + '</b>%</span><label><input type="checkbox"> 传感器已断开</label>';
 var rs = d.querySelectorAll('input[type=range]');
 rs[0].oninput = function(){ dht.t = +rs[0].value; d.querySelector('b.t').textContent = rs[0].value; };
 rs[1].oninput = function(){ dht.h = +rs[1].value; d.querySelector('b.h').textContent = rs[1].value; };
@@ -1675,7 +1675,7 @@ if (p === 2 && led2) led2.setAttribute('fill', v ? '#60A5FA' : '#1E3A8A');
 var L2 = ledEls[p]; if (!L2) return;
 var lvl = pw != null ? pw / 255 : (v ? 1 : 0);
 L2.el.style.background = lvl ? L2.c : '#333'; L2.el.style.opacity = lvl ? (0.35 + 0.65 * lvl) : 1; L2.el.style.boxShadow = lvl ? '0 0 ' + (4 + 10 * lvl) + 'px ' + L2.c : 'none';
-if (L2.kind === 'pump') L2.el.style.animation = lvl ? 'm12spin . 6s 线性无限' : 'none';
+if (L2.kind === 'pump') L2.el.style.animation = lvl ? 'm12spin .6s linear infinite' : 'none';
 }
 var B = {
 ledBuiltin: 2, a0: 36,
@@ -1709,32 +1709,32 @@ FEAT.wifi = function(B, el, ide, cfg){
 var nets = cfg.nets || [{ssid: 'Issiqxona_WiFi', pass: 'pomidor2026', base: -42, enc: 'WPA2', band: 2.4}, {ssid: 'ADU_Talaba', pass: '', base: -63, enc: 'ochiq', band: 2.4}, {ssid: 'Uy_5G', pass: '12345678', base: -50, enc: 'WPA2', band: 5}, {ssid: 'Uzum_Market_Guest', pass: '', base: -79, enc: 'ochiq', band: 2.4}];
 var W = {router: true, dist: 3}; B.wifi = W;
 var p = h('div', 'm12-pnl'); p.style.cssText += ';padding:8px;border:1px dashed rgba(74,222,128,.35);border-radius:10px;flex-direction:column;align-items:stretch';
-p.innerHTML = '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>:ik-wifi: Router «' + esc(nets[0].ssid) + '»</b><button type="button" class="m12-rt on">已启动</button><span>距离 <input type="range" min="1" max="60" value="3" aria-label="Routergacha masofa"> <b class="d">3</b> m 在</span></div><div class="m12-ws" style="color:#9FD9B0">ESP32： 没有连接</div>';
+p.innerHTML = '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>:ik-wifi: Router «' + esc(nets[0].ssid) + '”</b><button type="button" class="m12-rt on">已开启</button><span>距离 <input type="range" min="1" max="60" value="3" aria-label="Routergacha masofa"> <b class="d">3</b> m</span></div><div class="m12-ws" style="color:#9FD9B0">ESP32：未连接</div>';
 B.ext.appendChild(p);
 var rb = p.querySelector('.m12-rt'), ws = p.querySelector('.m12-ws'), dr = p.querySelector('input');
-rb.onclick = function(){ W.router = !W.router; rb.textContent = W.router ? 'yoqilgan' : 'o‘chirilgan'; rb.classList.toggle('on', W.router); };
+rb.onclick = function(){ W.router = !W.router; rb.textContent = W.router ? 'yoqilgan' : '已关闭'; rb.classList.toggle('on', W.router); };
 dr.oninput = function(){ W.dist = +dr.value; p.querySelector('b.d').textContent = dr.value; };
-B.setRouter = function(on){ W.router = on; rb.textContent = on ? 'yoqilgan' : 'o‘chirilgan'; rb.classList.toggle('on', on); };
+B.setRouter = function(on){ W.router = on; rb.textContent = on ? 'yoqilgan' : '已关闭'; rb.classList.toggle('on', on); };
 B.setDist = function(d){ W.dist = d; dr.value = d; p.querySelector('b.d').textContent = d; };
 function rssi(n){ var d = n === nets[0] ? W.dist : 1; return Math.round(n.base - 30 * Math.log10(Math.max(1, d)) + (Math.random() - .5) * 3); }
 function visible(n){ if (n.band !== 2.4) return false; if (n === nets[0] && !W.router) return false; return rssi(n) > -92; }
-B.hooks.push(function(su){ ws.textContent = 'ESP32: ulanmagan'; if (su){ B.setRouter(su.router !== false); B.setDist(su.dist || 3); } });
+B.hooks.push(function(su){ ws.textContent = 'ESP32：未连接'; if (su){ B.setRouter(su.router !== false); B.setDist(su.dist || 3); } });
 B.apis.push(function(api, rt){
 var S = {s: 6, ssid: null, pass: null, at: 0, ip: null, auto: true, scan: [], mode: 1, ap: null};
 rt.wifi = S;
 function ui(){ var w = B.ide.boardEl.querySelector('.m12-wifi'); if (w) w.setAttribute('opacity', S.s === 3 ? 1 : .25); }
 function upd(){
 var n = nets.filter(function(x){ return x.ssid === S.ssid; })[0];
-if (S.s === 3){ if (!n || !visible(n)){ S.s = 5; S.ip = null; rt.log.push({t: rt.vt, k: 'wifi', v: 'lost'}); ws.textContent = 'ESP32： 连接中断了 （WL_CONNECTION_LOST）'; S.at = rt.vt + 2500; ui(); } return; }
+if (S.s === 3){ if (!n || !visible(n)){ S.s = 5; S.ip = null; rt.log.push({t: rt.vt, k: 'wifi', v: 'lost'}); ws.textContent = 'ESP32：连接丢失（WL_CONNECTION_LOST）'; S.at = rt.vt + 2500; ui(); } return; }
 if (S.ssid == null) return;
 if (S.s === 5 || S.s === 6 || S.s === 1 || S.s === 4){
 if (rt.vt < S.at) return;
 if (S.s === 5 && !S.auto) return;
-if (!n || !visible(n)){ if (S.s !== 5){ S.s = 1; } S.at = rt.vt + 2000; ws.textContent = S.s === 5 ? 'ESP32：连接中断，正在重新尝试...' : 'ESP32: «' + S.ssid + '没有找到 （WL_NO_SSID_AVAIL）'; return; }
-if ((n.pass || '') !== (S.pass || '')){ S.s = 4; S.at = Infinity; ws.textContent = 'ESP32： 错误的密码 （没有）'; rt.log.push({t: rt.vt, k: 'wifi', v: 'fail'}); return; }
-if (S.s !== 6 || !S.pend){ S.pend = true; S.s = 6; S.at = rt.vt + 1400 + Math.random() * 900; ws.textContent = 'ESP32: «' + S.ssid + '» ga ulanmoqda…'; return; }
+if (!n || !visible(n)){ if (S.s !== 5){ S.s = 1; } S.at = rt.vt + 2000; ws.textContent = S.s === 5 ? 'ESP32：连接丢失，正在重试……' : 'ESP32：“' + S.ssid + '”未找到（WL_NO_SSID_AVAIL）'; return; }
+if ((n.pass || '') !== (S.pass || '')){ S.s = 4; S.at = Infinity; ws.textContent = 'ESP32：密码错误（WL_CONNECT_FAILED）'; rt.log.push({t: rt.vt, k: 'wifi', v: 'fail'}); return; }
+if (S.s !== 6 || !S.pend){ S.pend = true; S.s = 6; S.at = rt.vt + 1400 + Math.random() * 900; ws.textContent = 'ESP32：“' + S.ssid + '”——正在连接……'; return; }
 S.pend = false; S.s = 3; S.ip = '192.168.1.' + (100 + (S.ipn = S.ipn || (2 + Math.floor(Math.random() * 90)))); rt.log.push({t: rt.vt, k: 'wifi', v: 'connected'});
-ws.textContent = 'ESP32： 已连接 · IP ' + S.ip + ' · RSSI ' + rssi(n) + ' dBm'; ui();
+ws.textContent = 'ESP32：已连接 · IP ' + S.ip + ' · RSSI ' + rssi(n) + ' dBm'; ui();
 }
 }
 rt.wifiUpd = upd;
@@ -1753,9 +1753,9 @@ encryptionType: function(i){ return S.scan[i] && S.scan[i].enc === 'ochiq' ? 0 :
 channel: function(){ return 6; },
 scanNetworks: function(){ rt.vt += 2200; S.scan = nets.filter(visible).map(function(n){ return {ssid: n.ssid, r: rssi(n), enc: n.enc}; }).sort(function(a, b){ return b.r - a.r; }); rt.log.push({t: rt.vt, k: 'scan', v: S.scan.length}); return S.scan.length; },
 scanDelete: function(){ S.scan = []; },
-disconnect: function(){ S.s = 6; S.ssid = null; S.ip = null; ui(); ws.textContent = 'ESP32： 已断开连接'; rt.log.push({t: rt.vt, k: 'wifi', v: 'disconnect'}); return true; },
+disconnect: function(){ S.s = 6; S.ssid = null; S.ip = null; ui(); ws.textContent = 'ESP32：已断开（disconnect）'; rt.log.push({t: rt.vt, k: 'wifi', v: 'disconnect'}); return true; },
 reconnect: function(){ if (S.ssid){ S.s = 6; S.pend = false; S.at = rt.vt + 300; } return true; },
-softAP: function(ssid, pass){ if (pass && String(pass).length < 8){ ws.textContent = 'softAP错误： WPA2密码必须至少为 8 个字符'; rt.log.push({t: rt.vt, k: 'apfail'}); return false; } S.ap = String(ssid); ws.textContent = 'ESP32 接入点：' + S.ap + '» · 192.168.4.1'; rt.log.push({t: rt.vt, k: 'ap', v: S.ap}); return true; },
+softAP: function(ssid, pass){ if (pass && String(pass).length < 8){ ws.textContent = 'softAP错误：WPA2密码至少需要8个字符'; rt.log.push({t: rt.vt, k: 'apfail'}); return false; } S.ap = String(ssid); ws.textContent = 'ESP32接入点：“' + S.ap + '» · 192.168.4.1'; rt.log.push({t: rt.vt, k: 'ap', v: S.ap}); return true; },
 softAPIP: function(){ return ipObj('192.168.4.1'); },
 toString: function(){ return 'WiFi'; }
 };
@@ -1768,9 +1768,9 @@ B.classes.WiFiClient = function(){ return {connected: function(){ return true; }
 //@@F:bt
 FEAT.bt = function(B, el, ide, cfg){
 var p = h('div', 'm12-pnl'); p.style.cssText += ';padding:8px;border:1px dashed rgba(96,165,250,.45);border-radius:10px;flex-direction:column;align-items:stretch';
-p.innerHTML = '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>:ik-telefon: Telefon · Bluetooth terminal</b><button type="button" class="m12-pair">ulanish</button><span class="m12-bn" style="color:#93C5FD">qurilma ko‘rinmayapti</span></div>' +
+p.innerHTML = '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>:ik-telefon: 手机 · 蓝牙终端</b><button type="button" class="m12-pair">连接</button><span class="m12-bn" style="color:#93C5FD">未发现设备</span></div>' +
 '<pre class="m12-bo" style="margin:0;height:80px;overflow:auto;background:#050A07;border-radius:8px;padding:6px;color:#BFDBFE;font:11px var(--f-mono)"></pre>' +
-'<div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" data-v="1">1</button><button type="button" data-v="0">0</button><button type="button" data-v="?">?</button><input type="text" style="flex:1;min-width:60px;background:#0B1510;color:#D7F5DF;border:1px solid #1B2440;border-radius:8px;padding:3px 6px;font:12px var(--f-mono)" placeholder="matn" aria-label="Telefondan yuborish"><button type="button" class="m12-bs">yuborish</button></div>';
+'<div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" data-v="1">1</button><button type="button" data-v="0">0</button><button type="button" data-v="?">?</button><input type="text" style="flex:1;min-width:60px;background:#0B1510;color:#D7F5DF;border:1px solid #1B2440;border-radius:8px;padding:3px 6px;font:12px var(--f-mono)" placeholder="matn" aria-label="Telefondan yuborish"><button type="button" class="m12-bs">发送</button></div>';
 B.ext.appendChild(p);
 var bo = p.querySelector('.m12-bo'), bn = p.querySelector('.m12-bn'), pair = p.querySelector('.m12-pair');
 var T = {name: null, conn: false, q: []}; B.bt = T;
@@ -1780,13 +1780,13 @@ B.phonePair = function(on){ if (!T.name){ out('[ESP32 topilmadi: SerialBT.begin(
 pair.onclick = function(){ B.phonePair(!T.conn); };
 p.querySelectorAll('button[data-v]').forEach(function(b){ b.onclick = function(){ B.phoneSend(b.getAttribute('data-v')); }; });
 p.querySelector('.m12-bs').onclick = function(){ var i = p.querySelector('input'); B.phoneSend(i.value); i.value = ''; };
-B.hooks.push(function(){ T.name = null; T.conn = false; T.q = []; bo.textContent = ''; bn.textContent = 'qurilma ko‘rinmayapti'; pair.textContent = 'ulanish'; pair.classList.remove('on'); });
+B.hooks.push(function(){ T.name = null; T.conn = false; T.q = []; bo.textContent = ''; bn.textContent = '未发现设备'; pair.textContent = 'ulanish'; pair.classList.remove('on'); });
 B.btOut = '';
 B.classes.BluetoothSerial = function(args, api, rt){
 B.rt = rt; rt.btOut = '';
 function w(s){ rt.btOut += s; out(s); }
 return {
-begin: function(name){ T.name = String(name || 'ESP32'); bn.textContent = 'ko‘rinadi: «' + T.name + '»'; rt.log.push({t: rt.vt, k: 'bt', v: 'begin', name: T.name}); rt.btOn = true; return true; },
+begin: function(name){ T.name = String(name || 'ESP32'); bn.textContent = '可见：“' + T.name + '»'; rt.log.push({t: rt.vt, k: 'bt', v: 'begin', name: T.name}); rt.btOn = true; return true; },
 available: function(){ return T.conn ? T.q.length : 0; }, read: function(){ return T.q.length ? T.q.shift() : -1; },
 readStringUntil: function(ch){ var i = T.q.indexOf(ch), n = i < 0 ? T.q.length : i; var s = String.fromCharCode.apply(null, T.q.slice(0, n)); T.q = T.q.slice(i < 0 ? n : n + 1); return s; },
 readString: function(){ var s = String.fromCharCode.apply(null, T.q); T.q = []; return s; },
@@ -1803,32 +1803,32 @@ return {make: make, matchTopic: matchTopic, boardSvg: boardSvg};
     var A = window.m12Ard, E = window.m12Esp; if (!A || !E) return;
     var el1 = document.getElementById('m12-ide1'), el2 = document.getElementById('m12-ide2');
     function wifiCon(rt){ var c = rt.log.filter(function(x){ return x.k === 'wifi' && x.v === 'connected'; }); return c.length ? c[0].t : null; }
-    new A.IDE(el1, {id: 'm12-ide1', title: '连接到Wi-Fi · ESP32', code: document.getElementById('m12-c1').textContent, yechim: document.getElementById('m12-y1').textContent,
-      board: E.make({feats: ['wifi'], leds: [{pin: 2, name: 'LED (plata)', color: '#60A5FA'}]}),
+    new A.IDE(el1, {id: 'm12-ide1', title: '连接Wi-Fi · ESP32', code: document.getElementById('m12-c1').textContent, yechim: document.getElementById('m12-y1').textContent,
+      board: E.make({feats: ['wifi'], leds: [{pin: 2, name: 'LED（开发板）', color: '#60A5FA'}]}),
       missions: [
-        {nom: '连接到Wi-Fi网络', until: 9000, check: function(rt){ var t = wifiCon(rt); if (t != null) return [true, 'ulandi (' + (t / 1000).toFixed(1) + ' s)']; var f = rt.log.some(function(x){ return x.k === 'wifi' && x.v === 'fail'; }); return [false, f ? '错误的密码  请在路由器标签中输入密码' : 'ulanish bo‘lmadi: WiFi.begin(ssid, password) bormi?']; }},
-        {nom: '显示 IP 地址在串行监视器上', until: 9000, check: function(rt){ return /IP manzil: 192\.168\.1\.\d+/.test(rt.serial) ? [true, 'IP chiqarildi'] : [false, '没有找到IP地址： ...']; }},
-        {nom: '在等待时点亮LED', until: 9000, check: function(rt){ var t = wifiCon(rt) || 1e9; var n = A.toggles(rt, 2).filter(function(x){ return x.t < t; }).length; return n >= 3 ? [true, n + ' 状态已被更改'] : [false, '在连接之前 ，GPIO2 必须至少启动和关闭 23 次 （现在 ' + n + ')']; }},
-        {nom: '长距离LED会持续亮起', until: 9000, check: function(rt, b){ var t = wifiCon(rt); if (t == null) return [false, 'ulanish bo‘lmadi']; return b.st.pins[2] === 1 ? [true, 'LED yoniq'] : [false, '最后应该是GPIO2 HIGH']; }}
+        {nom: '连接到Wi-Fi网络', until: 9000, check: function(rt){ var t = wifiCon(rt); if (t != null) return [true, '已连接（' + (t / 1000).toFixed(1) + ' s)']; var f = rt.log.some(function(x){ return x.k === 'wifi' && x.v === 'fail'; }); return [false, f ? '密码错误——请填写路由器标签上的密码' : '连接失败：有没有写WiFi.begin(ssid, password)？']; }},
+        {nom: 'IP地址输出到Serial Monitor', until: 9000, check: function(rt){ return /IP manzil: 192\.168\.1\.\d+/.test(rt.serial) ? [true, 'IP chiqarildi'] : [false, '未找到“IP manzil: …”这一行']; }},
+        {nom: '等待期间LED闪烁', until: 9000, check: function(rt){ var t = wifiCon(rt) || 1e9; var n = A.toggles(rt, 2).filter(function(x){ return x.t < t; }).length; return n >= 3 ? [true, n + ' 次状态切换'] : [false, '连接前GPIO2应至少闪烁2–3次（目前 ' + n + ')']; }},
+        {nom: '连接后LED常亮', until: 9000, check: function(rt, b){ var t = wifiCon(rt); if (t == null) return [false, '连接失败']; return b.st.pins[2] === 1 ? [true, 'LED yoniq'] : [false, '最后GPIO2应为HIGH']; }}
       ]});
     var ide2;
     var ev = [{t: 400, fn: function(){ ide2.board.phonePair(true); }}, {t: 1000, fn: function(){ ide2.board.phoneSend('1'); }}, {t: 1800, fn: function(api, rt){ rt.s1 = ide2.board.st.pins[26]; }},
       {t: 2000, fn: function(){ ide2.board.phoneSend('0'); }}, {t: 2800, fn: function(api, rt){ rt.s2 = ide2.board.st.pins[26]; }}, {t: 3000, fn: function(){ ide2.board.phoneSend('?'); }},
       {t: 3500, fn: function(){ ide2.board.phoneSend('1'); }}, {t: 4000, fn: function(){ ide2.board.phoneSend('?'); }}];
-    ide2 = new A.IDE(el2, {id: 'm12-ide2', title: '蓝牙经典板', code: document.getElementById('m12-c2').textContent, yechim: document.getElementById('m12-y2').textContent,
-      board: E.make({feats: ['bt'], leds: [{pin: 26, name: 'Nasos (rele)', color: '#4ADE80', kind: 'pump'}]}),
+    ide2 = new A.IDE(el2, {id: 'm12-ide2', title: '经典蓝牙 · 水泵遥控器', code: document.getElementById('m12-c2').textContent, yechim: document.getElementById('m12-y2').textContent,
+      board: E.make({feats: ['bt'], leds: [{pin: 26, name: '水泵（继电器）', color: '#4ADE80', kind: 'pump'}]}),
       missions: [
-        {nom: '1 抽水机打开，答案就来了', until: 4800, events: ev, check: function(rt){ return rt.s1 === 1 && /Nasos: YONIQ/.test(rt.btOut) ? [true, 'GPIO26 = HIGH, javob yuborildi'] : [false, '1之后是GPIO26 HIGH ，并且应该是NASOS： YONIC']; }},
-        {nom: '«0» — nasos o‘chadi', until: 4800, events: ev, check: function(rt){ return rt.s2 === 0 && /Nasos: O‘CHIQ/.test(rt.btOut) ? [true, 'GPIO26 = LOW, javob yuborildi'] : [false, '0之后需要GPIO26 LOW和NASOS： OPEN']; }},
-        {nom: '？ 状态将被正确地传送', until: 4800, events: ev, check: function(rt){ var s = rt.btOut || ''; var a = s.indexOf('Holat: O‘CHIQ'), b = s.indexOf('Holat: YONIQ'); return a >= 0 && b > a ? [true, '发送的状态先是开放，然后是关闭'] : [false, '？对情况：错误 / 情况：开放的答案必须符合当前情况']; }}
+        {nom: '“1”——水泵开启并收到回复', until: 4800, events: ev, check: function(rt){ return rt.s1 === 1 && /Nasos: YONIQ/.test(rt.btOut) ? [true, 'GPIO26 = HIGH，响应已发送'] : [false, '发送“1”后GPIO26应为HIGH，且应有“Nasos: YONIQ”']; }},
+        {nom: '“0”——水泵关闭', until: 4800, events: ev, check: function(rt){ return rt.s2 === 0 && /Nasos: O‘CHIQ/.test(rt.btOut) ? [true, 'GPIO26 = LOW，响应已发送'] : [false, '发送“0”后GPIO26应为LOW，且应回复“Nasos: O‘CHIQ”']; }},
+        {nom: '“?”——正确返回状态', until: 4800, events: ev, check: function(rt){ var s = rt.btOut || ''; var a = s.indexOf('Holat: O‘CHIQ'), b = s.indexOf('Holat: YONIQ'); return a >= 0 && b > a ? [true, '先返回O‘CHIQ状态，之后返回YONIQ状态'] : [false, '对“?”应按当前状态回复“Holat: YONIQ”/“Holat: O‘CHIQ”']; }}
       ]});
   })();
   </script>
   <div class="callout info"><span class="ct">在真实开发板上复现</span><p>1）在Arduino IDE → <i>File → Preferences</i> 中添加Espressif开发板地址，并通过 <i>Boards Manager</i> 安装“esp32”包。2）<i>Tools → Board → ESP32 Dev Module</i>，选择端口。3）上传草图，Serial Monitor设为 <b>115200</b> 波特。蓝牙方面，在Android上用“Serial Bluetooth Terminal”之类的应用连接“Issiqxona-ESP32”。浏览器中则访问 <a href="https://wokwi.com/" rel="noopener">wokwi.com</a> → <i>New Project → ESP32</i>：那里的Wi-Fi草图使用专用的 <code>Wokwi-GUEST</code> 网络（无密码）。</p></div>
   <div class="w-trials" data-title="预测：无线设备常见情况"><script type="application/json">
-  [{"t":"ADC2 和 Wi-Fi","task":"<p>Tuproq namligi datchigi GPIO4 ga ulangan. Sketchda avval <code>WiFi.begin()</code>, keyin <code>analogRead(4)</code> chaqiriladi.</p>","predict":{"q":"Nima bo‘ladi?","o":["读取数据库正常","不能获得 ADC2 Wi-Fi  的值","重新加载平板","Wi-Fi uziladi"],"a":1},"result":"读取失败或值不正确","why":"GPIO4  ADC2_CH0. Wi-Fi驱动器使用ADC2，因此当Wi-Fi打开时，ADC2通道不会被信任.","more":"将数据点移动到一个ADC1引脚 （3239）."},
-   {"t":"5 GGs router","task":"<p>家里只有Uy_5G （5 GGs） 网络.ESP32的 SSID 和密码是正确的.</p>","predict":{"q":"WiFi.status() qanday natija beradi?","o":["WL_CONNECTED","不能找到 WL_NO_SSID_AVAIL  的网络","WL_CONNECT_FAILED 密码是错误的","IP 192.168.4.1"],"a":1},"result":"<code>WL_NO_SSID_AVAIL</code>","why":"传统的ESP32无线电只能在2.4GHz上工作，5GHz完全无法看到网络.","more":"在路由器上启用2.4GHz网络 （大多数路由器同时分发这两种）."},
-   {"t":"iPhone 和蓝牙Serial","task":"<p>学生 <code>BluetoothSerial</code> 在iPhone上的蓝牙设置中查找ESP32.</p>","predict":{"q":"Natija?","o":["Darhol ulanadi","通常无法通过通用应用程序与 SPP 工作","ESP32 发生故障","只有在 BLE 模式下连接"],"a":1},"result":"通常无法通过 SPP 操作","why":"虽然iOS Classic不支持普通应用程序，但Android可以使用这些终端应用程序.","more":"选择两个平台的GATT."}]
+  [{"t":"ADC2与Wi-Fi","task":"<p>土壤湿度传感器接在GPIO4上。sketch中先调用<code>WiFi.begin()</code>，再调用<code>analogRead(4)</code>。</p>","predict":{"q":"会发生什么？","o":["传感器读数正常","ADC2被Wi-Fi占用——得不到正确的值","开发板重启","Wi-Fi断开"],"a":1},"result":"读取失败或数值错误","why":"GPIO4是ADC2_CH0。Wi-Fi驱动占用ADC2，因此开启Wi-Fi后ADC2通道工作不可靠。","more":"把传感器移到某个ADC1引脚上（32–39）。"},
+   {"t":"5 GHz 路由器","task":"<p>家里只有“Uy_5G”（5 GHz）网络。ESP32 sketch中的SSID和密码都写对了。</p>","predict":{"q":"WiFi.status()会返回什么？","o":["WL_CONNECTED","WL_NO_SSID_AVAIL——找不到网络","WL_CONNECT_FAILED——密码错误","IP 192.168.4.1"],"a":1},"result":"<code>WL_NO_SSID_AVAIL</code>","why":"经典ESP32的无线模块只工作在2.4 GHz，根本“看不到”5 GHz网络。","more":"在路由器上开启2.4 GHz网络（很多路由器两种同时发射）。"},
+   {"t":"iPhone与BluetoothSerial","task":"<p>一名学生用<code>BluetoothSerial</code>写了sketch，并在iPhone的蓝牙设置中查找ESP32。</p>","predict":{"q":"结果是什么？","o":["立即连接成功","通常无法用普通应用通过SPP通信","ESP32会损坏","只能以BLE模式连接"],"a":1},"result":"通常无法通过SPP工作","why":"iOS不向普通应用开放经典SPP。而在Android上这类终端应用可以正常使用。","more":"两个平台都应选择BLE（GATT）。"}]
   </script></div>
 </section>
 
@@ -1861,27 +1861,27 @@ return {make: make, matchTopic: matchTopic, boardSvg: boardSvg};
     <div><span class="e">:ik-daraxt:</span><b>田间水泵</b>在没有路由器的田里，ESP32 开启 SoftAP，农民用手机浏览器启动水泵。</div>
   </div>
   <div class="w-tf" data-title="对还是错？"><script type="application/json">
-  [{"s":"WiFi.begin() chaqirilgandan keyingi qatorda ESP32 allaqachon ulangan bo‘ladi.","a":false,"e":"Ulanish orqada bir-ikki soniya davom etadi; status() ni kutish kerak."},
-   {"s":"SoftAP rejimida ESP32 ning IP manzili odatda 192.168.4.1 bo‘ladi.","a":true,"e":"这就是Arduino ESP32的默认."},
-   {"s":"RSSI = −40 dBm signal RSSI = −70 dBm dan kuchsizroq.","a":false,"e":"Manfiy sonlarda nolga yaqinrog‘i kuchliroq: −40 > −70."},
-   {"s":"如果在 BLE 中启用 Notify，手机不必每次发送一个读取请求.","a":true,"e":"服务器会在值发生变化时发送通知."},
-   {"s":"在ESP32中，Wi-Fi和蓝牙都有不同的天线.","a":false,"e":"这两台电机都使用一个2.4千兆的无线电和天线."}]
+  [{"s":"调用WiFi.begin()后的下一行，ESP32就已经连上了。","a":false,"e":"连接在后台持续一两秒；需要等待status()。"},
+   {"s":"在SoftAP模式下ESP32的IP地址通常是192.168.4.1。","a":true,"e":"Arduino-ESP32默认如此。"},
+   {"s":"RSSI = −40 dBm的信号比RSSI = −70 dBm弱。","a":false,"e":"负数中越接近零信号越强：−40 > −70。"},
+   {"s":"BLE开启Notify后，手机不必每次都发送Read请求。","a":true,"e":"值发生变化时服务器主动发送通知。"},
+   {"s":"ESP32的Wi-Fi和蓝牙各有单独的天线。","a":false,"e":"两者轮流使用同一个2.4 GHz无线模块和天线。"}]
   </script></div>
 </section>
 
 <section class="sec" data-toc="总测验" data-sub="考核">
   <h2>总测验</h2>
   <div class="w-quiz" data-title="讲座 12 结业测试"><script type="application/json">
-  [{"q":"经典的ESP32基于哪个处理器核心？","o":["双核的 Xtensa LX6","1 yadroli AVR","ARM Cortex-M0","2 yadroli RISC-V"],"a":0,"e":"经典的ESP32 2 × Htensa LX6，可以达到240MGs."},
-   {"q":"当Wi-Fi打开时，该将模拟触摸器连接到哪个pin？","o":["GPIO34 (ADC1)","GPIO4 (ADC2)","GPIO2 (ADC2)","GPIO7 (Flash)"],"a":0,"e":"只有ADC1通道 （GPIO 3239） 可靠地与Wi-Fi连接."},
-   {"q":"什么是ESP32自行创建Wi-Fi网络的模式？","o":["AP (SoftAP)","STA","BLE","SPP"],"a":0,"e":"WiFi.softAP() — kirish nuqtasi rejimi."},
-   {"q":"<code>WiFi.status()</code> qaysi qiymati muvaffaqiyatli ulanishni bildiradi?","o":["WL_CONNECTED","WL_IDLE_STATUS","WL_DISCONNECTED","WL_NO_SSID_AVAIL"],"a":0,"e":"WL_CONNECTED （3） 已连接并获取了IP."},
-   {"q":"哪个RSI代表最强的信号？","o":["−48 dBm","−67 dBm","−79 dBm","−91 dBm"],"a":0,"e":"最接近零的负值是最强的信号."},
-   {"q":"蓝牙经典 SPP 的功能是什么？","o":["无线虚拟连续端口 （COM）","Audio uzatish","Mayoq e’lonlari","分配 IP 地址"],"a":0,"e":"SPP — Serial Port Profile; BluetoothSerial shuni ishlatadi."},
-   {"q":"在BLE和GATT等级中，正确的排序是什么？","o":["服务器 → 服务器 → 特性 → 值","特性 → 服务器 → 服务器","服务 → IP → port","个人资料 → 频道 → 包"],"a":0,"e":"服务器内有GATT，服务器内有特征."},
-   {"q":"在 0x2A6E 温度特性 <code>C4 09</code> 字节表示什么值？","o":["25.00 °C","196.09 °C","50.20 °C","−25.00 °C"],"a":0,"e":"Little-endian: 0x09C4 = 2500 → 0,01 °C birlikda 25,00 °C."},
-   {"q":"为什么 <code>BluetoothSerial</code> 这项设计通常不会在 iPhone 上工作吗？","o":["iOS 不能为通用应用提供Classic SPP","iPhone 没有蓝牙","ESP32 仅支持 BLE","SPP 仅在 5 GGs 上工作"],"a":0,"e":"iOS da SPP faqat maxsus sertifikatlangan qurilmalar uchun; BLE esa ochiq."},
-   {"q":"连接中断时如何记录重新连接，以使读取器继续阅读？","o":["millis() bilan vaqti-vaqti tekshirib, WiFi.reconnect()","loop() ichida while(WiFi.status() != WL_CONNECTED){}","delay(60000) bilan kutish","ESP.restart() ni har siklda chaqirish"],"a":0,"e":"Bloklamaydigan yondashuv: millis() bilan tekshirib, reconnect qilish."}]
+  [{"q":"经典ESP32基于哪种处理器内核？","o":["双核Xtensa LX6","单核 AVR","ARM Cortex-M0","双核 RISC-V"],"a":0,"e":"经典ESP32为2 × Xtensa LX6，最高240 MHz。"},
+   {"q":"Wi-Fi开启时，模拟传感器应接哪个引脚？","o":["GPIO34 (ADC1)","GPIO4 (ADC2)","GPIO2 (ADC2)","GPIO7 (Flash)"],"a":0,"e":"使用Wi-Fi时只有ADC1通道（GPIO 32–39）可靠工作。"},
+   {"q":"ESP32自己创建Wi-Fi网络的模式叫什么？","o":["AP (SoftAP)","STA","BLE","SPP"],"a":0,"e":"WiFi.softAP()——接入点模式。"},
+   {"q":"<code>WiFi.status()</code>的哪个值表示连接成功？","o":["WL_CONNECTED","WL_IDLE_STATUS","WL_DISCONNECTED","WL_NO_SSID_AVAIL"],"a":0,"e":"WL_CONNECTED (3)——已连接并获得IP。"},
+   {"q":"哪个RSSI表示信号最强？","o":["−48 dBm","−67 dBm","−79 dBm","−91 dBm"],"a":0,"e":"最接近零的负值表示信号最强。"},
+   {"q":"经典蓝牙SPP规范的作用是什么？","o":["无线虚拟串行（COM）端口","传输音频","信标广播","分配 IP 地址"],"a":0,"e":"SPP即Serial Port Profile；BluetoothSerial用的就是它。"},
+   {"q":"BLE GATT层级的正确顺序是哪个？","o":["服务器 → 服务 → 特征值 → 值","特征值 → 服务器 → 服务","服务 → IP → 端口","规范 → 信道 → 数据包"],"a":0,"e":"GATT服务器内是服务，服务内是特征值。"},
+   {"q":"温度特征值0x2A6E中的字节<code>C4 09</code>表示什么值？","o":["25.00 °C","196.09 °C","50.20 °C","−25.00 °C"],"a":0,"e":"小端序：0x09C4 = 2500 → 以 0.01 °C 为单位即 25.00 °C。"},
+   {"q":"为什么<code>BluetoothSerial</code>项目通常无法与iPhone配合使用？","o":["iOS不向普通应用开放经典SPP","iPhone没有蓝牙","ESP32只支持BLE","SPP只能在5 GHz上工作"],"a":0,"e":"iOS上SPP仅限经过专门认证的设备；BLE则是开放的。"},
+   {"q":"如何编写重连，使断网时仍能继续读取传感器？","o":["用millis()定期检查并调用WiFi.reconnect()","在 loop() 中写 while(WiFi.status() != WL_CONNECTED){}","用delay(60000)等待","每次循环都调用ESP.restart()"],"a":0,"e":"非阻塞做法：用millis()检查后执行reconnect。"}]
   </script></div>
 </section>
 
@@ -1910,7 +1910,7 @@ return {make: make, matchTopic: matchTopic, boardSvg: boardSvg};
     <li>手机应用（或虚拟终端）的屏幕截图和一段短视频。</li>
   </ol>
   <div class="w-variant" data-title="个人任务"><script type="application/json">
-  ["温室：指令1/0/？，在10分钟后自动关闭 （安全操作）.","智能家居照明：有3个LED （卧室，厨房，走廊），命令如Y1，O0以及ALL.","车库门模型：通过命令OCH / YOP控制伺服电机并返回状态.","校：用\"敲响\"命令吹声3秒，然后给出一个短信号：\"测试\".","Uzum yetkazish shkafchasi: «KOD:1234» to‘g‘ri bo‘lsa qulf (LED/servo) 5 soniya ochilsin, 3 marta xato — bloklash.","农场水 （BLE）：以 01/00 的写入特征和 Notify 的状态特征.","温室通风机：DC发动机 （通过晶体管） PWM速度T0...T9.","地铁轮模型：在命令\"KARTA\"上，绿色LED和伺服器将启动2秒，否则红色LED.","智能插座 （rele）：命令ON，OFF，TIMER 30 （30秒后删除）.","遥控灯：AUTO模式和手动控制命令，红色或绿色.","水族箱灯 （BLE）： 亮度为0255写，当前值读取为Read.","蓝牙温度计：每5秒发送DHT22值以响应T？和H？命令."]
+  ["温室水泵：“1/0/?”命令，10分钟后水泵自动关闭（故障安全）。","智能家居灯光：3个LED（卧室、厨房、走廊）——“Y1”、“O0”等命令以及“HAMMASI”命令。","车库门模型：用“OCH”/“YOP”命令控制舵机并返回状态。","学校铃声：“QONGIROQ”命令让蜂鸣器响3秒，“TEST”发出短提示音。","葡萄配送柜：“KOD:1234”正确时锁（LED/舵机）打开5秒，错3次则锁定。","农场水泵（BLE）：Write特征值01/00，状态特征值带Notify。","温室风机：用“T0…T9”命令调节直流电机（经晶体管）的PWM转速。","地铁闸机模型：收到“KARTA”命令时绿灯亮、舵机打开2秒，否则亮红灯。","智能插座（继电器）：“ON”、“OFF”、“TIMER 30”（30秒后关闭）命令。","遥控交通灯：“AUTO”模式以及“QIZIL”、“YASHIL”手动控制命令。","鱼缸灯（BLE）：用Write写入亮度0–255，用Read读取当前值。","蓝牙温度计：收到“T?”和“H?”时回复DHT22数值，“AUTO 5”每5秒发送一次。"]
   </script></div>
   <div class="table-wrap"><div class="cap">评分标准（个人任务）</div>
   <table><thead><tr><th>评分标准</th><th>分数</th></tr></thead><tbody>
@@ -2108,7 +2108,7 @@ $$('.w-match').forEach(function(w){
 
 /* ---- ORDER ---- */
 $$('.w-order').forEach(function(w){
-  var data=readJSON(w); if(!data) return; var id=shell(w,'排序','排成正确顺序');
+  var data=readJSON(w); if(!data) return; var id=shell(w,'序列','排成正确顺序');
   if(!w.dataset.desc) w.querySelector('.w-head').insertAdjacentElement('afterend',el('p','w-desc','拖动各项或使用 ↑ ↓ 按钮将其排成正确顺序，然后点击“检查”。'));
   var ul=el('ul','ord-list'); w.appendChild(ul);
   var row=el('div','row'); row.style.marginTop='14px'; var chk=el('button','btn primary sm','检查'), rs=el('button','btn sm','↻ 打乱'); chk.type=rs.type='button'; row.appendChild(chk); row.appendChild(rs); w.appendChild(row);
@@ -2122,7 +2122,7 @@ $$('.w-order').forEach(function(w){
   function clr(){ $$('li',ul).forEach(function(l){l.classList.remove('ok','no');}); fb.className='fb'; }
   chk.addEventListener('click',function(){ var got=0; $$('li',ul).forEach(function(l,i){ var ok=+l.dataset.i===i; if(ok)got++; l.classList.toggle('ok',ok); l.classList.toggle('no',!ok); });
     fb.className='fb show '+(got===data.length?'ok':'no'); fb.innerHTML=got===data.length?'<b>顺序正确！</b> 太棒了。':'<b>'+got+' / '+data.length+'</b> 项位置正确。请重新排列标红的项。';
-    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'排序'); });
+    $('.w-score',w).textContent=got+' / '+data.length; setScore(id,got,data.length,w.dataset.title||'序列'); });
   rs.addEventListener('click',build); build();
 });
 
@@ -2131,7 +2131,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'关键术语','点击卡片查看定义');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>点击查看定义</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' 已打开';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','全部展开'), b=el('button','btn sm','全部收起'), s=el('button','btn sm','↻ 打乱'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};
@@ -2254,7 +2254,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">实验</span><span class="w-title">'+esc(w.dataset.title||'动手试试并解释')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下你自己的结论。所有标记都保存在此浏览器中。';
+  desc.innerHTML=w.dataset.desc||'在程序中完成每个实验：先<b>预测</b>结果，再<b>观察</b>，然后打开<b>解释</b>并写下自己的结论。所有标记都保存在本浏览器中。';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">全部展开</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);

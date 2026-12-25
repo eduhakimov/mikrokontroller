@@ -651,16 +651,16 @@ code{color:var(--accent)}
   <p class="lead-p">Сначала попробуйте сами вспомнить значение термина, а затем нажмите на карточку и проверьте себя.</p>
   <div class="w-flip" data-title="10 основных терминов"><script type="application/json">
   [
-   {"t":"Taymer (timer)","d":"Takt signalidan har tikda 1 ga oshadigan apparat hisoblagich. Vaqtni protsessorga bog‘liq bo‘lmagan holda o‘lchaydi."},
-   {"t":"Hisoblagich (counter)","d":"Xuddi shu blok, lekin tashqi pindagi impulslarni sanaydi: suv o‘lchagich, g‘ildirak aylanishi."},
-   {"t":"Prescaler (bo‘luvchi)","d":"Takt chastotasini 8, 64, 256, 1024 kabi songa bo‘lib, taymerni sekinlashtiradi."},
-   {"t":"TCNTn","d":"Taymerning joriy qiymati registri (Timer/Counter Register)."},
-   {"t":"Overflow (to‘lib ketish)","d":"Hisoblagich maksimumdan (8 bitda 255) keyin 0 ga qaytishi. TOV bayrog‘i o‘rnatiladi, uzilish chaqirilishi mumkin."},
-   {"t":"OCRnx (Output Compare)","d":"Taqqoslash registri. TCNT unga tenglashganda hodisa: bayroq, uzilish, pin almashuvi yoki CTC da qayta 0 dan boshlash."},
-   {"t":"CTC rejimi","d":"Clear Timer on Compare: TCNT OCR ga yetganda 0 ga tushadi — aniq chastotali davriy hodisa olish uchun."},
-   {"t":"Uzilish (interrupt)","d":"Apparat hodisasi asosiy dasturni vaqtincha to‘xtatib, maxsus funksiyani (ISR) bajartirishi."},
-   {"t":"ISR","d":"Interrupt Service Routine — uzilishga xizmat ko‘rsatuvchi qisqa funksiya. Arduino’da attachInterrupt() bilan bog‘lanadi."},
-   {"t":"volatile","d":"Kompilyatorga «bu o‘zgaruvchi istalgan lahzada (ISR ichida) o‘zgarishi mumkin, uni har safar xotiradan o‘qi» degan kalit so‘z."}
+   {"t":"Таймер (timer)","d":"Аппаратный счетчик, увеличивающийся на 1 с каждым тактом. Измеряет время независимо от процессора."},
+   {"t":"Счётчик (counter)","d":"Тот же блок, но считает импульсы на внешнем выводе: счетчик воды, обороты колеса."},
+   {"t":"Предделитель (prescaler)","d":"Замедляет таймер, деля тактовую частоту на числа вроде 8, 64, 256, 1024."},
+   {"t":"TCNTn","d":"Регистр текущего значения таймера (Timer/Counter Register)."},
+   {"t":"Overflow (переполнение)","d":"Возврат счетчика в 0 после максимума (255 у 8-битного). Устанавливается флаг TOV, может вызываться прерывание."},
+   {"t":"OCRnx (Output Compare)","d":"Регистр сравнения. Когда TCNT равен ему, происходит событие: флаг, прерывание, переключение вывода или в режиме CTC — отсчет заново с 0."},
+   {"t":"Режим CTC","d":"Clear Timer on Compare: TCNT сбрасывается в 0 по достижении OCR — для периодических событий точной частоты."},
+   {"t":"Прерывание (interrupt)","d":"Аппаратное событие временно останавливает основную программу и заставляет выполнить особую функцию (ISR)."},
+   {"t":"ISR","d":"Interrupt Service Routine — короткая функция обслуживания прерывания. В Arduino подключается через attachInterrupt()."},
+   {"t":"volatile","d":"Ключевое слово, сообщающее компилятору: «эта переменная может измениться в любой момент (внутри ISR), каждый раз читай ее из памяти»."}
   ]
   </script></div>
 </section>
@@ -711,9 +711,9 @@ code{color:var(--accent)}
     var w=document.getElementById('m06-cnt'); if(!w) return;
     var bits=w.querySelector('.m06c-bits'),v=0,ovf=0,run=true,acc=0,last=performance.now();
     for(var i=7;i>=0;i--){ var s=document.createElement('span'); s.textContent='0'; bits.appendChild(s); }
-    w.querySelector('.m06c-pp').addEventListener('click',function(){ run=!run; this.textContent=run?'Пауза':'Davom'; });
+    w.querySelector('.m06c-pp').addEventListener('click',function(){ run=!run; this.textContent=run?'Пауза':'Продолжить'; });
     function info(){ var p=+w.querySelector('.m06c-p').value,tick=p/16,per=tick*256;
-      w.querySelector('.m06c-o').innerHTML='<div>TCNT0 = <b>'+v+'</b> (0x'+(v<16?'0':'')+v.toString(16).toUpperCase()+')</div><div>1 tik = '+p+' / 16 MHz = <b>'+(tick<1?tick.toFixed(4):tick)+' mkS</b></div><div>overflow davri = 256 tik = <b>'+(per>=1000?(per/1000).toFixed(3)+' ms':per.toFixed(1)+' mkS')+'</b></div><div>overflow chastotasi = <b>'+(1e6/per).toFixed(1)+' Hz</b></div><div>uzilishlar (ISR) soni: <b>'+ovf+'</b></div>'+(p===64?'<div style="color:var(--accent)">← Arduino’dagi Timer0: millis() asosi (≈1,024 ms)</div>':''); }
+      w.querySelector('.m06c-o').innerHTML='<div>TCNT0 = <b>'+v+'</b> (0x'+(v<16?'0':'')+v.toString(16).toUpperCase()+')</div><div>1 tik = '+p+' / 16 MHz = <b>'+(tick<1?tick.toFixed(4):tick)+' mkS</b></div><div>overflow davri = 256 tik = <b>'+(per>=1000?(per/1000).toFixed(3)+' ms':per.toFixed(1)+' mkS')+'</b></div><div>overflow chastotasi = <b>'+(1e6/per).toFixed(1)+' Гц</b></div><div>число прерываний (ISR): <b>'+ovf+'</b></div>'+(p===64?'<div style="color:var(--accent)">← Timer0 в Arduino: основа millis() (≈1,024 мс)</div>':''); }
     w.querySelector('.m06c-p').addEventListener('change',info);
     function step(now){ var dt=now-last; last=now; if(run){ acc+=dt; var per=+w.querySelector('.m06c-s').value; while(acc>=per){ acc-=per; v++; if(v>255){ v=0; ovf++; w.querySelector('.m06c-tov').classList.add('on'); setTimeout(function(){ w.querySelector('.m06c-tov').classList.remove('on'); },350); } }
         var sp=bits.children; for(var k=0;k<8;k++){ var b=(v>>(7-k))&1; sp[k].textContent=b; sp[k].className=b?'on':''; } w.querySelector('.m06c-bar i').style.width=(v/255*100)+'%'; info(); }
@@ -722,10 +722,10 @@ code{color:var(--accent)}
   })();
   </script>
   <div class="w-tf" data-title="Быстрая проверка: тема 6.1"><script type="application/json">
-  [{"s":"8 bitli taymer 0 dan 255 gacha sanaydi va keyin 0 ga qaytadi.","a":true,"e":"2⁸ = 256 ta qiymat: 0…255; 255 dan keyin overflow."},
-   {"s":"Arduino Uno’da millis() Timer1 asosida ishlaydi.","a":false,"e":"millis(), micros() va delay() — Timer0 asosida."},
-   {"s":"Hisoblagich rejimida taymer tashqi pindagi impulslarni sanaydi.","a":true,"e":"T0/T1 pinlaridagi frontlar TCNT ni oshiradi."},
-   {"s":"Prescaler qanchalik katta bo‘lsa, taymer shunchalik tez to‘lib ketadi.","a":false,"e":"Aksincha: prescaler taktni bo‘ladi — taymer sekinlashadi, overflow davri uzayadi."}]
+  [{"s":"8-битный таймер считает от 0 до 255 и затем возвращается к 0.","a":true,"e":"2⁸ = 256 значений: 0…255; после 255 — overflow."},
+   {"s":"На Arduino Uno millis() работает на основе Timer1.","a":false,"e":"millis(), micros() и delay() работают на основе Timer0."},
+   {"s":"В режиме счётчика таймер считает импульсы на внешнем выводе.","a":true,"e":"Фронты на выводах T0/T1 увеличивают TCNT."},
+   {"s":"Чем больше предделитель, тем быстрее переполняется таймер.","a":false,"e":"Наоборот: предделитель делит такт — таймер замедляется, период переполнения растет."}]
   </script></div>
 </section>
 
@@ -801,10 +801,10 @@ code{color:var(--accent)}
       x.moveTo(sx(0),sy(0)); while(t<win){ var tn=Math.min(win,t+perT); var vend=(tn-t)/perT*top; x.lineTo(sx(tn),sy(vend)); if(tn<win){ ev.push(tn); x.moveTo(sx(tn),sy(0)); } t=tn; } x.stroke();
       if(md==='nor'){ var tc=(ocr+1)*N/16e6; for(var k=0;k*perT+tc<win;k++) ev.push(k*perT+tc); }
       x.strokeStyle='#FB7185'; x.lineWidth=1.5; ev.forEach(function(e){ x.beginPath(); x.moveTo(sx(e),20); x.lineTo(sx(e),Y0); x.stroke(); });
-      x.fillStyle='#FB7185'; x.fillText(md==='ctc'?'ISR(TIMER1_COMPA)':'ISR: compare (binafsha) va overflow',X0+4,16);
+      x.fillStyle='#FB7185'; x.fillText(md==='ctc'?'ISR(TIMER1_COMPA)':'ISR: compare (фиолетовый) и overflow',X0+4,16);
       if(md==='ctc'){ x.strokeStyle='#FBBF24'; x.lineWidth=2; x.beginPath(); var lv=0,yy=function(v){return v?172:204;}; x.moveTo(X0,yy(0)); ev.forEach(function(e){ x.lineTo(sx(e),yy(lv)); lv=1-lv; x.lineTo(sx(e),yy(lv)); }); x.lineTo(W,yy(lv)); x.stroke(); x.fillStyle='#FBBF24'; x.fillText('OC1A',4,190); }
       var unit=function(s){ return s>=1?s.toFixed(3)+' s':(s>=1e-3?(s*1e3).toFixed(3)+' ms':(s*1e6).toFixed(2)+' mkS'); };
-      w.querySelector('.m06t-o').innerHTML='<div>1 tik = '+unit(N/16e6)+'</div><div>davr = '+unit(perT)+'</div><div>uzilish chastotasi = <b>'+(1/perT).toFixed(3)+' Hz</b></div>'+(md==='ctc'?'<div>OC1A to‘lqini: <b>'+(1/perT/2).toFixed(3)+' Hz</b></div>':'')+'<div>oyna: '+unit(win)+'</div>';
+      w.querySelector('.m06t-o').innerHTML='<div>1 tik = '+unit(N/16e6)+'</div><div>davr = '+unit(perT)+'</div><div>частота прерываний = <b>'+(1/perT).toFixed(3)+' Hz</b></div>'+(md==='ctc'?'<div>сигнал OC1A: <b>'+(1/perT/2).toFixed(3)+' Hz</b></div>':'')+'<div>окно: '+unit(win)+'</div>';
     }
     w.querySelectorAll('select,input').forEach(function(e){ e.addEventListener('input',draw); e.addEventListener('change',draw); }); window.addEventListener('resize',draw); draw();
   })();
@@ -839,7 +839,7 @@ maks = 2 ** bit - 1
 for N in [1, 8, 64, 256, 1024]:
     pass  # shu yerni to‘ldiring
   </script>
-  <script type="application/json" class="testlar">[{"in":"16000000\n1\n16","out":"N=256 OCR=62499 f=1.000 Hz","nom":"1 Hz, Timer1"},{"in":"16000000\n1000\n8","out":"N=64 OCR=249 f=1000.000 Hz","nom":"1 kHz, 8 bit"},{"in":"16000000\n50\n16","out":"N=8 OCR=39999 f=50.000 Hz","nom":"servo davri 20 ms"},{"in":"16000000\n3\n16","out":"N=256 OCR=20832 f=3.000 Hz","nom":"3 Hz — taxminiy"},{"in":"16000000\n1\n8","out":"Mumkin emas","nom":"8 bitga 1 Hz sig‘maydi"}]</script>
+  <script type="application/json" class="testlar">[{"in":"16000000\n1\n16","out":"N=256 OCR=62499 f=1.000 Hz","nom":"1 Hz, Timer1"},{"in":"16000000\n1000\n8","out":"N=64 OCR=249 f=1000.000 Hz","nom":"1 kHz, 8 bit"},{"in":"16000000\n50\n16","out":"N=8 OCR=39999 f=50.000 Hz","nom":"период сервопривода 20 мс"},{"in":"16000000\n3\n16","out":"N=256 OCR=20832 f=3.000 Hz","nom":"3 Гц — приблизительно"},{"in":"16000000\n1\n8","out":"Mumkin emas","nom":"1 Гц не помещается в 8 бит"}]</script>
   <script type="text/plain" class="yechim">
 F = int(input())
 f = float(input())
@@ -905,10 +905,10 @@ if not topildi:
       var win=4000,a=t-win,X0=86,sx=function(v){return X0+(v-a)/win*(W-X0-8);};
       c.font='11px monospace'; c.fillStyle='#A8C7B2'; c.fillText('loop()',4,34); c.fillText('tugma D2',4,88); c.fillText('polling',4,132); c.fillText('uzilish',4,172);
       for(var k=Math.floor(a/450)*450;k<t;k+=450){ c.fillStyle='rgba(96,165,250,.35)'; c.fillRect(sx(k),20,sx(k+400)-sx(k),22); c.fillStyle='rgba(74,222,128,.55)'; c.fillRect(sx(k+400),20,sx(k+450)-sx(k+400),22); }
-      c.fillStyle='#6E8F78'; c.fillText('ko‘k — og‘ir ish (400 ms), yashil — tugma tekshiruvi',X0,14);
+      c.fillStyle='#6E8F78'; c.fillText('синий — тяжелая работа (400 мс), зеленый — проверка кнопки',X0,14);
       c.strokeStyle='#FBBF24'; c.lineWidth=2; c.beginPath(); c.moveTo(X0,100); P.forEach(function(p){ if(p.e<a) return; c.lineTo(sx(p.s),100); c.lineTo(sx(p.s),74); c.lineTo(sx(Math.min(p.e,t)),74); c.lineTo(sx(Math.min(p.e,t)),100); }); c.lineTo(W,100); c.stroke();
       P.forEach(function(p){ if(p.e<a||!p.done) return; c.fillStyle=p.poll?'#4ADE80':'#FB7185'; c.fillText(p.poll?'✓':'✗',sx(p.s),136); c.fillStyle='#4ADE80'; c.fillText('✓',sx(p.s),176); });
-      w.querySelector('.m06p-o').innerHTML='<div>bosishlar: <b>'+stat.n+'</b></div><div>polling sezdi: <b style="color:'+(stat.poll<stat.n?'var(--bad)':'var(--ok)')+'">'+stat.poll+'</b></div><div>uzilish sezdi: <b style="color:var(--ok)">'+stat.irq+'</b> (kechikish ≈ bir necha mkS)</div>';
+      w.querySelector('.m06p-o').innerHTML='<div>нажатия: <b>'+stat.n+'</b></div><div>polling sezdi: <b style="color:'+(stat.poll<stat.n?'var(--bad)':'var(--ok)')+'">'+stat.poll+'</b></div><div>замечено прерыванием: <b style="color:var(--ok)">'+stat.irq+'</b> (задержка ≈ несколько мкс)</div>';
       requestAnimationFrame(upd); }
     w.querySelector('.m06p-b').addEventListener('click',function(){ press(now()); });
     w.querySelector('.m06p-r').addEventListener('click',function(){ var t=now(); for(var i=0;i<10;i++) press(t+i*330+Math.random()*120); });
@@ -951,7 +951,7 @@ if not topildi:
   <span class="tb">delay</span>(<span class="tn">1000</span>);
 }</pre>
   <div class="w-match" data-title="Событие и тип прерывания"><script type="application/json">
-  [["D2 dagi tugma bosildi (Uno)","tashqi uzilish INT0"],["Har 1 ms da millis() hisobi","Timer0 overflow"],["Serial orqali yangi bayt keldi","UART «qabul qilindi» uzilishi"],["Analog-raqamli o‘zgartirish tugadi","ADC uzilishi"],["D8–D13 dan istalganining holati o‘zgardi","Pin Change (PCINT0 guruhi)"],["Dastur osilib qoldi, plata qayta yuklandi","Watchdog"]]
+  [["Нажата кнопка на D2 (Uno)","внешнее прерывание INT0"],["Счет millis() каждую 1 мс","Timer0 overflow"],["По Serial пришел новый байт","Прерывание UART «приём завершён»"],["Аналого-цифровое преобразование завершено","Прерывание ADC"],["Изменилось состояние любого из D8–D13","Pin Change (группа PCINT0)"],["Программа зависла, плата перезагрузилась","Watchdog"]]
   </script></div>
 </section>
 
@@ -987,7 +987,7 @@ var TY='(?:unsigned\\s+long\\s+long|unsigned\\s+long\\s+int|unsigned\\s+long|uns
 var INTY=/^(unsigned|signed|long|int|short|byte|word|size_t|u?int\d+_t)/;
 var FLTY=/^(float|double)/;
 var BUILTIN=['pinMode','digitalWrite','digitalRead','analogRead','analogWrite','millis','micros','delay','delayMicroseconds','map','constrain','abs','min','max','random','randomSeed','pow','sqrt','sq','tone','noTone','attachInterrupt','detachInterrupt','digitalPinToInterrupt','interrupts','noInterrupts','bitRead','bitWrite','bitSet','bitClear','lowByte','highByte','round','floor','ceil','sin','cos','Serial','setup','loop'];
-var NOSUP={Wire:'I2C (Wire)',LiquidCrystal:'LCD kutubxonasi',LiquidCrystal_I2C:'LCD kutubxonasi',Servo:'Servo kutubxonasi',WiFi:'Wi-Fi',EEPROM:'EEPROM',pulseIn:'pulseIn()',SPI:'SPI',Adafruit_SSD1306:'OLED kutubxonasi',DHT:'DHT kutubxonasi',SoftwareSerial:'SoftwareSerial'};
+var NOSUP={Wire:'I2C (Wire)',LiquidCrystal:'LCD kutubxonasi',LiquidCrystal_I2C:'LCD kutubxonasi',Servo:'Библиотека Servo',WiFi:'Wi-Fi',EEPROM:'EEPROM',pulseIn:'pulseIn()',SPI:'SPI',Adafruit_SSD1306:'OLED kutubxonasi',DHT:'DHT kutubxonasi',SoftwareSerial:'SoftwareSerial'};
 
 function stripComments(src){
   var out='',i=0,n=src.length,q=null;
@@ -1008,14 +1008,14 @@ function syntaxCheck(code){
       if(c==='"'||c==="'"){q=c;continue;}
       if(c==='('||c==='['||c==='{'){st.push({c:c,l:li,init:(c==='{'&&(prevSig==='='||prevSig===','||(prevSig==='{'&&init>0)))}); if(st[st.length-1].init)init++;}
       else if(c===')'||c===']'||c==='}'){var o=st.pop(),need={')':'(',']':'[','}':'{'}[c];
-        if(!o) return (li+1)+'-qator: ortiqcha «'+c+'» — unga mos ochuvchi qavs yo‘q.';
-        if(o.c!==need) return (li+1)+'-qator: «'+c+'» kutilmagan joyda ('+(o.l+1)+'-qatordagi «'+o.c+'» yopilmagan).';
+        if(!o) return (li+1)+'-я строка: лишний символ «'+c+'» — нет соответствующей открывающей скобки.';
+        if(o.c!==need) return (li+1)+'-я строка: «'+c+'» в неожиданном месте ('+(o.l+1)+'-я строка, «'+o.c+'» не закрыта).';
         if(c==='}'&&!o.init&&';{}:'.indexOf(prevSig)<0) return (li+1)+'-qator: «}» dan oldin «;» (nuqtali vergul) yetishmayapti shekilli.';
         if(o.init)init--;}
       if(!/\s/.test(c))prevSig=c;}
-    if(q){return (li+1)+'-qator: qo‘shtirnoq yopilmagan.';}
+    if(q){return (li+1)+'-я строка: не закрыта кавычка.';}
     lineInit[li]=init>0;}
-  if(st.length){var u=st[st.length-1];return (u.l+1)+'-qatordagi «'+u.c+'» yopilmagan.';}
+  if(st.length){var u=st[st.length-1];return (u.l+1)+'-я строка, «'+u.c+'» не закрыта.';}
   for(li=0;li<lines.length;li++){var t=lines[li].trim(); if(!t||t[0]==='#'||lineInit[li])continue;
     var ch=t.slice(-1); if(';{},:([&|+-*/?=<>!\\%^'.indexOf(ch)>=0)continue;
     if(/^(if|else|for|while|switch|do|case|default)\b/.test(t))continue;
@@ -1050,10 +1050,10 @@ function needWrap(rhs){return /\//.test(rhs)||/\d\.\d|\.\d|\d\./.test(rhs);}
 function translate(src){
   var code=stripComments(src.replace(/\r/g,''));
   var err=syntaxCheck(code); if(err) return {err:err};
-  if(!/\bvoid\s+setup\s*\(/.test(code)) return {err:'void setup() funksiyasi topilmadi. Har bir Arduino eskizida setup() va loop() bo‘lishi shart.'};
-  if(!/\bvoid\s+loop\s*\(/.test(code)) return {err:'void loop() funksiyasi topilmadi. Har bir Arduino eskizida setup() va loop() bo‘lishi shart.'};
-  for(var k in NOSUP){ if(new RegExp('\\b'+k+'\\b').test(code)) return {err:'Bu simulyator '+NOSUP[k]+' ni qo‘llab-quvvatlamaydi. Bunday eskizni Wokwi’da yoki haqiqiy platada sinang.'}; }
-  if(/\bstatic\s+(?!void)/.test(code)) return {err:'«static» o‘zgaruvchilar bu simulyatorda qo‘llab-quvvatlanmaydi — o‘zgaruvchini funksiyalardan tashqarida (global) e’lon qiling.'};
+  if(!/\bvoid\s+setup\s*\(/.test(code)) return {err:'Функция void setup() не найдена. В каждом скетче Arduino должны быть setup() и loop().'};
+  if(!/\bvoid\s+loop\s*\(/.test(code)) return {err:'Функция void loop() не найдена. В каждом скетче Arduino должны быть setup() и loop().'};
+  for(var k in NOSUP){ if(new RegExp('\\b'+k+'\\b').test(code)) return {err:'Этот симулятор '+NOSUP[k]+' не поддерживается. Проверьте такой скетч в Wokwi или на настоящей плате.'}; }
+  if(/\bstatic\s+(?!void)/.test(code)) return {err:'Переменные «static» этот симулятор не поддерживает — объявите переменную вне функций (глобально).'};
   code=code.replace(/^[ \t]*#include[^\n]*/gm,'');
   code=code.replace(/^[ \t]*#define[ \t]+([A-Za-z_]\w*)[ \t]+([^\n]+)/gm,function(m,a,b){return 'const '+a+' = '+b.trim()+';';});
   code=code.replace(/^[ \t]*#[^\n]*/gm,'');
@@ -1154,12 +1154,12 @@ Runtime.prototype.runISR=async function(){ var R=this; if(R.inISR||!R.irqOn) ret
 Runtime.prototype.toneUpd=function(){ var R=this; if(R.tone&&R.tone.end<=R.vt){ R.tone.e=R.tone.end; R.tone=null; if(R.opt.onTone) R.opt.onTone(null); } };
 Runtime.prototype.tick=async function(){ var R=this; if(R.stopped) throw new STOP();
   R.ticks++;
-  if(R.fast){ R.vt+=0.02; if(R.ticks>4e6) throw new Error('Sikl juda uzoq aylanmoqda (4 mln qadam). Cheksiz sikl yoki juda katta takrorlash bormi?'); if(R.vt>=R.T) throw new DONE(); R.applyEvents(); R.toneUpd(); if(R.pend.length) await R.runISR(); return; }
+  if(R.fast){ R.vt+=0.02; if(R.ticks>4e6) throw new Error('Цикл выполняется слишком долго (4 млн шагов). Нет ли бесконечного цикла или слишком большого числа повторов?'); if(R.vt>=R.T) throw new DONE(); R.applyEvents(); R.toneUpd(); if(R.pend.length) await R.runISR(); return; }
   var rn=R.realNow(); if(rn>R.vt) R.vt=rn; R.toneUpd();
   if(R.pend.length) await R.runISR();
   if(performance.now()-R.lastYield>12){ R.lastYield=performance.now(); await new Promise(function(r){setTimeout(r,0);}); if(R.stopped) throw new STOP(); if(R.pend.length) await R.runISR(); } };
 Runtime.prototype.delay=async function(ms){ var R=this; ms=Number(ms)||0; if(ms<0) ms=0;
-  if(R.inISR){ R.w('isrdelay','Ogohlantirish: ISR ichida delay() ishlamaydi (uzilish paytida taymer to‘xtaydi). ISR qisqa bo‘lsin!'); return; }
+  if(R.inISR){ R.w('isrdelay','Предупреждение: внутри ISR delay() не работает (во время прерывания таймер останавливается). ISR должен быть коротким!'); return; }
   if(R.stopped) throw new STOP();
   var target=R.vt+ms;
   if(R.fast){ while(true){ var nx=R.evi<R.ev.length?R.ev[R.evi][0]:Infinity; if(R.tone&&R.tone.end<nx) nx=R.tone.end;
@@ -1173,14 +1173,14 @@ Runtime.prototype.delay=async function(ms){ var R=this; ms=Number(ms)||0; if(ms<
   R.vt=Math.max(R.vt,target); R.toneUpd(); };
 Runtime.prototype.api=function(){
   var R=this,o={};
-  function pin(p,fn){ p=Number(p); if(!(p>=0&&p<=19)||p!==Math.floor(p)){ throw new Error(fn+'(): «'+p+'» — Arduino Uno’da bunday pin yo‘q (0–13 raqamli, A0–A5 analog).'); } return p; }
+  function pin(p,fn){ p=Number(p); if(!(p>=0&&p<=19)||p!==Math.floor(p)){ throw new Error(fn+'(): «'+p+'» — на Arduino Uno такого вывода нет (цифровые 0–13, аналоговые A0–A5).'); } return p; }
   o.pinMode=function(p,m){ p=pin(p,'pinMode'); R.mode[p]=m; if(m===2) R.out[p]=0; R.rec(p); };
-  o.digitalWrite=function(p,v){ p=pin(p,'digitalWrite'); v=v?1:0; if(R.mode[p]!==1){ if(v) R.w('nopm'+p,'Ogohlantirish: '+p+'-pin uchun pinMode('+p+', OUTPUT) chaqirilmagan. Arduino’da bu holda digitalWrite(HIGH) faqat ichki pull-up rezistorni yoqadi — LED juda xira yonadi.'); }
+  o.digitalWrite=function(p,v){ p=pin(p,'digitalWrite'); v=v?1:0; if(R.mode[p]!==1){ if(v) R.w('nopm'+p,'Предупреждение: '+p+'-й вывод: pinMode('+p+', OUTPUT) не вызван. В этом случае digitalWrite(HIGH) на Arduino лишь включает внутреннюю подтяжку — светодиод светит очень тускло.'); }
     R.pwm[p]=null; R.out[p]=v; R.rec(p); };
-  o.digitalRead=function(p){ p=pin(p,'digitalRead'); if(R.mode[p]===undefined&&!R.comps[p]) R.w('nrd'+p,'Ogohlantirish: '+p+'-pinga hech narsa ulanmagan — «suzuvchi» kirish tasodifiy qiymat beradi.'); var l=R.level(p); return l>=0.5?1:0; };
-  o.analogRead=function(p){ p=Number(p); if(p>=0&&p<=5) p+=14; if(!(p>=14&&p<=19)) throw new Error('analogRead(): faqat A0–A5 pinlari analog kirish bo‘la oladi.'); R.vt+=R.fast?0.11:0; var c=R.comps[p]; var v=c&&c.analog?c.analog():(R.ana[p]!=null?R.ana[p]:Math.floor(Math.random()*40)); return Math.max(0,Math.min(1023,Math.round(v))); };
+  o.digitalRead=function(p){ p=pin(p,'digitalRead'); if(R.mode[p]===undefined&&!R.comps[p]) R.w('nrd'+p,'Предупреждение: '+p+'-й вывод ни к чему не подключен — «плавающий» вход дает случайное значение.'); var l=R.level(p); return l>=0.5?1:0; };
+  o.analogRead=function(p){ p=Number(p); if(p>=0&&p<=5) p+=14; if(!(p>=14&&p<=19)) throw new Error('analogRead(): аналоговыми входами могут быть только выводы A0–A5.'); R.vt+=R.fast?0.11:0; var c=R.comps[p]; var v=c&&c.analog?c.analog():(R.ana[p]!=null?R.ana[p]:Math.floor(Math.random()*40)); return Math.max(0,Math.min(1023,Math.round(v))); };
   o.analogWrite=function(p,v){ p=pin(p,'analogWrite'); v=Math.max(0,Math.min(255,Math.round(Number(v)||0))); R.mode[p]=1;
-    if(PWM.indexOf(p)<0){ R.w('npwm'+p,'Ogohlantirish: '+p+'-pin PWM emas (Uno’da PWM: 3, 5, 6, 9, 10, 11). analogWrite() bu pinda faqat 0 yoki 1 beradi.'); R.pwm[p]=null; R.out[p]=v>=128?1:0; }
+    if(PWM.indexOf(p)<0){ R.w('npwm'+p,'Предупреждение: '+p+'-й вывод не PWM (на Uno PWM: 3, 5, 6, 9, 10, 11). analogWrite() на нем дает только 0 или 1.'); R.pwm[p]=null; R.out[p]=v>=128?1:0; }
     else { if(v===0){R.pwm[p]=null;R.out[p]=0;} else if(v===255){R.pwm[p]=null;R.out[p]=1;} else R.pwm[p]=v; } R.rec(p); };
   o.millis=function(){ return Math.floor(R.vt); }; o.micros=function(){ return Math.floor(R.vt*1000); };
   o.__delay=function(ms){ return R.delay(ms); }; o.__delayUs=function(us){ return R.delay((Number(us)||0)/1000); }; o.__tick=function(){ return R.tick(); };
@@ -1191,17 +1191,17 @@ Runtime.prototype.api=function(){
   o.random=function(a,b){ if(b===undefined){b=a;a=0;} R.seed=(R.seed*1103515245+12345)&0x7fffffff; return a+Math.floor((R.seed/0x7fffffff)*(b-a)); };
   o.randomSeed=function(s){ R.seed=(Number(s)|0)&0x7fffffff||1; };
   o.bitRead=function(x,n){return (x>>n)&1;}; o.bitSet=function(x,n){return x|(1<<n);}; o.bitClear=function(x,n){return x&~(1<<n);}; o.bitWrite=function(x,n,b){return b?(x|(1<<n)):(x&~(1<<n));}; o.lowByte=function(x){return x&255;}; o.highByte=function(x){return (x>>8)&255;};
-  o.tone=function(p,f,d){ p=pin(p,'tone'); f=Number(f)||0; if(f<31){ R.w('tlow','Ogohlantirish: tone() 31 Hz dan past chastota hosil qila olmaydi.'); }
-    if(R.tone&&R.tone.p!==p){ R.w('t2','Ogohlantirish: Uno bir vaqtda faqat bitta tone() chiqaradi — boshqa pindagi yangi tone e’tiborsiz qoldirildi.'); return; }
+  o.tone=function(p,f,d){ p=pin(p,'tone'); f=Number(f)||0; if(f<31){ R.w('tlow','Предупреждение: tone() не может создать частоту ниже 31 Гц.'); }
+    if(R.tone&&R.tone.p!==p){ R.w('t2','Предупреждение: Uno выдает только один tone() одновременно — новый tone на другом выводе проигнорирован.'); return; }
     if(R.tone){ R.tone.e=R.vt; }
     R.tone={p:p,f:f,s:R.vt,end:d?R.vt+Number(d):Infinity,e:null}; R.tones.push(R.tone); if(R.opt.onTone) R.opt.onTone(R.tone); };
   o.noTone=function(p){ if(R.tone&&R.tone.p===Number(p)){ R.tone.e=R.vt; R.tone=null; if(R.opt.onTone) R.opt.onTone(null);} };
   o.digitalPinToInterrupt=function(p){ p=Number(p); return p===2?0:(p===3?1:-1); };
-  o.attachInterrupt=function(n,f,m){ var p={0:2,1:3}[n]; if(p===undefined){ R.w('irq'+n,'Ogohlantirish: Uno’da «'+n+'» raqamli uzilish yo‘q. attachInterrupt(digitalPinToInterrupt(2), …) shaklida yozing (faqat 2 va 3-pinlar).'); return; } if(typeof f!=='function') throw new Error('attachInterrupt(): ikkinchi argument funksiya nomi bo‘lishi kerak (qavslarsiz).'); R.isr[p]={f:f,m:m}; };
+  o.attachInterrupt=function(n,f,m){ var p={0:2,1:3}[n]; if(p===undefined){ R.w('irq'+n,'Предупреждение: на Uno нет прерывания номер «'+n+'». Пишите в виде attachInterrupt(digitalPinToInterrupt(2), …) (только выводы 2 и 3).'); return; } if(typeof f!=='function') throw new Error('attachInterrupt(): второй аргумент должен быть именем функции (без скобок).'); R.isr[p]={f:f,m:m}; };
   o.detachInterrupt=function(n){ var p={0:2,1:3}[n]; if(p!==undefined) delete R.isr[p]; };
   o.interrupts=function(){ R.irqOn=true; }; o.noInterrupts=function(){ R.irqOn=false; };
   function fmt(v,f,flt){ if(typeof v==='boolean') v=v?1:0; if(typeof v==='number'){ if(flt||!Number.isInteger(v)) return v.toFixed(f===undefined?2:f); if(f===2||f===8||f===16) return (v<0?(v>>>0):v).toString(f).toUpperCase(); return String(v); } if(v===undefined) return ''; return String(v); }
-  function sp(t){ if(!R.baud) R.w('nobaud','Ogohlantirish: Serial.begin(9600) chaqirilmasdan Serial.print() ishlatildi — haqiqiy platada matn chiqmaydi.'); R.serial+=t; if(R.serial.length>60000) R.serial=R.serial.slice(-50000); if(R.opt.onSerial) R.opt.onSerial(); }
+  function sp(t){ if(!R.baud) R.w('nobaud','Предупреждение: Serial.print() использован без вызова Serial.begin(9600) — на настоящей плате текст не выведется.'); R.serial+=t; if(R.serial.length>60000) R.serial=R.serial.slice(-50000); if(R.opt.onSerial) R.opt.onSerial(); }
   o.Serial={begin:function(b){R.baud=b||9600;}, print:function(v,f){sp(fmt(v,f));}, println:function(v,f){sp((arguments.length?fmt(v,f):'')+'\n');}, printF:function(v,f){sp(fmt(v,f,true));}, printlnF:function(v,f){sp(fmt(v,f,true)+'\n');}, available:function(){return 0;}, read:function(){return -1;}, write:function(v){sp(typeof v==='number'?String.fromCharCode(v):String(v));}, flush:function(){}, end:function(){}};
   for(var k in C) if(k!=='true') o[k]=C[k];
   return o;
@@ -1209,20 +1209,20 @@ Runtime.prototype.api=function(){
 Runtime.prototype.run=async function(js){
   var R=this, api=R.api(), names=Object.keys(api), prog;
   try{ prog=new Function(names.join(','),'"use strict";return (function(){\n'+js+'\n;return {setup:typeof setup==="function"?setup:null,loop:typeof loop==="function"?loop:null};})();').apply(null,names.map(function(n){return api[n];})); }
-  catch(e){ return {err:'Sintaksis xatosi: '+e.message+'. Qavslar, nuqtali vergul va kalit so‘zlarni tekshiring (simulyator C++ ning soddalashgan qismini tushunadi).'}; }
+  catch(e){ return {err:'Синтаксическая ошибка: '+e.message+'. Проверьте скобки, точки с запятой и ключевые слова (симулятор понимает упрощенное подмножество C++).'}; }
   R.t0=performance.now(); R.lastYield=R.t0;
   try{ if(R.fast) R.applyEvents(); await prog.setup(); while(true){ await prog.loop(); await R.tick(); } }
   catch(e){ if(e instanceof STOP) return {stop:1}; if(e instanceof DONE) return {done:1}; return {err:human(e)}; }
 };
 function human(e){ var m=String(e&&e.message||e),mm;
   if(e instanceof ReferenceError&&(mm=m.match(/^(\w+) is not defined/))){ var x=mm[1],low=x.toLowerCase(),hint='';
-    BUILTIN.forEach(function(b){ if(b.toLowerCase()===low&&b!==x) hint=' To‘g‘risi: «'+b+'» (Arduino katta-kichik harfni farqlaydi).'; });
-    if(NOSUP[x]) hint=' Bu simulyatorda '+NOSUP[x]+' yo‘q.';
-    return '«'+x+'» topilmadi: bunday o‘zgaruvchi yoki funksiya e’lon qilinmagan.'+hint; }
-  if(e instanceof ReferenceError&&/before initialization/.test(m)) return 'O‘zgaruvchi e’lon qilinishidan oldin ishlatildi: '+m;
-  if(e instanceof TypeError&&(mm=m.match(/([\w.]+) is not a function/))) return '«'+mm[1]+'» funksiya sifatida chaqirildi, lekin bunday funksiya yo‘q yoki u funksiya emas.';
-  if(e instanceof TypeError&&/constant variable/.test(m)) return 'const (o‘zgarmas) qiymatni o‘zgartirib bo‘lmaydi.';
-  return 'Xato: '+m; }
+    BUILTIN.forEach(function(b){ if(b.toLowerCase()===low&&b!==x) hint=' Правильно: «'+b+'» (Arduino различает большие и малые буквы).'; });
+    if(NOSUP[x]) hint=' В этом симуляторе '+NOSUP[x]+' нет.';
+    return '«'+x+'» не найдено: такая переменная или функция не объявлена.'+hint; }
+  if(e instanceof ReferenceError&&/before initialization/.test(m)) return 'Переменная использована до объявления: '+m;
+  if(e instanceof TypeError&&(mm=m.match(/([\w.]+) is not a function/))) return '«'+mm[1]+'» вызвано как функция, но такой функции нет или это не функция.';
+  if(e instanceof TypeError&&/constant variable/.test(m)) return 'Значение const (константы) изменить нельзя.';
+  return 'Ошибка: '+m; }
 
 /* ============ tekshiruv uchun yordamchilar ============ */
 function mkLog(R){
@@ -1267,7 +1267,7 @@ function boardSVG(){
   var s='<defs><radialGradient id="'+P+'-glow"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".4" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>'+
    '<pattern id="'+P+'-holes" width="10" height="10" patternUnits="userSpaceOnUse"><rect x="3.5" y="3.5" width="3" height="3" rx=".6" fill="#B9B29C"/></pattern></defs>';
   s+='<rect x="372" y="14" width="380" height="306" rx="10" fill="#EDE7D3"/><rect x="380" y="30" width="364" height="262" fill="url(#'+P+'-holes)" opacity=".8"/>'+
-     '<line x1="384" y1="304" x2="744" y2="304" stroke="#2F6FE0" stroke-width="2"/><text x="740" y="315" font-size="9" fill="#2F6FE0" text-anchor="end" font-family="Space Mono, Consolas, monospace">GND (−) shina</text>';
+     '<line x1="384" y1="304" x2="744" y2="304" stroke="#2F6FE0" stroke-width="2"/><text x="740" y="315" font-size="9" fill="#2F6FE0" text-anchor="end" font-family="Space Mono, Consolas, monospace">Шина GND (−)</text>';
   s+='<rect x="8" y="46" width="350" height="252" rx="12" fill="#11698E" stroke="#0B4F6C" stroke-width="2"/>'+
      '<rect x="0" y="96" width="46" height="50" rx="4" fill="#C9CED6" stroke="#8E949C"/><text x="23" y="125" font-size="9" text-anchor="middle" fill="#333" font-family="Space Mono, Consolas, monospace">USB</text>'+
      '<rect x="0" y="214" width="40" height="44" rx="5" fill="#222"/><text x="20" y="240" font-size="8" text-anchor="middle" fill="#aaa" font-family="Space Mono, Consolas, monospace">DC</text>'+
@@ -1288,18 +1288,18 @@ function MCU(root,cfg){
   css(); var U=this; U.cfg=cfg; U.root=root; root.classList.add(P+'-sim');
   var M=cfg.missions||[]; U.passed={}; var sk=P+'-mcu:'+(root.id||'x');
   try{ U.passed=JSON.parse(localStorage.getItem(sk+':ok')||'{}')||{}; }catch(e){}
-  root.innerHTML='<h4>'+(cfg.title||'Arduino simulyatori')+'</h4>'+
+  root.innerHTML='<h4>'+(cfg.title||'Симулятор Arduino')+'</h4>'+
    (M.length?'<div class="'+P+'-mis"><b>Topshiriq:</b> <select class="'+P+'-sel" aria-label="Topshiriqni tanlash"></select></div><div class="'+P+'-mlist"></div>':'')+
    '<div class="'+P+'-desc"></div>'+
    '<div class="'+P+'-g"><div><div class="'+P+'-brd"><svg viewBox="0 0 760 330" role="img" aria-label="Virtual Arduino Uno va maket plata"></svg></div><div class="'+P+'-pots"></div></div><div><textarea spellcheck="false" aria-label="Arduino kodi"></textarea></div></div>'+
-   '<div class="'+P+'-ctl"><button type="button" class="btn sm primary '+P+'-run">▶ Ishga tushirish</button><button type="button" class="btn sm '+P+'-stop" disabled>■ To‘xtatish</button>'+
-   (M.length?'<button type="button" class="btn sm '+P+'-chk">✓ Tekshirish</button>':'')+
-   '<button type="button" class="btn sm '+P+'-rst">↺ Asl kod</button>'+(M.length?'<button type="button" class="btn sm '+P+'-sol">Yechim</button>':'')+
-   '<button type="button" class="btn sm '+P+'-cp">Nusxalash</button><label class="'+P+'-st">tezlik <select class="'+P+'-spd" aria-label="Tezlik"><option value="0.25">0.25×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="5">5×</option></select></label>'+
+   '<div class="'+P+'-ctl"><button type="button" class="btn sm primary '+P+'-run">▶ Запустить</button><button type="button" class="btn sm '+P+'-stop" disabled>■ Остановить</button>'+
+   (M.length?'<button type="button" class="btn sm '+P+'-chk">✓ Проверить</button>':'')+
+   '<button type="button" class="btn sm '+P+'-rst">↺ Asl kod</button>'+(M.length?'<button type="button" class="btn sm '+P+'-sol">Решение</button>':'')+
+   '<button type="button" class="btn sm '+P+'-cp">Nusxalash</button><label class="'+P+'-st">скорость <select class="'+P+'-spd" aria-label="Скорость"><option value="0.25">0.25×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="5">5×</option></select></label>'+
    '<span class="'+P+'-st '+P+'-clock">t = 0.000 s</span></div>'+
    '<div class="'+P+'-res"></div><div class="'+P+'-wl"></div>'+
    '<div class="'+P+'-serh"><span>Serial Monitor (9600 baud)</span><button type="button" class="btn sm '+P+'-clr">Tozalash</button></div><pre class="'+P+'-ser" aria-live="polite"></pre>'+
-   '<div class="'+P+'-serh"><span>Mantiqiy analizator — pinlar holati vaqt bo‘yicha</span><span class="'+P+'-aw"></span></div><canvas height="10"></canvas>';
+   '<div class="'+P+'-serh"><span>Логический анализатор — состояния выводов во времени</span><span class="'+P+'-aw"></span></div><canvas height="10"></canvas>';
   var q=function(c){return root.querySelector('.'+P+'-'+c);};
   U.ta=root.querySelector('textarea'); U.svg=root.querySelector('svg'); U.ser=q('ser'); U.cv=root.querySelector('canvas'); U.res=q('res'); U.wl=q('wl'); U.clock=q('clock');
   U.ta.addEventListener('keydown',function(e){ if(e.key==='Tab'){ e.preventDefault(); var s=this.selectionStart,en=this.selectionEnd; this.value=this.value.slice(0,s)+'  '+this.value.slice(en); this.selectionStart=this.selectionEnd=s+2; } if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){ e.preventDefault(); U.start(); } });
@@ -1308,21 +1308,21 @@ function MCU(root,cfg){
   if(M.length){ var sel=q('sel'); sel.innerHTML=M.map(function(m,i){return '<option value="'+i+'">'+esc(m.t)+'</option>';}).join(''); sel.addEventListener('change',function(){ U.saveCode(); U.load(+sel.value); }); U.sel=sel; }
   U.load(0);
   q('run').addEventListener('click',function(){U.start();}); q('stop').addEventListener('click',function(){U.stop();});
-  if(M.length){ q('chk').addEventListener('click',function(){U.check();}); q('sol').addEventListener('click',function(){ var m=M[U.mi]; if(!m.sol) return; if(U.ta.value!==m.sol.trim()&&!confirm('Kodingiz yechim bilan almashtiriladi. Davom etasizmi?')) return; U.ta.value=m.sol.trim(); U.saveCode(); }); }
+  if(M.length){ q('chk').addEventListener('click',function(){U.check();}); q('sol').addEventListener('click',function(){ var m=M[U.mi]; if(!m.sol) return; if(U.ta.value!==m.sol.trim()&&!confirm('Ваш код будет заменен решением. Продолжить?')) return; U.ta.value=m.sol.trim(); U.saveCode(); }); }
   q('rst').addEventListener('click',function(){ var m=M[U.mi]||cfg; U.ta.value=(m.code||cfg.code||'').trim(); U.saveCode(); });
-  q('cp').addEventListener('click',function(){ try{ navigator.clipboard.writeText(U.ta.value).then(function(){ U.flash('Kod nusxalandi — uni Arduino IDE yoki Wokwi’ga joylashtiring.'); },function(){ U.ta.select(); U.flash('Kod belgilandi — Ctrl+C bilan nusxalang.'); }); }catch(e){ U.ta.select(); } });
+  q('cp').addEventListener('click',function(){ try{ navigator.clipboard.writeText(U.ta.value).then(function(){ U.flash('Код скопирован — вставьте его в Arduino IDE или Wokwi.'); },function(){ U.ta.select(); U.flash('Код выделен — скопируйте с помощью Ctrl+C.'); }); }catch(e){ U.ta.select(); } });
   q('clr').addEventListener('click',function(){ U.ser.textContent=''; if(U.R) U.R.serial=''; });
   q('spd').addEventListener('change',function(){ U.speed=+this.value; }); U.speed=1;
   U.sk=sk; U.mlist(); U.drawAn(null); window.addEventListener('resize',function(){ U.drawAn(U.lastR); });
 }
 MCU.prototype.flash=function(t){ var U=this; U.res.className=P+'-res on er'; U.res.textContent=t; };
-MCU.prototype.mlist=function(){ var U=this,el=U.root.querySelector('.'+P+'-mlist'); if(!el) return; var M=U.cfg.missions; el.innerHTML=M.map(function(m,i){return '<span class="'+(U.passed[i]?'ok':'')+'">'+(U.passed[i]?'✓ ':'')+(i+1)+'</span>';}).join('')+'<span>bajarildi: '+Object.keys(U.passed).length+' / '+M.length+'</span>';
-  try{ if(Object.keys(U.passed).length&&window.KG&&window.KG.setScore) window.KG.setScore(U.root.id,Object.keys(U.passed).length,M.length,U.cfg.title||'Simulyator'); }catch(e){} };
+MCU.prototype.mlist=function(){ var U=this,el=U.root.querySelector('.'+P+'-mlist'); if(!el) return; var M=U.cfg.missions; el.innerHTML=M.map(function(m,i){return '<span class="'+(U.passed[i]?'ok':'')+'">'+(U.passed[i]?'✓ ':'')+(i+1)+'</span>';}).join('')+'<span>выполнено: '+Object.keys(U.passed).length+' / '+M.length+'</span>';
+  try{ if(Object.keys(U.passed).length&&window.KG&&window.KG.setScore) window.KG.setScore(U.root.id,Object.keys(U.passed).length,M.length,U.cfg.title||'Симулятор'); }catch(e){} };
 MCU.prototype.saveCode=function(){ try{ localStorage.setItem(this.sk+':c'+this.mi,this.ta.value); }catch(e){} };
 MCU.prototype.load=function(i){ var U=this,M=U.cfg.missions||[],m=M[i]||U.cfg; U.mi=i; U.stop();
   var saved=null; try{ saved=localStorage.getItem(U.sk+':c'+i); }catch(e){}
   U.ta.value=(saved!=null&&saved!==''?saved:(m.code||U.cfg.code||'')).trim();
-  U.root.querySelector('.'+P+'-desc').innerHTML=m.d||U.cfg.desc||'Kodni o‘zgartiring va ▶ tugmasini bosing (Ctrl+Enter).';
+  U.root.querySelector('.'+P+'-desc').innerHTML=m.d||U.cfg.desc||'Измените код и нажмите ▶ (Ctrl+Enter).';
   U.res.className=P+'-res'; U.wl.innerHTML=''; U.lastR=null; U.paint(); U.drawAn(null); };
 MCU.prototype.drawStatic=function(){
   var U=this,s=boardSVG(),n=U.comps.length,pots='';
@@ -1386,7 +1386,7 @@ MCU.prototype.audio=function(t){ var U=this; if(!U.R||U.R.fast) return;
     if(U.osc){ try{U.osc.stop();}catch(e){} U.osc=null; }
     if(t&&t.f>=31){ var o=U.ac.createOscillator(),g=U.ac.createGain(); o.type='square'; o.frequency.value=Math.min(t.f,12000); g.gain.value=0.035; o.connect(g); g.connect(U.ac.destination); o.start(); U.osc=o; } }catch(e){} };
 MCU.prototype.code=function(){ var U=this,tr=translate(U.ta.value); return tr; };
-MCU.prototype.showErr=function(msg){ var U=this; U.res.className=P+'-res on er'; U.res.innerHTML='<b>Kompilyatsiya / ishlash xatosi.</b> '+esc(msg); };
+MCU.prototype.showErr=function(msg){ var U=this; U.res.className=P+'-res on er'; U.res.innerHTML='<b>Ошибка компиляции / выполнения.</b> '+esc(msg); };
 MCU.prototype.warns=function(R){ this.wl.innerHTML=R.warn.map(function(w){return '<div class="'+P+'-warn">'+esc(w)+'</div>';}).join(''); };
 MCU.prototype.start=async function(){ var U=this; U.stop(); U.saveCode(); var tr=U.code(); if(tr.err){ U.showErr(tr.err); return; }
   U.res.className=P+'-res'; U.wl.innerHTML=''; U.ser.textContent='';
@@ -1398,14 +1398,14 @@ MCU.prototype.start=async function(){ var U=this; U.stop(); U.saveCode(); var tr
   if(r&&r.err) U.showErr(r.err); };
 MCU.prototype.stop=function(){ var U=this; clearInterval(U.raf); if(U.R){ U.R.stopped=true; U.R=null; } U.audio(null); var s=U.root.querySelector('.'+P+'-stop'),r=U.root.querySelector('.'+P+'-run'); if(s){ s.disabled=true; r.disabled=false; } };
 MCU.prototype.check=async function(){ var U=this,m=U.cfg.missions[U.mi]; U.stop(); U.saveCode(); var tr=U.code(); if(tr.err){ U.showErr(tr.err); return; }
-  U.res.className=P+'-res on'; U.res.textContent='Tekshirilmoqda… (virtual vaqtda '+(m.T/1000)+' s ishga tushiriladi)';
+  U.res.className=P+'-res on'; U.res.textContent='Проверка… (в виртуальном времени будет запущено '+(m.T/1000)+' с)';
   var R=new Runtime({fast:true,T:m.T||8000,inputs:m.inputs||[],comps:U.compMap(true)}); var r=await R.run(tr.js);
   U.lastR=R; U.ser.textContent=R.serial; U.warns(R); U.drawAn(R,false); U.paint();
   if(r&&r.err){ U.showErr(r.err); return; }
-  var L=mkLog(R),res; try{ res=m.check(L); }catch(e){ res=[false,'Tekshiruvda xato: '+e.message]; }
+  var L=mkLog(R),res; try{ res=m.check(L); }catch(e){ res=[false,'Ошибка при проверке: '+e.message]; }
   var ok=res===true||(res&&res[0]), msg=(res&&res[1])||'';
   if(ok){ U.passed[U.mi]=1; try{ localStorage.setItem(U.sk+':ok',JSON.stringify(U.passed)); }catch(e){} U.mlist(); }
-  U.res.className=P+'-res on '+(ok?'ok':'no'); U.res.innerHTML=(ok?'<b>✓ Topshiriq bajarildi!</b> ':'<b>✗ Hali emas.</b> ')+msg+(m.inputs&&m.inputs.length?'<br><small>Sinov stsenariysi: '+esc(m.scen||'tugma/datchik avtomatik boshqarildi')+'.</small>':''); };
+  U.res.className=P+'-res on '+(ok?'ok':'no'); U.res.innerHTML=(ok?'<b>✓ Задание выполнено!</b> ':'<b>✗ Пока нет.</b> ')+msg+(m.inputs&&m.inputs.length?'<br><small>Сценарий проверки: '+esc(m.scen||'кнопка/датчик управлялись автоматически')+'.</small>':''); };
 MCU.prototype.drawAn=function(R,live){ var U=this,cv=U.cv,w=cv.clientWidth||600,dpr=window.devicePixelRatio||1;
   var lanes=(U.cfg.analyzer||[]).slice(); if(!lanes.length) U.comps.forEach(function(c){ if(c.type==='tlight') lanes.push(c.r,c.y,c.g); else if(c.type!=='pot') lanes.push(c.pin); });
   var H=24,h=lanes.length*H+20; cv.width=w*dpr; cv.height=h*dpr; cv.style.height=h+'px'; var x=cv.getContext('2d'); x.setTransform(dpr,0,0,dpr,0,0); x.clearRect(0,0,w,h);
@@ -1414,7 +1414,7 @@ MCU.prototype.drawAn=function(R,live){ var U=this,cv=U.cv,w=cv.clientWidth||600,
   x.font='11px monospace'; x.fillStyle='#6E8F78'; x.strokeStyle='rgba(110,143,120,.25)';
   var step=win>20000?5000:win>8000?2000:win>3000?1000:win>1200?500:win>400?100:20;
   for(var t=Math.ceil(t0/step)*step;t<=t0+win;t+=step){ var xx=tx(t); x.beginPath(); x.moveTo(xx,0); x.lineTo(xx,h-16); x.stroke(); x.fillText((t/1000).toFixed(step<1000?1:0)+'s',xx-8,h-4); }
-  U.root.querySelector('.'+P+'-aw').textContent=live?'oxirgi '+(win/1000)+' s':'butun sinov: '+(t1/1000).toFixed(1)+' s';
+  U.root.querySelector('.'+P+'-aw').textContent=live?'последние '+(win/1000)+' s':'весь тест: '+(t1/1000).toFixed(1)+' s';
   lanes.forEach(function(p,i){ var y0=i*H+4,yh=y0+3,yl=y0+H-6; x.fillStyle='#A8C7B2'; x.fillText((p>=14?'A'+(p-14):'D'+p),6,y0+H/2+3);
     var col=WC[i%WC.length]; x.strokeStyle=col; x.lineWidth=1.6; x.beginPath();
     var e=R?(R.edges[p]||[]):[],v=0,k=0; while(k<e.length&&e[k].t<=t0){ v=e[k].v; k++; }
@@ -1434,48 +1434,48 @@ window[P+'_mcu'].core={translate:translate,Runtime:Runtime,mkLog:mkLog};
     var root=document.getElementById('m06-sim'); if(!root||!window.m06_mcu) return;
     function bp(t,p,h){ return [[t,p,true],[t+1.2,p,false],[t+2.1,p,true],[t+3.4,p,false],[t+4.5,p,true],[t+h,p,false],[t+h+1.5,p,true],[t+h+2.6,p,false]]; }
     function cl(t,p,h){ return [[t,p,true],[t+h,p,false]]; }
-    function blink(L,p,on,off,n){ var iv=L.on(p,0,L.T-1); if(iv.length<n) return [false,'D'+p+' kamida '+n+' marta yonishi kerak edi, '+iv.length+' marta yondi.'];
-      for(var i=0;i<iv.length-1;i++){ var d=iv[i][1]-iv[i][0],g=iv[i+1][0]-iv[i][1]; if(!L.near(d,on,6)) return [false,'D'+p+' t ≈ '+Math.round(iv[i][0])+' ms da '+Math.round(d)+' ms yondi, kerak: '+on+' ms. Vazifalar bir-birini bloklamasin!']; if(!L.near(g,off,6)) return [false,'D'+p+' t ≈ '+Math.round(iv[i][1])+' ms da '+Math.round(g)+' ms o‘chiq turdi, kerak: '+off+' ms.']; }
+    function blink(L,p,on,off,n){ var iv=L.on(p,0,L.T-1); if(iv.length<n) return [false,'D'+p+' минимум '+n+' — столько включений ожидалось, '+iv.length+' раз загорелся.'];
+      for(var i=0;i<iv.length-1;i++){ var d=iv[i][1]-iv[i][0],g=iv[i+1][0]-iv[i][1]; if(!L.near(d,on,6)) return [false,'D'+p+' t ≈ '+Math.round(iv[i][0])+' ms da '+Math.round(d)+' мс горел, нужно: '+on+' мс. Задачи не должны блокировать друг друга!']; if(!L.near(g,off,6)) return [false,'D'+p+' t ≈ '+Math.round(iv[i][1])+' ms da '+Math.round(g)+' мс не горел, нужно: '+off+' ms.']; }
       return [true,'']; }
     var pulses=[]; for(var k=0;k<40;k++) pulses=pulses.concat(cl(510+50*k,2,5));
     var H='// LED: D13, D8; buzzer: D9; tugma: D2 (GND ga, INT0); PIR: D3 (harakat = HIGH, INT1)\n';
-    window.m06_mcu(root,{title:':ik-soat: Virtual Arduino — taymer va uzilishlar',
+    window.m06_mcu(root,{title:':ik-soat: Виртуальный Arduino — таймеры и прерывания',
       comps:[{type:'led',pin:13,color:'red',label:'D13'},{type:'led',pin:8,color:'green',label:'D8'},{type:'buzzer',pin:9,label:'D9 buzzer'},{type:'button',pin:2,wiring:'gnd',label:'D2 tugma'},{type:'button',pin:3,wiring:'vcc',pd:true,label:'D3 PIR',color:'#F5F5F5'}],
       missions:[
-        {t:'1. Ikki ritm (millis)',d:'<p>D13 har 500 ms da, D8 har 150 ms da holatini almashtirsin (500/500 va 150/150). <code>delay()</code> ishlatmang — ikkala ritm bir-biriga xalal bermasin.</p>',T:5000,
+        {t:'1. Два ритма (millis)',d:'<p>D13 должен менять состояние каждые 500 мс, а D8 — каждые 150 мс (500/500 и 150/150). <code>Не используйте delay()</code> — два ритма не должны мешать друг другу.</p>',T:5000,
          code:H+'unsigned long t13 = 0, t8 = 0;\nint s13 = LOW, s8 = LOW;\n\nvoid setup() {\n  pinMode(13, OUTPUT);\n  pinMode(8, OUTPUT);\n}\n\nvoid loop() {\n  if (millis() - t13 >= 500) {\n    t13 += 500;\n    s13 = !s13;\n    digitalWrite(13, s13);\n  }\n  // D8 uchun xuddi shunday\n}',
          sol:'unsigned long t13 = 0, t8 = 0;\nint s13 = LOW, s8 = LOW;\n\nvoid setup() {\n  pinMode(13, OUTPUT);\n  pinMode(8, OUTPUT);\n}\n\nvoid loop() {\n  if (millis() - t13 >= 500) {\n    t13 += 500;\n    s13 = !s13;\n    digitalWrite(13, s13);\n  }\n  if (millis() - t8 >= 150) {\n    t8 += 150;\n    s8 = !s8;\n    digitalWrite(8, s8);\n  }\n}',
-         check:function(L){ var a=blink(L,13,500,500,4); if(!a[0]) return a; var b=blink(L,8,150,150,14); if(!b[0]) return b; return [true,'Ikki mustaqil ritm: 1 Hz va ≈3,3 Hz. Hech biri boshqasini to‘xtatmadi.']; }},
-        {t:'2. Uzilish bilan hisoblagich',d:'<p>Asosiy sikl «band»: <code>delay(2000)</code>, keyin Serial’ga <code>Bosishlar: N</code>. Tugma bosishlarini <b>uzilish</b> (FALLING) bilan sanang — polling bunday qisqa (40 ms) bosishlarni o‘tkazib yuboradi. Kutilgan: <code>Bosishlar: 3</code>, <code>Bosishlar: 5</code>.</p>',T:4500,scen:'D2 da 40 ms lik bosishlar: 0,3; 0,7; 1,1; 2,5; 2,6 s (sakrashsiz)',inputs:[].concat(cl(300,2,40),cl(700,2,40),cl(1100,2,40),cl(2500,2,40),cl(2600,2,40)),
+         check:function(L){ var a=blink(L,13,500,500,4); if(!a[0]) return a; var b=blink(L,8,150,150,14); if(!b[0]) return b; return [true,'Два независимых ритма: 1 Гц и ≈3,3 Гц. Ни один не остановил другой.']; }},
+        {t:'2. Счетчик с прерыванием',d:'<p>Основной цикл «занят»: <code>delay(2000)</code>, затем в Serial <code>Bosishlar: N</code>. Считайте нажатия кнопки <b>прерыванием</b> (FALLING) — polling пропускает такие короткие (40 мс) нажатия. Ожидается: <code>Bosishlar: 3</code>, <code>Bosishlar: 5</code>.</p>',T:4500,scen:'нажатия по 40 мс на D2: 0,3; 0,7; 1,1; 2,5; 2,6 с (без дребезга)',inputs:[].concat(cl(300,2,40),cl(700,2,40),cl(1100,2,40),cl(2500,2,40),cl(2600,2,40)),
          code:H+'volatile int soni = 0;\n\nvoid bosildi() {\n  // ISR — qisqa!\n}\n\nvoid setup() {\n  pinMode(2, INPUT_PULLUP);\n  Serial.begin(9600);\n  // attachInterrupt(...)\n}\n\nvoid loop() {\n  delay(2000);            // «og‘ir ish»\n  Serial.print("Bosishlar: ");\n  Serial.println(soni);\n}',
          sol:'volatile int soni = 0;\n\nvoid bosildi() {\n  soni++;\n}\n\nvoid setup() {\n  pinMode(2, INPUT_PULLUP);\n  Serial.begin(9600);\n  attachInterrupt(digitalPinToInterrupt(2), bosildi, FALLING);\n}\n\nvoid loop() {\n  delay(2000);            // «og‘ir ish»\n  Serial.print("Bosishlar: ");\n  Serial.println(soni);\n}',
-         check:function(L){ var w=['Bosishlar: 3','Bosishlar: 5']; if(L.lines.join('|')===w.join('|')) return [true,'Uzilish har bir qisqa bosishni ushladi — delay(2000) ga qaramay.']; return [false,'Kutilgan: '+w.join(' · ')+'. Sizda: '+(L.lines.join(' · ')||'hech narsa')+(L.warn.join(' ').indexOf('uzilish yo‘q')>=0?' (attachInterrupt da digitalPinToInterrupt(2) ishlating)':'')]; }},
-        {t:'3. ISR ichida debounce',d:'<p>2-topshiriq, lekin endi tugma <b>sakraydi</b> — bosilganda ham, qo‘yib yuborilganda ham. Uzilishni <code>CHANGE</code> rejimida ulang: ISR har bir o‘zgarish vaqtini eslab qolsin; pin hozir LOW bo‘lsa va oldingi o‘zgarishdan 50 ms dan ko‘p o‘tgan bo‘lsa — bu haqiqiy bosish. Kutilgan: <code>Bosishlar: 3</code>, <code>Bosishlar: 5</code>.</p>',T:4500,scen:'2-topshiriqdagiga o‘xshash vaqtlar (0,3; 0,7; 1,1; 2,5; 2,8 s), har bosish 120 ms va ikki tomonlama sakraydi',inputs:[].concat(bp(300,2,120),bp(700,2,120),bp(1100,2,120),bp(2500,2,120),bp(2800,2,120)),
+         check:function(L){ var w=['Bosishlar: 3','Bosishlar: 5']; if(L.lines.join('|')===w.join('|')) return [true,'Прерывание поймало каждое короткое нажатие — несмотря на delay(2000).']; return [false,'Ожидалось: '+w.join(' · ')+'. У вас: '+(L.lines.join(' · ')||'ничего')+(L.warn.join(' ').indexOf('прерывания нет')>=0?' (используйте digitalPinToInterrupt(2) в attachInterrupt)':'')]; }},
+        {t:'3. Антидребезг внутри ISR',d:'<p>Задание 2, но теперь кнопка <b>дребезжит</b> — и при нажатии, и при отпускании. Подключите прерывание в режиме <code>CHANGE</code>: пусть ISR запоминает время каждого изменения; если вывод сейчас LOW и с прошлого изменения прошло больше 50 мс — это настоящее нажатие. Ожидается: <code>Bosishlar: 3</code>, <code>Bosishlar: 5</code>.</p>',T:4500,scen:'время как в задании 2 (0,3; 0,7; 1,1; 2,5; 2,8 с), каждое нажатие 120 мс с дребезгом в обе стороны',inputs:[].concat(bp(300,2,120),bp(700,2,120),bp(1100,2,120),bp(2500,2,120),bp(2800,2,120)),
          code:H+'volatile int soni = 0;\nvolatile unsigned long oxirgi = 0;   // oxirgi o‘zgarish vaqti\n\nvoid ozgardi() {\n  // millis(), digitalRead(2) va oxirgi yordamida sakrashni filtrlang\n  soni++;\n}\n\nvoid setup() {\n  pinMode(2, INPUT_PULLUP);\n  Serial.begin(9600);\n  attachInterrupt(digitalPinToInterrupt(2), ozgardi, CHANGE);\n}\n\nvoid loop() {\n  delay(2000);\n  Serial.print("Bosishlar: ");\n  Serial.println(soni);\n}',
          sol:'volatile int soni = 0;\nvolatile unsigned long oxirgi = 0;   // oxirgi o‘zgarish vaqti\n\nvoid ozgardi() {\n  unsigned long t = millis();\n  if (digitalRead(2) == LOW && t - oxirgi > 50) {\n    soni++;          // 50 ms tinch turgandan keyingi bosilish — haqiqiy\n  }\n  oxirgi = t;        // har qanday o‘zgarish (sakrash ham) vaqtini yangilaydi\n}\n\nvoid setup() {\n  pinMode(2, INPUT_PULLUP);\n  Serial.begin(9600);\n  attachInterrupt(digitalPinToInterrupt(2), ozgardi, CHANGE);\n}\n\nvoid loop() {\n  delay(2000);\n  Serial.print("Bosishlar: ");\n  Serial.println(soni);\n}',
-         check:function(L){ var w=['Bosishlar: 3','Bosishlar: 5']; if(L.lines.join('|')===w.join('|')) return [true,'Sakrash ISR ichida filtrlandi: 5 bosish — 5 hodisa.']; return [false,'Kutilgan: '+w.join(' · ')+'. Sizda: '+(L.lines.join(' · ')||'hech narsa')+'. Sakrash har bosishni bir necha marta sanayapti.']; }},
-        {t:'4. PIR: harakat chirog‘i',d:'<p>PIR datchigi (D3) harakatni sezganda HIGH beradi. RISING uzilishida faqat bayroq o‘rnating. <code>loop()</code> da bayroq ko‘rilsa: Serial’ga <code>Harakat!</code>, D8 yonadi. D8 <b>oxirgi</b> harakatdan 2 s keyin o‘chsin (yangi harakat muddatni uzaytiradi).</p>',T:7500,scen:'PIR: 1,0 s (0,5 s), 2,2 s (0,3 s), 5,0 s (0,4 s)',inputs:[].concat(cl(1000,3,500),cl(2200,3,300),cl(5000,3,400)),
+         check:function(L){ var w=['Bosishlar: 3','Bosishlar: 5']; if(L.lines.join('|')===w.join('|')) return [true,'Дребезг отфильтрован в ISR: 5 нажатий — 5 событий.']; return [false,'Ожидалось: '+w.join(' · ')+'. У вас: '+(L.lines.join(' · ')||'ничего')+'. Из-за дребезга каждое нажатие считается несколько раз.']; }},
+        {t:'4. PIR: свет по движению',d:'<p>Датчик PIR (D3) при обнаружении движения выдает HIGH. В прерывании RISING только установите флаг. Когда <code>loop()</code> увидит флаг: в Serial <code>Harakat!</code>, D8 загорается. D8 должен погаснуть через 2 с после <b>последнего</b> движения (новое движение продлевает время).</p>',T:7500,scen:'PIR: 1,0 s (0,5 s), 2,2 s (0,3 s), 5,0 s (0,4 s)',inputs:[].concat(cl(1000,3,500),cl(2200,3,300),cl(5000,3,400)),
          code:H+'volatile bool harakat = false;\nunsigned long oxirgiHarakat = 0;\nbool yoniq = false;\n\nvoid pirISR() {\n  harakat = true;\n}\n\nvoid setup() {\n  pinMode(3, INPUT);\n  pinMode(8, OUTPUT);\n  Serial.begin(9600);\n  attachInterrupt(digitalPinToInterrupt(3), pirISR, RISING);\n}\n\nvoid loop() {\n\n}',
          sol:'volatile bool harakat = false;\nunsigned long oxirgiHarakat = 0;\nbool yoniq = false;\n\nvoid pirISR() {\n  harakat = true;\n}\n\nvoid setup() {\n  pinMode(3, INPUT);\n  pinMode(8, OUTPUT);\n  Serial.begin(9600);\n  attachInterrupt(digitalPinToInterrupt(3), pirISR, RISING);\n}\n\nvoid loop() {\n  if (harakat) {\n    harakat = false;\n    oxirgiHarakat = millis();\n    Serial.println("Harakat!");\n    digitalWrite(8, HIGH);\n    yoniq = true;\n  }\n  if (yoniq && millis() - oxirgiHarakat >= 2000) {\n    digitalWrite(8, LOW);\n    yoniq = false;\n  }\n}',
-         check:function(L){ if(L.lines.join('|')!=='Harakat!|Harakat!|Harakat!') return [false,'Har bir harakat uchun bitta «Harakat!» kutilgan (jami 3). Sizda: '+(L.lines.join(' · ')||'hech narsa')];
-           var on=L.on(8); if(on.length!==2) return [false,'D8 ikki marta yonishi kerak (1,0–4,2 s va 5,0–7,0 s), '+on.length+' marta yondi.'];
-           if(!L.near(on[0][0],1000,10)||!L.near(on[0][1],4200,15)) return [false,'1-yonish '+Math.round(on[0][0])+'–'+Math.round(on[0][1])+' ms, kutilgan 1000–4200 ms (oxirgi harakat 2,2 s + 2 s).'];
-           if(!L.near(on[1][0],5000,10)||!L.near(on[1][1],7000,15)) return [false,'2-yonish '+Math.round(on[1][0])+'–'+Math.round(on[1][1])+' ms, kutilgan 5000–7000 ms.'];
-           return [true,'Harakat chirog‘i: muddat uzaytirildi va o‘z vaqtida o‘chdi.']; }},
-        {t:'5. Qo‘ng‘iroq jadvali + yurak urishi',d:'<p>Ikki vazifa: (1) D13 «yurak urishi» — 500/500 ms; (2) har 4 s da (4, 8 s…) D9 buzzerda 1500 Hz, 500 ms qo‘ng‘iroq (<code>tone(9, 1500, 500)</code>). Bu — maktab qo‘ng‘irog‘i taymerining kichraytirilgan modeli. delay() ishlatmang.</p>',T:9000,
+         check:function(L){ if(L.lines.join('|')!=='Harakat!|Harakat!|Harakat!') return [false,'На каждое движение ожидалось одно «Harakat!» (всего 3). У вас: '+(L.lines.join(' · ')||'ничего')];
+           var on=L.on(8); if(on.length!==2) return [false,'D8 должен загореться дважды (1,0–4,2 с и 5,0–7,0 с), '+on.length+' раз загорелся.'];
+           if(!L.near(on[0][0],1000,10)||!L.near(on[0][1],4200,15)) return [false,'1-е включение '+Math.round(on[0][0])+'–'+Math.round(on[0][1])+' мс, ожидалось 1000–4200 мс (последнее движение 2,2 с + 2 с).'];
+           if(!L.near(on[1][0],5000,10)||!L.near(on[1][1],7000,15)) return [false,'2-е включение '+Math.round(on[1][0])+'–'+Math.round(on[1][1])+' мс, ожидалось 5000–7000 мс.'];
+           return [true,'Свет по движению: время продлено, и он погас вовремя.']; }},
+        {t:'5. Расписание звонков + «пульс»',d:'<p>Две задачи: (1) «пульс» на D13 — 500/500 мс; (2) каждые 4 с (4, 8 с…) звонок 1500 Гц, 500 мс на зуммере D9 (<code>tone(9, 1500, 500)</code>). Это уменьшенная модель таймера школьных звонков. Не используйте delay().</p>',T:9000,
          code:H+'unsigned long tYurak = 0, tQongiroq = 0;\nint yurak = LOW;\n\nvoid setup() {\n  pinMode(13, OUTPUT);\n}\n\nvoid loop() {\n\n}',
          sol:'unsigned long tYurak = 0, tQongiroq = 0;\nint yurak = LOW;\n\nvoid setup() {\n  pinMode(13, OUTPUT);\n}\n\nvoid loop() {\n  if (millis() - tYurak >= 500) {\n    tYurak += 500;\n    yurak = !yurak;\n    digitalWrite(13, yurak);\n  }\n  if (millis() - tQongiroq >= 4000) {\n    tQongiroq += 4000;\n    tone(9, 1500, 500);\n  }\n}',
-         check:function(L){ var a=blink(L,13,500,500,8); if(!a[0]) return a; var ts=L.tones.filter(function(t){return t.p===9;}); if(ts.length!==2) return [false,'9 s ichida 2 ta qo‘ng‘iroq (4 va 8 s) kutilgan, '+ts.length+' ta.'];
-           for(var i=0;i<2;i++){ if(!L.near(ts[i].s,4000*(i+1),5)||Math.abs(ts[i].f-1500)>2||!L.near(ts[i].e-ts[i].s,500,5)) return [false,(i+1)+'-qo‘ng‘iroq: '+Math.round(ts[i].s)+' ms da, '+ts[i].f+' Hz, '+Math.round(ts[i].e-ts[i].s)+' ms. Kerak: '+(4000*(i+1))+' ms, 1500 Hz, 500 ms.']; }
-           return [true,'Yurak urishi buzilmadi, qo‘ng‘iroqlar aniq 4 va 8 s da.']; }},
-        {t:'6. Reaksiya o‘lchagich',d:'<p><code>setup()</code> oxirida 1 s kutib D8 ni yoqing va vaqtni eslab qoling. Tugma bosilishini FALLING uzilishi bilan ushlab, <b>birinchi</b> bosish vaqtini ISR da saqlang. loop() natijani <code>Reaksiya: 237 ms</code> ko‘rinishida bir marta chiqarsin.</p>',T:3000,scen:'tugma 1,237 s da bosiladi (sakrash bilan)',inputs:bp(1237,2,150),
+         check:function(L){ var a=blink(L,13,500,500,8); if(!a[0]) return a; var ts=L.tones.filter(function(t){return t.p===9;}); if(ts.length!==2) return [false,'За 9 с ожидалось 2 звонка (на 4 и 8 с), '+ts.length+' ta.'];
+           for(var i=0;i<2;i++){ if(!L.near(ts[i].s,4000*(i+1),5)||Math.abs(ts[i].f-1500)>2||!L.near(ts[i].e-ts[i].s,500,5)) return [false,(i+1)+'-й звонок: '+Math.round(ts[i].s)+' ms da, '+ts[i].f+' Hz, '+Math.round(ts[i].e-ts[i].s)+' мс. Нужно: '+(4000*(i+1))+' ms, 1500 Hz, 500 ms.']; }
+           return [true,'«Пульс» не нарушился, звонки точно на 4 и 8 с.']; }},
+        {t:'6. Измеритель реакции',d:'В конце <p><code>setup()</code> подождите 1 с, включите D8 и запомните время. Поймайте нажатие кнопки прерыванием FALLING и сохраните в ISR время <b>первого</b> нажатия. loop() должен один раз вывести результат в виде <code>Reaksiya: 237 ms</code>.</p>',T:3000,scen:'кнопка нажимается на 1,237 с (с дребезгом)',inputs:bp(1237,2,150),
          code:H+'volatile unsigned long bosildi = 0;\nunsigned long yondi = 0;\n\nvoid tugmaISR() {\n\n}\n\nvoid setup() {\n  pinMode(2, INPUT_PULLUP);\n  pinMode(8, OUTPUT);\n  Serial.begin(9600);\n  attachInterrupt(digitalPinToInterrupt(2), tugmaISR, FALLING);\n  delay(1000);\n  digitalWrite(8, HIGH);\n  yondi = millis();\n}\n\nvoid loop() {\n\n}',
          sol:'volatile unsigned long bosildi = 0;\nunsigned long yondi = 0;\n\nvoid tugmaISR() {\n  if (bosildi == 0) bosildi = millis();   // faqat birinchi front\n}\n\nvoid setup() {\n  pinMode(2, INPUT_PULLUP);\n  pinMode(8, OUTPUT);\n  Serial.begin(9600);\n  attachInterrupt(digitalPinToInterrupt(2), tugmaISR, FALLING);\n  delay(1000);\n  digitalWrite(8, HIGH);\n  yondi = millis();\n}\n\nvoid loop() {\n  if (bosildi != 0) {\n    Serial.print("Reaksiya: ");\n    Serial.print(bosildi - yondi);\n    Serial.println(" ms");\n    detachInterrupt(digitalPinToInterrupt(2));\n    bosildi = 0;\n  }\n}',
-         check:function(L){ if(L.lines.length!==1) return [false,'Natija aynan bir marta chiqishi kerak; '+L.lines.length+' qator chiqdi: '+(L.lines.join(' · ')||'hech narsa')]; var m=L.lines[0].match(/^Reaksiya: (\d+) ms$/); if(!m) return [false,'Format: «Reaksiya: 237 ms». Sizda: «'+L.lines[0]+'»']; if(Math.abs(+m[1]-237)>2) return [false,'Reaksiya '+m[1]+' ms chiqdi, kutilgan ≈ 237 ms.']; return [true,'Reaksiya vaqti uzilish bilan aniq o‘lchandi: '+m[1]+' ms.']; }},
-        {t:'7. Suv hisoblagichi (impulslar)',d:'<p>Suv o‘lchagich har 100 ml da D2 ga qisqa (5 ms) impuls beradi. Impulslarni FALLING uzilishi bilan sanang. loop() har soniyada (delay(1000)) jami litrni butun son sifatida chiqarsin: <code>Litr: 1</code> (1 litr = 10 impuls). Umumiy o‘zgaruvchini loop() da <code>noInterrupts()</code>/<code>interrupts()</code> orasida nusxalang.</p>',T:3500,scen:'0,51–2,46 s oralig‘ida har 50 ms da impuls (jami 40 ta)',inputs:pulses,
+         check:function(L){ if(L.lines.length!==1) return [false,'Результат должен выводиться ровно один раз; '+L.lines.length+' строк выведено: '+(L.lines.join(' · ')||'ничего')]; var m=L.lines[0].match(/^Reaksiya: (\d+) ms$/); if(!m) return [false,'Формат: «Reaksiya: 237 ms». У вас: «'+L.lines[0]+'»']; if(Math.abs(+m[1]-237)>2) return [false,'Reaksiya '+m[1]+' мс выведено, ожидалось ≈ 237 мс.']; return [true,'Время реакции точно измерено прерыванием: '+m[1]+' ms.']; }},
+        {t:'7. Счетчик воды (импульсы)',d:'<p>Счетчик воды на каждые 100 мл выдает на D2 короткий (5 мс) импульс. Считайте импульсы прерыванием FALLING. loop() каждую секунду (delay(1000)) должен выводить суммарные литры целым числом: <code>Litr: 1</code> (1 литр = 10 импульсов). Общую переменную в loop() копируйте между <code>noInterrupts()</code>/<code>interrupts()</code>.</p>',T:3500,scen:'импульс каждые 50 мс в интервале 0,51–2,46 с (всего 40)',inputs:pulses,
          code:H+'volatile unsigned long impuls = 0;\n\nvoid sanash() {\n  impuls++;\n}\n\nvoid setup() {\n  pinMode(2, INPUT_PULLUP);\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  delay(1000);\n}',
          sol:'volatile unsigned long impuls = 0;\n\nvoid sanash() {\n  impuls++;\n}\n\nvoid setup() {\n  pinMode(2, INPUT_PULLUP);\n  Serial.begin(9600);\n  attachInterrupt(digitalPinToInterrupt(2), sanash, FALLING);\n}\n\nvoid loop() {\n  delay(1000);\n  noInterrupts();\n  unsigned long nusxa = impuls;\n  interrupts();\n  Serial.print("Litr: ");\n  Serial.println(nusxa / 10);\n}',
-         check:function(L){ var w=['Litr: 1','Litr: 3','Litr: 4']; if(L.lines.join('|')===w.join('|')) return [true,'40 impuls = 4 litr. Uzilish birorta ham impulsni o‘tkazib yubormadi.']; return [false,'Kutilgan: '+w.join(' · ')+'. Sizda: '+(L.lines.join(' · ')||'hech narsa')]; }}
+         check:function(L){ var w=['Litr: 1','Litr: 3','Litr: 4']; if(L.lines.join('|')===w.join('|')) return [true,'40 импульсов = 4 литра. Прерывание не пропустило ни одного импульса.']; return [false,'Ожидалось: '+w.join(' · ')+'. У вас: '+(L.lines.join(' · ')||'ничего')]; }}
       ]});
   })();
   </script>
@@ -1490,10 +1490,10 @@ window[P+'_mcu'].core={translate:translate,Runtime:Runtime,mkLog:mkLog};
     <div class="feature"><div class="ic">:ik-qalqon:</div><h4>Watchdog</h4><p>Если программа зависает (например, в ожидании Wi-Fi), сторожевой таймер перезапускает плату.</p></div>
   </div>
   <div class="w-trials" data-title="Проверьте в симуляторе: сначала предскажите"><script type="application/json">
-  [{"t":"Polling bilan hisoblagich","task":"<p>2-topshiriqda uzilish o‘rniga loop() boshida <code>if (digitalRead(2) == LOW) soni++;</code> yozing (delay(2000) qolsin).</p>","predict":{"q":"Nechta bosish sanaladi?","o":["Hammasi (5 ta)","Deyarli hech biri","Ikki baravar ko‘p","Faqat birinchisi"],"a":1},"result":"Bosishlar deyarli sanalmaydi.","why":"Tugma 2 s da bir marta, atigi bir lahzaga tekshiriladi; 40 ms lik bosish bu lahzaga to‘g‘ri kelmaydi.","more":"Aynan shu muammo uchun uzilishlar o‘ylab topilgan."},
-   {"t":"attachInterrupt(2, …)","task":"<p>2-topshiriq yechimida <code>digitalPinToInterrupt(2)</code> o‘rniga shunchaki <code>2</code> yozing.</p>","predict":{"q":"Nima bo‘ladi?","o":["Hammasi ishlaydi","Uzilish umuman ishlamaydi","D3 dagi uzilish ishlaydi","Kompilyatsiya xatosi"],"a":1},"result":"Hisoblagich 0 da qoladi; simulyator ogohlantiradi.","why":"Uno’da attachInterrupt ning 1-argumenti — pin emas, uzilish raqami (0 → D2, 1 → D3). «2» raqamli uzilish Uno’da yo‘q.","more":"digitalPinToInterrupt() har qanday platada to‘g‘ri raqamni beradi — kod ko‘chiriluvchan bo‘ladi."},
-   {"t":"ISR ichida delay","task":"<p>3-topshiriqdagi ISR ga debounce uchun <code>delay(50);</code> yozib ko‘ring.</p>","predict":{"q":"Natija?","o":["Ajoyib debounce","delay ishlamaydi — sakrash filtrlanmaydi","Plata qayta yuklanadi","Faqat ogohlantirish, natija to‘g‘ri"],"a":1},"result":"Simulyator «ISR ichida delay() ishlamaydi» deydi; hisob noto‘g‘ri.","why":"Arduino hujjatiga ko‘ra ISR ichida delay() ishlamaydi va millis() oshmaydi.","more":"Debounce ISR da vaqtni solishtirish yo‘li bilan qilinadi (3-topshiriq yechimi)."},
-   {"t":"volatile unutilsa","task":"<p>Haqiqiy platada (optimallashtirish yoqilgan) <code>volatile</code> siz <code>bool harakat</code> va <code>while (!harakat) {}</code> kutish sikli.</p>","predict":{"q":"Nima bo‘lishi mumkin?","o":["Hech narsa o‘zgarmaydi","Sikl hech qachon tugamasligi mumkin","Kompilyator xato beradi","ISR chaqirilmaydi"],"a":1},"result":"Kompilyator o‘zgaruvchini registrda «muzlatib» qo‘yishi va sikl abadiy aylanishi mumkin.","why":"Kompilyator loop() ichida harakat o‘zgarmaydi deb hisoblab, uni qayta o‘qimasligi mumkin. volatile har safar xotiradan o‘qishni majburlaydi.","more":"Simulyator bu optimallashtirishni modellashtirmaydi — shuning uchun qoidani yodda tuting."}]
+  [{"t":"Счетчик с polling","task":"<p>В задании 2 вместо прерывания напишите в начале loop() <code>if (digitalRead(2) == LOW) soni++;</code> (delay(2000) оставьте).</p>","predict":{"q":"Сколько нажатий будет посчитано?","o":["Все (5)","Почти ни один","Вдвое больше","Только первый"],"a":1},"result":"Нажатия почти не считаются.","why":"Кнопка проверяется раз в 2 с, лишь на мгновение; нажатие 40 мс в это мгновение не попадает.","more":"Прерывания придуманы именно для этой проблемы."},
+   {"t":"attachInterrupt(2, …)","task":"<p>В решении задания 2 вместо <code>digitalPinToInterrupt(2)</code> напишите просто <code>2</code>.</p>","predict":{"q":"Что произойдёт?","o":["Всё работает","Прерывание вообще не работает","Работает прерывание на D3","Ошибка компиляции"],"a":1},"result":"Счетчик остается 0; симулятор предупреждает.","why":"На Uno 1-й аргумент attachInterrupt — не вывод, а номер прерывания (0 → D2, 1 → D3). Прерывания номер «2» на Uno нет.","more":"digitalPinToInterrupt() дает верный номер на любой плате — код остается переносимым."},
+   {"t":"delay внутри ISR","task":"<p>Попробуйте для debounce написать в ISR задания 3 <code>delay(50);</code>.</p>","predict":{"q":"Результат?","o":["Отличный антидребезг","delay не работает — дребезг не фильтруется","Плата перезагружается","Только предупреждение, результат верный"],"a":1},"result":"Симулятор сообщает: «внутри ISR delay() не работает»; подсчет неверный.","why":"По документации Arduino внутри ISR delay() не работает, а millis() не растет.","more":"Debounce в ISR делают сравнением времени (решение задания 3)."},
+   {"t":"Если забыть volatile","task":"<p>На реальной плате (оптимизация включена) без <code>volatile</code>: <code>bool harakat</code> и цикл ожидания <code>while (!harakat) {}</code>.</p>","predict":{"q":"Что может произойти?","o":["Ничего не меняется","Цикл может никогда не закончиться","Компилятор выдает ошибку","ISR не вызывается"],"a":1},"result":"Компилятор может «заморозить» переменную в регистре, и цикл будет крутиться вечно.","why":"Компилятор может решить, что переменная движения в loop() не меняется, и не читать ее заново. volatile заставляет каждый раз читать из памяти.","more":"Симулятор не моделирует эту оптимизацию — поэтому запомните правило."}]
   </script></div>
 </section>
 
@@ -1504,7 +1504,7 @@ window[P+'_mcu'].core={translate:translate,Runtime:Runtime,mkLog:mkLog};
     <tr><td><code>if (millis() &gt;= oxirgi + 1000)</code></td><td>ошибка при переполнении через 49,7 суток</td><td><code>millis() - oxirgi &gt;= 1000</code></td></tr>
     <tr><td>Общая переменная ISR и loop() не volatile</td><td>loop() может «не увидеть» изменение</td><td><code>volatile</code></td></tr>
     <tr><td>delay(), Serial.print(), долгие вычисления в ISR</td><td>зависание, потерянные прерывания</td><td>В ISR только флаг/счёт, остальное — в loop()</td></tr>
-    <tr><td><code>attachInterrupt(2, isr, FALLING)</code> (Уно)</td><td>прерывание не подключается</td><td><code>digitalPinToInterrupt(2)</code></td></tr>
+    <tr><td><code>attachInterrupt(2, isr, FALLING)</code> (Uno)</td><td>прерывание не подключается</td><td><code>digitalPinToInterrupt(2)</code></td></tr>
     <tr><td>Для прерывания взят обычный пин вроде D4 (Uno)</td><td>внешнее прерывание не работает</td><td>D2, D3 или прерывания Pin Change</td></tr>
     <tr><td>Изменение регистров Timer0</td><td>millis() и delay() ломаются</td><td>Используйте Timer1 или Timer2</td></tr>
     <tr><td>В ISR не учтён дребезг кнопки</td><td>одно нажатие — несколько событий</td><td>Прерывание CHANGE + millis(): LOW после 50 мс тишины — настоящее нажатие</td></tr>
@@ -1528,27 +1528,27 @@ window[P+'_mcu'].core={translate:translate,Runtime:Runtime,mkLog:mkLog};
     <div><span class="e">:ik-avtobus:</span><b>Турникет метро</b>Считыватель карт выдаёт прерывание «карта приложена»; створки по таймеру остаются открытыми 3 с.</div>
   </div>
   <div class="w-tf" data-title="Верно или неверно?"><script type="application/json">
-  [{"s":"16 MHz da prescaler 256 bo‘lsa, bir tik 16 mkS.","a":true,"e":"256 / 16 000 000 s = 16 mkS."},
-   {"s":"CTC rejimida taymer OCR qiymatiga yetganda 0 ga qaytadi.","a":true,"e":"Clear Timer on Compare — TOP = OCR."},
-   {"s":"ISR ichida millis() har millisekundda oshib boradi.","a":false,"e":"ISR paytida uzilishlar o‘chiq — millis() «muzlaydi»."},
-   {"s":"Uno’da tashqi uzilishlar uchun D2 va D3 pinlari bor.","a":true,"e":"INT0 — D2, INT1 — D3. Boshqa pinlar uchun Pin Change uzilishlari."},
-   {"s":"AVR’da vektor jadvalida pastroqda turgan uzilish yuqori ustuvorlikka ega.","a":false,"e":"Aksincha: kichik manzilli (yuqoriroqdagi) vektor ustuvorroq — RESET, INT0, INT1…"}]
+  [{"s":"При 16 МГц и предделителе 256 один тик равен 16 мкс.","a":true,"e":"256 / 16 000 000 с = 16 мкс."},
+   {"s":"В режиме CTC таймер возвращается в 0, достигнув значения OCR.","a":true,"e":"Clear Timer on Compare — TOP = OCR."},
+   {"s":"Внутри ISR millis() увеличивается каждую миллисекунду.","a":false,"e":"Во время ISR прерывания выключены — millis() «замерзает»."},
+   {"s":"На Uno для внешних прерываний есть выводы D2 и D3.","a":true,"e":"INT0 — D2, INT1 — D3. Для остальных выводов — прерывания Pin Change."},
+   {"s":"В AVR прерывание, расположенное ниже в таблице векторов, имеет больший приоритет.","a":false,"e":"Наоборот: приоритетнее вектор с меньшим адресом (выше в таблице) — RESET, INT0, INT1…"}]
   </script></div>
 </section>
 
 <section class="sec" data-toc="Итоговый тест" data-sub="Контроль">
   <h2>Итоговый тест</h2>
   <div class="w-quiz" data-title="Итоговый тест по лекции 6"><script type="application/json">
-  [{"q":"Taymer va hisoblagich o‘rtasidagi asosiy farq nima?","o":["Taymer ichki taktni, hisoblagich tashqi pindagi impulslarni sanaydi","Taymer 8 bitli, hisoblagich 16 bitli","Hisoblagich faqat dasturiy bo‘ladi","Farqi yo‘q, nomlari har xil"],"a":0,"e":"Bitta apparat blok — impuls manbai farq qiladi."},
-   {"q":"Arduino Uno’da millis() qaysi taymerga asoslangan?","o":["Timer0","Timer1","Timer2","Watchdog"],"a":0,"e":"Timer0 overflow uzilishi har ≈1,024 ms da."},
-   {"q":"16 MHz, prescaler 64, 8 bitli taymerning overflow davri?","o":["1,024 ms","4 mkS","16,384 ms","0,256 ms"],"a":0,"e":"256 · 64 / 16 000 000 = 0,001024 s."},
-   {"q":"Timer1 da 1 Hz CTC uzilishi uchun prescaler 256 bo‘lsa, OCR1A = ?","o":["62 499","62 500","15 624","65 535"],"a":0,"e":"16 000 000 / (256 · 1) − 1 = 62 499."},
-   {"q":"Polling’ning uzilishga nisbatan asosiy kamchiligi?","o":["Qisqa hodisalarni o‘tkazib yuborishi va protsessor vaqtini behuda sarflashi","Xotirani ko‘p egallashi","Faqat analog pinlarda ishlashi","Kompilyator qo‘llab-quvvatlamasligi"],"a":0,"e":"Hodisa tekshiruvlar orasida sodir bo‘lsa, u yo‘qoladi."},
-   {"q":"Uno’da INT0 tashqi uzilishi qaysi pinda?","o":["D2","D3","D13","A0"],"a":0,"e":"INT0 — D2, INT1 — D3."},
-   {"q":"attachInterrupt uchun qaysi rejim yo‘q (Uno)?","o":["HIGH","RISING","FALLING","CHANGE"],"a":0,"e":"Uno’da: LOW, CHANGE, RISING, FALLING."},
-   {"q":"ISR va loop() o‘rtasida umumiy o‘zgaruvchi qanday e’lon qilinadi?","o":["volatile","static","const","register"],"a":0,"e":"volatile — har safar xotiradan o‘qishni majburlaydi."},
-   {"q":"Quyidagilardan qaysi biri ISR ichida ishlatilmasligi kerak?","o":["delay()","digitalWrite()","o‘zgaruvchini oshirish","bayroq o‘rnatish"],"a":0,"e":"ISR ichida delay() ishlamaydi."},
-   {"q":"Bloklamaydigan davriy vazifa uchun to‘g‘ri shart?","o":["<code>millis() - oxirgi &gt;= oraliq</code>","<code>millis() == oxirgi + oraliq</code>","<code>delay(oraliq)</code>","<code>millis() &gt; oraliq</code>"],"a":0,"e":"Ayirma ishorasiz arifmetikada overflowga ham chidamli; == esa aniq millisekundni o‘tkazib yuborishi mumkin."}]
+  [{"q":"В чем главное различие между таймером и счетчиком?","o":["Таймер считает внутренние такты, счётчик — импульсы на внешнем выводе","Таймер 8-битный, а счётчик 16-битный","Счетчик бывает только программным","Разницы нет, только названия разные"],"a":0,"e":"Один аппаратный блок — различается источник импульсов."},
+   {"q":"На каком таймере основана millis() в Arduino Uno?","o":["Timer0","Timer1","Timer2","Watchdog"],"a":0,"e":"Прерывание переполнения Timer0 каждые ≈1,024 мс."},
+   {"q":"16 МГц, предделитель 64: период переполнения 8-битного таймера?","o":["1,024 ms","4 мкс","16,384 ms","0,256 ms"],"a":0,"e":"256 · 64 / 16 000 000 = 0,001024 s."},
+   {"q":"Для прерывания CTC 1 Гц на Timer1 с предделителем 256: OCR1A = ?","o":["62 499","62 500","15 624","65 535"],"a":0,"e":"16 000 000 / (256 · 1) − 1 = 62 499."},
+   {"q":"Главный недостаток polling по сравнению с прерываниями?","o":["Пропускает короткие события и зря тратит время процессора","Занимает много памяти","Работает только на аналоговых выводах","Компилятор его не поддерживает"],"a":0,"e":"Если событие произошло между проверками, оно теряется."},
+   {"q":"На каком выводе Uno внешнее прерывание INT0?","o":["D2","D3","D13","A0"],"a":0,"e":"INT0 — D2, INT1 — D3."},
+   {"q":"Какого режима нет у attachInterrupt (Uno)?","o":["HIGH","RISING","FALLING","CHANGE"],"a":0,"e":"На Uno: LOW, CHANGE, RISING, FALLING."},
+   {"q":"Как объявляется переменная, общая для ISR и loop()?","o":["volatile","static","const","register"],"a":0,"e":"volatile — заставляет каждый раз читать из памяти."},
+   {"q":"Что из перечисленного нельзя использовать внутри ISR?","o":["delay()","digitalWrite()","увеличение переменной","установка флага"],"a":0,"e":"Внутри ISR delay() не работает."},
+   {"q":"Правильное условие для неблокирующей периодической задачи?","o":["<code>millis() - oxirgi &gt;= oraliq</code>","<code>millis() == oxirgi + oraliq</code>","<code>delay(oraliq)</code>","<code>millis() &gt; oraliq</code>"],"a":0,"e":"Разность в беззнаковой арифметике устойчива к переполнению, а == может пропустить точную миллисекунду."}]
   </script></div>
 </section>
 
@@ -1577,18 +1577,18 @@ window[P+'_mcu'].core={translate:translate,Runtime:Runtime,mkLog:mkLog};
     <li>Проверьте в Wokwi (есть деталь PIR Motion Sensor) или на настоящей плате, приложите видео и снимок экрана с журналом.</li>
   </ol>
   <div class="w-variant" data-title="Индивидуальное задание"><script type="application/json">
-  ["Yo‘lak chirog‘i: harakat bo‘lsa LED 10 s yonadi; har yangi harakat muddatni uzaytiradi; Serial’da yonish/o‘chish vaqtlari.",
-   "Qo‘riqlash signali: tugma bilan «qo‘riqlash» rejimi yoqiladi (10 s kechikish bilan); keyin harakat bo‘lsa buzzer sirenasi 5 s.",
-   "Uzum pochtamati ekrani: odam yaqinlashsa (PIR) «Xush kelibsiz» Serial xabari va yoritish 15 s; 1 daqiqada nechta mijoz kelganini sanash.",
-   "Issiqxona eshigi: kechasi (kalit yoqilgan) harakat bo‘lsa — qizil LED miltillaydi va hodisa soni EEPROM o‘rniga o‘zgaruvchida saqlanadi.",
-   "Sinfxona bandligi: oxirgi 5 daqiqada harakat bo‘lgan bo‘lsa yashil «band», aks holda qizil «bo‘sh» LED.",
-   "Mehmonlar hisoblagichi: har bir harakat — bitta mehmon (kamida 3 s oraliq bilan), soni Serial’da va 3 ta LED’da ikkilikda.",
-   "Avtomat eshik modeli: harakat bo‘lsa «eshik ochiq» LED 5 s, shu vaqt ichida yangi harakat bo‘lsa muddat yangilanadi.",
-   "Tungi chiroq: harakatda LED 30 s yonadi, oxirgi 5 s da PWM bilan sekin xiralashib o‘chadi (analogWrite).",
-   "Ikki PIR (D2 va D3): yo‘nalishni aniqlash — qaysi biri birinchi ishlasa, «kirdi» yoki «chiqdi», xonadagi odamlar soni.",
-   "Harakat statistikasi: har 10 s da oxirgi 10 s dagi harakatlar soni Serial’ga; 3 tadan ko‘p bo‘lsa «faol» LED.",
-   "Energiya tejovchi rejim: harakat yo‘q 20 s — «uyqu» LED yonadi, harakat bo‘lishi bilan uzilish orqali «uyg‘onish» va hisobot.",
-   "Reaksiya stendi: PIR ishga tushgandan tugma bosilgunicha vaqtni (ms) o‘lchash — ikkalasi ham uzilish bilan."]
+  ["Свет в коридоре: при движении светодиод горит 10 с; каждое новое движение продлевает время; в Serial — моменты включения и выключения.",
+   "Охранная сигнализация: кнопкой включается режим «охрана» (с задержкой 10 с); затем при движении сирена зуммера 5 с.",
+   "Экран постамата для винограда: при приближении человека (PIR) сообщение «Xush kelibsiz» в Serial и подсветка 15 с; подсчет клиентов за 1 минуту.",
+   "Дверь теплицы: ночью (выключатель включен) при движении мигает красный светодиод, а число событий хранится в переменной вместо EEPROM.",
+   "Занятость аудитории: если за последние 5 минут было движение — зеленый «занято», иначе красный «свободно».",
+   "Счетчик посетителей: каждое движение — один гость (интервал не менее 3 с), число в Serial и в двоичном виде на 3 светодиодах.",
+   "Модель автоматической двери: при движении светодиод «дверь открыта» горит 5 с; новое движение в это время обновляет срок.",
+   "Ночник: при движении светодиод горит 30 с, в последние 5 с плавно гаснет с помощью PWM (analogWrite).",
+   "Два PIR (D2 и D3): определение направления — по тому, какой сработал первым, «вошел» или «вышел», число людей в комнате.",
+   "Статистика движения: каждые 10 с в Serial число движений за последние 10 с; если больше 3 — светодиод «активно».",
+   "Режим энергосбережения: 20 с без движения — горит светодиод «сон», при движении — «пробуждение» по прерыванию и отчет.",
+   "Стенд реакции: измерить время (мс) от срабатывания PIR до нажатия кнопки — оба через прерывания."]
   </script></div>
   <div class="table-wrap"><div class="cap">Критерии оценивания (индивидуальное задание)</div>
   <table><thead><tr><th>Критерий</th><th>Баллы</th></tr></thead><tbody>
@@ -1809,7 +1809,7 @@ $$('.w-flip').forEach(function(w){
   var data=readJSON(w); if(!data) return; shell(w,'Ключевые понятия','Нажмите на карточку, чтобы увидеть определение');
   var g=el('div','flip-grid'); w.appendChild(g); var opened=0;
   data.forEach(function(d){ var f=el('div','flip','<div class="fi"><div class="ff"><b>'+d.t+'</b><small>нажмите — определение</small></div><div class="fbk">'+d.d+'</div></div>'); f.tabIndex=0; f.setAttribute('role','button');
-    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' ochildi';} }
+    function tog(){ f.classList.toggle('on'); if(!f.dataset.o){f.dataset.o=1;opened++; $('.w-score',w).textContent=opened+' / '+data.length+' открыто';} }
     f.addEventListener('click',tog); f.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();} }); g.appendChild(f); });
   var row=el('div','row'); row.style.marginTop='14px'; var a=el('button','btn sm','Развернуть все'), b=el('button','btn sm','Свернуть все'), s=el('button','btn sm','↻ Перемешать'); a.type=b.type=s.type='button';
   a.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.add('on');});}; b.onclick=function(){$$('.flip',g).forEach(function(f){f.classList.remove('on');});}; s.onclick=function(){shuffle($$('.flip',g)).forEach(function(f){g.appendChild(f);});};
@@ -1932,7 +1932,7 @@ Array.prototype.forEach.call(blocks,function(w,wi){
   head.innerHTML='<span class="w-badge">Опыты</span><span class="w-title">'+esc(w.dataset.title||'Попробуйте и объясните')+'</span><span class="w-score"></span>';
   w.insertBefore(head,w.firstChild);
   var desc=document.createElement('p'); desc.className='w-desc';
-  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, потом откройте <b>пояснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
+  desc.innerHTML=w.dataset.desc||'Выполните каждый опыт в программе: сначала <b>предскажите</b> результат, затем <b>понаблюдайте</b>, после этого откройте <b>объяснение</b> и запишите свой вывод. Все отметки сохраняются в этом браузере.';
   head.insertAdjacentElement('afterend',desc);
   var sum=document.createElement('div'); sum.className='tr-sum'; sum.innerHTML='<span class="v"></span><div class="bar"><i></i></div><button class="btn sm" type="button">Развернуть все</button>'; w.appendChild(sum);
   var list=document.createElement('div'); list.className='trials'; w.appendChild(list);
