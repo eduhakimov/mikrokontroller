@@ -2,7 +2,7 @@
 
 Mikrokontroller va dasturlash – interaktiv darslik
 
-**Ochish:** https://eduhakimov.github.io/mikrokontroller/
+**Ochish:** https://eduhakimov.uz/mikrokontroller/
 
 O'rnatish talab qilinmaydi: brauzerda ishlaydi.
 
